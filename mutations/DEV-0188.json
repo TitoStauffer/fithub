@@ -1,0 +1,39 @@
+{
+    "issue": "DEV-0188",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A aderência volta a mostrar a fração de treino esperado de uma ficha recente",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{(adherence.expected ?? 0) < 1 ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com exatamente 1 treino esperado, a aderência esconde o número",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{(adherence.expected ?? 0) < 1 ? (",
+            "replace": "{(adherence.expected ?? 0) <= 1 ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        }
+    ]
+}
