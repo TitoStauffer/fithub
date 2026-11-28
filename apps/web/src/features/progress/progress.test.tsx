@@ -191,6 +191,36 @@ describe('evolução do aluno (DEV-0094)', () => {
         expect(requested).toContain(`${PROGRESS}?from=2026-10-01`);
     });
 
+    // DEV-0188: ficha publicada há poucos dias espera menos de 1 treino no período (1 divisão × 1 dia / 7).
+    function withAdherence(done: number, expected: number, percent: number) {
+        withData();
+        replies.set(`${PROGRESS}?from=2026-10-29`, {
+            status: 200,
+            body: { ...PROGRESS_BODY, adherence: { done, expected, percent, weeks: [] } },
+        });
+    }
+
+    it('com menos de 1 treino esperado, diz que a ficha é recente, sem fração nem percentual', async () => {
+        withAdherence(0, 0.1, 0);
+        renderSection();
+
+        expect(
+            await screen.findByText(
+                'Ficha publicada há pouco: a aderência aparece a partir da primeira semana.',
+            ),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/treinos esperados/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/%\)/)).not.toBeInTheDocument();
+    });
+
+    it('com 1 treino esperado, mostra o número e o percentual', async () => {
+        withAdherence(1, 1, 100);
+        renderSection();
+
+        expect(await screen.findByText('1 de 1 treinos esperados (100%)')).toBeInTheDocument();
+        expect(screen.queryByText(/Ficha publicada há pouco/)).not.toBeInTheDocument();
+    });
+
     it('sem dados, cada bloco diz o que falta', async () => {
         replies.set(`${PROGRESS}?from=2026-10-29`, {
             status: 200,

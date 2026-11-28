@@ -60,10 +60,16 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                 ) : null}
                 {adherence && adherence.percent !== undefined ? (
                     <>
-                        <p>
-                            {adherence.done} de {PERCENT.format(adherence.expected ?? 0)} treinos esperados (
-                            {PERCENT.format(adherence.percent)}%)
-                        </p>
+                        {/* Esperado fracionado abaixo de 1 treino (ficha de poucos dias) não diz nada ao
+                            profissional; a regra do cálculo continua a da DEV-0091 (DEV-0188). */}
+                        {(adherence.expected ?? 0) < 1 ? (
+                            <p>Ficha publicada há pouco: a aderência aparece a partir da primeira semana.</p>
+                        ) : (
+                            <p>
+                                {adherence.done} de {PERCENT.format(adherence.expected ?? 0)} treinos
+                                esperados ({PERCENT.format(adherence.percent)}%)
+                            </p>
+                        )}
                         <LineChart
                             title="Treinos finalizados por semana"
                             unit="treinos"
