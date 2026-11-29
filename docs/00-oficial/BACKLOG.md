@@ -37,6 +37,7 @@ si podem ser feitas em paralelo.
 | E11 | Assinatura | Profissional assina; sem assinatura não prescreve | E1 |
 | E12 | LGPD e operação | Exportar e excluir dados, auditoria, backup, observabilidade | E2 |
 | E13 | Lançamento | Beta fechado com profissionais reais, app nas lojas | E10, E11, E12 |
+| E14 | Identidade visual e UI | App e web com a identidade acolhedora (areia e laranja pêssego), tokens compartilhados e o app em abas | E10 |
 
 ### Dependências e trilhas paralelas
 
@@ -261,6 +262,26 @@ merge: a regra "merge só com READY_TO_MERGE" fica escrita no `AGENTS.md`.
 | DEV-0113 | Instrumentação das métricas de sucesso do PRD | M | E10 |
 | DEV-0114 | Beta fechado e coleta de feedback | M | DEV-0111, DEV-0112, DEV-0110 |
 | DEV-0115 | Publicação nas lojas | M | DEV-0114 |
+
+## E14 — Identidade visual e UI
+
+Decisão do Tito em 29/11/2026, depois de rodar o app no iPhone (DEV-0187): a interface estava feia e pouco
+prática. A identidade está no [guia de identidade visual](identidade-visual.md) e no
+[ADR-017](adr/ADR-017-identidade-visual.md). Ordem: identidade e tokens, depois o app, por fim a web.
+
+| ID | Tarefa | Tam. | Depende |
+|---|---|---|---|
+| DEV-0193 | Identidade visual: guia no vault e ADR | P | — |
+| DEV-0194 | Tokens de design compartilhados entre a web e o app | P | DEV-0193 |
+| DEV-0195 | App: tema, fonte Plus Jakarta Sans e componentes base | M | DEV-0194 |
+| DEV-0196 | App: navegação por abas (Hoje, Treino, Dieta, Evolução e Perfil) | M | DEV-0195 |
+| DEV-0197 | App: tela Hoje, com o treino e as refeições do dia | M | DEV-0196 |
+| DEV-0198 | App: treino no novo visual, com a sessão pensada para a academia | M | DEV-0196 |
+| DEV-0199 | App: dieta no novo visual | M | DEV-0196 |
+| DEV-0200 | App: evolução e perfil no novo visual, com ilustrações nos estados vazios | M | DEV-0196 |
+| DEV-0201 | Web: tema da identidade visual e componentes base | M | DEV-0194 |
+| DEV-0202 | Web: telas do profissional no novo visual (refinar e quebrar) | M | DEV-0201 |
+| DEV-0203 | Modo escuro no app e na web | M | DEV-0200, DEV-0202 |
 
 ---
 

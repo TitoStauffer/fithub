@@ -1,7 +1,7 @@
 # Documentação oficial do FitHub
 
 **Status:** ativo
-**Última revisão:** 21/11/2026
+**Última revisão:** 29/11/2026
 
 Fonte única da verdade do projeto e **vault de contexto dos agentes** de Code
 Review e QA (DEV-0119): o reviewer lê este índice, o
@@ -25,7 +25,8 @@ Código, migrations, workflows e testes continuam sendo a evidência executável
 | [ENGENHARIA.md](ENGENHARIA.md) | Stack, serviços, comunicação por eventos, segurança, testes, CI/CD, workflow e método |
 | [BACKLOG.md](BACKLOG.md) | Épicos e tarefas `DEV-NNNN` |
 | [estado-atual.md](estado-atual.md) | O que já existe e o que ainda não |
-| [adr/](adr/README.md) | Decisões de arquitetura (ADR-001 a ADR-005: microsserviços, Java 25/Boot 4, RabbitMQ + outbox, Keycloak, deploy) |
+| [identidade-visual.md](identidade-visual.md) | Identidade visual da web e do app: paleta, tipografia, espaço, ícones, tom de voz e as abas do app |
+| [adr/](adr/README.md) | Decisões de arquitetura (ADR-001 a ADR-017: microsserviços, Java 25/Boot 4, RabbitMQ + outbox, Keycloak, deploy e as seguintes) |
 | [revisao-automatizada.md](revisao-automatizada.md) | Como os bots decidem trilho, contexto e merge, com links para o código |
 | [aprendizados/](aprendizados/README.md) | Problemas confirmados em Code Review e como evitá-los |
 | [legal/](legal/README.md) | Termos de uso, política de privacidade e termo de consentimento, versionados (rascunho para revisão jurídica) |

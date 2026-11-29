@@ -109,6 +109,17 @@
     },
     {
       "paths": [
+        "apps/web/**",
+        "apps/mobile/**",
+        "packages/design-tokens/**"
+      ],
+      "documents": [
+        "docs/00-oficial/identidade-visual.md",
+        "docs/00-oficial/adr/ADR-017-identidade-visual.md"
+      ]
+    },
+    {
+      "paths": [
         "apps/**",
         "packages/**",
         "pnpm-workspace.yaml",
