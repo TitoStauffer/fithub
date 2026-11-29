@@ -14,21 +14,55 @@ service="fithub-observability-test"
 trace=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 span=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
 log=".logs/$service-$trace.log"
-trap 'rm -f "$log"' EXIT
+# Serviço fictício dos sinais que disparam os alertas: termina em "-service", como os filtros das regras pedem.
+alert_service="fithub-alerta-teste-service"
+alert_log=".logs/$alert_service-$trace.log"
+trap 'rm -f "$log" "$alert_log"' EXIT
 
 fail() {
   echo "FALHOU: $1" >&2
   exit 1
 }
-# Repete a consulta até ela passar (os componentes gravam em lote), por até 2 minutos.
-eventually() {
+# Repete a consulta até ela passar, em tentativas a cada 2 segundos.
+eventually_for() {
+  tries=$1
+  shift
   attempt=0
   until "$@"; do
     attempt=$((attempt + 1))
-    [ "$attempt" -lt 60 ] || return 1
+    [ "$attempt" -lt "$tries" ] || return 1
     sleep 2
   done
 }
+# Os componentes gravam em lote: até 2 minutos.
+eventually() {
+  eventually_for 60 "$@"
+}
+
+# Sinais dos alertas (DEV-0192), mandados primeiro para a espera da avaliação correr junto com o resto do teste:
+# - uma linha do RejectAndDontRequeueRecoverer em WARN, que é como ele registra a mensagem mandada para a .dlq;
+# - uma linha ERROR;
+# - 30 respostas 500 no webhook do Asaas: um contador que sai de 0 e chega a 30 em um minuto.
+now=$(date +%s)
+printf '%s\n%s\n' \
+  "{\"@timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"log\":{\"level\":\"WARN\",\
+\"logger\":\"org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer\"},\"process\":{\"pid\":1,\
+\"thread\":{\"name\":\"main\"}},\"service\":{\"name\":\"$alert_service\"},\"message\":\"Retries exhausted for message\",\
+\"ecs\":{\"version\":\"8.11\"}}" \
+  "{\"@timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\",\"log\":{\"level\":\"ERROR\",\"logger\":\"teste\"},\
+\"process\":{\"pid\":1,\"thread\":{\"name\":\"main\"}},\"service\":{\"name\":\"$alert_service\"},\
+\"message\":\"erro de teste dos alertas\",\"ecs\":{\"version\":\"8.11\"}}" >"$alert_log"
+webhook_point() {
+  printf '{"startTimeUnixNano":"%s000000000","timeUnixNano":"%s000000000","count":"%s","sum":%s,"bucketCounts":["%s"],
+    "explicitBounds":[],"attributes":[{"key":"method","value":{"stringValue":"POST"}},
+    {"key":"uri","value":{"stringValue":"/webhooks/asaas"}},{"key":"status","value":{"stringValue":"500"}}]}' \
+    "$((now - 120))" "$1" "$2" "$2" "$2"
+}
+curl -sf -X POST "$otlp/v1/metrics" -H 'Content-Type: application/json' -d "{\"resourceMetrics\":[{
+  \"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"$alert_service\"}}]},
+  \"scopeMetrics\":[{\"metrics\":[{\"name\":\"http.server.requests\",\"unit\":\"ms\",\"histogram\":{
+    \"aggregationTemporality\":2,\"dataPoints\":[$(webhook_point "$((now - 60))" 0),$(webhook_point "$now" 30)]}}]}]}]}" \
+  >/dev/null || fail "o coletor recusou as respostas do webhook por OTLP"
 
 end=$(date +%s)
 curl -sf -X POST "$otlp/v1/traces" -H 'Content-Type: application/json' -d "{\"resourceSpans\":[{
@@ -88,5 +122,29 @@ evaluated() {
   [ "$(printf '%s' "$state" | grep -o '"health":"ok"' | wc -l)" -eq 5 ]
 }
 eventually evaluated || fail "as regras de alerta não foram avaliadas sem erro: $(curl -s "$grafana/api/prometheus/grafana/api/v1/rules" | grep -o '"lastError":"[^"]*"' | head -3)"
+
+# Avaliar sem erro não prova que a regra dispara: com noDataState OK, um rótulo errado deixa a regra calada para
+# sempre. Cada sinal mandado no começo tem de levar a sua regra a disparar para o serviço fictício.
+has_webhook_metric() {
+  curl -sf -G "$grafana/api/datasources/proxy/uid/prometheus/api/v1/query" \
+    --data-urlencode "query=http_server_requests_milliseconds_count{job=\"$alert_service\",status=\"500\"}" \
+    | grep -q '"30"'
+}
+eventually has_webhook_metric || fail "o Prometheus não mostrou o contador http_server_requests_milliseconds_count"
+firing() {
+  curl -sf "$grafana/api/prometheus/grafana/api/v1/rules" | node -e '
+    let body = "";
+    process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => {
+      const [title, service] = process.argv.slice(1);
+      const rule = JSON.parse(body).data.groups.flatMap((group) => group.rules).find((r) => r.name === title);
+      const alerts = rule?.alerts ?? [];
+      const fired = alerts.some((a) => a.state === "Alerting" && (a.labels.job ?? a.labels.service_name) === service);
+      process.exit(fired ? 0 : 1);
+    });' "$1" "$alert_service"
+}
+# A avaliação é a cada minuto, e o sinal precisa chegar antes dela: até 4 minutos.
+for title in "Mensagem na fila de erro (.dlq)" "Erro inesperado" "Webhook do Asaas com erro" "Erros 5xx"; do
+  eventually_for 120 firing "$title" || fail "a regra \"$title\" não disparou para $alert_service com o sinal do teste"
+done
 
 echo "Observabilidade: OK."

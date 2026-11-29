@@ -125,7 +125,7 @@ LOGGING_FILE_NAME=<raiz do repositório>/.logs/client-service.log
   `GF_SMTP_HOST=mailpit:1025` e `GF_SMTP_FROM_ADDRESS`, num override local.
 - O container não tem volume: os dados somem quando ele é removido (`down`).
 - **Teste de ponta a ponta:** `sh infra/observability/observability.test.sh`, com o perfil de pé. Ele manda um span
-  e uma linha de log com o mesmo `traceId` e confere que o Tempo e o Loki mostram os dois, que uma métrica chega ao Prometheus e o painel está provisionado, e que as cinco regras de alerta e o destino de e-mail sobem e são avaliadas sem erro. Roda no job Local
+  e uma linha de log com o mesmo `traceId` e confere que o Tempo e o Loki mostram os dois, que uma métrica chega ao Prometheus e o painel está provisionado, que as cinco regras de alerta e o destino de e-mail sobem e são avaliadas sem erro, e que as regras da `.dlq`, de erro inesperado, do webhook do Asaas e de 5xx disparam com um sinal de teste (um serviço fictício, `fithub-alerta-teste-service`). Roda no job Local
   Infrastructure.
 
 ### Realm do Keycloak
