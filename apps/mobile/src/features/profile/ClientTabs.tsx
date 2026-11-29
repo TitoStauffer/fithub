@@ -17,12 +17,13 @@ import TrendingUp from 'lucide-react-native/icons/trending-up';
 import User from 'lucide-react-native/icons/user';
 import Utensils from 'lucide-react-native/icons/utensils';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { ClientProfile, MealPlanToday } from '../../lib/api';
 import { Button, Card, colors, iconSize, ListItem, Screen, space, Text } from '../../ui';
 import { fontFaces } from '../../ui/theme';
 import type { AccountApi } from '../account/accountApi';
+import { TodayScreen } from '../home/TodayScreen';
 import type { DataExportApi } from '../account/dataExport';
 import { DeleteAccountScreen } from '../account/DeleteAccountScreen';
 import { DownloadDataScreen, type ShareText } from '../account/DownloadDataScreen';
@@ -200,7 +201,7 @@ export function ClientTabs({
 
     // Funções de render, não componentes: um componente criado a cada render remontaria a pilha e perderia a tela aberta.
     const tabs: Record<keyof Tabs, () => ReactNode> = {
-        TodayTab: () => <TodayTab profile={profile} statusBanner={statusBanner} />,
+        TodayTab: () => <TodayTab apis={apis} profile={profile} statusBanner={statusBanner} />,
         WorkoutTab: () => <WorkoutTab apis={apis} />,
         DietTab: () => <DietTab apis={apis} />,
         ProgressTab: () => <ProgressTab apis={apis} />,
@@ -278,38 +279,72 @@ function Menu({ title, items }: { title: string; items: [string, () => void][] }
     );
 }
 
-function TodayTab({ profile, statusBanner }: { profile: ClientProfile; statusBanner?: ReactNode }) {
+function TodayTab({
+    apis,
+    profile,
+    statusBanner,
+}: {
+    apis: ClientApis;
+    profile: ClientProfile;
+    statusBanner?: ReactNode;
+}) {
+    // Os atalhos levam às telas das outras abas com `pop`, que volta à tela que já estiver na pilha em vez de empilhar
+    // outra cópia, e `initial: false`, que deixa a tela inicial da aba embaixo para o gesto de voltar.
     return (
         <Today.Navigator screenOptions={stackOptions}>
             <Today.Screen name="Today" options={{ title: 'Hoje' }}>
                 {() => (
-                    <Screen title="Hoje">
-                        {statusBanner}
-                        <View style={styles.greeting}>
-                            <Text variant="display">Olá, {profile.name}</Text>
-                            <Text color="textSecondary">{profile.age} anos</Text>
-                        </View>
-                        <Card style={styles.list}>
-                            <ListItem
-                                title="Treino de hoje"
-                                onPress={() =>
-                                    // `pop` volta ao treino de hoje que já estiver na pilha, em vez de empilhar outro.
+                    <ReloadOnFocus>
+                        {(key) => (
+                            <TodayScreen
+                                key={key}
+                                profile={profile}
+                                workouts={apis.workouts}
+                                meals={apis.meals}
+                                history={apis.history}
+                                progress={apis.progress}
+                                statusBanner={statusBanner}
+                                onOpenSession={(sessionId) =>
+                                    navigation.navigate('WorkoutTab', {
+                                        screen: 'WorkoutSession',
+                                        params: { sessionId },
+                                        initial: false,
+                                        pop: true,
+                                    })
+                                }
+                                onOpenWorkout={() =>
                                     navigation.navigate('WorkoutTab', {
                                         screen: 'TodayWorkout',
                                         initial: false,
                                         pop: true,
                                     })
                                 }
-                            />
-                            <ListItem
-                                title="Refeições de hoje"
-                                divider
-                                onPress={() =>
-                                    navigation.navigate('DietTab', { screen: 'TodayMeals', pop: true })
+                                onLogMeal={(today, position) =>
+                                    navigation.navigate('DietTab', {
+                                        screen: 'MealLog',
+                                        params: { today, position },
+                                        initial: false,
+                                        pop: true,
+                                    })
+                                }
+                                onBuildOwnPlan={() =>
+                                    navigation.navigate('WorkoutTab', {
+                                        screen: 'OwnPlan',
+                                        initial: false,
+                                        pop: true,
+                                    })
+                                }
+                                onAcceptInvitation={() =>
+                                    navigation.navigate('ProfileTab', {
+                                        screen: 'Accept',
+                                        params: {},
+                                        initial: false,
+                                        pop: true,
+                                    })
                                 }
                             />
-                        </Card>
-                    </Screen>
+                        )}
+                    </ReloadOnFocus>
                 )}
             </Today.Screen>
         </Today.Navigator>
@@ -580,7 +615,6 @@ function ProfileTab({
 }
 
 const styles = StyleSheet.create({
-    greeting: { gap: space[1] },
     // Os itens têm o próprio espaço vertical e o divisor entre eles.
     list: { gap: 0, paddingVertical: space[1] },
 });

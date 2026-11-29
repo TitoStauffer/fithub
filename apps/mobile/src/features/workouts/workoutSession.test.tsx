@@ -272,8 +272,10 @@ describe('do treino de hoje ao próximo treino', () => {
         const workouts: WorkoutsApi = {
             activePlans: jest
                 .fn<Promise<ActivePlan[]>, []>()
+                // A aba Hoje lê a ficha ao abrir (DEV-0197), e o treino de hoje lê de novo; depois de finalizar, vem o B.
                 .mockResolvedValueOnce([plan(0)])
-                .mockResolvedValueOnce([plan(1)]),
+                .mockResolvedValueOnce([plan(0)])
+                .mockResolvedValue([plan(1)]),
             start: jest.fn(async (planId: string, sessionId: string) => ({ id: sessionId, planId })),
         };
         const profile: ProfileApi = {
@@ -307,6 +309,7 @@ describe('do treino de hoje ao próximo treino', () => {
             />,
         );
 
+        await user.press(await screen.findByRole('button', { name: 'Treino, aba 2 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
         await user.press(await screen.findByRole('button', { name: 'Começar treino' }));
         await user.press(await screen.findByRole('button', { name: 'Finalizar treino' }));

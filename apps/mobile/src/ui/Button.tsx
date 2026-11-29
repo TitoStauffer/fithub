@@ -16,15 +16,16 @@ import {
 
 /**
  * Principal: a ação da tela (uma por tela). Secundário: as outras ações. Destrutivo: o que apaga ou encerra.
- * Discreto: voltar, cancelar e atalhos.
+ * Discreto: voltar, cancelar e atalhos. Invertido: a ação principal dentro de um cartão no destaque (DEV-0197).
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'quiet';
+export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'quiet' | 'inverse';
 
 const LABEL_COLOR: Record<ButtonVariant, keyof ColorRoles> = {
     primary: 'onAccent',
     secondary: 'accentText',
     destructive: 'onDanger',
     quiet: 'accentText',
+    inverse: 'accentText',
 };
 
 export function Button({
@@ -98,6 +99,7 @@ const styles = StyleSheet.create({
     },
     destructive: { backgroundColor: colors.danger },
     quiet: { backgroundColor: 'transparent' },
+    inverse: { backgroundColor: colors.surface },
     pressed: { opacity: pressedOpacity },
     disabled: { opacity: disabledOpacity },
     label: { textAlign: 'center' },
