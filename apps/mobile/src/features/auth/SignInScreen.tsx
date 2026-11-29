@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Alert, Button, Screen, Text } from '../../ui';
 import { useSession } from './SessionProvider';
 
 /** Tela de entrada (DEV-0028): abre o login do Keycloak no navegador do sistema. */
@@ -19,31 +19,12 @@ export function SignInScreen() {
     };
 
     return (
-        <View style={styles.box}>
-            <Text style={styles.subtitle}>Entre para ver seus treinos, refeições e avaliações.</Text>
-            {failed && (
-                <Text accessibilityRole="alert" style={styles.error}>
-                    Não foi possível entrar. Tente de novo.
-                </Text>
-            )}
-            <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: busy }}
-                disabled={busy}
-                onPress={signIn}
-                style={[styles.button, busy && styles.buttonBusy]}
-            >
-                <Text style={styles.buttonText}>{busy ? 'Abrindo o login…' : 'Entrar'}</Text>
-            </Pressable>
-        </View>
+        <Screen title="FitHub">
+            <Text color="textSecondary">Entre para ver seus treinos, refeições e avaliações.</Text>
+            {failed && <Alert>Não foi possível entrar. Tente de novo.</Alert>}
+            <Button variant="primary" disabled={busy} onPress={signIn}>
+                {busy ? 'Abrindo o login…' : 'Entrar'}
+            </Button>
+        </Screen>
     );
 }
-
-const styles = StyleSheet.create({
-    box: { alignItems: 'center', gap: 12 },
-    subtitle: { color: '#555', textAlign: 'center' },
-    error: { color: '#b42318', textAlign: 'center' },
-    button: { backgroundColor: '#171717', borderRadius: 10, paddingHorizontal: 24, paddingVertical: 12 },
-    buttonBusy: { opacity: 0.6 },
-    buttonText: { color: '#fafafa', fontWeight: '600' },
-});

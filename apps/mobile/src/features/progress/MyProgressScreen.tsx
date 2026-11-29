@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-
 import type { BodySeries, DietProgress, TrainingProgress } from '../../lib/api';
+import { Alert, Button, Card, Choices, Screen, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Choices } from '../profile/ui';
 import { formatDate, formatKg } from '../workouts/workoutsApi';
 import {
     bodySummaries,
@@ -70,10 +68,7 @@ export function MyProgressScreen({
     const summaries = body.data ? bodySummaries(body.data) : undefined;
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Minha evolução
-            </Text>
+        <Screen title="Minha evolução">
             <Choices
                 label="Período"
                 options={PERIODS.map((option) => ({ value: String(option), label: `${option} semanas` }))}
@@ -84,11 +79,13 @@ export function MyProgressScreen({
                 <Button onPress={() => setAttempt((current) => current + 1)}>Tentar de novo</Button>
             ) : null}
 
-            <View style={styles.card} accessibilityLabel="Treino">
-                <Text style={styles.strong}>Treino</Text>
+            <Card accessibilityLabel="Treino">
+                <Text variant="subtitle">Treino</Text>
                 {training.error ? <Alert>{training.error}</Alert> : null}
                 {!training.data && !training.error ? (
-                    <Text accessibilityLiveRegion="polite">Carregando o treino…</Text>
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando o treino…
+                    </Text>
                 ) : null}
                 {trainingAdherence && trainingAdherence.percent === undefined ? (
                     <Text>Sem ficha no período. A aderência aparece com a ficha publicada.</Text>
@@ -132,13 +129,15 @@ export function MyProgressScreen({
                     </>
                 ) : null}
                 <Button onPress={onRecords}>Ver recordes</Button>
-            </View>
+            </Card>
 
-            <View style={styles.card} accessibilityLabel="Dieta">
-                <Text style={styles.strong}>Dieta</Text>
+            <Card accessibilityLabel="Dieta">
+                <Text variant="subtitle">Dieta</Text>
                 {diet.error ? <Alert>{diet.error}</Alert> : null}
                 {!diet.data && !diet.error ? (
-                    <Text accessibilityLiveRegion="polite">Carregando a dieta…</Text>
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando a dieta…
+                    </Text>
                 ) : null}
                 {dietAdherence && dietAdherence.percent === undefined ? (
                     <Text>Sem plano alimentar no período. A aderência aparece com o plano publicado.</Text>
@@ -149,13 +148,15 @@ export function MyProgressScreen({
                         refeições ({formatNumber(dietAdherence.percent)}%)
                     </Text>
                 ) : null}
-            </View>
+            </Card>
 
-            <View style={styles.card} accessibilityLabel="Corpo">
-                <Text style={styles.strong}>Corpo</Text>
+            <Card accessibilityLabel="Corpo">
+                <Text variant="subtitle">Corpo</Text>
                 {body.error ? <Alert>{body.error}</Alert> : null}
                 {!body.data && !body.error ? (
-                    <Text accessibilityLiveRegion="polite">Carregando o corpo…</Text>
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando o corpo…
+                    </Text>
                 ) : null}
                 {summaries?.length === 0 ? (
                     <Text>Nenhuma avaliação ainda. Faça a avaliação online para acompanhar.</Text>
@@ -165,16 +166,11 @@ export function MyProgressScreen({
                         {summary.label}: {summary.text}
                     </Text>
                 ))}
-            </View>
+            </Card>
 
-            <Button onPress={onDone}>Voltar</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
-
-const styles = StyleSheet.create({
-    box: { padding: 24, gap: 12 },
-    title: { fontSize: 20, fontWeight: '600' },
-    card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, gap: 6 },
-    strong: { fontWeight: '600' },
-});

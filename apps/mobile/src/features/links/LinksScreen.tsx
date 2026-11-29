@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ClientLink } from '../../lib/api';
+import { Alert, Button, Card, EmptyState, Screen, space, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button } from '../profile/ui';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
 
 /**
@@ -53,24 +53,34 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
 
     if (!links) {
         return (
-            <View style={styles.box}>
-                {error ? <Alert>{error}</Alert> : <Text accessibilityLiveRegion="polite">Carregando…</Text>}
+            <Screen>
+                {error ? (
+                    <Alert>{error}</Alert>
+                ) : (
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando…
+                    </Text>
+                )}
                 {error ? <Button onPress={load}>Tentar de novo</Button> : null}
-                <Button onPress={onDone}>Voltar</Button>
-            </View>
+                <Button variant="quiet" onPress={onDone}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
 
     return (
-        <View style={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Meus vínculos
-            </Text>
-            {links.length === 0 ? <Text>Você ainda não tem vínculos.</Text> : null}
+        <Screen title="Meus vínculos">
+            {links.length === 0 ? (
+                <EmptyState
+                    title="Você ainda não tem vínculos."
+                    message="Quando você aceitar o convite de um profissional, ele aparece aqui."
+                />
+            ) : null}
             {links.map((link) => (
-                <View key={link.id} style={styles.item}>
-                    <Text style={styles.name}>{link.professionalName}</Text>
-                    <Text>
+                <Card key={link.id}>
+                    <Text variant="subtitle">{link.professionalName}</Text>
+                    <Text color="textSecondary">
                         {PROFESSIONAL_LABELS[link.professionalType ?? ''] ?? ''} ·{' '}
                         {link.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}
                     </Text>
@@ -85,24 +95,26 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
                                 {link.professionalName} vai perder o acesso aos seus dados na hora. Encerrar
                                 mesmo?
                             </Text>
-                            <Button disabled={ending} onPress={() => void end(link.id ?? '')}>
+                            <Button
+                                variant="destructive"
+                                disabled={ending}
+                                onPress={() => void end(link.id ?? '')}
+                            >
                                 Confirmar encerramento
                             </Button>
-                            <Button onPress={() => setConfirming(undefined)}>Cancelar</Button>
+                            <Button variant="quiet" onPress={() => setConfirming(undefined)}>
+                                Cancelar
+                            </Button>
                         </View>
                     ) : null}
-                </View>
+                </Card>
             ))}
             {error ? <Alert>{error}</Alert> : null}
-            <Button onPress={onDone}>Voltar</Button>
-        </View>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
-const styles = StyleSheet.create({
-    box: { gap: 10, alignSelf: 'stretch' },
-    title: { fontSize: 18, fontWeight: '600' },
-    item: { gap: 4, borderWidth: 1, borderColor: '#eee', borderRadius: 6, padding: 8 },
-    name: { fontWeight: '600' },
-    confirm: { gap: 6 },
-});
+const styles = StyleSheet.create({ confirm: { gap: space[2] } });

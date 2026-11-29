@@ -1,0 +1,56 @@
+{
+    "issue": "DEV-0210",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Uma tela volta a usar cor solta em vez do papel do pacote de tokens",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/TodayWorkoutScreen.tsx",
+            "find": "card: { backgroundColor: colors.surface,",
+            "replace": "card: { backgroundColor: '#ffffff',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/tokensOnly"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O \"Sair\" do rodapé da área do cliente deixa de encerrar a sessão",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "<Button variant=\"quiet\" onPress={() => void session.signOut()}>",
+            "replace": "<Button variant=\"quiet\" onPress={() => undefined}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O rodapé com o status do serviço e o \"Sair\" some das telas da área do cliente",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "            <ClientArea />\n        </ScreenFooter>",
+            "replace": "            <ScreenFooter value={null}>\n                <ClientArea />\n            </ScreenFooter>\n        </ScreenFooter>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test"
+            ]
+        }
+    ]
+}

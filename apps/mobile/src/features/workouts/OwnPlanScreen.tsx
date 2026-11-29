@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type WorkoutPlan } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Field } from '../profile/ui';
+import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
 import {
     emptyForm,
     fromPlan,
@@ -86,7 +86,7 @@ export function OwnPlanScreen({
 
     if (!form) {
         return (
-            <View style={styles.box}>
+            <Screen>
                 {message ? (
                     <>
                         <Alert>{message}</Alert>
@@ -100,10 +100,14 @@ export function OwnPlanScreen({
                         </Button>
                     </>
                 ) : (
-                    <Text accessibilityLiveRegion="polite">Carregando sua ficha…</Text>
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando sua ficha…
+                    </Text>
                 )}
-                <Button onPress={onDone}>Voltar</Button>
-            </View>
+                <Button variant="quiet" onPress={onDone}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
 
@@ -198,12 +202,9 @@ export function OwnPlanScreen({
     };
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Minha ficha
-            </Text>
+        <Screen title="Minha ficha">
             {published ? (
-                <Text accessibilityRole="alert" style={styles.warning}>
+                <Text accessibilityRole="alert" color="accentText">
                     Esta ficha está publicada: salvar gera a versão {(plan?.version ?? 0) + 1}, e os próximos
                     treinos usam a nova.
                 </Text>
@@ -284,18 +285,22 @@ export function OwnPlanScreen({
             {published ? null : confirming ? (
                 <View style={styles.confirm} accessibilityLabel="Confirmar publicação">
                     <Text>Publicar a ficha? Ela passa a aparecer no Treino de hoje.</Text>
-                    <Button disabled={saving} onPress={() => void publish()}>
+                    <Button variant="primary" disabled={saving} onPress={() => void publish()}>
                         Confirmar publicação
                     </Button>
-                    <Button onPress={() => setConfirming(false)}>Cancelar</Button>
+                    <Button variant="quiet" onPress={() => setConfirming(false)}>
+                        Cancelar
+                    </Button>
                 </View>
             ) : (
-                <Button disabled={saving} onPress={askPublish}>
+                <Button variant="primary" disabled={saving} onPress={askPublish}>
                     Publicar
                 </Button>
             )}
-            <Button onPress={onDone}>Voltar</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
@@ -341,7 +346,7 @@ function DivisionEditor({
 
     return (
         <View style={styles.card} accessibilityLabel={`Treino ${letter}`}>
-            <Text style={styles.strong}>Treino {letter}</Text>
+            <Text variant="bodyStrong">Treino {letter}</Text>
             <Field
                 label={`Nome do treino ${letter}`}
                 value={name}
@@ -354,7 +359,7 @@ function DivisionEditor({
                 const label = `${item.exerciseName} (treino ${letter})`;
                 return (
                     <View key={`${item.exerciseId}-${i}`} style={styles.item}>
-                        <Text style={styles.strong}>{item.exerciseName}</Text>
+                        <Text variant="bodyStrong">{item.exerciseName}</Text>
                         {errors[`${itemPath}.exerciseId`] ? (
                             <Alert>{errors[`${itemPath}.exerciseId`]}</Alert>
                         ) : null}
@@ -393,7 +398,7 @@ function DivisionEditor({
                             keyboardType="number-pad"
                             error={errors[`${itemPath}.restSeconds`]}
                         />
-                        <Button onPress={() => onRemoveItem(i)}>{`Remover ${label}`}</Button>
+                        <Button variant="quiet" onPress={() => onRemoveItem(i)}>{`Remover ${label}`}</Button>
                     </View>
                 );
             })}
@@ -414,17 +419,15 @@ function DivisionEditor({
                     {`Adicionar ${option.name ?? ''} ao treino ${letter}`}
                 </Button>
             ))}
-            {canRemove ? <Button onPress={onRemove}>{`Remover treino ${letter}`}</Button> : null}
+            {canRemove ? (
+                <Button variant="destructive" onPress={onRemove}>{`Remover treino ${letter}`}</Button>
+            ) : null}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch', padding: 4 },
-    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-    warning: { color: '#92400e' },
-    card: { gap: 6, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10 },
-    item: { gap: 4, paddingVertical: 4 },
-    strong: { fontWeight: '600' },
-    confirm: { gap: 6 },
+    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+    item: { gap: space[1], paddingVertical: space[1] },
+    confirm: { gap: space[2] },
 });

@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     badge: {
         alignSelf: 'flex-start',
         paddingHorizontal: space[2],
-        paddingVertical: space[1] / 2,
+        paddingVertical: space[1],
         borderRadius: radius.full,
     },
     badgeAccent: { backgroundColor: colors.accentSoft },
