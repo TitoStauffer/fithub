@@ -1,0 +1,143 @@
+# Identidade visual
+
+**Status:** ativo
+**Última revisão:** 29/11/2026
+**Decisão:** do Tito, em 29/11/2026 ([ADR-017](adr/ADR-017-identidade-visual.md), DEV-0193)
+
+Guia da aparência e da voz do FitHub, válido para o app do cliente (`apps/mobile`) e para a web do profissional
+(`apps/web`). Os valores daqui viram código só pelo pacote de tokens compartilhado (DEV-0194). Tela nova ou
+alterada segue este guia, e a revisão confere.
+
+## Sensação
+
+**Acolhedor e humano.** O FitHub cuida da saúde de alguém, e a tela precisa parecer cuidado, não cobrança. A
+referência de inspiração é a limpeza do Apple Saúde: muito espaço, cartões claros, números legíveis, uma coisa
+importante por vez. Referência não é cópia: nenhum elemento, ícone ou tela de outro app é reproduzido.
+
+Na prática:
+
+- **Uma ação principal por tela.** O resto é secundário ou discreto.
+- **Espaço em branco é parte do desenho.** Na dúvida, menos coisas na tela.
+- **Calor vem da cor, da forma e do texto**, não de enfeite: nada de gradiente, sombra pesada ou brilho.
+
+## Paleta
+
+Uma cor de destaque só: o **laranja pêssego**, sobre um fundo **areia**. As cores são definidas por papel; o nome do
+papel é o que o código usa.
+
+| Papel | Valor | Uso |
+|---|---|---|
+| Fundo | `#F4EEE6` | Fundo das telas (areia) |
+| Cartão | `#FFFCF8` | Cartões, folhas e barra de abas |
+| Texto | `#2B2420` | Texto principal (marrom quase preto, nunca preto puro) |
+| Apoio | `#6E625A` | Texto secundário, legendas, datas |
+| Destaque | `#B85A1E` | Botão principal, marca de concluído, aba ativa, anel de foco |
+| Sobre o destaque | `#FFFFFF` | Texto e ícone em cima do destaque |
+| Destaque como texto | `#A04E17` | Link e texto em laranja sobre fundo ou cartão |
+| Destaque suave | `#F9E4D2` | Fundo de etiqueta e de item selecionado |
+| Sobre o destaque suave | `#7C3A10` | Texto em cima do destaque suave |
+| Borda de controle | `#8F7F72` | Contorno de campo, caixa de seleção vazia, ícone inativo |
+| Divisor | `#E8DED2` | Linha entre itens de lista (decorativo) |
+| Perigo | `#B3261E` | Erro, ação destrutiva |
+| Sucesso | `#2A7148` | Confirmação, meta batida |
+
+O laranja pêssego `#B85A1E` não é usado como cor de texto sobre a areia: lá ele dá 4,0:1, abaixo do mínimo. Para
+texto em laranja, use o **destaque como texto** `#A04E17`.
+
+### Contraste (WCAG 2.2 AA)
+
+Texto precisa de 4,5:1 sobre o fundo dele; borda de controle, ícone e anel de foco, de 3:1. O pacote de tokens
+confere estes pares em teste.
+
+| Par | Contraste |
+|---|---|
+| Texto sobre fundo / cartão | 13,2:1 / 14,9:1 |
+| Apoio sobre fundo / cartão | 5,1:1 / 5,8:1 |
+| Branco sobre destaque | 4,7:1 |
+| Destaque como texto sobre fundo / cartão | 5,1:1 / 5,7:1 |
+| Sobre o destaque suave, no destaque suave | 6,9:1 |
+| Perigo sobre fundo / cartão | 5,7:1 / 6,4:1 |
+| Branco sobre perigo | 6,5:1 |
+| Sucesso sobre fundo / cartão | 5,1:1 / 5,8:1 |
+| Borda de controle sobre fundo / cartão (3:1) | 3,3:1 / 3,8:1 |
+| Anel de foco (destaque) sobre fundo / cartão (3:1) | 4,0:1 / 4,5:1 |
+
+### Modo escuro
+
+Fica para depois do visual claro (DEV-0203). O código já usa os papéis acima, nunca o valor, para o modo escuro
+trocar só os valores.
+
+## Tipografia
+
+**Plus Jakarta Sans**, geométrica e suave, nos dois apps. Hierarquia por tamanho e peso, nunca por cor.
+
+| Estilo | Tamanho / altura da linha | Peso | Uso |
+|---|---|---|---|
+| Destaque | 28 / 34 | 700 | Número grande, saudação da tela Hoje |
+| Título | 22 / 28 | 700 | Título da tela |
+| Subtítulo | 18 / 24 | 600 | Título de cartão e de seção |
+| Corpo | 16 / 24 | 400 | Texto corrido, itens de lista |
+| Corpo forte | 16 / 24 | 600 | Rótulo de botão, valor em destaque na lista |
+| Apoio | 14 / 20 | 400 | Texto secundário |
+| Legenda | 12 / 16 | 500 | Etiqueta, data, rótulo da aba |
+
+- Números que mudam (cronômetro, carga, contagem) usam algarismos de largura fixa (`tabular-nums`).
+- Nada abaixo de 12. Campo de digitação usa o corpo (16).
+- Títulos em frase normal ("Refeições de hoje"), nunca Tudo Em Maiúscula nem CAIXA ALTA.
+
+## Espaço, forma e toque
+
+- **Espaçamento** em múltiplos de 4: 4, 8, 12, 16, 20, 24, 32, 40. Margem lateral da tela: 16 no app, 24 na web.
+- **Cantos arredondados**, o que deixa a tela macia: 8 em etiqueta pequena e campo, 14 em botão, 18 em cartão, e
+  pílula (raio cheio) em etiqueta de estado e filtro.
+- **Profundidade**: cartão claro sobre o fundo areia, sem sombra ou com uma sombra muito leve. Nunca duas camadas
+  flutuando ao mesmo tempo.
+- **Área de toque** de pelo menos 44 × 44 no app, inclusive para ícone sozinho.
+
+## Ícones e ilustração
+
+- **Ícones de traço** (contorno, não preenchidos), de um conjunto só nos dois apps, escolhido na DEV-0195. O ícone
+  acompanha um rótulo; ícone sozinho tem rótulo de acessibilidade.
+- **Ilustração só nos estados vazios** (sem ficha, sem plano, sem histórico, sem avaliação): desenho simples, de
+  traço e formas planas, nas cores da paleta, em SVG próprio. No resto, ícones.
+- Foto só a do próprio cliente (evolução, refeição), nunca foto de banco de imagens para enfeitar.
+
+## Tom de voz
+
+**Próximo e encorajador.** O FitHub fala como um bom profissional falaria: pelo nome, com calor, sem exagero e sem
+culpa. Trata por "você" e escreve em português do Brasil.
+
+| Faça | Evite |
+|---|---|
+| "Bom dia, Ana. Hoje é dia de costas." | "Bem-vindo(a) ao FitHub!" |
+| "Mandou bem: 3 treinos na semana." | "PARABÉNS!!! Você é incrível!!!" |
+| "Seu almoço está te esperando." | "Você ainda não registrou o almoço." |
+| "Sem ficha ainda. Quando seu personal publicar, ela aparece aqui." | "Nenhum dado encontrado." |
+| "Não deu para salvar. Confira a conexão e tente de novo." | "Erro 500: falha na requisição." |
+
+- **Botão** começa por verbo, de 1 a 3 palavras: "Começar treino", "Registrar refeição", "Aceitar convite".
+- **Erro** diz o que aconteceu e o que fazer, sem código técnico e sem culpar a pessoa.
+- **Estado vazio** é um convite: diz o que vai aparecer ali e, quando existe, o caminho para chegar lá.
+- **Conquista** é celebrada uma vez, sem confete em cada toque.
+- Nada de "por favor", "simplesmente", "fácil" ou ponto de exclamação no texto do sistema.
+- Dado de saúde nunca aparece em notificação nem em texto que outra pessoa possa ver por cima do ombro.
+
+## App do cliente: estrutura
+
+Abas embaixo, nesta ordem, cada uma com a própria pilha de telas e o gesto de voltar do sistema:
+
+| Aba | O que tem |
+|---|---|
+| **Hoje** | Saudação, o próximo treino com "Começar treino", as refeições do dia e o resumo da semana |
+| **Treino** | Treino de hoje e a sessão, minha ficha, histórico e recordes |
+| **Dieta** | Refeições de hoje, o plano alimentar e o registro da refeição |
+| **Evolução** | Minha evolução, avaliação online e comparação de fotos |
+| **Perfil** | Editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e sair |
+
+O que é raro ou perigoso (excluir conta, baixar dados) fica no fim do Perfil, nunca na tela inicial. Estado técnico
+(serviço fora do ar) só aparece quando atrapalha a pessoa.
+
+## Web do profissional
+
+Segue a mesma paleta, a mesma fonte e o mesmo tom, com mais densidade: tabelas e listas em linhas com divisor, em vez
+de cartões soltos. A reforma das telas vem depois do app (DEV-0201 e DEV-0202).

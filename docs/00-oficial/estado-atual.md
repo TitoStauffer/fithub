@@ -1,6 +1,6 @@
 # Estado atual
 
-**Última revisão:** 22/11/2026
+**Última revisão:** 29/11/2026
 
 ## Existe
 
@@ -120,6 +120,9 @@
 
 - Regras de negócio, endpoints e tabelas dos serviços — épicos E1 em diante. Apps e demais bibliotecas — resto do E0.
 - Deploy na VPS — épico de operação.
+- Identidade visual no código (E14): o [guia de identidade visual](identidade-visual.md) e o ADR-017 existem
+  (DEV-0193), mas o pacote de tokens, o tema e as abas do app e o tema da web ainda não (DEV-0194 a DEV-0203). Hoje
+  o app não tem tema nem navegação por abas, e a web usa a base neutra do shadcn/ui.
 
 ## Limitações conhecidas
 
