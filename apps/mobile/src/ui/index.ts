@@ -1,0 +1,9 @@
+// Componentes base do app (DEV-0195), no visual do guia de identidade (docs/00-oficial/identidade-visual.md).
+export { Button, type ButtonVariant } from './Button';
+export { Badge, Card, ListItem, type BadgeTone } from './Card';
+export { EmptyState, Skeleton } from './Feedback';
+export { Choice, Choices, Field } from './Field';
+export { FontGate } from './FontGate';
+export { Screen, ScreenFooter } from './Screen';
+export { Alert, Text, type TextProps } from './Text';
+export { colors, iconSize, radius, space } from './theme';

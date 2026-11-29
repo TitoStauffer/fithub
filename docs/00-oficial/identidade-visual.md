@@ -97,8 +97,12 @@ trocar só os valores.
 
 ## Ícones e ilustração
 
-- **Ícones de traço** (contorno, não preenchidos), de um conjunto só nos dois apps, escolhido na DEV-0195. O ícone
-  acompanha um rótulo; ícone sozinho tem rótulo de acessibilidade.
+- **Ícones de traço** (contorno, não preenchidos), de um conjunto só nos dois apps: o [Lucide](https://lucide.dev),
+  escolhido pelo Tito na DEV-0195 entre o Lucide, o Ionicons e o Feather, pelo traço uniforme, por ter os ícones do
+  domínio (haltere, talheres) e por ter o mesmo conjunto na web (`lucide-react`). No app, `lucide-react-native` com
+  `react-native-svg`, importando ícone por ícone. O tamanho acompanha a linha do texto ao lado (24 com o corpo, 20
+  com o apoio), e a cor é um papel da paleta. O ícone acompanha um rótulo; ícone sozinho tem rótulo de
+  acessibilidade.
 - **Ilustração só nos estados vazios** (sem ficha, sem plano, sem histórico, sem avaliação): desenho simples, de
   traço e formas planas, nas cores da paleta, em SVG próprio. No resto, ícones.
 - Foto só a do próprio cliente (evolução, refeição), nunca foto de banco de imagens para enfeitar.

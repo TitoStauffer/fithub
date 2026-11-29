@@ -11,6 +11,9 @@ série, refeições, avaliações) chegam com as histórias do E1 em diante.
 | Jest + jest-expo + React Native Testing Library    | 30.5 / 58.0 / 14.1 | Testes de comportamento; JUnit em `reports/junit.xml` (jest-junit) para a guarda do CI                 |
 | expo-auth-session + expo-web-browser + expo-crypto | 58.0 / 58.1 / 58.0 | Login no navegador do sistema, com Authorization Code + PKCE                                           |
 | expo-secure-store                                  | 58.0               | Refresh token no cofre do sistema (Keychain / Keystore)                                                |
+| expo-font + @expo-google-fonts/plus-jakarta-sans   | 58.0 / 0.4         | A fonte do guia, carregada antes da primeira tela (DEV-0195)                                           |
+| react-native-safe-area-context                     | 5.11               | Área segura do aparelho (entalhe, ilha e barra de início)                                              |
+| lucide-react-native + react-native-svg             | 1.72 / 15.16       | Ícones de traço do guia, escolhidos pelo Tito (DEV-0195)                                               |
 
 ## Comandos
 
@@ -35,6 +38,7 @@ App.tsx                   tela de entrada sem sessão e área do cliente com ses
 src/features/auth/        sessão, login PKCE, cofre do refresh token e tela de entrada
 src/lib/apiFetch.ts       fetch autenticado (Bearer, nova tentativa no 401)
 src/features/<area>/      telas e chamadas de API por área, com os testes ao lado
+src/ui/                   tema e componentes base no visual do guia (DEV-0195)
 ```
 
 `features/status` é o exemplo do padrão de tela com dado remoto. Ele consulta o health público do
@@ -45,6 +49,33 @@ autoriza.
 
 O workspace nega o script de instalação do `@parcel/watcher`, que vem do Expo e já tem binário
 pré-compilado (`allowBuilds` no `pnpm-workspace.yaml`).
+
+## Tema e componentes base (DEV-0195)
+
+O visual segue o [guia de identidade visual](../../docs/00-oficial/identidade-visual.md). Toda cor, espaço, canto e
+tamanho vem do pacote `@fithub/design-tokens` pelo papel (`colors.accent`, `space[4]`, `radius.lg`), nunca por
+valor solto: o teste `src/ui/tokensOnly.test.ts` reprova cor em hexadecimal ou `rgb` nos componentes base (as telas
+entram na guarda quando passarem para os componentes, na DEV-0210). Para texto em
+laranja, use `accentText` (o `accent` dá 4,0:1 sobre a areia).
+
+- **Fonte:** `FontGate` carrega as quatro faces da escala (400, 500, 600 e 700) pelo `expo-font` e segura o app no
+  fundo areia até elas chegarem; se falharem, o app abre com a fonte do sistema. O `Text` escolhe a face pelo peso
+  da variante, porque o React Native não escolhe a face pelo `fontWeight` numa fonte própria.
+- **Componentes** (`src/ui`, importe de `../../ui`):
+    - `Screen`: fundo areia, área segura, título como cabeçalho e rolagem. O rodapé de `ScreenFooter` aparece no fim de
+      toda tela de dentro do provedor (para o status do serviço e o "Sair" da área do cliente, até as abas da DEV-0196);
+    - `Text`, com as variantes da escala (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`,
+      `caption`), a cor pelo papel e `tabular` para número que muda, e `Alert` para erro anunciado;
+    - `Button`: `primary` (a ação da tela, uma por tela), `secondary` (o padrão), `destructive` e `quiet` (voltar e
+      cancelar), com 44 de altura mínima;
+    - `Card`, `ListItem` (linha com seta que abre outra tela), `Badge`, `EmptyState` (convite com ação e
+      ilustração opcional, fora do leitor de tela) e `Skeleton` (bloco de carregamento, fora do leitor de tela);
+    - `Field` (rótulo, erro ligado ao campo e anel de foco no destaque), `Choices` e `Choice` (pílula de caixa de
+      seleção ou de rádio, com a marca além da cor).
+- **Ícones:** Lucide, importado ícone por ícone (`lucide-react-native/icons/check`), para o build não levar o
+  conjunto inteiro. No Jest, o `moduleNameMapper` aponta para o build CommonJS do pacote.
+- **Testes:** o `jest.setup.ts` usa o mock da área segura da própria biblioteca e já carrega o `ScrollView` e o
+  `react-native-svg`: sem cache (como no CI), a transformação deles caía no tempo do primeiro teste de cada arquivo.
 
 ## Login e sessão (DEV-0028)
 

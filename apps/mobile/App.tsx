@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createExpoAuthGateway } from './src/features/auth/expoAuthGateway';
 import { secureTokenStore } from './src/features/auth/secureTokenStore';
@@ -8,22 +9,30 @@ import { SessionProvider, useSession } from './src/features/auth/SessionProvider
 import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ClientArea } from './src/features/profile/ClientArea';
 import { ServiceStatus } from './src/features/status/ServiceStatus';
+import { FontGate } from './src/ui';
 
 // Uma sessão por app: é ela que guarda o access token em memória.
 const appSession = createSession(createExpoAuthGateway(), secureTokenStore);
 
-/** App do cliente: tela de entrada sem sessão e a área do cliente com sessão (DEV-0028, DEV-0041). */
+/**
+ * App do cliente: tela de entrada sem sessão e a área do cliente com sessão (DEV-0028, DEV-0041), dentro do provedor
+ * da área segura e com a Plus Jakarta Sans já carregada (DEV-0195).
+ */
 export default function App({ session = appSession }: { session?: Session }) {
     return (
-        <SessionProvider session={session}>
-            <View style={styles.container}>
-                <Text accessibilityRole="header" style={styles.title}>
-                    FitHub
-                </Text>
-                <Content />
-                <StatusBar style="dark" />
-            </View>
-        </SessionProvider>
+        <SafeAreaProvider>
+            <FontGate>
+                <SessionProvider session={session}>
+                    <View style={styles.container}>
+                        <Text accessibilityRole="header" style={styles.title}>
+                            FitHub
+                        </Text>
+                        <Content />
+                        <StatusBar style="dark" />
+                    </View>
+                </SessionProvider>
+            </FontGate>
+        </SafeAreaProvider>
     );
 }
 

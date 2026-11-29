@@ -39,7 +39,7 @@ const guideNames: Record<string, keyof ColorRoles> = {
 function guidePalette(): Map<string, string> {
     const section = guide.split('## Paleta')[1]?.split('### Contraste')[0] ?? '';
     const rows = [...section.matchAll(/^\| ([^|]+?) \| `(#[0-9A-F]{6})` \|/gim)];
-    return new Map(rows.map(([, name, hex]) => [name, hex]));
+    return new Map(rows.map(([, name = '', hex = '']) => [name, hex]));
 }
 
 describe('tokens de design', () => {
@@ -80,7 +80,9 @@ describe('tokens de design', () => {
         const fromGuide = guidePalette();
         assert.deepEqual([...fromGuide.keys()].sort(), Object.keys(guideNames).sort());
         for (const [name, hex] of fromGuide) {
-            assert.equal(colors[guideNames[name]].toUpperCase(), hex.toUpperCase(), `papel "${name}"`);
+            const role = guideNames[name];
+            assert.ok(role, `papel "${name}" fora do mapa`);
+            assert.equal(colors[role].toUpperCase(), hex.toUpperCase(), `papel "${name}"`);
         }
         assert.deepEqual(Object.values(guideNames).sort(), Object.keys(colors).sort());
     });
