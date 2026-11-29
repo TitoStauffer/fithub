@@ -382,7 +382,8 @@ function WorkoutTab({ apis }: { apis: ClientApis }) {
                     </ReloadOnFocus>
                 )}
             </Workout.Screen>
-            <Workout.Screen name="WorkoutSession" options={{ title: 'Treino' }}>
+            {/* A sessão tem a barra do descanso embaixo da rolagem: o título compacto, sem o grande que acompanha a rolagem. */}
+            <Workout.Screen name="WorkoutSession" options={{ title: 'Treino', headerLargeTitle: false }}>
                 {({ navigation: stack, route }) => (
                     <WorkoutSessionScreen
                         api={apis.sessions}

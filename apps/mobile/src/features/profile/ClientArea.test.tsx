@@ -524,13 +524,14 @@ describe('abas (DEV-0196)', () => {
     it('os atalhos da aba Hoje levam ao treino, à sessão iniciada e ao registro da refeição (DEV-0197)', async () => {
         const user = userEvent.setup();
         const start = jest.fn(async (_planId: string, _sessionId: string) => ({ id: 's1' }));
+        const view = jest.fn(() => new Promise<never>(() => undefined));
         await render(
             <ClientArea
                 api={withProfile()}
                 linkSource={NO_LINK}
                 workoutsApi={{ activePlans: jest.fn(async () => [PLAN]), start }}
                 sessionApi={{
-                    view: jest.fn(() => new Promise(() => undefined)),
+                    view,
                     record: jest.fn(),
                     remove: jest.fn(),
                     feedback: jest.fn(),
@@ -554,7 +555,8 @@ describe('abas (DEV-0196)', () => {
         await user.press(await screen.findByRole('button', { name: 'Começar treino' }));
         // O id da sessão vem do expo-crypto, que no Jest não gera UUID; aqui importa a ficha.
         expect(start.mock.calls[0]?.[0]).toBe('p1');
-        await waitFor(() => expect(headerTitles()).toContain('Treino'));
+        // A sessão abriu: é ela que lê o treino iniciado (revisão do PR #401).
+        await waitFor(() => expect(view).toHaveBeenCalledWith('s1'));
 
         await openTab(user, 'Hoje', 1);
         await user.press(await screen.findByRole('button', { name: 'Almoço, 12:30 · próxima' }));

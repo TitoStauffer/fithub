@@ -1,29 +1,49 @@
+import Check from 'lucide-react-native/icons/check';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import type { RecordedSet, SessionItem, SessionView } from '../../lib/api';
+import type { ClientExercise, RecordedSet, SessionItem, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Choices, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, Card, Choices, colors, Field, iconSize, radius, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
-import { FEELING_LABELS, parseLoad, parseReps, prefill, type SetDraft } from './sessionForm';
-import { newSessionId, setsAndReps, type SessionApi } from './workoutsApi';
+import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
+import { RestBar, useRestTimer } from './RestBar';
+import {
+    FEELING_LABELS,
+    loadText,
+    nudgeLoad,
+    nudgeReps,
+    parseLoad,
+    parseReps,
+    prefill,
+    type SetDraft,
+} from './sessionForm';
+import { newSessionId, setsAndReps, TECHNIQUE_LABELS, type SessionApi } from './workoutsApi';
 
 /**
- * Registro do treino por série (DEV-0071, FR-48, FR-49). Cada série vem preenchida (último treino ou prescrito) e
- * "Confirmar" grava com um toque; os campos permitem ajustar antes. O id da série é gerado no aparelho, então o
- * toque duplo e o reenvio não duplicam. Trocar pela alternativa muda o exercício das próximas séries do item. Sem
- * conexão, a tela avisa e mantém o que foi digitado (PRD §14).
+ * Registro do treino (DEV-0071, FR-48, FR-49), pensado para a academia na DEV-0198: um exercício por vez, com o
+ * progresso, o prescrito e o vídeo; cada série vem preenchida (último treino ou prescrito) e o ✓ grava com um toque.
+ * Tocar na série abre o ajuste rápido de carga e repetições. Ao concluir a série, começa o descanso prescrito, na barra
+ * embaixo. O id da série é gerado no aparelho, então o toque duplo e o reenvio não duplicam. Trocar pela alternativa
+ * muda o exercício das próximas séries do item. Sem conexão, a tela avisa e mantém o que foi digitado (PRD §14).
  */
 export function WorkoutSessionScreen({
     api,
     sessionId,
     newId = newSessionId,
+    openUrl = (url) => Linking.openURL(url),
+    clock,
+    onRestEnd,
     onFinished,
     onBack,
 }: {
     api: SessionApi;
     sessionId: string;
     newId?: () => string;
+    openUrl?: (url: string) => Promise<unknown>;
+    /** Relógio e fim do descanso injetáveis nos testes. */
+    clock?: () => number;
+    onRestEnd?: () => void;
     onFinished: () => void;
     onBack: () => void;
 }) {
@@ -38,6 +58,10 @@ export function WorkoutSessionScreen({
     const [busy, setBusy] = useState<string>();
     const [comment, setComment] = useState('');
     const [feeling, setFeeling] = useState<string>();
+    // O exercício na tela (índice na lista) e a série com o ajuste aberto.
+    const [index, setIndex] = useState<number>();
+    const [editing, setEditing] = useState<string>();
+    const rest = useRestTimer({ clock, onEnd: onRestEnd });
 
     useEffect(() => {
         let active = true;
@@ -47,6 +71,10 @@ export function WorkoutSessionScreen({
                 setSession(found);
                 setComment(found.comment ?? '');
                 setFeeling(found.feeling == null ? undefined : String(found.feeling));
+                // Abre no primeiro exercício com série por fazer; com tudo feito, no último.
+                const items = found.items ?? [];
+                const pending = items.findIndex((item) => (item.recorded?.length ?? 0) < (item.sets ?? 0));
+                setIndex((current) => current ?? (pending >= 0 ? pending : Math.max(items.length - 1, 0)));
             },
             (failure) => active && setError(messageOf(failure)),
         );
@@ -81,20 +109,24 @@ export function WorkoutSessionScreen({
     }
 
     const correctable = session.correctable !== false;
+    const items = session.items ?? [];
+    const currentIndex = Math.min(index ?? 0, Math.max(items.length - 1, 0));
+    const item = items[currentIndex];
+    const last = currentIndex === items.length - 1;
 
     const replaceSet = (position: number, saved: RecordedSet | undefined, removedId?: string) => {
         setSession((current) =>
             current
                 ? {
                       ...current,
-                      items: current.items?.map((item) => {
-                          if (item.position !== position) return item;
-                          const others = (item.recorded ?? []).filter(
-                              (each) => each.id !== (saved?.id ?? removedId),
+                      items: current.items?.map((each) => {
+                          if (each.position !== position) return each;
+                          const others = (each.recorded ?? []).filter(
+                              (set) => set.id !== (saved?.id ?? removedId),
                           );
                           const recorded = saved ? [...others, saved] : others;
                           return {
-                              ...item,
+                              ...each,
                               recorded: recorded.sort((a, b) => (a.setNumber ?? 0) - (b.setNumber ?? 0)),
                           };
                       }),
@@ -108,12 +140,13 @@ export function WorkoutSessionScreen({
      * série gravou, para corrigir carga e repetições não trocar o exercício sem o aluno pedir.
      */
     const confirm = async (
-        item: SessionItem,
+        target: SessionItem,
         setNumber: number,
         draft: SetDraft,
         setId: string,
         key: string,
         doneWith: string | undefined,
+        isNew: boolean,
     ) => {
         const loadKg = parseLoad(draft.load);
         const reps = parseReps(draft.reps);
@@ -121,7 +154,7 @@ export function WorkoutSessionScreen({
             setError('Informe a carga (em kg) e as repetições da série.');
             return;
         }
-        const position = item.position ?? 0;
+        const position = target.position ?? 0;
         setBusy(key);
         setError(undefined);
         try {
@@ -130,15 +163,18 @@ export function WorkoutSessionScreen({
                 setNumber,
                 loadKg,
                 reps,
-                exerciseId: doneWith && doneWith !== item.exercise?.id ? doneWith : null,
+                exerciseId: doneWith && doneWith !== target.exercise?.id ? doneWith : null,
             });
             replaceSet(position, saved);
-            // Gravada, a série mostra o que está no servidor: o rascunho sai.
+            // Gravada, a série mostra o que está no servidor: o rascunho sai e o ajuste fecha.
             setDrafts((all) => {
-                const rest = { ...all };
-                delete rest[key];
-                return rest;
+                const restDrafts = { ...all };
+                delete restDrafts[key];
+                return restDrafts;
             });
+            setEditing((current) => (current === key ? undefined : current));
+            // Só a série concluída agora começa o descanso; corrigir uma série feita não.
+            if (isNew && target.restSeconds) rest.start(target.restSeconds);
         } catch (failure) {
             // Sem conexão: o valor digitado fica, e o reenvio usa o mesmo id.
             setError(messageOf(failure));
@@ -147,12 +183,13 @@ export function WorkoutSessionScreen({
         }
     };
 
-    const remove = async (item: SessionItem, set: RecordedSet, key: string) => {
+    const remove = async (target: SessionItem, set: RecordedSet, key: string) => {
         setBusy(key);
         setError(undefined);
         try {
             await api.remove(sessionId, set.id ?? '');
-            replaceSet(item.position ?? 0, undefined, set.id);
+            replaceSet(target.position ?? 0, undefined, set.id);
+            setEditing(undefined);
         } catch (failure) {
             setError(messageOf(failure));
         } finally {
@@ -182,165 +219,413 @@ export function WorkoutSessionScreen({
         }
     };
 
+    const goTo = (next: number) => {
+        setEditing(undefined);
+        setIndex(next);
+    };
+
     return (
-        <Screen
-            title={
-                session.divisionName
-                    ? `Treino ${session.divisionLetter ?? ''} — ${session.divisionName}`
-                    : `Treino ${session.divisionLetter ?? ''}`
-            }
-        >
-            {correctable ? null : (
-                <Text accessibilityRole="alert" color="accentText">
-                    Este treino é de outro dia: já não dá para registrar nem corrigir as séries.
-                </Text>
-            )}
-            {error ? <Alert>{error}</Alert> : null}
-            {(session.items ?? []).map((item) => {
-                const position = item.position ?? 0;
-                const exerciseId = chosen[position] ?? item.exercise?.id;
-                const options = [item.exercise, ...(item.alternatives ?? [])].filter(
-                    (each) => each && each.id !== exerciseId,
-                );
-                const current = [item.exercise, ...(item.alternatives ?? [])].find(
-                    (each) => each?.id === exerciseId,
-                );
-                return (
-                    <View
-                        key={position}
-                        style={styles.card}
-                        accessibilityLabel={current?.name ?? 'Exercício'}
-                    >
-                        <Text variant="bodyStrong">{current?.name}</Text>
-                        <Text>Prescrito: {setsAndReps(item)}</Text>
-                        {correctable
-                            ? options.map((option) => (
-                                  <Button
-                                      key={option?.id}
-                                      onPress={() =>
-                                          setChosen((all) => ({ ...all, [position]: option?.id ?? '' }))
-                                      }
-                                  >
-                                      {option?.id === item.exercise?.id
-                                          ? `Voltar para ${option?.name ?? ''}`
-                                          : `Trocar por ${option?.name ?? ''}`}
-                                  </Button>
-                              ))
-                            : null}
-                        {Array.from({ length: item.sets ?? 0 }, (_, index) => index + 1).map((setNumber) => {
-                            const key = `${position}-${setNumber}`;
-                            const recorded = item.recorded?.find((each) => each.setNumber === setNumber);
-                            const draft =
-                                drafts[key] ??
-                                (recorded
-                                    ? {
-                                          load: String(recorded.loadKg ?? 0).replace('.', ','),
-                                          reps: String(recorded.reps ?? 0),
-                                      }
-                                    : prefill(item, setNumber, exerciseId));
-                            // A série registrada mostra e corrige o exercício que gravou, não o escolhido agora.
-                            const setExerciseId = recorded
-                                ? (recorded.exerciseId ?? item.exercise?.id)
-                                : exerciseId;
-                            const setName = [item.exercise, ...(item.alternatives ?? [])].find(
-                                (each) => each?.id === setExerciseId,
-                            )?.name;
-                            const label = `${setName ?? current?.name ?? ''}, série ${setNumber}`;
-                            const edit = (change: Partial<SetDraft>) =>
-                                setDrafts((all) => ({ ...all, [key]: { ...draft, ...change } }));
-                            return (
-                                <View key={key} style={styles.set}>
-                                    <Text>
-                                        Série {setNumber}
-                                        {recorded ? ' — registrada' : ''}
-                                    </Text>
-                                    <View style={styles.row}>
-                                        <Field
-                                            label={`Carga (kg) de ${label}`}
-                                            value={draft.load}
-                                            onChangeText={(load) => edit({ load })}
-                                            keyboardType="decimal-pad"
-                                            editable={correctable}
-                                        />
-                                        <Field
-                                            label={`Repetições de ${label}`}
-                                            value={draft.reps}
-                                            onChangeText={(reps) => edit({ reps })}
-                                            keyboardType="number-pad"
-                                            editable={correctable}
-                                        />
-                                    </View>
-                                    {correctable ? (
-                                        <View style={styles.row}>
-                                            <Button
-                                                disabled={busy === key}
-                                                onPress={() => {
-                                                    newIds.current[key] ??= newId();
-                                                    const id = recorded?.id ?? newIds.current[key];
-                                                    void confirm(
-                                                        item,
-                                                        setNumber,
-                                                        draft,
-                                                        id,
-                                                        key,
-                                                        setExerciseId,
-                                                    );
-                                                }}
-                                            >
-                                                {recorded ? `Corrigir ${label}` : `Confirmar ${label}`}
-                                            </Button>
-                                            {recorded ? (
-                                                <Button
-                                                    disabled={busy === key}
-                                                    onPress={() => void remove(item, recorded, key)}
-                                                >
-                                                    {`Apagar ${label}`}
-                                                </Button>
-                                            ) : null}
-                                        </View>
-                                    ) : null}
-                                </View>
-                            );
-                        })}
-                    </View>
-                );
-            })}
-            {correctable ? (
-                <>
-                    <Field
-                        label="Comentário do treino"
-                        value={comment}
-                        onChangeText={setComment}
-                        multiline
-                        maxLength={500}
-                    />
-                    <Choices
-                        label="Como foi o treino?"
-                        options={Object.entries(FEELING_LABELS).map(([value, text]) => ({
-                            value,
-                            label: text,
-                        }))}
-                        selected={feeling ? [feeling] : []}
-                        onToggle={(value) =>
-                            setFeeling((currentValue) => (currentValue === value ? undefined : value))
+        <View style={styles.page}>
+            <Screen
+                title={
+                    session.divisionName
+                        ? `Treino ${session.divisionLetter ?? ''} — ${session.divisionName}`
+                        : `Treino ${session.divisionLetter ?? ''}`
+                }
+            >
+                {correctable ? null : (
+                    <Text accessibilityRole="alert" color="accentText">
+                        Este treino é de outro dia: já não dá para registrar nem corrigir as séries.
+                    </Text>
+                )}
+                {error ? <Alert>{error}</Alert> : null}
+                {item ? (
+                    <ExerciseCard
+                        key={item.position}
+                        item={item}
+                        progress={`Exercício ${currentIndex + 1} de ${items.length}`}
+                        exerciseId={chosen[item.position ?? 0] ?? item.exercise?.id}
+                        correctable={correctable}
+                        drafts={drafts}
+                        editing={editing}
+                        busy={busy}
+                        openUrl={openUrl}
+                        onChoose={(exerciseId) =>
+                            setChosen((all) => ({ ...all, [item.position ?? 0]: exerciseId }))
                         }
+                        onEdit={(key) => setEditing((current) => (current === key ? undefined : key))}
+                        onDraft={(key, draft) => setDrafts((all) => ({ ...all, [key]: draft }))}
+                        onConfirm={(setNumber, draft, recorded, key, doneWith) => {
+                            newIds.current[key] ??= newId();
+                            const id = recorded?.id ?? newIds.current[key];
+                            void confirm(item, setNumber, draft, id, key, doneWith, !recorded);
+                        }}
+                        onRemove={(recorded, key) => void remove(item, recorded, key)}
                     />
-                    <Button variant="primary" disabled={busy === 'finish'} onPress={() => void finish()}>
-                        {busy === 'finish'
-                            ? 'Finalizando…'
-                            : session.finishedAt
-                              ? 'Salvar e voltar'
-                              : 'Finalizar treino'}
-                    </Button>
-                </>
+                ) : null}
+                {items.length > 1 ? (
+                    <View style={styles.paging}>
+                        {currentIndex > 0 ? (
+                            <View style={styles.pagingButton}>
+                                <Button variant="quiet" onPress={() => goTo(currentIndex - 1)}>
+                                    Exercício anterior
+                                </Button>
+                            </View>
+                        ) : null}
+                        {last ? null : (
+                            <View style={styles.pagingButton}>
+                                <Button onPress={() => goTo(currentIndex + 1)}>Próximo exercício</Button>
+                            </View>
+                        )}
+                    </View>
+                ) : null}
+                {correctable && last ? (
+                    <>
+                        <Field
+                            label="Comentário do treino"
+                            value={comment}
+                            onChangeText={setComment}
+                            multiline
+                            maxLength={500}
+                        />
+                        <Choices
+                            label="Como foi o treino?"
+                            options={Object.entries(FEELING_LABELS).map(([value, text]) => ({
+                                value,
+                                label: text,
+                            }))}
+                            selected={feeling ? [feeling] : []}
+                            onToggle={(value) =>
+                                setFeeling((currentValue) => (currentValue === value ? undefined : value))
+                            }
+                        />
+                        <Button variant="primary" disabled={busy === 'finish'} onPress={() => void finish()}>
+                            {busy === 'finish'
+                                ? 'Finalizando…'
+                                : session.finishedAt
+                                  ? 'Salvar e voltar'
+                                  : 'Finalizar treino'}
+                        </Button>
+                    </>
+                ) : null}
+                <BackButton onPress={onBack} />
+            </Screen>
+            {rest.running ? (
+                <RestBar
+                    remainingSeconds={rest.remainingSeconds}
+                    onAddExtra={rest.addExtra}
+                    onSkip={rest.skip}
+                />
             ) : null}
-            <BackButton onPress={onBack} />
-        </Screen>
+        </View>
     );
 }
 
+function ExerciseCard({
+    item,
+    progress,
+    exerciseId,
+    correctable,
+    drafts,
+    editing,
+    busy,
+    openUrl,
+    onChoose,
+    onEdit,
+    onDraft,
+    onConfirm,
+    onRemove,
+}: {
+    item: SessionItem;
+    progress: string;
+    exerciseId: string | undefined;
+    correctable: boolean;
+    drafts: Record<string, SetDraft>;
+    editing: string | undefined;
+    busy: string | undefined;
+    openUrl: (url: string) => Promise<unknown>;
+    onChoose: (exerciseId: string) => void;
+    onEdit: (key: string) => void;
+    onDraft: (key: string, draft: SetDraft) => void;
+    onConfirm: (
+        setNumber: number,
+        draft: SetDraft,
+        recorded: RecordedSet | undefined,
+        key: string,
+        doneWith: string | undefined,
+    ) => void;
+    onRemove: (recorded: RecordedSet, key: string) => void;
+}) {
+    const position = item.position ?? 0;
+    const exercises = [item.exercise, ...(item.alternatives ?? [])].filter((each): each is ClientExercise =>
+        Boolean(each),
+    );
+    const current = exercises.find((each) => each.id === exerciseId);
+    const options = exercises.filter((each) => each.id !== exerciseId);
+    const prescribed = [
+        setsAndReps(item),
+        item.loadKg != null ? `${loadText(item.loadKg)} kg` : null,
+        item.restSeconds ? `descanso ${item.restSeconds} s` : null,
+        item.technique ? TECHNIQUE_LABELS[item.technique] : null,
+    ].filter(Boolean);
+    // Vídeo do exercício em tela: o da alternativa escolhida ou, sem ele, o do item.
+    const mediaUrl = current?.mediaUrl;
+
+    return (
+        <View style={styles.exercise} accessibilityLabel={current?.name ?? 'Exercício'}>
+            <Text variant="caption" color="textSecondary">
+                {progress}
+            </Text>
+            <Text variant="title" accessibilityRole="header">
+                {current?.name}
+            </Text>
+            <Text color="textSecondary">Prescrito: {prescribed.join(' · ')}</Text>
+            {item.note ? <Text color="textSecondary">{item.note}</Text> : null}
+            {mediaUrl ? (
+                <Button variant="quiet" onPress={() => void openUrl(mediaUrl)}>
+                    Ver vídeo
+                </Button>
+            ) : null}
+            {correctable
+                ? options.map((option) => (
+                      <Button key={option.id} variant="quiet" onPress={() => onChoose(option.id ?? '')}>
+                          {option.id === item.exercise?.id
+                              ? `Voltar para ${option.name ?? ''}`
+                              : `Trocar por ${option.name ?? ''}`}
+                      </Button>
+                  ))
+                : null}
+            <Card style={styles.sets}>
+                {Array.from({ length: item.sets ?? 0 }, (_, setIndex) => setIndex + 1).map((setNumber) => {
+                    const key = `${position}-${setNumber}`;
+                    const recorded = item.recorded?.find((each) => each.setNumber === setNumber);
+                    const draft =
+                        drafts[key] ??
+                        (recorded
+                            ? { load: loadText(recorded.loadKg), reps: String(recorded.reps ?? 0) }
+                            : prefill(item, setNumber, exerciseId));
+                    // A série registrada mostra e corrige o exercício que gravou, não o escolhido agora.
+                    const setExerciseId = recorded ? (recorded.exerciseId ?? item.exercise?.id) : exerciseId;
+                    const setName = exercises.find((each) => each.id === setExerciseId)?.name;
+                    const label = `${setName ?? current?.name ?? ''}, série ${setNumber}`;
+                    // A da vez é a primeira sem registro: o ✓ dela vai no destaque.
+                    const next =
+                        !recorded &&
+                        Array.from({ length: setNumber - 1 }, (_, earlier) => earlier + 1).every((earlier) =>
+                            item.recorded?.some((each) => each.setNumber === earlier),
+                        );
+                    return (
+                        <SetRow
+                            key={key}
+                            setNumber={setNumber}
+                            label={label}
+                            draft={draft}
+                            recorded={recorded}
+                            next={next}
+                            divider={setNumber > 1}
+                            open={editing === key}
+                            correctable={correctable}
+                            busy={busy === key}
+                            onToggle={() => onEdit(key)}
+                            onDraft={(change) => onDraft(key, { ...draft, ...change })}
+                            onConfirm={() => onConfirm(setNumber, draft, recorded, key, setExerciseId)}
+                            onRemove={() => recorded && onRemove(recorded, key)}
+                        />
+                    );
+                })}
+            </Card>
+        </View>
+    );
+}
+
+function SetRow({
+    setNumber,
+    label,
+    draft,
+    recorded,
+    next,
+    divider,
+    open,
+    correctable,
+    busy,
+    onToggle,
+    onDraft,
+    onConfirm,
+    onRemove,
+}: {
+    setNumber: number;
+    label: string;
+    draft: SetDraft;
+    recorded: RecordedSet | undefined;
+    next: boolean;
+    divider: boolean;
+    open: boolean;
+    correctable: boolean;
+    busy: boolean;
+    onToggle: () => void;
+    onDraft: (change: Partial<SetDraft>) => void;
+    onConfirm: () => void;
+    onRemove: () => void;
+}) {
+    const summary = `${draft.load} kg × ${draft.reps}`;
+    return (
+        <View style={[styles.set, divider ? styles.setDivider : null]}>
+            <View style={styles.setLine}>
+                <Text variant="secondary" color="textSecondary" style={styles.setNumber}>
+                    {setNumber}
+                </Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ajustar ${label}: ${draft.load} kg, ${draft.reps} repetições${
+                        recorded ? ', registrada' : ''
+                    }`}
+                    accessibilityState={{ expanded: open }}
+                    disabled={!correctable}
+                    onPress={onToggle}
+                    style={({ pressed }) => [styles.summary, pressed ? styles.pressed : null]}
+                >
+                    <Text
+                        variant={next ? 'bodyStrong' : 'body'}
+                        color={recorded || next ? 'text' : 'textSecondary'}
+                        tabular
+                    >
+                        {summary}
+                    </Text>
+                </Pressable>
+                {recorded ? (
+                    <View testID={`set-done-${setNumber}`} style={[styles.check, styles.checkDone]}>
+                        <Check size={iconSize.small} color={colors.onAccent} />
+                    </View>
+                ) : correctable ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Confirmar ${label}`}
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={onConfirm}
+                        style={({ pressed }) => [
+                            styles.check,
+                            next ? styles.checkNext : styles.checkLater,
+                            pressed ? styles.pressed : null,
+                        ]}
+                    >
+                        <Check size={iconSize.small} color={next ? colors.onAccent : colors.controlBorder} />
+                    </Pressable>
+                ) : null}
+            </View>
+            {open && correctable ? (
+                <View style={styles.editor}>
+                    <View style={styles.row}>
+                        <Stepper
+                            label={`Menos carga em ${label}`}
+                            text="−"
+                            onPress={() => onDraft({ load: nudgeLoad(draft.load, -1) })}
+                        />
+                        <View style={styles.field}>
+                            <Field
+                                label={`Carga (kg) de ${label}`}
+                                value={draft.load}
+                                onChangeText={(load) => onDraft({ load })}
+                                keyboardType="decimal-pad"
+                            />
+                        </View>
+                        <Stepper
+                            label={`Mais carga em ${label}`}
+                            text="+"
+                            onPress={() => onDraft({ load: nudgeLoad(draft.load, 1) })}
+                        />
+                    </View>
+                    <View style={styles.row}>
+                        <Stepper
+                            label={`Menos repetições em ${label}`}
+                            text="−"
+                            onPress={() => onDraft({ reps: nudgeReps(draft.reps, -1) })}
+                        />
+                        <View style={styles.field}>
+                            <Field
+                                label={`Repetições de ${label}`}
+                                value={draft.reps}
+                                onChangeText={(reps) => onDraft({ reps })}
+                                keyboardType="number-pad"
+                            />
+                        </View>
+                        <Stepper
+                            label={`Mais repetições em ${label}`}
+                            text="+"
+                            onPress={() => onDraft({ reps: nudgeReps(draft.reps, 1) })}
+                        />
+                    </View>
+                    {recorded ? (
+                        <View style={styles.row}>
+                            <View style={styles.field}>
+                                <Button disabled={busy} onPress={onConfirm}>
+                                    {`Corrigir ${label}`}
+                                </Button>
+                            </View>
+                            <View style={styles.field}>
+                                <Button variant="quiet" disabled={busy} onPress={onRemove}>
+                                    {`Apagar ${label}`}
+                                </Button>
+                            </View>
+                        </View>
+                    ) : null}
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
+function Stepper({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={({ pressed }) => [styles.stepper, pressed ? styles.pressed : null]}
+        >
+            <Text variant="title" color="accentText">
+                {text}
+            </Text>
+        </Pressable>
+    );
+}
+
+const CHECK = space[8];
+
 const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
-    set: { gap: space[1] },
-    row: { flexDirection: 'row', gap: space[2] },
+    page: { flex: 1, backgroundColor: colors.background },
+    exercise: { gap: space[2] },
+    sets: { gap: 0, paddingVertical: space[1] },
+    set: { paddingVertical: space[2], gap: space[2] },
+    setDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
+    setLine: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+    setNumber: { width: space[4] },
+    summary: { flex: 1, minHeight: minTouchTarget, justifyContent: 'center' },
+    check: {
+        width: CHECK,
+        height: CHECK,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        // A área de toque chega a 44 sem aumentar o desenho.
+        margin: (minTouchTarget - CHECK) / 2,
+    },
+    checkDone: { backgroundColor: colors.success },
+    checkNext: { backgroundColor: colors.accent },
+    checkLater: { borderWidth: borderWidth.focus, borderColor: colors.controlBorder },
+    editor: { gap: space[2] },
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+    field: { flex: 1 },
+    stepper: {
+        width: minTouchTarget,
+        height: minTouchTarget,
+        borderRadius: radius.md,
+        borderWidth: borderWidth.control,
+        borderColor: colors.controlBorder,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    paging: { flexDirection: 'row', gap: space[2] },
+    pagingButton: { flex: 1 },
+    pressed: { opacity: pressedOpacity },
 });

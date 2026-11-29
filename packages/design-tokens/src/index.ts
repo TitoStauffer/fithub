@@ -120,6 +120,9 @@ export const contrastPairs: readonly {
     { foreground: 'controlBorder', background: 'surface', kind: 'nonText' },
     { foreground: 'accent', background: 'background', kind: 'nonText' },
     { foreground: 'accent', background: 'surface', kind: 'nonText' },
+    // A barra do descanso da sessão (DEV-0198): fundo no texto, rótulo no cartão e ações no destaque suave.
+    { foreground: 'surface', background: 'text', kind: 'text' },
+    { foreground: 'accentSoft', background: 'text', kind: 'text' },
 ];
 
 /** Contraste mínimo de cada tipo de par, pela WCAG 2.2 AA. */

@@ -21,6 +21,20 @@ export function parseReps(text: string): number | undefined {
     return /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
 }
 
+/** O passo do ajuste rápido de carga: a menor anilha comum, 2,5 kg (1,25 de cada lado da barra). */
+export const LOAD_STEP = 2.5;
+
+/** A carga um passo acima ou abaixo, nunca negativa; texto que não é número parte do zero (DEV-0198). */
+export function nudgeLoad(text: string, direction: 1 | -1): string {
+    const next = Math.max(0, (parseLoad(text) ?? 0) + direction * LOAD_STEP);
+    return loadText(Math.round(next * 100) / 100);
+}
+
+/** As repetições uma acima ou abaixo, nunca negativas. */
+export function nudgeReps(text: string, direction: 1 | -1): string {
+    return String(Math.max(0, (parseReps(text) ?? 0) + direction));
+}
+
 /** As séries do último treino com o exercício feito: o do item ou a alternativa escolhida. */
 export function lastSets(item: SessionItem, exerciseId: string | undefined): RecordedSet[] {
     if (!exerciseId || exerciseId === item.exercise?.id) return item.last ?? [];
