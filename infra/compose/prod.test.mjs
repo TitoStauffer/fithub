@@ -351,6 +351,36 @@ test('backup diário agendado, com retenção de 30 dias', () => {
   assert.equal(backup.environment.BACKUP_SCHEDULE, '0 3 * * *');
 });
 
+// Limite de memória (DEV-0211): sem ele, a JVM dos serviços (MaxRAMPercentage=75) calcula o heap sobre a VPS
+// inteira, e qualquer container sob carga derruba os outros.
+const MiB = 1024 * 1024;
+const memoryLimits = () =>
+  Object.entries(resolved.config.services)
+    .filter(([, service]) => service.restart === 'unless-stopped')
+    .map(([name, service]) => [name, Number(service.mem_limit ?? 0)]);
+
+test('todo container de longa duração tem limite de memória (DEV-0211)', () => {
+  const limits = memoryLimits();
+  const infra = ['backup', 'keycloak', 'otel-lgtm', 'postgres', 'rabbitmq', 'seaweedfs', 'traefik', 'web'];
+  assert.deepEqual(limits.map(([name]) => name).sort(), [...infra, ...Object.keys(SERVICES)].sort());
+  assert.deepEqual(
+    limits.filter(([, bytes]) => !(bytes > 0)).map(([name]) => name),
+    [],
+  );
+});
+
+test('o limite dos serviços Java comporta o heap (75%) e a memória fora dele (DEV-0211)', () => {
+  for (const name of Object.keys(SERVICES)) {
+    assert.match(read(`services/${name}/Dockerfile`), /-XX:MaxRAMPercentage=75/, name);
+    assert.ok(Number(resolved.config.services[name].mem_limit) >= 768 * MiB, `${name}: limite abaixo de 768 MiB`);
+  }
+});
+
+test('a soma dos limites cabe na VPS recomendada, de 16 GB, com 2 GB para o sistema (DEV-0211)', () => {
+  const total = memoryLimits().reduce((sum, [, bytes]) => sum + bytes, 0);
+  assert.ok(total <= 14 * 1024 * MiB, `soma dos limites: ${Math.round(total / MiB)} MiB`);
+});
+
 test('logs e traces com retenção de 30 dias (ADR-012)', () => {
   for (const name of Object.keys(SERVICES)) {
     assert.equal(resolved.config.services[name].environment.LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY, '30', name);

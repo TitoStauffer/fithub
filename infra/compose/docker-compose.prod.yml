@@ -3,10 +3,15 @@
 # Os segredos vêm do .env desta pasta, na VPS (modelo: .env.prod.example); sem cada um, o compose não sobe.
 # O workflow Deploy copia esta pasta e roda, com a tag da imagem (SHA do commit):
 #   FITHUB_IMAGE_TAG=<sha> docker compose -f infra/compose/docker-compose.prod.yml up -d --wait
+# Memória (DEV-0211): todo container de longa duração tem mem_limit, medido no smoke com folga. A soma dá 8,7 GB:
+# a VPS recomendada tem 16 GB; numa de 8 GB, os limites passam da memória (infra/README.md).
 name: fithub
 
 x-service: &service
   restart: unless-stopped
+  # Limite de memória (DEV-0211): a JVM roda com MaxRAMPercentage=75 (Dockerfile), então o heap fica em 672 MB.
+  # Sem o limite, ela calcularia o heap sobre a VPS inteira, e um serviço sob carga derrubaria os outros.
+  mem_limit: 896m
   depends_on: &service-depends-on
     postgres:
       condition: service_healthy
@@ -43,6 +48,7 @@ services:
   traefik:
     image: traefik:v3.7.20
     restart: unless-stopped
+    mem_limit: 256m
     # Configuração estática por argumentos; as rotas ficam em arquivo (sem o socket do Docker).
     command:
       - --entrypoints.web.address=:80
@@ -76,6 +82,7 @@ services:
   postgres:
     image: postgres:17.12
     restart: unless-stopped
+    mem_limit: 768m
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
@@ -100,6 +107,7 @@ services:
   rabbitmq:
     image: rabbitmq:4.3.8-management
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       # Administrador do broker, só para a operação; cada serviço tem o seu usuário (rabbitmq-users).
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_ADMIN_USER:?defina RABBITMQ_ADMIN_USER no .env}
@@ -134,6 +142,7 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     restart: unless-stopped
+    mem_limit: 1536m
     # Modo de produção atrás do Traefik, em /auth. Importa o realm só quando ele ainda não existe no banco, com o
     # endereço da web e o SMTP de produção (DEV-0176): o realm usa os de desenvolvimento como padrão.
     command: start --import-realm
@@ -183,6 +192,7 @@ services:
   seaweedfs:
     image: chrislusf/seaweedfs:4.54
     restart: unless-stopped
+    mem_limit: 384m
     # Uma identidade S3 por serviço, só com o próprio bucket (seaweedfs/start.sh).
     entrypoint: ["sh", "/init/start.sh"]
     environment:
@@ -293,12 +303,14 @@ services:
   web:
     image: ghcr.io/${FITHUB_IMAGE_OWNER:-titostauffer}/fithub-web:${FITHUB_IMAGE_TAG:?informe FITHUB_IMAGE_TAG (SHA do commit)}
     restart: unless-stopped
+    mem_limit: 64m
     logging: *logging
 
   # Backup diário dos bancos (DEV-0108) às 03:00 UTC, num volume próprio; a cópia para fora da VPS é do Tito.
   backup:
     image: postgres:17.12-alpine
     restart: unless-stopped
+    mem_limit: 256m
     command: ["sh", "/scripts/cron-entrypoint.sh"]
     environment:
       PGHOST: postgres
@@ -320,6 +332,7 @@ services:
   otel-lgtm:
     image: grafana/otel-lgtm:0.40.0
     restart: unless-stopped
+    mem_limit: 1536m
     ports:
       # Grafana só por túnel SSH: ssh -L 3000:127.0.0.1:3000 <vps>.
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
