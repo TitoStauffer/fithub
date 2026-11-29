@@ -36,6 +36,7 @@ O e-mail que receberia os alertas ainda não existe: o domínio não foi comprad
    - a política manda tudo para o destino "FitHub e-mail", com o endereço em `FITHUB_ALERT_EMAIL`;
    - o SMTP do Grafana usa o mesmo do convite e da verificação do cadastro (`SMTP_*`);
    - o envio só liga com `FITHUB_ALERT_EMAIL_ENABLED=true` (`GF_SMTP_ENABLED`). Até lá, as regras são avaliadas e nada sai;
+   - o remetente é próprio (`FITHUB_ALERT_EMAIL_FROM`), com um padrão válido (`alertas@fithub.invalid`). O Grafana valida o remetente na subida mesmo com o envio desligado, e um endereço inválido derruba o `otel-lgtm` inteiro, com os logs e as métricas. Usar o `KEYCLOAK_MAIL_FROM` amarraria a observabilidade a esse campo;
    - para ligar, basta configurar o `.env`, sem mudar código.
 
 4. **Nenhum alerta aponta uma pessoa:**

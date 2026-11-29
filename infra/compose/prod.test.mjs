@@ -181,11 +181,18 @@ test('os alertas estão montados no Grafana, com o e-mail desligado por padrão 
   assert.equal(lgtm.environment.GF_SMTP_ENABLED, 'false');
   assert.equal(lgtm.environment.FITHUB_ALERT_EMAIL, 'alertas@fithub.invalid');
   assert.equal(lgtm.environment.GF_SMTP_STARTTLS_POLICY, 'MandatoryStartTLS');
+  // O Grafana valida o remetente na subida mesmo com o SMTP desligado, e não sobe com endereço sem domínio de topo
+  // (o smoke do PR #374 caiu com nao-responda@teste-smoke): o padrão é próprio e válido, sem depender de outro campo.
+  assert.equal(lgtm.environment.GF_SMTP_FROM_ADDRESS, 'alertas@fithub.invalid');
+  assert.match(lgtm.environment.GF_SMTP_FROM_ADDRESS, /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/);
 
-  const on = compose(`${example}\nFITHUB_ALERT_EMAIL_ENABLED=true\nFITHUB_ALERT_EMAIL=quem@exemplo.com\n`);
+  const on = compose(
+    `${example}\nFITHUB_ALERT_EMAIL_ENABLED=true\nFITHUB_ALERT_EMAIL=quem@exemplo.com\nFITHUB_ALERT_EMAIL_FROM=alertas@exemplo.com\n`,
+  );
   assert.ok(on.ok, on.error);
   assert.equal(on.config.services['otel-lgtm'].environment.GF_SMTP_ENABLED, 'true');
   assert.equal(on.config.services['otel-lgtm'].environment.FITHUB_ALERT_EMAIL, 'quem@exemplo.com');
+  assert.equal(on.config.services['otel-lgtm'].environment.GF_SMTP_FROM_ADDRESS, 'alertas@exemplo.com');
 });
 
 // As regras não apontam pessoa (DEV-0192): as do Loki só contam linhas por serviço, as do Prometheus só agregam por

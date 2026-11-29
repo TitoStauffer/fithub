@@ -331,7 +331,9 @@ services:
       GF_SMTP_USER: ${SMTP_USERNAME:?defina SMTP_USERNAME no .env}
       GF_SMTP_PASSWORD: ${SMTP_PASSWORD:?defina SMTP_PASSWORD no .env}
       GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
-      GF_SMTP_FROM_ADDRESS: ${KEYCLOAK_MAIL_FROM:?defina KEYCLOAK_MAIL_FROM no .env}
+      # O Grafana valida o remetente na subida mesmo com o SMTP desligado, e um endereço inválido o derruba: o
+      # remetente dos alertas é próprio, com um padrão válido, para o e-mail nunca levar a observabilidade junto.
+      GF_SMTP_FROM_ADDRESS: ${FITHUB_ALERT_EMAIL_FROM:-alertas@fithub.invalid}
       GF_SMTP_FROM_NAME: FitHub alertas
       FITHUB_ALERT_EMAIL: ${FITHUB_ALERT_EMAIL:-alertas@fithub.invalid}
     volumes:

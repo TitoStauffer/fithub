@@ -63,6 +63,24 @@
             "find": "status=~\"5..\"} offset 15m",
             "replace": "status=~\"5..\"}",
             "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M8",
+            "description": "O remetente dos alertas volta a depender do KEYCLOAK_MAIL_FROM, que pode derrubar o Grafana na subida",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "GF_SMTP_FROM_ADDRESS: ${FITHUB_ALERT_EMAIL_FROM:-alertas@fithub.invalid}",
+            "replace": "GF_SMTP_FROM_ADDRESS: ${KEYCLOAK_MAIL_FROM:?defina KEYCLOAK_MAIL_FROM no .env}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M9",
+            "description": "O remetente padrão dos alertas fica sem domínio de topo, e o Grafana não sobe",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "${FITHUB_ALERT_EMAIL_FROM:-alertas@fithub.invalid}",
+            "replace": "${FITHUB_ALERT_EMAIL_FROM:-alertas@fithub}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
         }
     ]
 }

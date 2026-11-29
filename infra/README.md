@@ -199,9 +199,11 @@ ssh -L 8080:127.0.0.1:8080 -L 3000:127.0.0.1:3000 <usuario>@<vps>   # console em
 O console usa o endereço do túnel (`KC_HOSTNAME_ADMIN`): abra pela porta 8080 local, ou ajuste `KEYCLOAK_ADMIN_PORT`.
 
 **Alertas (DEV-0192):** no Grafana, **Alerting → Alert rules** mostra o estado das cinco regras. O e-mail fica
-desligado até existir o e-mail do domínio. Para ligar, descomente no `.env` `FITHUB_ALERT_EMAIL_ENABLED=true` e
-`FITHUB_ALERT_EMAIL=<quem recebe>` e recrie o `otel-lgtm` (`docker compose ... up -d otel-lgtm`). O envio usa o SMTP
-de `SMTP_*`, com STARTTLS obrigatório, e o remetente de `KEYCLOAK_MAIL_FROM`. Para testar, em **Alerting → Contact
+desligado até existir o e-mail do domínio. Para ligar, descomente no `.env` `FITHUB_ALERT_EMAIL_ENABLED=true`,
+`FITHUB_ALERT_EMAIL=<quem recebe>` e `FITHUB_ALERT_EMAIL_FROM=<remetente aceito pelo SMTP>` e recrie o `otel-lgtm`
+(`docker compose ... up -d otel-lgtm`). O envio usa o SMTP de `SMTP_*`, com STARTTLS obrigatório. O remetente é
+próprio porque o Grafana valida o endereço na subida mesmo com o envio desligado, e um endereço inválido derruba o
+`otel-lgtm` inteiro; o padrão (`alertas@fithub.invalid`) é válido. Para testar, em **Alerting → Contact
 points → FitHub e-mail**, use **Test**.
 
 ### Preparar a VPS (uma vez)
