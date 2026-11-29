@@ -93,11 +93,20 @@ export function MyProgressScreen({
                 {trainingAdherence && trainingAdherence.percent === undefined ? (
                     <Text>Sem ficha no período. A aderência aparece com a ficha publicada.</Text>
                 ) : null}
+                {/* Esperado fracionado abaixo de 1 treino (ficha de poucos dias) não diz nada a quem treina; a regra
+                    do cálculo continua a da DEV-0091 (DEV-0191, igual à web na DEV-0188). */}
                 {trainingAdherence && trainingAdherence.percent !== undefined ? (
-                    <Text>
-                        Aderência: {trainingAdherence.done} de {formatNumber(trainingAdherence.expected ?? 0)}{' '}
-                        treinos esperados ({formatNumber(trainingAdherence.percent)}%)
-                    </Text>
+                    (trainingAdherence.expected ?? 0) < 1 ? (
+                        <Text>
+                            Ficha publicada há pouco: a aderência aparece a partir da primeira semana.
+                        </Text>
+                    ) : (
+                        <Text>
+                            Aderência: {trainingAdherence.done} de{' '}
+                            {formatNumber(trainingAdherence.expected ?? 0)} treinos esperados (
+                            {formatNumber(trainingAdherence.percent)}%)
+                        </Text>
+                    )
                 ) : null}
                 {training.data && exercises.length === 0 ? (
                     <Text>Nenhum treino finalizado no período.</Text>

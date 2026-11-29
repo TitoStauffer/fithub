@@ -108,6 +108,36 @@ describe('Minha evolução (DEV-0096)', () => {
         expect(api.body).toHaveBeenCalledTimes(1);
     });
 
+    // DEV-0191: ficha publicada há poucos dias espera menos de 1 treino no período (1 divisão × 1 dia / 7).
+    function withAdherence(done: number, expected: number, percent: number) {
+        return fakeApi({
+            training: jest.fn(async () => ({
+                ...TRAINING,
+                adherence: { done, expected, percent, weeks: [] },
+            })),
+        });
+    }
+
+    it('com menos de 1 treino esperado, diz que a ficha é recente, sem fração nem percentual', async () => {
+        await renderScreen(withAdherence(0, 0.1, 0));
+
+        expect(
+            await screen.findByText(
+                'Ficha publicada há pouco: a aderência aparece a partir da primeira semana.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(/treinos esperados/)).toBeNull();
+        // A aderência da dieta continua com o percentual dela.
+        expect(await screen.findByText('Aderência: 3 de 8 refeições (37,5%)')).toBeOnTheScreen();
+    });
+
+    it('com 1 treino esperado, mostra o número e o percentual', async () => {
+        await renderScreen(withAdherence(1, 1, 100));
+
+        expect(await screen.findByText('Aderência: 1 de 1 treinos esperados (100%)')).toBeOnTheScreen();
+        expect(screen.queryByText(/Ficha publicada há pouco/)).toBeNull();
+    });
+
     it('sem ficha, sem plano e sem avaliação, cada bloco diz o que falta', async () => {
         await renderScreen(
             fakeApi({

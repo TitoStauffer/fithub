@@ -1,0 +1,23 @@
+{
+    "issue": "DEV-0191",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A aderência do treino no app volta a mostrar a fração de treino esperado de uma ficha recente",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "(trainingAdherence.expected ?? 0) < 1 ? (",
+            "replace": "false ? (",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/features/progress"]
+        },
+        {
+            "id": "M2",
+            "description": "Com exatamente 1 treino esperado, a aderência do treino no app esconde o número",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "(trainingAdherence.expected ?? 0) < 1 ? (",
+            "replace": "(trainingAdherence.expected ?? 0) <= 1 ? (",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/features/progress"]
+        }
+    ]
+}
