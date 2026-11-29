@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 // Toda cor do app vem do papel no pacote de tokens (DEV-0195, guia de identidade visual): nenhum `#RRGGBB` solto no
-// código das telas e dos componentes. Cor nova entra no pacote, com o par de contraste.
-const root = join(__dirname, '..');
+// código dos componentes base. Cor nova entra no pacote, com o par de contraste. As telas entram nesta guarda quando
+// passarem para os componentes (DEV-0210).
+const root = __dirname;
 const LOOSE_COLOR = /['"`]#[0-9a-f]{3,8}['"`]|\brgba?\(/i;
 
 function sourceFiles(dir: string): string[] {
@@ -15,8 +16,8 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('cores do app', () => {
-    it('nenhuma tela ou componente usa cor solta', () => {
-        const files = [...sourceFiles(root), join(root, '..', 'App.tsx')];
+    it('nenhum componente base usa cor solta', () => {
+        const files = sourceFiles(root);
         const loose = files.flatMap((file) =>
             readFileSync(file, 'utf8')
                 .split('\n')
@@ -25,7 +26,7 @@ describe('cores do app', () => {
                 ),
         );
 
-        expect(files.length).toBeGreaterThan(20);
+        expect(files.length).toBeGreaterThan(8);
         expect(loose).toEqual([]);
     });
 

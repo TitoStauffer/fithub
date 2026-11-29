@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
 import type { ClientProfile } from '../../lib/api';
-import { Alert, Button, Choices, Field, Screen } from '../../ui';
 import { splitErrors, type ProfileApi } from './profileApi';
 import {
     EMPTY_PROFILE,
@@ -11,6 +12,7 @@ import {
     type ProfileErrors,
     type ProfileForm,
 } from './profileForm';
+import { Alert, Button, Choices, Field } from './ui';
 
 const FIELDS = ['name', 'birthDate', 'gender', 'heightCm', 'goal'] as const;
 
@@ -62,7 +64,10 @@ export function ProfileFormScreen({
     };
 
     return (
-        <Screen title={initial === EMPTY_PROFILE ? 'Seu perfil' : 'Editar perfil'}>
+        <View style={styles.form}>
+            <Text accessibilityRole="header" style={styles.title}>
+                {initial === EMPTY_PROFILE ? 'Seu perfil' : 'Editar perfil'}
+            </Text>
             <Field
                 label="Nome"
                 value={form.name}
@@ -99,14 +104,15 @@ export function ProfileFormScreen({
                 error={errors.goal}
             />
             {formError ? <Alert>{formError}</Alert> : null}
-            <Button variant="primary" onPress={() => void submit()} disabled={saving}>
+            <Button onPress={() => void submit()} disabled={saving}>
                 {saving ? 'Salvando…' : 'Salvar perfil'}
             </Button>
-            {onCancel ? (
-                <Button variant="quiet" onPress={onCancel}>
-                    Voltar
-                </Button>
-            ) : null}
-        </Screen>
+            {onCancel ? <Button onPress={onCancel}>Voltar</Button> : null}
+        </View>
     );
 }
+
+const styles = StyleSheet.create({
+    form: { gap: 10, alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
+});

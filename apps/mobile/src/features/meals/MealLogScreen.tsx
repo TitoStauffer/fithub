@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiProblemError, OfflineError, type MealPlanToday } from '../../lib/api';
-import { Alert, Button, Choice, Field, Screen, space, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
+import { Alert, Button, Field } from '../profile/ui';
 import type { MealPhotoSource, MealShot } from './mealPhotoSource';
 import { LOG_STATUSES, MAX_DEVIATION, amountText, newLogId, type LogStatus, type MealsApi } from './mealsApi';
 
@@ -47,14 +47,12 @@ export function MealLogScreen({
 
     if (!plan || !meal) {
         return (
-            <Screen>
+            <View style={styles.box}>
                 <Alert>
                     Esta refeição não está mais no plano. Volte e abra as refeições de hoje de novo.
                 </Alert>
-                <Button variant="quiet" onPress={() => onDone(false)}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={() => onDone(false)}>Voltar</Button>
+            </View>
         );
     }
 
@@ -126,8 +124,11 @@ export function MealLogScreen({
     };
 
     return (
-        <Screen title={`${existing ? 'Corrigir registro' : 'Registrar refeição'}: ${meal.name}`}>
-            <Text variant="bodyStrong">Como foi?</Text>
+        <ScrollView contentContainerStyle={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                {existing ? 'Corrigir registro' : 'Registrar refeição'}: {meal.name}
+            </Text>
+            <Text style={styles.label}>Como foi?</Text>
             <View style={styles.row} accessibilityLabel="Como foi a refeição">
                 {LOG_STATUSES.map((option) => (
                     <Option
@@ -172,7 +173,7 @@ export function MealLogScreen({
                 error={errors.deviation}
                 placeholder="Ex.: comi pizza no lugar do jantar"
             />
-            <Text color="textSecondary">
+            <Text>
                 {shot
                     ? 'Foto do prato escolhida: vai junto com o registro.'
                     : existing?.photoUrl
@@ -185,22 +186,34 @@ export function MealLogScreen({
             </View>
             {errors.photo ? <Alert>{errors.photo}</Alert> : null}
             {error ? <Alert>{error}</Alert> : null}
-            <Button variant="primary" onPress={() => void save()} disabled={saving}>
+            <Button onPress={() => void save()} disabled={saving}>
                 {saving ? 'Enviando…' : 'Salvar registro'}
             </Button>
-            <Button variant="quiet" onPress={() => onDone(false)}>
-                Voltar
-            </Button>
-        </Screen>
+            <Button onPress={() => onDone(false)}>Voltar</Button>
+        </ScrollView>
     );
 }
 
-/** Escolha única do registro, como pílula com o papel de rádio. */
 function Option({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
-    return <Choice role="radio" label={label} checked={checked} onPress={onPress} />;
+    return (
+        <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked }}
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={[styles.option, checked ? styles.optionChecked : null]}
+        >
+            <Text>{label}</Text>
+        </Pressable>
+    );
 }
 
 const styles = StyleSheet.create({
-    row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    item: { gap: space[1] },
+    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+    label: { fontWeight: '600' },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    item: { gap: 4 },
+    option: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
+    optionChecked: { backgroundColor: '#dbeafe', borderColor: '#2563eb' },
 });

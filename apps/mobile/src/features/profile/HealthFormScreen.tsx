@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
 import { ApiProblemError, type HealthConsentTerms } from '../../lib/api';
-import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
 import { messageOf, splitErrors, type ProfileApi } from './profileApi';
 import {
     CONDITIONS,
@@ -11,6 +12,7 @@ import {
     type Condition,
     type HealthForm,
 } from './profileForm';
+import { Alert, Button, Choices, Field } from './ui';
 
 const FIELDS = ['conditions', 'notes', 'consent'] as const;
 
@@ -48,7 +50,7 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
 
     if (loadError) {
         return (
-            <Screen title="Perfil de saúde">
+            <View style={styles.form}>
                 <Alert>{loadError}</Alert>
                 <Button
                     onPress={() => {
@@ -58,21 +60,11 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
                 >
                     Tentar de novo
                 </Button>
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={onDone}>Voltar</Button>
+            </View>
         );
     }
-    if (!form || !terms) {
-        return (
-            <Screen>
-                <Text accessibilityLiveRegion="polite" color="textSecondary">
-                    Carregando…
-                </Text>
-            </Screen>
-        );
-    }
+    if (!form || !terms) return <Text accessibilityLiveRegion="polite">Carregando…</Text>;
 
     const needsConsent = !terms.accepted;
 
@@ -124,7 +116,10 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
     };
 
     return (
-        <Screen title="Perfil de saúde">
+        <View style={styles.form}>
+            <Text accessibilityRole="header" style={styles.title}>
+                Perfil de saúde
+            </Text>
             <Choices
                 label="Condições"
                 options={CONDITIONS}
@@ -140,30 +135,39 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
                 error={errors.notes}
             />
             {needsConsent ? (
-                <Card>
-                    <Text variant="bodyStrong">Termo do perfil de saúde, versão {terms.termsVersion}</Text>
+                <View style={styles.terms}>
+                    <Text style={styles.termsTitle}>
+                        Termo do perfil de saúde, versão {terms.termsVersion}
+                    </Text>
                     <Text>{terms.termsText}</Text>
-                    <Choices
-                        label="Aceite do termo"
-                        options={[{ value: 'agree', label: 'Li e aceito o termo do perfil de saúde' }]}
-                        selected={agreed ? ['agree'] : []}
-                        onToggle={() => setAgreed((current) => !current)}
-                        error={errors.consent}
-                    />
-                </Card>
+                    <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: agreed }}
+                        accessibilityLabel="Li e aceito o termo do perfil de saúde"
+                        onPress={() => setAgreed((current) => !current)}
+                        style={[styles.consent, agreed ? styles.consentChecked : null]}
+                    >
+                        <Text>Li e aceito o termo do perfil de saúde</Text>
+                    </Pressable>
+                </View>
             ) : null}
+            {errors.consent ? <Text style={styles.error}>{errors.consent}</Text> : null}
             {formError ? <Alert>{formError}</Alert> : null}
-            {saved ? (
-                <Text accessibilityLiveRegion="polite" color="success">
-                    Perfil de saúde salvo.
-                </Text>
-            ) : null}
-            <Button variant="primary" onPress={() => void submit()} disabled={saving}>
+            {saved ? <Text accessibilityLiveRegion="polite">Perfil de saúde salvo.</Text> : null}
+            <Button onPress={() => void submit()} disabled={saving}>
                 {saving ? 'Salvando…' : 'Salvar saúde'}
             </Button>
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
-        </Screen>
+            <Button onPress={onDone}>Voltar</Button>
+        </View>
     );
 }
+
+const styles = StyleSheet.create({
+    form: { gap: 10, alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
+    terms: { gap: 6 },
+    termsTitle: { fontWeight: '600' },
+    consent: { borderWidth: 1, borderColor: '#999', borderRadius: 6, padding: 10 },
+    consentChecked: { borderColor: '#1a7f37', backgroundColor: '#e6f4ea' },
+    error: { color: '#b3261e' },
+});

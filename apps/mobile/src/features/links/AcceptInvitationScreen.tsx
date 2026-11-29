@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
 import { ApiProblemError, type InvitationPreview } from '../../lib/api';
-import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
+import { Alert, Button, Choices, Field } from '../profile/ui';
 import { PROFESSIONAL_LABELS, SHARED_DATA_LABELS, type LinksApi } from './linksApi';
 
 type Target = { token: string } | { code: string };
@@ -73,12 +75,11 @@ export function AcceptInvitationScreen({
         // Consultando: há um alvo e ainda não veio a resposta.
         const lookingUp = target !== undefined;
         return (
-            <Screen title="Aceitar convite">
-                {lookingUp ? (
-                    <Text accessibilityLiveRegion="polite" color="textSecondary">
-                        Consultando o convite…
-                    </Text>
-                ) : null}
+            <View style={styles.box}>
+                <Text accessibilityRole="header" style={styles.title}>
+                    Aceitar convite
+                </Text>
+                {lookingUp ? <Text accessibilityLiveRegion="polite">Consultando o convite…</Text> : null}
                 <Field
                     label="Código do convite ou do profissional"
                     autoCapitalize="characters"
@@ -87,7 +88,6 @@ export function AcceptInvitationScreen({
                 />
                 {error ? <Alert>{error}</Alert> : null}
                 <Button
-                    variant="primary"
                     disabled={lookingUp || code.trim().length === 0}
                     onPress={() => {
                         setError(undefined);
@@ -96,26 +96,23 @@ export function AcceptInvitationScreen({
                 >
                     Continuar
                 </Button>
-                <Button variant="quiet" onPress={() => onDone(false)}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={() => onDone(false)}>Voltar</Button>
+            </View>
         );
     }
 
     return (
-        <Screen title={`${preview.professionalName} quer acompanhar você`}>
-            <Text color="textSecondary">{PROFESSIONAL_LABELS[preview.professionalType ?? ''] ?? ''}</Text>
-            <Card>
-                <Text variant="bodyStrong">Ao aceitar, este profissional vai ver:</Text>
-                {(preview.sharedData ?? []).map((item) => (
-                    <Text key={item}>• {SHARED_DATA_LABELS[item] ?? item}</Text>
-                ))}
-            </Card>
-            <Text>{preview.termsText}</Text>
-            <Text variant="secondary" color="textSecondary">
-                Termo de consentimento, versão {preview.termsVersion}
+        <View style={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                {preview.professionalName} quer acompanhar você
             </Text>
+            <Text>{PROFESSIONAL_LABELS[preview.professionalType ?? ''] ?? ''}</Text>
+            <Text style={styles.label}>Ao aceitar, este profissional vai ver:</Text>
+            {(preview.sharedData ?? []).map((item) => (
+                <Text key={item}>• {SHARED_DATA_LABELS[item] ?? item}</Text>
+            ))}
+            <Text>{preview.termsText}</Text>
+            <Text style={styles.version}>Termo de consentimento, versão {preview.termsVersion}</Text>
             <Choices
                 label="Consentimento"
                 options={[{ value: 'agree', label: 'Li e concordo em compartilhar esses dados' }]}
@@ -123,12 +120,17 @@ export function AcceptInvitationScreen({
                 onToggle={() => setAgreed((current) => !current)}
             />
             {error ? <Alert>{error}</Alert> : null}
-            <Button variant="primary" disabled={!agreed || busy} onPress={() => void accept()}>
+            <Button disabled={!agreed || busy} onPress={() => void accept()}>
                 {busy ? 'Aceitando…' : 'Aceitar'}
             </Button>
-            <Button variant="quiet" onPress={() => onDone(false)}>
-                Recusar
-            </Button>
-        </Screen>
+            <Button onPress={() => onDone(false)}>Recusar</Button>
+        </View>
     );
 }
+
+const styles = StyleSheet.create({
+    box: { gap: 10, alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
+    label: { fontWeight: '600' },
+    version: { color: '#555' },
+});

@@ -6,12 +6,8 @@ import { createSession } from './src/features/auth/session';
 
 // O status do serviço não é assunto destes testes; os módulos nativos do Expo não rodam no Jest.
 jest.mock('./src/features/status/ServiceStatus', () => ({ ServiceStatus: () => null }));
-// A área do cliente tem testes próprios (ClientArea.test.tsx). Como ela, o falso desenha uma tela, e é a tela que
-// mostra o rodapé com o "Sair" (DEV-0195).
-jest.mock('./src/features/profile/ClientArea', () => {
-    const { Screen } = jest.requireActual('./src/ui');
-    return { ClientArea: () => <Screen title="Área do cliente">{null}</Screen> };
-});
+// A área do cliente tem testes próprios (ClientArea.test.tsx).
+jest.mock('./src/features/profile/ClientArea', () => ({ ClientArea: () => null }));
 jest.mock('expo-auth-session', () => ({ __esModule: true }));
 jest.mock('expo-secure-store', () => ({ __esModule: true }));
 

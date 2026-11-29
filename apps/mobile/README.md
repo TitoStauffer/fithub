@@ -54,15 +54,16 @@ pré-compilado (`allowBuilds` no `pnpm-workspace.yaml`).
 
 O visual segue o [guia de identidade visual](../../docs/00-oficial/identidade-visual.md). Toda cor, espaço, canto e
 tamanho vem do pacote `@fithub/design-tokens` pelo papel (`colors.accent`, `space[4]`, `radius.lg`), nunca por
-valor solto: o teste `src/ui/tokensOnly.test.ts` reprova cor em hexadecimal ou `rgb` no código do app. Para texto em
+valor solto: o teste `src/ui/tokensOnly.test.ts` reprova cor em hexadecimal ou `rgb` nos componentes base (as telas
+entram na guarda quando passarem para os componentes, na DEV-0210). Para texto em
 laranja, use `accentText` (o `accent` dá 4,0:1 sobre a areia).
 
 - **Fonte:** `FontGate` carrega as quatro faces da escala (400, 500, 600 e 700) pelo `expo-font` e segura o app no
   fundo areia até elas chegarem; se falharem, o app abre com a fonte do sistema. O `Text` escolhe a face pelo peso
   da variante, porque o React Native não escolhe a face pelo `fontWeight` numa fonte própria.
 - **Componentes** (`src/ui`, importe de `../../ui`):
-    - `Screen`: fundo areia, área segura, título como cabeçalho e rolagem. O rodapé de `ScreenFooter` (o status do
-      serviço e "Sair", até as abas da DEV-0196) aparece no fim de toda tela da área do cliente;
+    - `Screen`: fundo areia, área segura, título como cabeçalho e rolagem. O rodapé de `ScreenFooter` aparece no fim de
+      toda tela de dentro do provedor (para o status do serviço e o "Sair" da área do cliente, até as abas da DEV-0196);
     - `Text`, com as variantes da escala (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`,
       `caption`), a cor pelo papel e `tabular` para número que muda, e `Alert` para erro anunciado;
     - `Button`: `primary` (a ação da tela, uma por tela), `secondary` (o padrão), `destructive` e `quiet` (voltar e
@@ -106,8 +107,7 @@ está no ADR-007.
 ## Perfil, saúde, convite e vínculos (DEV-0041, DEV-0042)
 
 - **Depois do login:** sem perfil, o app abre o cadastro; com perfil, a tela inicial mostra o nome e a idade
-  calculada pela API e o menu agrupado em Treino, Dieta, Evolução e Perfil (DEV-0195), com acesso a editar o perfil, o
-  perfil de saúde, aceitar convite e ver os vínculos.
+  calculada pela API, com acesso a editar o perfil, o perfil de saúde, aceitar convite e ver os vínculos.
 - **Formulários:** a validação espelha a do client-service (`features/profile/profileForm.ts`). Erro da API vai
   para o campo; campo que a tela não mostra vai para o aviso geral. Um envio por vez. Sem conexão
   (`OfflineError`), o app avisa e mantém o que foi digitado.

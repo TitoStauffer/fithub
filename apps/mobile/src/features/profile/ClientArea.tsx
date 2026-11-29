@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import type { ClientProfile, MealPlanToday } from '../../lib/api';
 import { accountApiFrom, type AccountApi } from '../account/accountApi';
@@ -38,7 +38,7 @@ import { HealthFormScreen } from './HealthFormScreen';
 import { messageOf, profileApiFrom, type ProfileApi } from './profileApi';
 import { fromProfile } from './profileForm';
 import { ProfileFormScreen } from './ProfileFormScreen';
-import { Alert, Button, Card, ListItem, Screen as ScreenView, space, Text } from '../../ui';
+import { Alert, Button } from './ui';
 
 type Screen =
     | 'home'
@@ -179,10 +179,9 @@ export function ClientArea({
 
     if (loadError) {
         return (
-            <ScreenView title="FitHub">
+            <View style={styles.box}>
                 <Alert>{loadError}</Alert>
                 <Button
-                    variant="primary"
                     onPress={() => {
                         setLoadError(undefined);
                         setAttempt((current) => current + 1);
@@ -190,18 +189,10 @@ export function ClientArea({
                 >
                     Tentar de novo
                 </Button>
-            </ScreenView>
+            </View>
         );
     }
-    if (profile === undefined) {
-        return (
-            <ScreenView title="FitHub">
-                <Text accessibilityLiveRegion="polite" color="textSecondary">
-                    Carregando seu perfil…
-                </Text>
-            </ScreenView>
-        );
-    }
+    if (profile === undefined) return <Text accessibilityLiveRegion="polite">Carregando seu perfil…</Text>;
 
     const saved = (updated: ClientProfile) => {
         setProfile(updated);
@@ -321,66 +312,31 @@ export function ClientArea({
         );
     }
 
-    // Menu da tela inicial agrupado como as abas que vêm na DEV-0196: treino, dieta, evolução e perfil.
-    const menu: { title: string; items: [string, Screen][] }[] = [
-        {
-            title: 'Treino',
-            items: [
-                ['Treino de hoje', 'workout'],
-                ['Minha ficha', 'ownPlan'],
-                ['Histórico de treinos', 'history'],
-                ['Recordes', 'records'],
-            ],
-        },
-        { title: 'Dieta', items: [['Refeições de hoje', 'meals']] },
-        {
-            title: 'Evolução',
-            items: [
-                ['Minha evolução', 'progress'],
-                ['Avaliação online', 'assessment'],
-                ['Comparar fotos', 'compare'],
-            ],
-        },
-        {
-            title: 'Perfil',
-            items: [
-                ['Editar perfil', 'editProfile'],
-                ['Perfil de saúde', 'health'],
-                ['Aceitar convite', 'accept'],
-                ['Meus vínculos', 'links'],
-                ['Baixar meus dados', 'downloadData'],
-                ['Excluir minha conta', 'deleteAccount'],
-            ],
-        },
-    ];
-
     return (
-        <ScreenView>
-            <Text variant="display" accessibilityRole="header">
+        <View style={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
                 Olá, {profile.name}
             </Text>
-            <Text color="textSecondary">{profile.age} anos</Text>
-            {menu.map((section) => (
-                <View key={section.title} style={styles.section}>
-                    <Text variant="subtitle">{section.title}</Text>
-                    <Card style={styles.list}>
-                        {section.items.map(([title, target], index) => (
-                            <ListItem
-                                key={target}
-                                title={title}
-                                divider={index > 0}
-                                onPress={() => setScreen(target)}
-                            />
-                        ))}
-                    </Card>
-                </View>
-            ))}
-        </ScreenView>
+            <Text>{profile.age} anos</Text>
+            <Button onPress={() => setScreen('workout')}>Treino de hoje</Button>
+            <Button onPress={() => setScreen('meals')}>Refeições de hoje</Button>
+            <Button onPress={() => setScreen('history')}>Histórico de treinos</Button>
+            <Button onPress={() => setScreen('records')}>Recordes</Button>
+            <Button onPress={() => setScreen('progress')}>Minha evolução</Button>
+            <Button onPress={() => setScreen('ownPlan')}>Minha ficha</Button>
+            <Button onPress={() => setScreen('editProfile')}>Editar perfil</Button>
+            <Button onPress={() => setScreen('health')}>Perfil de saúde</Button>
+            <Button onPress={() => setScreen('accept')}>Aceitar convite</Button>
+            <Button onPress={() => setScreen('links')}>Meus vínculos</Button>
+            <Button onPress={() => setScreen('assessment')}>Avaliação online</Button>
+            <Button onPress={() => setScreen('compare')}>Comparar fotos</Button>
+            <Button onPress={() => setScreen('downloadData')}>Baixar meus dados</Button>
+            <Button onPress={() => setScreen('deleteAccount')}>Excluir minha conta</Button>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
-    section: { gap: space[2] },
-    // Os itens têm o próprio espaço vertical e o divisor entre eles.
-    list: { gap: 0, paddingVertical: space[1] },
+    box: { gap: 10, alignItems: 'center', alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
 });

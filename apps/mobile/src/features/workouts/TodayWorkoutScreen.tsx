@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { ActivePlan, ClientExercise, ClientWorkoutItem } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, EmptyState, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button } from '../profile/ui';
 import {
     formatDate,
     formatKg,
@@ -85,26 +85,25 @@ export function TodayWorkoutScreen({
 
     if (plans === undefined) {
         return (
-            <Screen>
+            <View style={styles.box}>
                 {error ? (
                     <>
                         <Alert>{error}</Alert>
                         <Button onPress={load}>Tentar de novo</Button>
                     </>
                 ) : (
-                    <Text accessibilityLiveRegion="polite" color="textSecondary">
-                        Carregando seu treino…
-                    </Text>
+                    <Text accessibilityLiveRegion="polite">Carregando seu treino…</Text>
                 )}
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={onDone}>Voltar</Button>
+            </View>
         );
     }
 
     return (
-        <Screen title="Treino de hoje">
+        <ScrollView contentContainerStyle={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                Treino de hoje
+            </Text>
             {error ? (
                 <>
                     <Alert>{error}</Alert>
@@ -113,13 +112,13 @@ export function TodayWorkoutScreen({
             ) : null}
             {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
             {plans.length === 0 ? (
-                <EmptyState
-                    title="Você ainda não tem ficha de treino."
-                    message="Peça a ficha ao seu personal, ou monte a sua própria."
-                    action={
-                        onBuildOwnPlan ? { label: 'Montar minha ficha', onPress: onBuildOwnPlan } : undefined
-                    }
-                />
+                <>
+                    <Text>
+                        Você ainda não tem ficha de treino. Peça a ficha ao seu personal, ou monte a sua
+                        própria.
+                    </Text>
+                    {onBuildOwnPlan ? <Button onPress={onBuildOwnPlan}>Montar minha ficha</Button> : null}
+                </>
             ) : (
                 plans.map((plan) => (
                     <PlanCard
@@ -132,10 +131,8 @@ export function TodayWorkoutScreen({
                     />
                 ))
             )}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
-        </Screen>
+            <Button onPress={onDone}>Voltar</Button>
+        </ScrollView>
     );
 }
 
@@ -156,25 +153,23 @@ function PlanCard({
     const title = `Próximo: Treino ${plan.nextDivisionLetter ?? ''}`;
     return (
         <View style={styles.card} accessibilityLabel={`Ficha ${plan.name ?? ''}`}>
-            <Text variant="subtitle">{plan.name}</Text>
+            <Text style={styles.planName}>{plan.name}</Text>
             {plan.expired ? (
-                <Text accessibilityRole="alert" color="accentText">
+                <Text accessibilityRole="alert" style={styles.warning}>
                     Esta ficha venceu em {formatDate(plan.expiresOn)}. Você continua treinando nela; peça a
                     nova ao seu personal.
                 </Text>
             ) : null}
-            <Text variant="bodyStrong" accessibilityRole="header">
+            <Text accessibilityRole="header" style={styles.next}>
                 {division?.name ? `${title} — ${division.name}` : title}
             </Text>
             {(division?.items ?? []).map((item, index) => (
                 <ExerciseRow key={`${item.exercise?.id ?? ''}-${index}`} item={item} openUrl={openUrl} />
             ))}
             {plan.openSessionId ? (
-                <Button variant="primary" onPress={onContinue}>
-                    Continuar treino
-                </Button>
+                <Button onPress={onContinue}>Continuar treino</Button>
             ) : (
-                <Button variant="primary" onPress={onStart} disabled={starting}>
+                <Button onPress={onStart} disabled={starting}>
                     {starting ? 'Começando…' : 'Começar treino'}
                 </Button>
             )}
@@ -199,7 +194,7 @@ function ExerciseRow({
     const alternatives = (item.alternatives ?? []).map((alternative) => alternative.name).filter(Boolean);
     return (
         <View style={styles.exercise} accessibilityLabel={name}>
-            <Text variant="bodyStrong">{name}</Text>
+            <Text style={styles.exerciseName}>{name}</Text>
             <Text>{details.join(' · ')}</Text>
             {item.note ? <Text>Observação: {item.note}</Text> : null}
             {alternatives.length > 0 ? <Text>Alternativas: {alternatives.join(', ')}</Text> : null}
@@ -222,13 +217,20 @@ function Credit({ exercise }: { exercise?: ClientExercise }) {
             ? ` Mídia: ${attribution.mediaAuthor} (${attribution.mediaLicense}).`
             : '';
     return (
-        <Text variant="caption" color="textSecondary">
+        <Text style={styles.credit}>
             Fonte: {attribution.source} ({attribution.license}), por {attribution.author}.{media}
         </Text>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[3] },
-    exercise: { gap: space[1] / 2, paddingVertical: space[1] },
+    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch', padding: 4 },
+    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+    card: { gap: 8, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10 },
+    planName: { fontSize: 16, fontWeight: '600' },
+    next: { fontWeight: '600' },
+    warning: { color: '#92400e' },
+    exercise: { gap: 2, paddingVertical: 4 },
+    exerciseName: { fontWeight: '600' },
+    credit: { fontSize: 12, color: '#555' },
 });

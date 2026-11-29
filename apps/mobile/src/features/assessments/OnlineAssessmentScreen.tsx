@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
 import { OfflineError, type Assessment, type PhotoPose } from '../../lib/api';
-import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
+import { Alert, Button, Choices, Field } from '../profile/ui';
 import type { AssessmentApi, PhotoSource } from './assessmentApi';
 import {
     EMPTY_ONLINE_FORM,
@@ -89,7 +91,10 @@ export function OnlineAssessmentScreen({
 
     if (step === 0) {
         return (
-            <Screen title="Avaliação online">
+            <View style={styles.box}>
+                <Text accessibilityRole="header" style={styles.title}>
+                    Avaliação online
+                </Text>
                 <Text>Você vai precisar de uma fita métrica e de uma balança. Leva uns 10 minutos.</Text>
                 <Field
                     label="Peso (kg)"
@@ -109,11 +114,10 @@ export function OnlineAssessmentScreen({
                         setForm((current) => ({ ...current, sex: current.sex === sex ? undefined : sex }))
                     }
                 />
-                <Text color="textSecondary">
+                <Text style={styles.hint}>
                     Usado só no cálculo do % de gordura. Sem ele, a estimativa não sai.
                 </Text>
                 <Button
-                    variant="primary"
                     onPress={() => {
                         const found = weightError(form.weightKg);
                         if (found) setError(found);
@@ -122,10 +126,8 @@ export function OnlineAssessmentScreen({
                 >
                     Começar as medidas
                 </Button>
-                <Button variant="quiet" onPress={back}>
-                    Cancelar
-                </Button>
-            </Screen>
+                <Button onPress={back}>Cancelar</Button>
+            </View>
         );
     }
 
@@ -133,9 +135,12 @@ export function OnlineAssessmentScreen({
         const measure = MEASURES[step - 1]!;
         const usedInEstimate = navyMeasures(form.sex).includes(measure.key);
         return (
-            <Screen title={measure.label}>
-                <Text variant="secondary" color="textSecondary">
+            <View style={styles.box}>
+                <Text style={styles.hint}>
                     Medida {step} de {MEASURES.length}
+                </Text>
+                <Text accessibilityRole="header" style={styles.title}>
+                    {measure.label}
                 </Text>
                 <Text>{measure.howTo}</Text>
                 <Field
@@ -153,7 +158,6 @@ export function OnlineAssessmentScreen({
                     }}
                 />
                 <Button
-                    variant="primary"
                     onPress={() => {
                         const found = measureError(form.measures[measure.key]);
                         if (found) setError(found);
@@ -175,33 +179,34 @@ export function OnlineAssessmentScreen({
                     Pular esta medida
                 </Button>
                 {usedInEstimate ? (
-                    <Text color="textSecondary">Esta medida entra no % de gordura estimado.</Text>
+                    <Text style={styles.hint}>Esta medida entra no % de gordura estimado.</Text>
                 ) : null}
-                <Button variant="quiet" onPress={back}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={back}>Voltar</Button>
+            </View>
         );
     }
 
     const warning = estimateWarning(form);
     return (
-        <Screen title="Revise antes de enviar">
+        <View style={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                Revise antes de enviar
+            </Text>
             <Text>Peso: {form.weightKg} kg</Text>
             {MEASURES.map(({ key, label }) => (
                 <Text key={key}>
                     {label}: {form.skipped.includes(key) ? 'pulada' : `${form.measures[key] ?? ''} cm`}
                 </Text>
             ))}
-            {warning ? <Text color="accentText">{warning}</Text> : null}
+            {warning ? <Text style={styles.warning}>{warning}</Text> : null}
             {formError ? <Alert>{formError}</Alert> : null}
-            <Button variant="primary" onPress={() => void save()} disabled={busy}>
+            <Button onPress={() => void save()} disabled={busy}>
                 {busy ? 'Enviando…' : 'Enviar avaliação'}
             </Button>
-            <Button variant="quiet" onPress={back} disabled={busy}>
+            <Button onPress={back} disabled={busy}>
                 Voltar
             </Button>
-        </Screen>
+        </View>
     );
 }
 
@@ -242,23 +247,26 @@ function ResultAndPhotos({
     };
 
     return (
-        <Screen title="Avaliação enviada">
+        <View style={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                Avaliação enviada
+            </Text>
             {navy ? (
                 <Text>% de gordura estimado (online, fórmula da Marinha): {navy.percent}%</Text>
             ) : (
-                <Text color="accentText">
+                <Text style={styles.warning}>
                     % de gordura estimado não calculado: faltou alguma medida, o sexo para as fórmulas ou a
                     altura no perfil.
                 </Text>
             )}
-            <Text variant="subtitle" accessibilityRole="header">
+            <Text accessibilityRole="header" style={styles.subtitle}>
                 Fotos de evolução (opcional)
             </Text>
-            <Text color="textSecondary">
+            <Text style={styles.hint}>
                 Fundo liso, boa luz, roupa justa. A foto vai direto para o FitHub.
             </Text>
             {POSES.map(({ pose, label, howTo }) => (
-                <Card key={pose}>
+                <View key={pose} style={styles.pose}>
                     <Text>{howTo}</Text>
                     {sent.includes(pose) ? <Text>Foto de {label} enviada</Text> : null}
                     <Button onPress={() => void send(pose)} disabled={Boolean(sending)}>
@@ -268,12 +276,21 @@ function ResultAndPhotos({
                               ? `Tirar outra foto de ${label}`
                               : `Tirar foto de ${label}`}
                     </Button>
-                </Card>
+                </View>
             ))}
             {photoError ? <Alert>{photoError}</Alert> : null}
-            <Button variant="primary" onPress={onDone} disabled={Boolean(sending)}>
+            <Button onPress={onDone} disabled={Boolean(sending)}>
                 Concluir
             </Button>
-        </Screen>
+        </View>
     );
 }
+
+const styles = StyleSheet.create({
+    box: { gap: 10, alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
+    subtitle: { fontSize: 16, fontWeight: '600' },
+    hint: { color: '#555' },
+    warning: { color: '#92400e' },
+    pose: { gap: 6 },
+});

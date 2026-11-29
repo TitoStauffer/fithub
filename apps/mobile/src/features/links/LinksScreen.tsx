@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { ClientLink } from '../../lib/api';
-import { Alert, Button, Card, EmptyState, Screen, space, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
+import { Alert, Button } from '../profile/ui';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
 
 /**
@@ -53,34 +53,24 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
 
     if (!links) {
         return (
-            <Screen>
-                {error ? (
-                    <Alert>{error}</Alert>
-                ) : (
-                    <Text accessibilityLiveRegion="polite" color="textSecondary">
-                        Carregando…
-                    </Text>
-                )}
+            <View style={styles.box}>
+                {error ? <Alert>{error}</Alert> : <Text accessibilityLiveRegion="polite">Carregando…</Text>}
                 {error ? <Button onPress={load}>Tentar de novo</Button> : null}
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={onDone}>Voltar</Button>
+            </View>
         );
     }
 
     return (
-        <Screen title="Meus vínculos">
-            {links.length === 0 ? (
-                <EmptyState
-                    title="Você ainda não tem vínculos."
-                    message="Quando você aceitar o convite de um profissional, ele aparece aqui."
-                />
-            ) : null}
+        <View style={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                Meus vínculos
+            </Text>
+            {links.length === 0 ? <Text>Você ainda não tem vínculos.</Text> : null}
             {links.map((link) => (
-                <Card key={link.id}>
-                    <Text variant="subtitle">{link.professionalName}</Text>
-                    <Text color="textSecondary">
+                <View key={link.id} style={styles.item}>
+                    <Text style={styles.name}>{link.professionalName}</Text>
+                    <Text>
                         {PROFESSIONAL_LABELS[link.professionalType ?? ''] ?? ''} ·{' '}
                         {link.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}
                     </Text>
@@ -95,26 +85,24 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
                                 {link.professionalName} vai perder o acesso aos seus dados na hora. Encerrar
                                 mesmo?
                             </Text>
-                            <Button
-                                variant="destructive"
-                                disabled={ending}
-                                onPress={() => void end(link.id ?? '')}
-                            >
+                            <Button disabled={ending} onPress={() => void end(link.id ?? '')}>
                                 Confirmar encerramento
                             </Button>
-                            <Button variant="quiet" onPress={() => setConfirming(undefined)}>
-                                Cancelar
-                            </Button>
+                            <Button onPress={() => setConfirming(undefined)}>Cancelar</Button>
                         </View>
                     ) : null}
-                </Card>
+                </View>
             ))}
             {error ? <Alert>{error}</Alert> : null}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
-        </Screen>
+            <Button onPress={onDone}>Voltar</Button>
+        </View>
     );
 }
 
-const styles = StyleSheet.create({ confirm: { gap: space[2] } });
+const styles = StyleSheet.create({
+    box: { gap: 10, alignSelf: 'stretch' },
+    title: { fontSize: 18, fontWeight: '600' },
+    item: { gap: 4, borderWidth: 1, borderColor: '#eee', borderRadius: 6, padding: 8 },
+    name: { fontWeight: '600' },
+    confirm: { gap: 6 },
+});

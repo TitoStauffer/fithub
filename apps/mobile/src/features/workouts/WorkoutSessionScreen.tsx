@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { RecordedSet, SessionItem, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Choices, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, Choices, Field } from '../profile/ui';
 import { FEELING_LABELS, parseLoad, parseReps, prefill, type SetDraft } from './sessionForm';
 import { newSessionId, setsAndReps, type SessionApi } from './workoutsApi';
 
@@ -56,7 +56,7 @@ export function WorkoutSessionScreen({
 
     if (!session) {
         return (
-            <Screen>
+            <View style={styles.box}>
                 {error ? (
                     <>
                         <Alert>{error}</Alert>
@@ -70,14 +70,10 @@ export function WorkoutSessionScreen({
                         </Button>
                     </>
                 ) : (
-                    <Text accessibilityLiveRegion="polite" color="textSecondary">
-                        Carregando o treino…
-                    </Text>
+                    <Text accessibilityLiveRegion="polite">Carregando o treino…</Text>
                 )}
-                <Button variant="quiet" onPress={onBack}>
-                    Voltar
-                </Button>
-            </Screen>
+                <Button onPress={onBack}>Voltar</Button>
+            </View>
         );
     }
 
@@ -184,15 +180,14 @@ export function WorkoutSessionScreen({
     };
 
     return (
-        <Screen
-            title={
-                session.divisionName
+        <ScrollView contentContainerStyle={styles.box}>
+            <Text accessibilityRole="header" style={styles.title}>
+                {session.divisionName
                     ? `Treino ${session.divisionLetter ?? ''} — ${session.divisionName}`
-                    : `Treino ${session.divisionLetter ?? ''}`
-            }
-        >
+                    : `Treino ${session.divisionLetter ?? ''}`}
+            </Text>
             {correctable ? null : (
-                <Text accessibilityRole="alert" color="accentText">
+                <Text accessibilityRole="alert" style={styles.warning}>
                     Este treino é de outro dia: já não dá para registrar nem corrigir as séries.
                 </Text>
             )}
@@ -212,7 +207,7 @@ export function WorkoutSessionScreen({
                         style={styles.card}
                         accessibilityLabel={current?.name ?? 'Exercício'}
                     >
-                        <Text variant="bodyStrong">{current?.name}</Text>
+                        <Text style={styles.exerciseName}>{current?.name}</Text>
                         <Text>Prescrito: {setsAndReps(item)}</Text>
                         {correctable
                             ? options.map((option) => (
@@ -326,7 +321,7 @@ export function WorkoutSessionScreen({
                             setFeeling((currentValue) => (currentValue === value ? undefined : value))
                         }
                     />
-                    <Button variant="primary" disabled={busy === 'finish'} onPress={() => void finish()}>
+                    <Button disabled={busy === 'finish'} onPress={() => void finish()}>
                         {busy === 'finish'
                             ? 'Finalizando…'
                             : session.finishedAt
@@ -335,15 +330,17 @@ export function WorkoutSessionScreen({
                     </Button>
                 </>
             ) : null}
-            <Button variant="quiet" onPress={onBack}>
-                Voltar
-            </Button>
-        </Screen>
+            <Button onPress={onBack}>Voltar</Button>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
-    set: { gap: space[1] },
-    row: { flexDirection: 'row', gap: space[2] },
+    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch', padding: 4 },
+    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+    warning: { color: '#92400e' },
+    card: { gap: 6, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10 },
+    exerciseName: { fontWeight: '600' },
+    set: { gap: 4 },
+    row: { flexDirection: 'row', gap: 6 },
 });

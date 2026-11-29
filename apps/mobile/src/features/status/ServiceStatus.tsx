@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, space, Text } from '../../ui';
 import { fetchClientHealth } from './clientHealth';
 
 type Status = 'checking' | 'available' | 'unavailable';
@@ -44,21 +43,25 @@ export function ServiceStatus({ checkHealth = fetchClientHealth }: ServiceStatus
 
     return (
         <View style={styles.row}>
-            <Text
-                accessibilityRole="text"
-                accessibilityLiveRegion="polite"
-                variant="caption"
-                color="textSecondary"
-                style={styles.center}
-            >
+            <Text accessibilityRole="text" accessibilityLiveRegion="polite">
                 {MESSAGES[status]}
             </Text>
-            {status === 'unavailable' && <Button onPress={retry}>Tentar de novo</Button>}
+            {status === 'unavailable' && (
+                <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
+                    <Text>Tentar de novo</Text>
+                </Pressable>
+            )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    row: { alignItems: 'center', gap: space[2], alignSelf: 'stretch' },
-    center: { textAlign: 'center' },
+    row: { alignItems: 'center', gap: 8 },
+    button: {
+        borderWidth: 1,
+        borderColor: '#ccc',
+        borderRadius: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+    },
 });
