@@ -10,16 +10,16 @@ import { colors, radius, space, textStyles } from '@fithub/design-tokens';
 
 ## O que tem
 
-| Export | Conteúdo |
-|---|---|
-| `colors` | Cores por papel (`background`, `surface`, `text`, `textSecondary`, `accent`, `onAccent`, `accentText`…) |
-| `space` | Espaçamento em múltiplos de 4, pela chave do passo (`space[4]` = 16) |
-| `screenMargin` | Margem lateral das telas: 16 no app, 24 na web |
-| `radius` | Cantos: `sm` 8, `md` 14 (botão), `lg` 18 (cartão), `full` (pílula) |
-| `minTouchTarget` | Área mínima de toque no app (44) |
-| `fontFamily`, `textStyles` | Plus Jakarta Sans e a escala de texto (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`, `caption`) |
-| `contrastPairs`, `minContrast` | Os pares de cor que a interface usa e o contraste mínimo de cada um (WCAG 2.2 AA) |
-| `relativeLuminance`, `contrastRatio` | O cálculo da WCAG, para os testes de tema dos apps |
+| Export                               | Conteúdo                                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `colors`                             | Cores por papel (`background`, `surface`, `text`, `textSecondary`, `accent`, `onAccent`, `accentText`…)              |
+| `space`                              | Espaçamento em múltiplos de 4, pela chave do passo (`space[4]` = 16)                                                 |
+| `screenMargin`                       | Margem lateral das telas: 16 no app, 24 na web                                                                       |
+| `radius`                             | Cantos: `sm` 8, `md` 14 (botão), `lg` 18 (cartão), `full` (pílula)                                                   |
+| `minTouchTarget`                     | Área mínima de toque no app (44)                                                                                     |
+| `fontFamily`, `textStyles`           | Plus Jakarta Sans e a escala de texto (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`, `caption`) |
+| `contrastPairs`, `minContrast`       | Os pares de cor que a interface usa e o contraste mínimo de cada um (WCAG 2.2 AA)                                    |
+| `relativeLuminance`, `contrastRatio` | O cálculo da WCAG, para os testes de tema dos apps                                                                   |
 
 Use sempre o papel, nunca o valor: o modo escuro (DEV-0203) troca só os valores.
 
