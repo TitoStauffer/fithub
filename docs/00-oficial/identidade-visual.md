@@ -151,6 +151,16 @@ Decisões do Tito na DEV-0196, vistas em desenho lado a lado:
   Apple Saúde. A seta e o gesto de voltar são os do sistema, sem botão "Voltar" no fim da tela. A barra de abas usa a
   cor do cartão, e o cabeçalho, a do fundo.
 
+Decisões do Tito na DEV-0197, para a tela Hoje, também vistas em desenho lado a lado:
+
+- **Cartão do próximo treino** cheio no destaque, com o texto em "sobre o destaque" e a ação principal no botão
+  invertido (fundo do cartão, rótulo no destaque como texto). É o único cartão no destaque da tela.
+- **Refeições de hoje** em linha do tempo pelo horário: bolinha cheia em sucesso para a feita, contorno em sucesso
+  para a parcial, cheia na borda de controle para a não feita, contorno no destaque para a próxima (com o horário no
+  destaque como texto) e contorno na borda de controle para as que vêm depois. O estado também vai escrito ao lado.
+- **Resumo da semana** em bolinhas de segunda a domingo: cheia no destaque no dia com treino, só o contorno em hoje e
+  o divisor nos outros dias, com a contagem e a aderência à dieta escritas embaixo.
+
 ## Web do profissional
 
 Segue a mesma paleta, a mesma fonte e o mesmo tom, com mais densidade: tabelas e listas em linhas com divisor, em vez

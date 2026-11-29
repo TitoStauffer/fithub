@@ -199,8 +199,10 @@ describe('minha ficha', () => {
         const workouts: WorkoutsApi = {
             activePlans: jest
                 .fn<Promise<ActivePlan[]>, []>()
+                // A aba Hoje (DEV-0197) e o treino de hoje leem sem ficha; depois de publicar, ela aparece.
                 .mockResolvedValueOnce([])
-                .mockResolvedValueOnce([active]),
+                .mockResolvedValueOnce([])
+                .mockResolvedValue([active]),
             start: jest.fn(),
         };
         const profile: ProfileApi = {
@@ -234,6 +236,7 @@ describe('minha ficha', () => {
             />,
         );
 
+        await user.press(await screen.findByRole('button', { name: 'Treino, aba 2 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
         await user.press(await screen.findByRole('button', { name: 'Montar minha ficha' }));
         await user.type(await screen.findByLabelText('Nome da ficha'), 'Minha ficha');
@@ -241,9 +244,10 @@ describe('minha ficha', () => {
         await user.press(screen.getByRole('button', { name: 'Publicar' }));
         await user.press(screen.getByRole('button', { name: 'Confirmar publicação' }));
         await screen.findByText('Ficha publicada: ela já aparece no Treino de hoje.');
-        // Volta ao treino de hoje, embaixo na pilha da aba Treino: sai da aba e volta pelo atalho, e ele relê a ficha.
+        // Volta ao treino de hoje, embaixo na pilha da aba Treino: sai da aba e volta pelo cartão da aba Hoje, que
+        // também relê a ficha e já mostra a nova.
         await user.press(screen.getByRole('button', { name: 'Hoje, aba 1 de 5' }));
-        await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
+        await user.press(await screen.findByRole('button', { name: 'Ver exercícios' }));
 
         expect(await screen.findByText('Minha ficha')).toBeOnTheScreen();
         expect(screen.getByText('Próximo: Treino A')).toBeOnTheScreen();

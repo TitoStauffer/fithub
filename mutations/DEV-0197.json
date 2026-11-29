@@ -1,0 +1,175 @@
+{
+    "issue": "DEV-0197",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A manhã termina às 13h e não ao meio-dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": "hour >= 5 && hour < 12 ?",
+            "replace": "hour >= 5 && hour < 13 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A noite começa às 19h e não às 18h",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": "hour >= 12 && hour < 18 ?",
+            "replace": "hour >= 12 && hour < 19 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O cartão ignora a ficha com treino em andamento e mostra sempre a primeira",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": "plans.find((plan) => plan.openSessionId) ?? plans[0]",
+            "replace": "plans[0]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Toda refeição sem registro vira a próxima, não só a primeira",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": "else if (!nextFound) {",
+            "replace": "else if (true) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A semana começa no domingo em vez da segunda",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": "const sinceMonday = (now.getDay() + 6) % 7;",
+            "replace": "const sinceMonday = now.getDay();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Treino de outra semana conta na semana de hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/today.ts",
+            "find": ".filter((day) => week.has(day)),",
+            "replace": ".filter((day) => day !== ''),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A falha das refeições não avisa nem oferece tentar de novo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "[foundPlans, foundMeals].find((result) => result.status === 'rejected')",
+            "replace": "[foundPlans].find((result) => result.status === 'rejected')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O convite aparece mesmo com ficha e plano alimentar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "{noPlan || noMeals ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A linha da dieta aparece sem refeição prescrita",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "{week.dietPercent !== undefined ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Com treino em andamento, o cartão oferece começar outro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "{plan.openSessionId ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/home"
+            ]
+        }
+    ]
+}

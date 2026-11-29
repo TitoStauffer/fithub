@@ -28,6 +28,9 @@ const PROFILE: ClientProfile = {
 
 const TODAY = new Date(2026, 10, 23);
 
+/** A saudação da aba Hoje (DEV-0197), pelo período do dia e o primeiro nome. */
+const GREETING = /^(Bom dia|Boa tarde|Boa noite), Ana$/;
+
 /** Nenhum link aberto pelo sistema. */
 const NO_LINK = { getInitialURL: async () => null, addEventListener: () => ({ remove: () => undefined }) };
 
@@ -85,15 +88,14 @@ function renderForm(api: ProfileApi, onSaved = jest.fn()): Promise<unknown> {
 }
 
 describe('ClientArea', () => {
-    it('cliente sem perfil vai para o cadastro; com perfil, para a tela inicial com a idade', async () => {
+    it('cliente sem perfil vai para o cadastro; com perfil, para a aba Hoje com a saudação', async () => {
         await render(<ClientArea api={fakeApi()} linkSource={NO_LINK} />);
         expect(await screen.findByText('Seu perfil')).toBeOnTheScreen();
 
         await render(
             <ClientArea api={fakeApi({ fetchProfile: jest.fn(async () => PROFILE) })} linkSource={NO_LINK} />,
         );
-        expect(await screen.findByText('Olá, Ana Cliente')).toBeOnTheScreen();
-        expect(screen.getByText('35 anos')).toBeOnTheScreen();
+        expect(await screen.findByText(GREETING)).toBeOnTheScreen();
     });
 
     it('cadastra o perfil e vai para a tela inicial', async () => {
@@ -105,7 +107,7 @@ describe('ClientArea', () => {
         await fillProfile(user);
         await user.press(screen.getByRole('button', { name: 'Salvar perfil' }));
 
-        expect(await screen.findByText('Olá, Ana Cliente')).toBeOnTheScreen();
+        expect(await screen.findByText(GREETING)).toBeOnTheScreen();
         expect(api.saved[0]).toEqual({
             name: 'Ana Cliente',
             birthDate: '1990-11-24',
@@ -140,7 +142,7 @@ describe('ClientArea', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(/Sem conexão com o FitHub/);
         await user.press(screen.getByRole('button', { name: 'Tentar de novo' }));
 
-        expect(await screen.findByText('Olá, Ana Cliente')).toBeOnTheScreen();
+        expect(await screen.findByText(GREETING)).toBeOnTheScreen();
     });
 });
 
@@ -391,7 +393,7 @@ describe('abas (DEV-0196)', () => {
                 await screen.findByRole('button', { name: `${label}, aba ${index + 1} de 5` }),
             ).toBeOnTheScreen();
         }
-        expect(screen.getByText('Olá, Ana Cliente')).toBeOnTheScreen();
+        expect(screen.getByText(GREETING)).toBeOnTheScreen();
         expect(screen.getByText('FitHub fora do ar')).toBeOnTheScreen();
         await waitFor(() => expect(headerTitles()).toContain('Hoje'));
     });
@@ -498,22 +500,93 @@ describe('abas (DEV-0196)', () => {
         expect(screen.queryByRole('button', { name: 'Voltar ao histórico' })).not.toBeOnTheScreen();
     });
 
-    it('o atalho da aba Hoje leva ao treino de hoje, na aba Treino', async () => {
+    const PLAN = {
+        planId: 'p1',
+        name: 'Hipertrofia',
+        nextDivision: 0,
+        nextDivisionLetter: 'B',
+        divisions: [{ position: 0, name: 'Costas', items: [{ exercise: { id: 'e1', name: 'Remada' } }] }],
+    };
+    const MEALS = {
+        plan: { id: 'm1', meals: [{ position: 0, name: 'Almoço', suggestedTime: '12:30', items: [] }] },
+        logs: [],
+    };
+    const quietApis = {
+        historyApi: {
+            history: jest.fn(async () => ({ items: [] })),
+            records: jest.fn(async () => []),
+            addRecord: jest.fn(),
+            searchExercises: jest.fn(),
+        },
+        progressApi: { training: jest.fn(), diet: jest.fn(async () => ({})), body: jest.fn() },
+    };
+
+    it('os atalhos da aba Hoje levam ao treino, à sessão iniciada e ao registro da refeição (DEV-0197)', async () => {
+        const user = userEvent.setup();
+        const start = jest.fn(async (_planId: string, _sessionId: string) => ({ id: 's1' }));
+        await render(
+            <ClientArea
+                api={withProfile()}
+                linkSource={NO_LINK}
+                workoutsApi={{ activePlans: jest.fn(async () => [PLAN]), start }}
+                sessionApi={{
+                    view: jest.fn(() => new Promise(() => undefined)),
+                    record: jest.fn(),
+                    remove: jest.fn(),
+                    feedback: jest.fn(),
+                    finish: jest.fn(),
+                }}
+                mealsApi={{
+                    today: jest.fn(async () => MEALS),
+                    log: jest.fn(),
+                    requestPhotoUpload: jest.fn(),
+                    uploadPhoto: jest.fn(),
+                    confirmPhoto: jest.fn(),
+                }}
+                {...quietApis}
+            />,
+        );
+
+        await user.press(await screen.findByRole('button', { name: 'Ver exercícios' }));
+        await waitFor(() => expect(headerTitles()).toContain('Treino de hoje'));
+
+        await openTab(user, 'Hoje', 1);
+        await user.press(await screen.findByRole('button', { name: 'Começar treino' }));
+        // O id da sessão vem do expo-crypto, que no Jest não gera UUID; aqui importa a ficha.
+        expect(start.mock.calls[0]?.[0]).toBe('p1');
+        await waitFor(() => expect(headerTitles()).toContain('Treino'));
+
+        await openTab(user, 'Hoje', 1);
+        await user.press(await screen.findByRole('button', { name: 'Almoço, 12:30 · próxima' }));
+        await waitFor(() => expect(headerTitles()).toContain('Registrar refeição: Almoço'));
+        expect(headerTitles()).toContain('Refeições de hoje');
+    });
+
+    it('sem ficha nem plano, a aba Hoje convida a montar a ficha ou aceitar um convite (DEV-0197)', async () => {
         const user = userEvent.setup();
         await render(
             <ClientArea
                 api={withProfile()}
                 linkSource={NO_LINK}
-                workoutsApi={{
-                    activePlans: jest.fn(async () => []),
-                    start: jest.fn(),
+                linksApi={linksApi()}
+                workoutsApi={{ activePlans: jest.fn(async () => []), start: jest.fn() }}
+                mealsApi={{
+                    today: jest.fn(async () => null),
+                    log: jest.fn(),
+                    requestPhotoUpload: jest.fn(),
+                    uploadPhoto: jest.fn(),
+                    confirmPhoto: jest.fn(),
                 }}
+                {...quietApis}
             />,
         );
 
-        await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
+        await user.press(await screen.findByRole('button', { name: 'Montar minha ficha' }));
+        await waitFor(() => expect(headerTitles()).toContain('Minha ficha'));
 
-        expect(await screen.findByText('Você ainda não tem ficha de treino.')).toBeOnTheScreen();
+        await openTab(user, 'Hoje', 1);
+        await user.press(await screen.findByRole('button', { name: 'Aceitar convite' }));
+        await waitFor(() => expect(headerTitles()).toContain('Aceitar convite'));
     });
 
     it('o cadastro vem antes de tudo, com o "Sair" no fim, e o convite aberto antes dele abre o aceite depois', async () => {
