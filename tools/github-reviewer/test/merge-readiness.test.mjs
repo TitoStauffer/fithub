@@ -328,6 +328,56 @@ test('requires every per-area CI job from GitHub Actions on the current HEAD', a
   }
 });
 
+// DEV-0190: o grupo de concurrency do CI cancela a execução anterior do mesmo HEAD. O run cancelado não bloqueia
+// quando outro run do mesmo check, do mesmo app e do mesmo SHA começou depois e terminou verde. Só o cancelamento é
+// relevado: falha continua bloqueando, e sem run verde posterior o cancelado também.
+test('a cancelled CI job superseded by a later green run of the same App does not block', async () => {
+  const policy = { branchProtectionAvailable: true, requiredQualityChecks: ['PR title'] };
+  const apps = (run) => ({ name: 'Apps', head_sha: sha, status: 'completed', app: { id: 15368 }, ...run });
+  const cancelled = apps({ conclusion: 'cancelled', started_at: '2026-11-28T19:39:15Z' });
+  const withApps = (...runs) => [...checks.filter(({ name }) => name !== 'Apps'), ...runs];
+
+  const superseded = await fixture({ checks: withApps(cancelled, apps({ conclusion: 'success', started_at: '2026-11-28T19:39:33Z' })), policy }).evaluate();
+  assert.equal(superseded.status, 'READY_TO_MERGE', superseded.reasons.join(' '));
+
+  const blocked = [
+    ['cancelled alone', [cancelled]],
+    ['failure next to a later green run', [apps({ conclusion: 'failure', started_at: '2026-11-28T19:39:15Z' }), apps({ conclusion: 'success', started_at: '2026-11-28T19:39:33Z' })]],
+    ['green run that started before the cancelled one', [cancelled, apps({ conclusion: 'success', started_at: '2026-11-28T19:39:00Z' })]],
+    ['cancelled without start time', [apps({ conclusion: 'cancelled' }), apps({ conclusion: 'success', started_at: '2026-11-28T19:39:33Z' })]],
+  ];
+  for (const [scenario, runs] of blocked) {
+    const result = await fixture({ checks: withApps(...runs), policy }).evaluate();
+    assert.notEqual(result.status, 'READY_TO_MERGE', scenario);
+    assert.ok(result.reasons.includes('Check obrigatório Apps: FAILED.'), `${scenario}: ${result.reasons.join(' ')}`);
+  }
+
+  // O "PR title" é exigido sem app declarado: aceita run de qualquer app, mas um app não substitui o cancelado de outro.
+  const title = (run) => ({ name: 'PR title', head_sha: sha, status: 'completed', ...run });
+  const otherApp = await fixture({
+    checks: [...checks.filter(({ name }) => name !== 'PR title'),
+      title({ conclusion: 'cancelled', started_at: '2026-11-28T19:39:15Z', app: { id: 15368 } }),
+      title({ conclusion: 'success', started_at: '2026-11-28T19:39:33Z', app: { id: 5, slug: 'other-app' } })],
+    policy,
+  }).evaluate();
+  assert.notEqual(otherApp.status, 'READY_TO_MERGE');
+  assert.ok(otherApp.reasons.includes('Check obrigatório PR title: FAILED.'), otherApp.reasons.join(' '));
+  // Sem app dos dois lados, nada é relevado.
+  const noApp = await fixture({
+    checks: [...checks.filter(({ name }) => name !== 'PR title'),
+      title({ conclusion: 'cancelled', started_at: '2026-11-28T19:39:15Z' }),
+      title({ conclusion: 'success', started_at: '2026-11-28T19:39:33Z' })],
+    policy,
+  }).evaluate();
+  assert.ok(noApp.reasons.includes('Check obrigatório PR title: FAILED.'), noApp.reasons.join(' '));
+
+  // O run que substitui é avaliado por si: falho ou ainda rodando, ele mesmo segura o gate.
+  for (const [state, run] of [['FAILED', { conclusion: 'failure' }], ['PENDING', { status: 'in_progress', conclusion: null }]]) {
+    const result = await fixture({ checks: withApps(cancelled, apps({ started_at: '2026-11-28T19:39:33Z', ...run })), policy }).evaluate();
+    assert.ok(result.reasons.includes(`Check obrigatório Apps: ${state}.`), `${state}: ${result.reasons.join(' ')}`);
+  }
+});
+
 test('blocks when a required check is reported by a different GitHub App', async () => {
   const checks = fixture().data.checks.map((check) => check.name === 'PR title' ? { ...check, app: { id: 5, slug: 'other-app' } } : check);
   const subject = fixture({ checks, requiredCheckAppId: 77 });

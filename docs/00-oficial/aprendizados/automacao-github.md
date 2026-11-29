@@ -18,6 +18,10 @@ Faça cada execução idempotente e varrendo **todo** o trabalho pendente, não 
   - **Impacto:** a escolha das imagens pelo diff `before...sha` deixaria sem imagem o serviço de um commit cujo run da master foi cancelado (outro push na fila) ou falhou. O deploy subiria uma imagem antiga, sem aviso.
   - **Correção:** no push na master, o job `Publish Images` publica todos os serviços com a tag do SHA; cada run é idempotente. O diff por serviço fica só no PR, para validar o build.
   - **Prevenção:** ao criar um passo que reage a evento num grupo de `concurrency`, pergunte o que acontece se o run anterior for cancelado ou falhar. A resposta tem que ser "o próximo cobre".
+- **Revisão:** bug de validação, no PR #363 (SHA `d96017d`), que deu origem à DEV-0190 (#368) · **PR:** o da DEV-0190
+  - **Impacto:** o push e a saída do rascunho dispararam dois runs do CI no mesmo HEAD, e o grupo de concurrency cancelou o primeiro. O Merge Readiness leu o `Apps` cancelado como `FAILED` e publicou `BLOCKED`, com CI verde e Code Review e QA aprovados. O mesmo aconteceria em qualquer PR.
+  - **Correção:** o `evaluateRequiredChecks` (`merge-readiness.ts`) releva o run `cancelled` quando outro run do mesmo check, do mesmo app e do mesmo SHA começou depois. Esse outro run continua avaliado por si, e falha, timeout ou ação pendente continuam bloqueando.
+  - **Prevenção:** quem lê o resultado de um check também está do lado que recebe o cancelamento do grupo de concurrency. Um gate que exige "todos os runs do SHA verdes" precisa distinguir o run substituído do run que falhou. Enquanto não houver correção, `gh run rerun <run cancelado>` destrava.
 
 ## token-escopo-por-chamada
 

@@ -324,7 +324,7 @@ export async function evaluateMergeReadiness(options: MergeReadinessOptions): Pr
   return result(reasons.length > 0 ? 'BLOCKED' : 'READY_TO_MERGE');
 }
 
-interface CheckRun { name?: string; head_sha?: string; status?: string; conclusion?: string; app?: { slug?: string; id?: number }; }
+interface CheckRun { name?: string; head_sha?: string; status?: string; conclusion?: string; started_at?: string | null; app?: { slug?: string; id?: number }; }
 interface CommitStatus { context?: string; state?: string; sha?: string; }
 interface Review { user?: { login?: string; type?: string }; state?: string; commit_id?: string; submitted_at?: string | null; body?: string; }
 interface IssueComment { user?: { login?: string }; body?: string; updated_at?: string; created_at?: string; }
@@ -431,8 +431,9 @@ function evaluateRequiredChecks(requirements: RequiredCheck[], runs: CheckRun[],
     const currentRuns = matchingRuns.filter((run) => run.head_sha === sha);
     if (allNamedRuns.length > 0 && matchingRuns.length === 0) return { name, appId, state: 'WRONG_APP', evidence: summarizeCheckRuns(allNamedRuns, sha) };
     if (matchingRuns.length > 0 && currentRuns.length === 0) return { name, appId, state: 'STALE', evidence: summarizeCheckRuns(matchingRuns, sha) };
-    if (currentRuns.some((run) => run.status !== 'completed')) return { name, state: 'PENDING', evidence: summarizeCheckRuns(currentRuns, sha) };
-    if (currentRuns.some((run) => run.conclusion !== 'success')) return { name, state: 'FAILED', evidence: summarizeCheckRuns(currentRuns, sha) };
+    const effectiveRuns = currentRuns.filter((run) => !isSupersededCancellation(run, currentRuns));
+    if (effectiveRuns.some((run) => run.status !== 'completed')) return { name, state: 'PENDING', evidence: summarizeCheckRuns(currentRuns, sha) };
+    if (effectiveRuns.some((run) => run.conclusion !== 'success')) return { name, state: 'FAILED', evidence: summarizeCheckRuns(currentRuns, sha) };
     if (appId === undefined && matchingStatuses.some((status) => status.sha && status.sha !== sha)) return { name, state: 'STALE', evidence: matchingStatuses };
     if (appId === undefined && matchingStatuses.some((status) => status.state !== 'success')) return { name, state: 'FAILED', evidence: matchingStatuses };
     if (currentRuns.length === 0 && (appId !== undefined || matchingStatuses.length === 0)) return { name, appId, state: 'MISSING', evidence: null };
@@ -440,8 +441,24 @@ function evaluateRequiredChecks(requirements: RequiredCheck[], runs: CheckRun[],
   });
 }
 
+/**
+ * Run cancelado que outro run do mesmo check substituiu: mesmo SHA, mesmo app, começou depois. É o caso do grupo de
+ * concurrency do CI, que cancela a execução anterior do mesmo HEAD (DEV-0190). O run que substitui continua avaliado
+ * por si: só passa se ele mesmo terminar verde. Só o cancelamento é relevado; falha, timeout ou ação pendente continuam
+ * bloqueando mesmo com outro run verde. Sem app ou sem horário de início, nada é relevado.
+ */
+function isSupersededCancellation(run: CheckRun, runs: CheckRun[]): boolean {
+  if (run.status !== 'completed' || run.conclusion !== 'cancelled') return false;
+  if (run.app?.id === undefined) return false;
+  // Sem horário de início de um dos lados, o Date.parse dá NaN e a comparação abaixo é sempre falsa.
+  const startedAt = Date.parse(run.started_at ?? '');
+  return runs.some((other) => other !== run
+    && other.app?.id === run.app?.id
+    && Date.parse(other.started_at ?? '') > startedAt);
+}
+
 function summarizeCheckRuns(runs: CheckRun[], sha: string): Array<Record<string, unknown>> {
-  return runs.map((run) => ({ name: run.name, headSha: run.head_sha, currentHead: run.head_sha === sha, status: run.status, conclusion: run.conclusion, app: run.app?.slug, appId: run.app?.id }));
+  return runs.map((run) => ({ name: run.name, headSha: run.head_sha, currentHead: run.head_sha === sha, status: run.status, conclusion: run.conclusion, startedAt: run.started_at, app: run.app?.slug, appId: run.app?.id }));
 }
 
 function findCodeReview(reviews: Review[], appLogins: Set<string>, sha: string, contextHash: string): { status: string; reason: string; evidence: Record<string, unknown> } {
