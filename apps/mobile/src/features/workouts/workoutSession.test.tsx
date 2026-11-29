@@ -1,9 +1,11 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 
 import { OfflineError, type ActivePlan, type RecordedSet, type SessionView } from '../../lib/api';
 import { ClientArea } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
-import { parseLoad, prefill } from './sessionForm';
+import { colors } from '../../ui';
+import { clockText } from './RestBar';
+import { nudgeLoad, nudgeReps, parseLoad, prefill } from './sessionForm';
 import type { SessionApi, WorkoutsApi } from './workoutsApi';
 import { WorkoutSessionScreen } from './WorkoutSessionScreen';
 
@@ -86,16 +88,22 @@ async function renderScreen(
     );
 }
 
+/** Abre o ajuste da série, pelo toque nela ("Ajustar Agachamento livre, série 1: 40 kg, 10 repetições"). */
+async function openSet(user: ReturnType<typeof userEvent.setup>, label: string) {
+    await user.press(await screen.findByRole('button', { name: new RegExp(`^Ajustar ${label}:`) }));
+}
+
 describe('registro por série', () => {
-    it('3x10 a 40 kg: confirmar sem alterar registra 10 repetições e 40 kg', async () => {
+    it('3x10 a 40 kg: o ✓ sem alterar registra 10 repetições e 40 kg, e a série fica registrada', async () => {
         const user = userEvent.setup();
         const sessions = api();
         await renderScreen(sessions);
 
-        expect(await screen.findByLabelText('Carga (kg) de Agachamento livre, série 1')).toHaveDisplayValue(
-            '40',
-        );
-        expect(screen.getByLabelText('Repetições de Agachamento livre, série 1')).toHaveDisplayValue('10');
+        expect(
+            await screen.findByRole('button', {
+                name: 'Ajustar Agachamento livre, série 1: 40 kg, 10 repetições',
+            }),
+        ).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
 
         expect(sessions.record).toHaveBeenCalledWith(SESSION, 'set-1', {
@@ -105,8 +113,13 @@ describe('registro por série', () => {
             reps: 10,
             exerciseId: null,
         });
-        expect(await screen.findByText('Série 1 — registrada')).toBeOnTheScreen();
-        expect(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 1' })).toBeOnTheScreen();
+        expect(
+            await screen.findByRole('button', {
+                name: 'Ajustar Agachamento livre, série 1: 40 kg, 10 repetições, registrada',
+            }),
+        ).toBeOnTheScreen();
+        expect(screen.getByTestId('set-done-1')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Confirmar Agachamento livre, série 1' })).toBeNull();
     });
 
     it('toque duplo usa o mesmo id da série e não gera dois registros', async () => {
@@ -126,30 +139,41 @@ describe('registro por série', () => {
         await user.press(button);
         release({ id: 'set-unico', setNumber: 1, loadKg: 40, reps: 10 });
 
-        await screen.findByText('Série 1 — registrada');
+        await screen.findByTestId('set-done-1');
         expect(newId).toHaveBeenCalledTimes(1);
         for (const call of record.mock.calls as unknown as [string, string][]) {
             expect(call[1]).toBe('set-unico');
         }
     });
 
-    it('ajusta carga e repetições antes de confirmar', async () => {
+    it('ajusta carga e repetições antes de confirmar, digitando ou pelo ajuste rápido', async () => {
         const user = userEvent.setup();
         const sessions = api();
         await renderScreen(sessions);
 
-        const load = await screen.findByLabelText('Carga (kg) de Agachamento livre, série 2');
+        await openSet(user, 'Agachamento livre, série 2');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre, série 2');
         await user.clear(load);
         await user.type(load, '42,5');
-        const reps = screen.getByLabelText('Repetições de Agachamento livre, série 2');
-        await user.clear(reps);
-        await user.type(reps, '8');
+        await user.press(screen.getByRole('button', { name: 'Mais carga em Agachamento livre, série 2' }));
+        expect(load).toHaveDisplayValue('45');
+        await user.press(
+            screen.getByRole('button', { name: 'Menos repetições em Agachamento livre, série 2' }),
+        );
+        await user.press(
+            screen.getByRole('button', { name: 'Menos repetições em Agachamento livre, série 2' }),
+        );
+        expect(screen.getByLabelText('Repetições de Agachamento livre, série 2')).toHaveDisplayValue('8');
         await user.press(screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 2' }));
 
         expect(sessions.record).toHaveBeenCalledWith(
             SESSION,
             'set-1',
-            expect.objectContaining({ setNumber: 2, loadKg: 42.5, reps: 8 }),
+            expect.objectContaining({ setNumber: 2, loadKg: 45, reps: 8 }),
+        );
+        // Gravada, o ajuste fecha.
+        await waitFor(() =>
+            expect(screen.queryByLabelText('Carga (kg) de Agachamento livre, série 2')).toBeNull(),
         );
     });
 
@@ -159,8 +183,9 @@ describe('registro por série', () => {
         await renderScreen(sessions);
 
         await user.press(await screen.findByRole('button', { name: 'Trocar por Leg press' }));
-        expect(screen.getByLabelText('Carga (kg) de Leg press, série 1')).toHaveDisplayValue('120');
-        expect(screen.getByLabelText('Repetições de Leg press, série 1')).toHaveDisplayValue('12');
+        expect(
+            screen.getByRole('button', { name: 'Ajustar Leg press, série 1: 120 kg, 12 repetições' }),
+        ).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Confirmar Leg press, série 1' }));
 
         expect(sessions.record).toHaveBeenCalledWith(
@@ -194,7 +219,8 @@ describe('registro por série', () => {
             .mockResolvedValueOnce({ id: 'set-1', setNumber: 1, loadKg: 50, reps: 10 });
         await renderScreen(api({ record }));
 
-        const load = await screen.findByLabelText('Carga (kg) de Agachamento livre, série 1');
+        await openSet(user, 'Agachamento livre, série 1');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre, série 1');
         await user.clear(load);
         await user.type(load, '50');
         await user.press(screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
@@ -202,7 +228,7 @@ describe('registro por série', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(/Sem conexão com o FitHub/);
         expect(screen.getByLabelText('Carga (kg) de Agachamento livre, série 1')).toHaveDisplayValue('50');
         await user.press(screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
-        await screen.findByText('Série 1 — registrada');
+        await screen.findByTestId('set-done-1');
         expect(record.mock.calls.map((call) => call[1])).toEqual(['set-1', 'set-1']);
     });
 
@@ -212,7 +238,8 @@ describe('registro por série', () => {
         const sessions = api({}, view({}, { recorded: [recorded] }));
         await renderScreen(sessions);
 
-        const load = await screen.findByLabelText('Carga (kg) de Agachamento livre, série 1');
+        await openSet(user, 'Agachamento livre, série 1');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre, série 1');
         await user.clear(load);
         await user.type(load, '45');
         await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 1' }));
@@ -222,9 +249,13 @@ describe('registro por série', () => {
             expect.objectContaining({ loadKg: 45 }),
         );
 
+        await openSet(user, 'Agachamento livre, série 1');
         await user.press(screen.getByRole('button', { name: 'Apagar Agachamento livre, série 1' }));
         expect(sessions.remove).toHaveBeenCalledWith(SESSION, 'set-old');
-        await waitFor(() => expect(screen.queryByText('Série 1 — registrada')).toBeNull());
+        await waitFor(() => expect(screen.queryByTestId('set-done-1')).toBeNull());
+        expect(
+            screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 1' }),
+        ).toBeOnTheScreen();
     });
 
     it('no dia seguinte avisa que já não dá para corrigir', async () => {
@@ -238,7 +269,155 @@ describe('registro por série', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Este treino é de outro dia: já não dá para registrar nem corrigir as séries.',
         );
-        expect(screen.queryByRole('button', { name: /Confirmar|Corrigir|Apagar|Finalizar/ })).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /Confirmar|Corrigir|Apagar|Finalizar|Trocar/ }),
+        ).toBeNull();
+    });
+});
+
+describe('um exercício por vez (DEV-0198)', () => {
+    const firstItem = () =>
+        view(
+            {},
+            {
+                restSeconds: 60,
+                exercise: {
+                    id: 'e-squat',
+                    name: 'Agachamento livre',
+                    mediaUrl: 'https://videos.test/agacho',
+                },
+            },
+        );
+    const withSecond = (session: SessionView): SessionView => ({
+        ...session,
+        items: [
+            ...(session.items ?? []),
+            {
+                position: 1,
+                exercise: { id: 'e-calf', name: 'Panturrilha' },
+                sets: 2,
+                repsMin: 15,
+                repsMax: 15,
+                loadKg: 20,
+                recorded: [],
+                last: [],
+            },
+        ],
+    });
+
+    it('mostra o progresso, o prescrito e o vídeo, e passa ao próximo exercício; o fim só no último', async () => {
+        const user = userEvent.setup();
+        const openUrl = jest.fn(async () => undefined);
+        await renderScreen(api({}, withSecond(firstItem())), { openUrl });
+
+        expect(await screen.findByText('Exercício 1 de 2')).toBeOnTheScreen();
+        expect(screen.getByText('Prescrito: 3 × 10 · 40 kg · descanso 60 s')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Ver vídeo' }));
+        expect(openUrl).toHaveBeenCalledWith('https://videos.test/agacho');
+        expect(screen.queryByRole('button', { name: 'Finalizar treino' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Exercício anterior' })).toBeNull();
+
+        await user.press(screen.getByRole('button', { name: 'Próximo exercício' }));
+        expect(screen.getByText('Exercício 2 de 2')).toBeOnTheScreen();
+        expect(screen.getByText('Panturrilha')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Ver vídeo' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Próximo exercício' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Finalizar treino' })).toBeOnTheScreen();
+
+        await user.press(screen.getByRole('button', { name: 'Exercício anterior' }));
+        expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+    });
+
+    it('abre no primeiro exercício com série por fazer', async () => {
+        const done = [1, 2, 3].map((setNumber) => ({ id: `s${setNumber}`, setNumber, loadKg: 40, reps: 10 }));
+        await renderScreen(api({}, withSecond(view({}, { recorded: done }))));
+
+        expect(await screen.findByText('Exercício 2 de 2')).toBeOnTheScreen();
+    });
+
+    it('a série da vez é a primeira sem registro', async () => {
+        await renderScreen(
+            api({}, view({}, { recorded: [{ id: 's1', setNumber: 1, loadKg: 40, reps: 10 }] })),
+        );
+
+        const next = await screen.findByRole('button', { name: 'Confirmar Agachamento livre, série 2' });
+        const later = screen.getByRole('button', { name: 'Confirmar Agachamento livre, série 3' });
+        expect(next).toHaveStyle({ backgroundColor: colors.accent });
+        expect(later).not.toHaveStyle({ backgroundColor: colors.accent });
+    });
+});
+
+describe('descanso (DEV-0198)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('concluir a série começa o descanso prescrito; "+15 s" acrescenta e o fim vibra e some', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const onRestEnd = jest.fn();
+        await renderScreen(api({}, view({}, { restSeconds: 60 })), { onRestEnd });
+
+        await user.press(await screen.findByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
+        expect(await screen.findByLabelText('Descanso: 1:00')).toBeOnTheScreen();
+
+        await act(() => jest.advanceTimersByTime(20_000));
+        expect(screen.getByLabelText('Descanso: 0:40')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Mais 15 segundos de descanso' }));
+        await act(() => jest.advanceTimersByTime(250));
+        expect(screen.getByLabelText('Descanso: 0:55')).toBeOnTheScreen();
+
+        await act(() => jest.advanceTimersByTime(55_000));
+        expect(onRestEnd).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+    });
+
+    it('"Pular" encerra o descanso sem vibrar', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const onRestEnd = jest.fn();
+        await renderScreen(api({}, view({}, { restSeconds: 90 })), { onRestEnd });
+
+        await user.press(await screen.findByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
+        await user.press(await screen.findByRole('button', { name: 'Pular o descanso' }));
+
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+        await act(() => jest.advanceTimersByTime(120_000));
+        expect(onRestEnd).not.toHaveBeenCalled();
+    });
+
+    it('corrigir uma série feita não começa o descanso', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const recorded = { id: 'set-old', setNumber: 1, loadKg: 40, reps: 10, exerciseId: 'e-squat' };
+        await renderScreen(api({}, view({}, { restSeconds: 60, recorded: [recorded] })));
+
+        await openSet(user, 'Agachamento livre, série 1');
+        await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 1' }));
+        await act(() => jest.advanceTimersByTime(250));
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+    });
+
+    it('sem descanso prescrito, não há descanso', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        await renderScreen(api({}, view({}, { restSeconds: null })));
+
+        await user.press(await screen.findByRole('button', { name: 'Confirmar Agachamento livre, série 1' }));
+        await act(() => jest.advanceTimersByTime(250));
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+    });
+});
+
+describe('ajuste rápido', () => {
+    it('a carga anda de 2,5 em 2,5 kg e as repetições de 1 em 1, sem passar de zero', () => {
+        expect(nudgeLoad('40', 1)).toBe('42,5');
+        expect(nudgeLoad('42,5', -1)).toBe('40');
+        expect(nudgeLoad('1', -1)).toBe('0');
+        expect(nudgeLoad('abc', 1)).toBe('2,5');
+        expect(nudgeReps('10', 1)).toBe('11');
+        expect(nudgeReps('0', -1)).toBe('0');
+    });
+
+    it('o tempo do descanso aparece em minutos e segundos', () => {
+        expect(clockText(65)).toBe('1:05');
+        expect(clockText(59.2)).toBe('1:00');
+        expect(clockText(-3)).toBe('0:00');
     });
 });
 
@@ -329,7 +508,8 @@ describe('correção e comentário (revisão do PR #255)', () => {
         await renderScreen(sessions);
 
         // A série feita no Leg press aparece com o nome dele, mesmo com o item no Agachamento.
-        const load = await screen.findByLabelText('Carga (kg) de Leg press, série 1');
+        await openSet(user, 'Leg press, série 1');
+        const load = screen.getByLabelText('Carga (kg) de Leg press, série 1');
         await user.clear(load);
         await user.type(load, '125');
         await user.press(screen.getByRole('button', { name: 'Corrigir Leg press, série 1' }));
@@ -341,6 +521,7 @@ describe('correção e comentário (revisão do PR #255)', () => {
 
         // O inverso: trocar pela alternativa não muda a série já feita com o exercício do item.
         await user.press(screen.getByRole('button', { name: 'Trocar por Leg press' }));
+        await openSet(user, 'Agachamento livre, série 2');
         await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 2' }));
         expect(sessions.record).toHaveBeenLastCalledWith(
             SESSION,

@@ -62,6 +62,7 @@ confere estes pares em teste.
 | Sucesso sobre fundo / cartão | 5,1:1 / 5,8:1 |
 | Borda de controle sobre fundo / cartão (3:1) | 3,3:1 / 3,8:1 |
 | Anel de foco (destaque) sobre fundo / cartão (3:1) | 4,0:1 / 4,5:1 |
+| Cartão e destaque suave sobre o texto (barra do descanso) | 14,9:1 / 12,4:1 |
 
 ### Modo escuro
 
@@ -155,11 +156,22 @@ Decisões do Tito na DEV-0197, para a tela Hoje, também vistas em desenho lado 
 
 - **Cartão do próximo treino** cheio no destaque, com o texto em "sobre o destaque" e a ação principal no botão
   invertido (fundo do cartão, rótulo no destaque como texto). É o único cartão no destaque da tela.
-- **Refeições de hoje** em linha do tempo pelo horário: bolinha cheia em sucesso para a feita, contorno em sucesso
+- **Refeições de hoje** em linha do tempo, na ordem do plano (a da nutricionista, com o horário de cada uma): bolinha cheia em sucesso para a feita, contorno em sucesso
   para a parcial, cheia na borda de controle para a não feita, contorno no destaque para a próxima (com o horário no
   destaque como texto) e contorno na borda de controle para as que vêm depois. O estado também vai escrito ao lado.
 - **Resumo da semana** em bolinhas de segunda a domingo: cheia no destaque no dia com treino, só o contorno em hoje e
   o divisor nos outros dias, com a contagem e a aderência à dieta escritas embaixo.
+
+Decisões do Tito na DEV-0198, para a sessão de treino, que é usada na academia, com uma mão e entre séries:
+
+- **Um exercício por vez**, com o progresso ("Exercício 2 de 6"), o prescrito e o vídeo, e "Próximo exercício" e
+  "Exercício anterior" para andar. O comentário, a sensação e "Finalizar treino" ficam no último.
+- **Séries em lista**, cada uma com a carga e as repetições preenchidas e um ✓ redondo para concluir com um toque:
+  cheio em sucesso na feita, cheio no destaque na da vez e só o contorno na borda de controle nas próximas. Tocar na
+  série abre o ajuste rápido: os campos com "−" e "+" (2,5 kg na carga, 1 nas repetições).
+- **Descanso em barra embaixo da tela**, no texto como fundo, com o tempo no cartão e "+15 s" e "Pular" no destaque
+  suave, deixando o treino visível para conferir a próxima série. Vibra de leve no fim. A sessão usa o título
+  compacto no cabeçalho, porque a barra fica fora da rolagem.
 
 ## Web do profissional
 

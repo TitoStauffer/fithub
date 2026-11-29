@@ -1,0 +1,141 @@
+{
+    "issue": "DEV-0198",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Corrigir uma série feita também começa o descanso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "if (isNew && target.restSeconds) rest.start(target.restSeconds);",
+            "replace": "if (target.restSeconds) rest.start(target.restSeconds);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O cronômetro não para no fim e vibra mais de uma vez",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RestBar.tsx",
+            "find": "                clearInterval(interval);\n",
+            "replace": "\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O \"+15 s\" acrescenta só 10 segundos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RestBar.tsx",
+            "find": "export const EXTRA_REST_MS = 15_000;",
+            "replace": "export const EXTRA_REST_MS = 10_000;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "\"Finalizar treino\" aparece em todo exercício, não só no último",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "{correctable && last ? (",
+            "replace": "{correctable ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A sessão sempre abre no primeiro exercício, mesmo já feito",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "current ?? (pending >= 0 ? pending : Math.max(items.length - 1, 0))",
+            "replace": "current ?? 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O ajuste rápido deixa a carga negativa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "Math.max(0, (parseLoad(text) ?? 0) + direction * LOAD_STEP)",
+            "replace": "(parseLoad(text) ?? 0) + direction * LOAD_STEP",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Toda série depois de uma feita fica destacada como a da vez",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": ".every((earlier) =>",
+            "replace": ".some((earlier) =>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "No treino de outro dia, o ✓ continua aparecendo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": ") : correctable ? (",
+            "replace": ") : true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        }
+    ]
+}

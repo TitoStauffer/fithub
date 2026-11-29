@@ -54,7 +54,7 @@ Depois de rodar o app no iPhone (DEV-0187), o Tito achou a interface feia e pouc
   - `@react-navigation/native`, `@react-navigation/bottom-tabs`, `@react-navigation/native-stack` e
     `react-native-screens`.
 
-  O `expo-haptics` (vibração no cronômetro de descanso) ainda depende de aprovação.
+  O `expo-haptics` (vibração leve no fim do descanso) foi aprovado pelo Tito na DEV-0198.
 - **Ícones** (DEV-0195): o Tito escolheu o Lucide, entre o Lucide, o Ionicons e o Feather. No app, entram o
   `lucide-react-native` e o `react-native-svg` (que também desenha as ilustrações dos estados vazios); na web, o
   `lucide-react`, na DEV-0201.

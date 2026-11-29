@@ -14,6 +14,7 @@ série, refeições, avaliações) chegam com as histórias do E1 em diante.
 | expo-font + @expo-google-fonts/plus-jakarta-sans   | 58.0 / 0.4         | A fonte do guia, carregada antes da primeira tela (DEV-0195)                                           |
 | react-native-safe-area-context                     | 5.11               | Área segura do aparelho (entalhe, ilha e barra de início)                                              |
 | lucide-react-native + react-native-svg             | 1.72 / 15.16       | Ícones de traço do guia, escolhidos pelo Tito (DEV-0195)                                               |
+| expo-haptics                                       | 58.0               | Vibração leve no fim do descanso da sessão, aprovada pelo Tito (DEV-0198)                              |
 
 ## Comandos
 
