@@ -115,7 +115,11 @@ services:
       # Painel das métricas de sucesso do PRD (DEV-0113).
       - ../observability/grafana/fithub-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/fithub.yaml:ro
       - ../observability/grafana/fithub-metricas.json:/otel-lgtm/fithub-metricas.json:ro
+      # Alertas (DEV-0192), avaliados sem envio: o SMTP do Grafana fica desligado no desenvolvimento.
+      - ../observability/grafana/fithub-alertas.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/fithub.yaml:ro
       - ../../.logs:/var/log/fithub:ro
+    environment:
+      FITHUB_ALERT_EMAIL: ${FITHUB_ALERT_EMAIL:-alertas@fithub.invalid}
     healthcheck:
       # A imagem grava /tmp/ready quando todos os componentes estão de pé.
       test: ["CMD-SHELL", "test -f /tmp/ready"]

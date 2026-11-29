@@ -150,3 +150,9 @@ extração não depende de detalhe que não é contrato, como a ordem dos atribu
   - **Correção:** `check` do formulário antes do retorno, e o `action` lido de dentro da tag do formulário, em qualquer
     ordem de atributos.
   - **Prevenção:** esta regra e o controle C3 do PR (o id do formulário trocado faz a checagem falhar).
+- **Revisão:** bug de validação, na stack local da DEV-0192 (#373), antes do primeiro commit · **PR:** o da DEV-0192
+  - **Impacto:** a checagem dos alertas em `observability.test.sh` contava `"health":"ok"`, mas o Grafana devolve `ok`
+    antes da primeira avaliação, com `lastEvaluation` zerada. Com uma regra de sintaxe quebrada, o teste passava.
+  - **Correção:** a checagem espera não sobrar avaliação zerada e só então exige as cinco regras `ok`.
+  - **Prevenção:** prova manual no PR (a expressão quebrada derrubou o teste e o arquivo foi restaurado). O estado
+    inicial de um sistema pode parecer sucesso, então a checagem espera o evento acontecer antes de conferir o resultado.

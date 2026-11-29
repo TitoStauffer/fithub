@@ -119,9 +119,13 @@ LOGGING_FILE_NAME=<raiz do repositório>/.logs/client-service.log
 - **Métricas de sucesso (DEV-0113):** o painel **FitHub — Métricas de sucesso** vem provisionado (`observability/grafana/`).
   Para ver números do serviço local, rode-o com `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=true` e
   `MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://localhost:4318/v1/metrics`. As definições estão no PRD, seção 19.
+- **Alertas (DEV-0192, [ADR-016](../docs/00-oficial/adr/ADR-016-alertas.md)):** as cinco regras de
+  `observability/grafana/fithub-alertas.yaml` aparecem em **Alerting → Alert rules**. No desenvolvimento, o SMTP do
+  Grafana fica desligado e nada é enviado. Para ver o e-mail no Mailpit, suba o `otel-lgtm` com `GF_SMTP_ENABLED=true`,
+  `GF_SMTP_HOST=mailpit:1025` e `GF_SMTP_FROM_ADDRESS`, num override local.
 - O container não tem volume: os dados somem quando ele é removido (`down`).
 - **Teste de ponta a ponta:** `sh infra/observability/observability.test.sh`, com o perfil de pé. Ele manda um span
-  e uma linha de log com o mesmo `traceId` e confere que o Tempo e o Loki mostram os dois, e que uma métrica chega ao Prometheus e o painel está provisionado. Roda no job Local
+  e uma linha de log com o mesmo `traceId` e confere que o Tempo e o Loki mostram os dois, que uma métrica chega ao Prometheus e o painel está provisionado, e que as cinco regras de alerta e o destino de e-mail sobem e são avaliadas sem erro. Roda no job Local
   Infrastructure.
 
 ### Realm do Keycloak
@@ -193,6 +197,12 @@ ssh -L 8080:127.0.0.1:8080 -L 3000:127.0.0.1:3000 <usuario>@<vps>   # console em
 ```
 
 O console usa o endereço do túnel (`KC_HOSTNAME_ADMIN`): abra pela porta 8080 local, ou ajuste `KEYCLOAK_ADMIN_PORT`.
+
+**Alertas (DEV-0192):** no Grafana, **Alerting → Alert rules** mostra o estado das cinco regras. O e-mail fica
+desligado até existir o e-mail do domínio. Para ligar, descomente no `.env` `FITHUB_ALERT_EMAIL_ENABLED=true` e
+`FITHUB_ALERT_EMAIL=<quem recebe>` e recrie o `otel-lgtm` (`docker compose ... up -d otel-lgtm`). O envio usa o SMTP
+de `SMTP_*`, com STARTTLS obrigatório, e o remetente de `KEYCLOAK_MAIL_FROM`. Para testar, em **Alerting → Contact
+points → FitHub e-mail**, use **Test**.
 
 ### Preparar a VPS (uma vez)
 

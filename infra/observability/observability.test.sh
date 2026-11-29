@@ -73,4 +73,20 @@ has_metric() {
 eventually has_metric || fail "o Prometheus não mostrou a métrica fithub_links_active"
 curl -sf -o /dev/null "$grafana/api/dashboards/uid/fithub-metricas" || fail "o painel das métricas de sucesso não foi provisionado"
 
+# Alertas (DEV-0192): as cinco regras e o destino de e-mail sobem provisionados, e cada regra é avaliada sem erro
+# de consulta (nome de métrica, rótulo ou sintaxe errados aparecem como health "error").
+rules=$(curl -sf "$grafana/api/v1/provisioning/alert-rules") || fail "o Grafana não listou as regras de alerta"
+for uid in fithub-service-down fithub-http-5xx fithub-asaas-webhook fithub-consumer-dlq fithub-log-error; do
+  printf '%s' "$rules" | grep -q "\"uid\":\"$uid\"" || fail "a regra de alerta $uid não foi provisionada"
+done
+curl -sf "$grafana/api/v1/provisioning/contact-points" | grep -q '"uid":"fithub-email"' \
+  || fail "o destino de e-mail dos alertas não foi provisionado"
+# Antes da primeira avaliação, a regra já diz "ok", com lastEvaluation zerada: espera as cinco serem avaliadas.
+evaluated() {
+  state=$(curl -sf "$grafana/api/prometheus/grafana/api/v1/rules") || return 1
+  printf '%s' "$state" | grep -q '"lastEvaluation":"0001-' && return 1
+  [ "$(printf '%s' "$state" | grep -o '"health":"ok"' | wc -l)" -eq 5 ]
+}
+eventually evaluated || fail "as regras de alerta não foram avaliadas sem erro: $(curl -s "$grafana/api/prometheus/grafana/api/v1/rules" | grep -o '"lastError":"[^"]*"' | head -3)"
+
 echo "Observabilidade: OK."

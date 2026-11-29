@@ -1,0 +1,68 @@
+{
+    "issue": "DEV-0192",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "As regras de alerta deixam de ser montadas no Grafana da produção",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "      - ../observability/grafana/fithub-alertas.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/fithub.yaml:ro",
+            "replace": "",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M2",
+            "description": "O e-mail dos alertas sai ligado por padrão, antes de existir o e-mail do domínio",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "GF_SMTP_ENABLED: ${FITHUB_ALERT_EMAIL_ENABLED:-false}",
+            "replace": "GF_SMTP_ENABLED: ${FITHUB_ALERT_EMAIL_ENABLED:-true}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M3",
+            "description": "Uma regra do Loki agrega por outro rótulo além do serviço",
+            "area": "tools",
+            "file": "infra/observability/grafana/fithub-alertas.yaml",
+            "find": "sum by (service_name) (count_over_time({service_name=~\".+-service\"} | detected_level=\"error\" [10m]))",
+            "replace": "sum by (service_name, log_logger) (count_over_time({service_name=~\".+-service\"} | detected_level=\"error\" [10m]))",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M4",
+            "description": "Uma regra do Prometheus agrega por rota, além do serviço",
+            "area": "tools",
+            "file": "infra/observability/grafana/fithub-alertas.yaml",
+            "find": "sum by (job) (increase(http_server_requests_milliseconds_count{status=~\"5..\"}[10m]))",
+            "replace": "sum by (job, uri) (increase(http_server_requests_milliseconds_count{status=~\"5..\"}[10m]))",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M5",
+            "description": "O texto do alerta cita um rótulo que não é o serviço",
+            "area": "tools",
+            "file": "infra/observability/grafana/fithub-alertas.yaml",
+            "find": "{{ $labels.job }} respondeu com 5xx",
+            "replace": "{{ $labels.uri }} respondeu com 5xx",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M6",
+            "description": "Sem o \"> 0\", a série do webhook sem aumento esconde a primeira falha no \"or\"",
+            "area": "tools",
+            "file": "infra/observability/grafana/fithub-alertas.yaml",
+            "find": "status=~\"5..\"}[15m])) > 0",
+            "replace": "status=~\"5..\"}[15m]))",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M7",
+            "description": "O webhook deixa de pegar a primeira falha de uma série nova",
+            "area": "tools",
+            "file": "infra/observability/grafana/fithub-alertas.yaml",
+            "find": "status=~\"5..\"} offset 15m",
+            "replace": "status=~\"5..\"}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        }
+    ]
+}

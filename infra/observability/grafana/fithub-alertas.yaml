@@ -1,0 +1,191 @@
+# Alertas do FitHub (DEV-0192, ADR-016), provisionados no Grafana do otel-lgtm. As regras são avaliadas sempre, e o
+# estado aparece em Alerting no Grafana. O e-mail só sai com o SMTP ligado no ambiente (GF_SMTP_ENABLED, que no
+# compose de produção vem de FITHUB_ALERT_EMAIL_ENABLED) e o destino em FITHUB_ALERT_EMAIL.
+#
+# Nenhuma regra usa rótulo ou texto que aponte uma pessoa: as do Prometheus agregam por serviço (job) e as do Loki só
+# contam linhas por serviço (service_name), sem copiar a linha no alerta.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: fithub
+    folder: FitHub
+    interval: 1m
+    rules:
+      # Os serviços mandam métricas por OTLP a cada minuto; sem amostra nova por 5 minutos (o lookback do
+      # Prometheus), o serviço caiu ou parou de exportar.
+      - uid: fithub-service-down
+        title: Serviço sem sinal
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                (
+                  label_replace(vector(1), "job", "account-service", "", "")
+                  or label_replace(vector(1), "job", "client-service", "", "")
+                  or label_replace(vector(1), "job", "training-service", "", "")
+                  or label_replace(vector(1), "job", "nutrition-service", "", "")
+                ) unless on (job) group by (job) (process_uptime_milliseconds)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} não manda métricas há mais de 5 minutos: o serviço caiu ou parou de exportar."
+
+      # Mais de 5% de respostas 5xx em 10 minutos, com pelo menos 20 requisições (pouco tráfego não dispara).
+      - uid: fithub-http-5xx
+        title: Erros 5xx
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                (
+                  sum by (job) (increase(http_server_requests_milliseconds_count{status=~"5.."}[10m]))
+                  / sum by (job) (increase(http_server_requests_milliseconds_count[10m]))
+                ) and on (job) sum by (job) (increase(http_server_requests_milliseconds_count[10m])) >= 20
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.05] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} respondeu com 5xx a mais de 5% das requisições nos últimos 10 minutos."
+
+      # Qualquer 5xx no webhook do Asaas: o pagamento confirmado não estende a assinatura, e o Asaas para de mandar
+      # depois de algumas falhas. O segundo termo pega a primeira falha de uma série nova, que o increase não vê; o
+      # "> 0" do primeiro tira a série sem aumento, que senão esconderia o segundo termo no "or".
+      - uid: fithub-asaas-webhook
+        title: Webhook do Asaas com erro
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                sum by (job) (increase(http_server_requests_milliseconds_count{uri="/webhooks/asaas", status=~"5.."}[15m])) > 0
+                or sum by (job) (
+                  http_server_requests_milliseconds_count{uri="/webhooks/asaas", status=~"5.."}
+                  unless http_server_requests_milliseconds_count{uri="/webhooks/asaas", status=~"5.."} offset 15m
+                )
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "O webhook do Asaas respondeu com 5xx nos últimos 15 minutos: confira os pagamentos no painel do Asaas."
+
+      # A mensagem que esgota as tentativas vai para a fila .dlq; o RejectAndDontRequeueRecoverer escreve essa linha
+      # (com os cabeçalhos da mensagem, por isso o alerta só conta).
+      - uid: fithub-consumer-dlq
+        title: Mensagem na fila de erro (.dlq)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum by (service_name) (count_over_time({service_name=~".+-service"}
+                | log_logger="org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer" [15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }} mandou mensagem para a fila .dlq nos últimos 15 minutos: veja os logs do serviço no Grafana."
+
+      # Linha ERROR de um serviço: erro inesperado numa requisição (FithubProblemDetailsHandler) ou em tarefa agendada.
+      - uid: fithub-log-error
+        title: Erro inesperado
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum by (service_name) (count_over_time({service_name=~".+-service"} | detected_level="error" [10m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service_name }} registrou erro nos últimos 10 minutos: veja os logs do serviço no Grafana."
+
+contactPoints:
+  - orgId: 1
+    name: FitHub e-mail
+    receivers:
+      - uid: fithub-email
+        type: email
+        settings:
+          addresses: $FITHUB_ALERT_EMAIL
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: FitHub e-mail
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
