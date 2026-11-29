@@ -27,7 +27,7 @@ vale até alguém contestar.
 | Mensageria | RabbitMQ + outbox transacional | DECIDIDO |
 | Identidade | Keycloak (OIDC), login e-mail/senha e Google | DECIDIDO |
 | Borda / roteamento | Traefik (TLS, roteamento por path) | PROPOSTO |
-| Armazenamento de arquivos | S3 compatível: SeaweedFS local ([ADR-006](adr/ADR-006-seaweedfs-s3-local.md)), Cloudflare R2 (ou similar) em produção | PROPOSTO |
+| Armazenamento de arquivos | S3 compatível: SeaweedFS em container, no ambiente local ([ADR-006](adr/ADR-006-seaweedfs-s3-local.md)) e na VPS de produção ([ADR-014](adr/ADR-014-borda-e-deploy.md)). Um S3 gerenciado (Cloudflare R2 ou similar) fica para quando o volume crescer: os serviços falam só a API S3, então a troca é de configuração | DECIDIDO |
 | Web (profissional) | React + Vite + TypeScript, TanStack Query, shadcn/ui | DECIDIDO |
 | Mobile (cliente) | React Native + Expo + TypeScript, EAS para build e lojas | DECIDIDO |
 | Tipos da API no front | Gerados a partir do OpenAPI de cada serviço | PROPOSTO |
@@ -381,11 +381,13 @@ novos serviços quando cada épico chegar. Ele não é evoluído no lugar.
 | Ambiente | Como roda |
 |---|---|
 | **Local** | `docker compose -f infra/compose/docker-compose.dev.yml up -d --wait` sobe Postgres (um banco por serviço), RabbitMQ, Keycloak, SeaweedFS (S3) e Mailpit ([infra/README.md](../../infra/README.md)). Os serviços rodam na IDE ou também via compose |
-| **Produção** | VPS com Docker Compose: Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ e os serviços. Postgres gerenciado ou em container com volume e backup diário para storage externo |
+| **Produção** | VPS com Docker Compose ([ADR-014](adr/ADR-014-borda-e-deploy.md)): Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ, Postgres em container com volume, SeaweedFS para as fotos e os serviços. Cada container tem limite de memória (DEV-0211), e a soma (8,7 GB) pede uma VPS de 16 GB ([infra/README.md](../../infra/README.md)) |
 | **Staging** | Fora do início. Criar quando houver usuários reais (mesma VPS, outro compose) |
 
-- **Backups:** dump diário de cada banco para o storage S3, com retenção e
-  teste de restauração mensal.
+- **Backups:** dump diário de cada banco num volume da VPS, com 30 dias de
+  retenção (DEV-0108); a cópia para fora da VPS é do Tito (ADR-014). As fotos
+  do SeaweedFS ficam fora do dump, e o backup automático do provedor da VPS,
+  que copia o disco inteiro, as cobre.
 - **Observabilidade:** logs JSON com `traceId` (Micrometer Tracing /
   OpenTelemetry) desde o início, mais Actuator health. Coleta centralizada
   num Grafana com Loki e Tempo, no container `grafana/otel-lgtm`, sem custo

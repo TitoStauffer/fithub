@@ -208,7 +208,8 @@ points → FitHub e-mail**, use **Test**.
 
 ### Preparar a VPS (uma vez)
 
-1. Instale o Docker e faça login no GHCR com um token só de leitura de pacotes: `docker login ghcr.io`.
+1. Use uma VPS de **16 GB de RAM e 4 vCPUs** (veja **Memória**, abaixo), com Ubuntu LTS e o backup automático do
+   provedor ligado. Instale o Docker e faça login no GHCR com um token só de leitura de pacotes: `docker login ghcr.io`.
 2. Aponte o DNS do domínio para a VPS e libere só as portas 22, 80 e 443 no firewall.
 3. Crie a pasta do deploy (padrão `~/fithub`) e, nela, `infra/compose/.env` a partir de
    `compose/.env.prod.example`, com cada `<...>` trocado e `chmod 600`. Cada usuário de banco tem a sua senha
@@ -245,8 +246,29 @@ Voltar uma versão é rodar de novo com o SHA anterior.
 ### Operação
 
 - **Backup:** o container `backup` roda a `backup/backup.sh` todo dia às 03:00 UTC (`BACKUP_SCHEDULE`), no volume
-  `backups`, com 30 dias de retenção. A cópia para fora da VPS ainda é do Tito. Para restaurar, veja
+  `backups`, com 30 dias de retenção. A cópia para fora da VPS ainda é do Tito. As fotos (SeaweedFS) ficam fora
+  desse dump: quem as cobre é o backup automático do provedor, que copia o disco inteiro. Para restaurar, veja
   [backup/README.md](backup/README.md).
+- **Memória (DEV-0211):** todo container de longa duração tem `mem_limit` no compose. Sem ele, a JVM dos serviços
+  (`-XX:MaxRAMPercentage=75`, no Dockerfile) calcularia o heap sobre a VPS inteira, e um serviço sob carga derrubaria
+  os outros. Os valores saem do pico medido no smoke de produção (29/11/2026), com folga:
+
+  | Container | Limite | Pico medido |
+  |---|---|---|
+  | Cada serviço Java (4) | 896 MB (heap de 672 MB) | ~580 MB parado, na stack local |
+  | Keycloak | 1.536 MB | 1.860 MB sem limite; 936 MB com ele |
+  | `otel-lgtm` | 1.536 MB | 1.292 MB sem limite; 1.066 MB com ele |
+  | Postgres | 768 MB | ~180 MB |
+  | RabbitMQ | 512 MB | ~240 MB |
+  | SeaweedFS | 384 MB | ~140 MB |
+  | Traefik | 256 MB | ~170 MB |
+  | Backup | 256 MB | — |
+  | Web | 64 MB | ~20 MB |
+
+  A soma dá **8,7 GB**. Numa VPS de 16 GB, sobra memória para o sistema e para crescer. Numa de 8 GB, o sistema
+  sobe (parado ele usa uns 6 GB), mas os limites passam da memória, e um pico pode faltar memória para o sistema.
+  Para ajustar, mude o `mem_limit` do container. O `prod.test.mjs` exige o limite em todos os containers, pelo
+  menos 768 MB nos serviços Java e a soma até 14 GB.
 - **Logs e traces:** o `otel-lgtm` guarda 30 dias no Loki e no Tempo (`observability/loki-config.yaml` e
   `tempo-config.yaml`); cada serviço escreve um arquivo de log por dia no volume `logs`, com 30 dias.
 - **Web (DEV-0176):** a imagem `fithub-web` sai junto com as dos serviços, na mesma tag, e fica em `/`, com a
@@ -264,6 +286,8 @@ Voltar uma versão é rodar de novo com o SHA anterior.
   rotas, da retenção e do workflow de deploy (lê o compose resolvido pelo Docker Compose).
 - `sh infra/compose/prod-smoke.test.sh`: sobe a borda, o Keycloak em modo de produção, o SeaweedFS, o backup e o
   `otel-lgtm` com valores de teste, e confere as rotas, o HSTS, o realm `master` fora da borda e o backup agendado.
-  Usa as portas 8880 e 8443 (`FITHUB_HTTP_PORT`, `FITHUB_HTTPS_PORT`).
+  Usa as portas 8880 e 8443 (`FITHUB_HTTP_PORT`, `FITHUB_HTTPS_PORT`), mais a 8080 (`KEYCLOAK_ADMIN_PORT`) e a
+  3000 (`GRAFANA_PORT`) em `127.0.0.1`. No Git Bash do Windows, rode com `MSYS2_ARG_CONV_EXCL=/etc/crontabs`: sem
+  isso, o Git Bash troca o caminho do crontab no `docker compose exec` pelo dele, e a checagem do backup falha.
 
 Os dois rodam no job Local Infrastructure.

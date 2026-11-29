@@ -1,0 +1,41 @@
+{
+    "issue": "DEV-0211",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Os quatro serviços Java ficam sem limite de memória, e a JVM calcula o heap sobre a VPS inteira",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "  mem_limit: 896m",
+            "replace": "",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M2",
+            "description": "O limite dos serviços Java não comporta o heap mais a memória fora dele",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "  mem_limit: 896m",
+            "replace": "  mem_limit: 512m",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M3",
+            "description": "Um container de infraestrutura (o SeaweedFS) fica sem limite de memória",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "    mem_limit: 384m",
+            "replace": "",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M4",
+            "description": "A soma dos limites passa do que cabe na VPS recomendada, de 16 GB",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "    mem_limit: 64m",
+            "replace": "    mem_limit: 8g",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        }
+    ]
+}
