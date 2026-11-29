@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ClientLink } from '../../lib/api';
 import { Alert, Button, Card, EmptyState, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
 
@@ -62,9 +63,7 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
                     </Text>
                 )}
                 {error ? <Button onPress={load}>Tentar de novo</Button> : null}
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onDone} />
             </Screen>
         );
     }
@@ -110,9 +109,7 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
                 </Card>
             ))}
             {error ? <Alert>{error}</Alert> : null}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }

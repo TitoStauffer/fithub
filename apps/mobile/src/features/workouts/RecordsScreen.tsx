@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiProblemError, type ExerciseRecords, type RecordMark } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
 import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { parseLoad, parseReps } from './sessionForm';
 import { formatDate, formatKg, type HistoryApi } from './workoutsApi';
 
@@ -110,9 +111,7 @@ export function RecordsScreen({
             <Button variant="primary" onPress={() => setAdding(true)}>
                 Lançar recorde
             </Button>
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }

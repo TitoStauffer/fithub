@@ -1,5 +1,7 @@
 import { colors, fontFamily, textStyles } from '@fithub/design-tokens';
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { View } from 'react-native';
 
 import {
@@ -16,6 +18,7 @@ import {
     Skeleton,
     Text,
 } from '.';
+import { BackButton } from './Button';
 import { fontFaces } from './theme';
 
 describe('Text', () => {
@@ -207,6 +210,77 @@ describe('Choices', () => {
         expect(screen.getByLabelText('Período')).toBeOnTheScreen();
         expect(screen.getByText('Escolha um período.')).toHaveStyle({ color: colors.danger });
         expect(screen.queryByTestId('choice-check', { includeHiddenElements: true })).not.toBeOnTheScreen();
+    });
+});
+
+/** A tela dentro de uma pilha do React Navigation, como nas abas (DEV-0196). */
+function inStack(children: React.ReactNode) {
+    const Stack = createNativeStackNavigator();
+    return (
+        <NavigationContainer>
+            <Stack.Navigator>
+                <Stack.Screen name="Tela" options={{ title: 'Título da pilha' }}>
+                    {() => children}
+                </Stack.Screen>
+            </Stack.Navigator>
+        </NavigationContainer>
+    );
+}
+
+/** Títulos dos cabeçalhos: no Jest, o cabeçalho nativo guarda o título como propriedade. */
+function headerTitles(): string[] {
+    return [...JSON.stringify(screen.toJSON()).matchAll(/"title":"([^"]*)"/g)].map(
+        ([, title]) => title ?? '',
+    );
+}
+
+describe('Screen e BackButton dentro das abas (DEV-0196)', () => {
+    it('na pilha, o título vai para o cabeçalho do navegador e não se repete na tela', async () => {
+        await render(
+            inStack(
+                <Screen title="Minha ficha">
+                    <Text>Conteúdo</Text>
+                </Screen>,
+            ),
+        );
+
+        expect(await screen.findByText('Conteúdo')).toBeOnTheScreen();
+        await waitFor(() => expect(headerTitles()).toContain('Minha ficha'));
+        expect(screen.queryByRole('header', { name: 'Minha ficha' })).not.toBeOnTheScreen();
+    });
+
+    it('na pilha, sem título, o cabeçalho fica com o título da rota', async () => {
+        await render(
+            inStack(
+                <Screen>
+                    <Text>Carregando</Text>
+                </Screen>,
+            ),
+        );
+
+        expect(await screen.findByText('Carregando')).toBeOnTheScreen();
+        expect(headerTitles()).toContain('Título da pilha');
+    });
+
+    it('na pilha, o "Voltar" some: vale a seta e o gesto do sistema', async () => {
+        await render(
+            inStack(
+                <Screen>
+                    <BackButton onPress={() => undefined} />
+                </Screen>,
+            ),
+        );
+
+        await screen.findByTestId('screen-in-stack');
+        expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
+    });
+
+    it('fora da pilha, o "Voltar" aparece e chama a ação, com o rótulo pedido', async () => {
+        const onPress = jest.fn();
+        await render(<BackButton onPress={onPress} label="Voltar ao histórico" />);
+
+        await userEvent.press(screen.getByRole('button', { name: 'Voltar ao histórico' }));
+        expect(onPress).toHaveBeenCalledTimes(1);
     });
 });
 

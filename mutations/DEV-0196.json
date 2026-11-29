@@ -1,0 +1,195 @@
+{
+    "issue": "DEV-0196",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O \"Voltar\" no fim da tela continua aparecendo dentro das abas",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Button.tsx",
+            "find": "if (navigation) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Dentro da pilha, o título da tela não vai para o cabeçalho",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "if (navigation && title) navigation.setOptions({ title });",
+            "replace": "if (false) navigation.setOptions({ title });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/links"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O status do serviço volta a aparecer com o FitHub respondendo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/status/ServiceStatus.tsx",
+            "find": "if (status === 'available' || (status === 'checking' && !failed)) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/status"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Depois de uma falha, a nova verificação some em vez de aparecer",
+            "area": "apps",
+            "file": "apps/mobile/src/features/status/ServiceStatus.tsx",
+            "find": "setFailed(!available);",
+            "replace": "setFailed(false);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/status"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O convite aberto pelo link não chega ao aceite",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "if (!ready || !invitationToken) return;",
+            "replace": "if (true) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile",
+                "src/features/links"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Sem perfil, o cliente vai para as abas em vez do cadastro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientArea.tsx",
+            "find": "    if (profile) {",
+            "replace": "    if (profile !== undefined) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O rótulo da aba ativa perde o laranja",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "color={focused ? 'accentText' : 'textSecondary'}",
+            "replace": "color=\"textSecondary\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O treino de hoje não relê a ficha quando volta a ficar visível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "if (shown.current) setKey((current) => current + 1);",
+            "replace": "if (false) setKey((current) => current + 1);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O \"Sair\" do Perfil deixa de encerrar a sessão",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "<Button variant=\"quiet\" onPress={onSignOut}>",
+            "replace": "<Button variant=\"quiet\" onPress={() => undefined}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "No cadastro, antes das abas, o \"Sair\" deixa de encerrar a sessão",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientArea.tsx",
+            "find": "<Button variant=\"quiet\" onPress={signOut}>",
+            "replace": "<Button variant=\"quiet\" onPress={() => undefined}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O treino do histórico abre dentro da tela, sem o voltar da pilha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "onPress={() => (onOpenSession ? onOpenSession(session.id ?? '') : setOpened(session.id))}",
+            "replace": "onPress={() => setOpened(session.id)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile"
+            ]
+        }
+    ]
+}

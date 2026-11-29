@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Share } from 'react-native';
 
 import { Alert, Button, Screen, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { collectExport, PART_LABELS, type DataExportApi } from './dataExport';
 
 /**
@@ -71,9 +72,7 @@ export function DownloadDataScreen({
             <Button variant="primary" onPress={() => void download()} disabled={working}>
                 {working ? 'Juntando seus dados…' : 'Baixar meus dados'}
             </Button>
-            <Button variant="quiet" onPress={onDone} disabled={working}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} disabled={working} />
         </Screen>
     );
 }

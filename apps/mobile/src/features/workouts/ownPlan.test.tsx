@@ -241,7 +241,8 @@ describe('minha ficha', () => {
         await user.press(screen.getByRole('button', { name: 'Publicar' }));
         await user.press(screen.getByRole('button', { name: 'Confirmar publicação' }));
         await screen.findByText('Ficha publicada: ela já aparece no Treino de hoje.');
-        await user.press(screen.getByRole('button', { name: 'Voltar' }));
+        // Volta ao treino de hoje, embaixo na pilha da aba Treino: sai da aba e volta pelo atalho, e ele relê a ficha.
+        await user.press(screen.getByRole('button', { name: 'Hoje, aba 1 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
 
         expect(await screen.findByText('Minha ficha')).toBeOnTheScreen();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BodySeries, DietProgress, TrainingProgress } from '../../lib/api';
 import { Alert, Button, Card, Choices, Screen, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { formatDate, formatKg } from '../workouts/workoutsApi';
 import {
@@ -168,9 +169,7 @@ export function MyProgressScreen({
                 ))}
             </Card>
 
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }

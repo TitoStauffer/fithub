@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { RecordedSet, SessionItem, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
 import { Alert, Button, Choices, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { FEELING_LABELS, parseLoad, parseReps, prefill, type SetDraft } from './sessionForm';
 import { newSessionId, setsAndReps, type SessionApi } from './workoutsApi';
 
@@ -74,9 +75,7 @@ export function WorkoutSessionScreen({
                         Carregando o treino…
                     </Text>
                 )}
-                <Button variant="quiet" onPress={onBack}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onBack} />
             </Screen>
         );
     }
@@ -335,9 +334,7 @@ export function WorkoutSessionScreen({
                     </Button>
                 </>
             ) : null}
-            <Button variant="quiet" onPress={onBack}>
-                Voltar
-            </Button>
+            <BackButton onPress={onBack} />
         </Screen>
     );
 }

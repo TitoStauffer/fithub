@@ -1,4 +1,5 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,18 +7,42 @@ import { Text } from './Text';
 import { colors, screenMargin, space } from './theme';
 
 /**
- * O que aparece no fim de toda tela de dentro de um provedor (hoje, o status do serviço e "Sair" na área do
- * cliente). Some quando as abas chegarem (DEV-0196) e "Sair" for para o Perfil.
+ * O que aparece no fim de toda tela de dentro de um provedor. Fora das abas (carregando o perfil, primeiro cadastro),
+ * é por ele que o status do serviço e o "Sair" continuam alcançáveis.
  */
 export const ScreenFooter = createContext<ReactNode>(null);
 
 /**
- * Tela do app: fundo areia, conteúdo dentro da área segura do aparelho (entalhe, ilha e barra de início), título
- * como cabeçalho e rolagem.
+ * Tela do app: fundo areia, título, rolagem e a área segura do aparelho (entalhe, ilha e barra de início).
+ *
+ * Dentro de uma pilha das abas (DEV-0196), o título vai para o cabeçalho do navegador, que no iPhone é o título grande
+ * que encolhe ao rolar, e a rolagem é a primeira filha da tela, como o cabeçalho nativo pede para acompanhar. Fora
+ * dele (entrada, carregamento, cadastro e os testes de cada tela), a própria tela desenha o título.
  */
 export function Screen({ title, children }: { title?: string; children: ReactNode }) {
+    const navigation = useContext(NavigationContext);
     const insets = useSafeAreaInsets();
     const footer = useContext(ScreenFooter);
+
+    useLayoutEffect(() => {
+        if (navigation && title) navigation.setOptions({ title });
+    }, [navigation, title]);
+
+    if (navigation) {
+        return (
+            <ScrollView
+                testID="screen-in-stack"
+                style={styles.screen}
+                contentInsetAdjustmentBehavior="automatic"
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={[styles.content, styles.inStack]}
+            >
+                {children}
+                {footer}
+            </ScrollView>
+        );
+    }
+
     return (
         <View style={[styles.screen, { paddingTop: insets.top }]}>
             <ScrollView
@@ -25,6 +50,7 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
                 contentContainerStyle={[
                     styles.content,
                     {
+                        paddingTop: space[4],
                         paddingLeft: screenMargin.mobile + insets.left,
                         paddingRight: screenMargin.mobile + insets.right,
                         paddingBottom: space[8] + insets.bottom,
@@ -45,5 +71,7 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
 
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { flexGrow: 1, gap: space[4], paddingTop: space[4] },
+    content: { flexGrow: 1, gap: space[4] },
+    // A barra de abas fica embaixo e o cabeçalho em cima: a tela só cuida das margens.
+    inStack: { paddingTop: space[2], paddingHorizontal: screenMargin.mobile, paddingBottom: space[8] },
 });

@@ -58,5 +58,8 @@ Depois de rodar o app no iPhone (DEV-0187), o Tito achou a interface feia e pouc
 - **Ícones** (DEV-0195): o Tito escolheu o Lucide, entre o Lucide, o Ionicons e o Feather. No app, entram o
   `lucide-react-native` e o `react-native-svg` (que também desenha as ilustrações dos estados vazios); na web, o
   `lucide-react`, na DEV-0201.
+- **Abas do app** (DEV-0196): o Tito escolheu os ícones clássicos do Lucide (casa, haltere, talheres, linha subindo e
+  pessoa) e o cabeçalho de título grande que encolhe ao rolar. Entram o React Navigation 7 (`native`, `bottom-tabs` e
+  `native-stack`) e o `react-native-screens`, nas versões do Expo SDK 58.
 - A web carrega a fonte; a forma de carregar (pacote ou arquivo próprio) é decidida na DEV-0201.
 - O logo, o ícone do app e a tela de abertura ficam fora deste ADR.
