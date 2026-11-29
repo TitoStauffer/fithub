@@ -323,11 +323,26 @@ services:
     ports:
       # Grafana só por túnel SSH: ssh -L 3000:127.0.0.1:3000 <vps>.
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      # E-mail dos alertas (DEV-0192), pelo mesmo SMTP do convite e da verificação do cadastro, desligado até o
+      # e-mail do domínio existir: para ligar, FITHUB_ALERT_EMAIL_ENABLED=true e FITHUB_ALERT_EMAIL no .env.
+      GF_SMTP_ENABLED: ${FITHUB_ALERT_EMAIL_ENABLED:-false}
+      GF_SMTP_HOST: ${SMTP_HOST:?defina SMTP_HOST no .env}:${SMTP_PORT:?defina SMTP_PORT no .env}
+      GF_SMTP_USER: ${SMTP_USERNAME:?defina SMTP_USERNAME no .env}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:?defina SMTP_PASSWORD no .env}
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      # O Grafana valida o remetente na subida mesmo com o SMTP desligado, e um endereço inválido o derruba: o
+      # remetente dos alertas é próprio, com um padrão válido, para o e-mail nunca levar a observabilidade junto.
+      GF_SMTP_FROM_ADDRESS: ${FITHUB_ALERT_EMAIL_FROM:-alertas@fithub.invalid}
+      GF_SMTP_FROM_NAME: FitHub alertas
+      FITHUB_ALERT_EMAIL: ${FITHUB_ALERT_EMAIL:-alertas@fithub.invalid}
     volumes:
       - ../observability/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
       # Painel das métricas de sucesso do PRD (DEV-0113).
       - ../observability/grafana/fithub-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/fithub.yaml:ro
       - ../observability/grafana/fithub-metricas.json:/otel-lgtm/fithub-metricas.json:ro
+      # Alertas (DEV-0192, ADR-016): avaliados sempre; o e-mail só sai com FITHUB_ALERT_EMAIL_ENABLED=true.
+      - ../observability/grafana/fithub-alertas.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/fithub.yaml:ro
       - ../observability/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
       - ../observability/tempo-config.yaml:/otel-lgtm/tempo-config.yaml:ro
       - logs:/var/log/fithub:ro

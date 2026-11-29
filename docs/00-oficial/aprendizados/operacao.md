@@ -145,3 +145,21 @@ que o valor chega inteiro ao serviço.
     mostrar as aspas.
   - **Prevenção:** esta regra e o teste do `prod.test.mjs` (a chave com `$` chega inteira; sem as aspas, o compose de
     produção não sobe), com o mutante M4 de `mutations/DEV-0181.json`.
+
+## configuracao-desligada-ainda-e-validada-na-subida
+
+**Regra:** desligar um recurso (`enabled=false`) não impede a ferramenta de validar a configuração dele na subida. O
+Grafana confere o remetente do SMTP mesmo com o envio desligado e não sobe com um endereço inválido. Um campo que só
+importa quando o recurso estiver ligado recebe um padrão válido e próprio, sem ser amarrado a um campo de outro
+serviço, para um erro nele nunca derrubar o que já funciona. Valide o compose de produção com os valores do smoke, não
+só o de desenvolvimento.
+
+### Ocorrências
+
+- **Revisão:** CI do PR #374, SHA `5dc18ae` (job Local Infrastructure, smoke do compose de produção) — DEV-0192 (#373) · **PR:** #374
+  - **Impacto:** com o `GF_SMTP_FROM_ADDRESS` vindo do `KEYCLOAK_MAIL_FROM` (`nao-responda@teste-smoke` no smoke, sem
+    domínio de topo), o Grafana saiu na subida. Na produção, um erro de digitação nesse campo derrubaria o `otel-lgtm`
+    inteiro, com os logs, as métricas e os alertas, mesmo com o e-mail desligado.
+  - **Correção:** remetente próprio, `FITHUB_ALERT_EMAIL_FROM`, com o padrão válido `alertas@fithub.invalid`.
+  - **Prevenção:** o `prod.test.mjs` exige o padrão próprio e válido (mutantes M8 e M9 de `mutations/DEV-0192.json`), e
+    o smoke de produção roda localmente antes do push quando o compose de produção muda.

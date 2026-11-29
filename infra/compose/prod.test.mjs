@@ -96,8 +96,9 @@ const CREDENTIAL_RECEIVERS = {
   NUTRITION_S3_SECRET_KEY: ['nutrition-service', 'seaweedfs'],
   FITHUB_ACCOUNT_SERVICE_SECRET: ['account-service', 'keycloak'],
   KEYCLOAK_ADMIN_PASSWORD: ['keycloak'],
-  // O mesmo SMTP manda o convite (client-service) e a verificação do cadastro (Keycloak, DEV-0176).
-  SMTP_PASSWORD: ['client-service', 'keycloak'],
+  // O mesmo SMTP manda o convite (client-service), a verificação do cadastro (Keycloak, DEV-0176) e o e-mail dos
+  // alertas do Grafana (DEV-0192), este desligado até FITHUB_ALERT_EMAIL_ENABLED=true.
+  SMTP_PASSWORD: ['client-service', 'keycloak', 'otel-lgtm'],
   // Pagamento da assinatura (DEV-0100): só o account-service fala com o Asaas.
   ASAAS_API_KEY: ['account-service'],
   ASAAS_WEBHOOK_TOKEN: ['account-service'],
@@ -169,6 +170,60 @@ test('as métricas de sucesso saem para o otel-lgtm, e o painel está montado (D
   const targets = resolved.config.services['otel-lgtm'].volumes.map((volume) => volume.target);
   assert.ok(targets.includes('/otel-lgtm/grafana/conf/provisioning/dashboards/fithub.yaml'));
   assert.ok(targets.includes('/otel-lgtm/fithub-metricas.json'));
+});
+
+// DEV-0192: as regras de alerta sobem com o otel-lgtm e são avaliadas sempre; o e-mail só sai quando o .env liga.
+test('os alertas estão montados no Grafana, com o e-mail desligado por padrão (DEV-0192)', () => {
+  const lgtm = resolved.config.services['otel-lgtm'];
+  const mount = lgtm.volumes.find((volume) => volume.target === '/otel-lgtm/grafana/conf/provisioning/alerting/fithub.yaml');
+  assert.ok(mount, 'as regras de alerta não estão montadas');
+  assert.match(mount.source.replaceAll('\\', '/'), /infra\/observability\/grafana\/fithub-alertas\.yaml$/);
+  assert.equal(lgtm.environment.GF_SMTP_ENABLED, 'false');
+  assert.equal(lgtm.environment.FITHUB_ALERT_EMAIL, 'alertas@fithub.invalid');
+  assert.equal(lgtm.environment.GF_SMTP_STARTTLS_POLICY, 'MandatoryStartTLS');
+  // O Grafana valida o remetente na subida mesmo com o SMTP desligado, e não sobe com endereço sem domínio de topo
+  // (o smoke do PR #374 caiu com nao-responda@teste-smoke): o padrão é próprio e válido, sem depender de outro campo.
+  assert.equal(lgtm.environment.GF_SMTP_FROM_ADDRESS, 'alertas@fithub.invalid');
+  assert.match(lgtm.environment.GF_SMTP_FROM_ADDRESS, /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/);
+
+  const on = compose(
+    `${example}\nFITHUB_ALERT_EMAIL_ENABLED=true\nFITHUB_ALERT_EMAIL=quem@exemplo.com\nFITHUB_ALERT_EMAIL_FROM=alertas@exemplo.com\n`,
+  );
+  assert.ok(on.ok, on.error);
+  assert.equal(on.config.services['otel-lgtm'].environment.GF_SMTP_ENABLED, 'true');
+  assert.equal(on.config.services['otel-lgtm'].environment.FITHUB_ALERT_EMAIL, 'quem@exemplo.com');
+  assert.equal(on.config.services['otel-lgtm'].environment.GF_SMTP_FROM_ADDRESS, 'alertas@exemplo.com');
+});
+
+// As regras não apontam pessoa (DEV-0192): as do Loki só contam linhas por serviço, as do Prometheus só agregam por
+// serviço, e o texto do alerta só cita o serviço. O webhook do Asaas pega também a primeira falha de uma série nova.
+test('as regras de alerta só agregam por serviço e não copiam a linha de log (DEV-0192)', () => {
+  const alerts = read('infra/observability/grafana/fithub-alertas.yaml');
+  // Só a seção das regras: o destino (contactPoints) também tem "- uid:".
+  const rules = alerts.slice(0, alerts.indexOf('\ncontactPoints:')).split(/\n {6}- uid: /).slice(1);
+  const uids = rules.map((rule) => rule.slice(0, rule.indexOf('\n')));
+  assert.deepEqual(uids, ['fithub-service-down', 'fithub-http-5xx', 'fithub-asaas-webhook', 'fithub-consumer-dlq', 'fithub-log-error']);
+  for (const [index, rule] of rules.entries()) {
+    const uid = uids[index];
+    const expr = rule.match(/expr: >-\n((?: {16}.*\n)+)/)[1].replace(/\s+/g, ' ').trim();
+    if (/datasourceUid: loki\n/.test(rule)) {
+      assert.match(expr, /^sum by \(service_name\) \(count_over_time\(/, uid);
+      assert.doesNotMatch(expr, /\bby \((?!service_name\))/, uid);
+    } else {
+      assert.match(rule, /datasourceUid: prometheus\n/, uid);
+      const aggregations = [...expr.matchAll(/\b(?:sum|group) by \(([^)]*)\)/g)].map((match) => match[1]);
+      assert.ok(aggregations.length > 0, uid);
+      assert.deepEqual([...new Set(aggregations)], ['job'], uid);
+    }
+    const summary = rule.match(/summary: "(.*)"\n/)[1];
+    const labels = [...summary.matchAll(/\$labels\.([a-z_]+)/g)].map((match) => match[1]);
+    assert.ok(labels.every((label) => ['job', 'service_name'].includes(label)), `${uid}: ${labels.join(', ')}`);
+    assert.doesNotMatch(summary, /\$values?\b/, uid);
+  }
+  const webhook = rules[uids.indexOf('fithub-asaas-webhook')].replace(/\s+/g, ' ');
+  // Sem o "> 0", a série sem aumento ocupa o lado esquerdo do "or" e esconde a primeira falha.
+  assert.match(webhook, /status=~"5\.\."\}\[15m\]\)\) > 0 or sum by \(job\) \(/);
+  assert.match(webhook, /unless http_server_requests_milliseconds_count\{uri="\/webhooks\/asaas", status=~"5\.\."\} offset 15m/);
 });
 
 test('a web fica em /, com a menor prioridade: /api, /auth e os buckets nunca caem nela', () => {

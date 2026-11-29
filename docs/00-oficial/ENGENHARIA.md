@@ -399,6 +399,10 @@ novos serviços quando cada épico chegar. Ele não é evoluído no lugar.
   exportação, com um painel provisionado no Grafana. A exportação leva também
   os medidores padrão do Spring (JVM, requisições HTTP pelo modelo da rota,
   pool do banco). Medidor novo não pode ter rótulo que aponte uma pessoa.
+  Cinco regras de alerta (serviço sem sinal, 5xx, webhook do Asaas, mensagem
+  na `.dlq` e erro no log) ficam provisionadas no mesmo Grafana e são
+  avaliadas sempre; o e-mail só sai quando o `.env` liga o SMTP do Grafana
+  (DEV-0192, [ADR-016](adr/ADR-016-alertas.md)).
 
 ---
 
