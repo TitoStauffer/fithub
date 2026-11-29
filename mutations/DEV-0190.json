@@ -1,0 +1,80 @@
+{
+    "issue": "DEV-0190",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O run cancelado volta a bloquear mesmo substituído por outro verde (o defeito da issue)",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "const effectiveRuns = currentRuns.filter((run) => !isSupersededCancellation(run, currentRuns));",
+            "replace": "const effectiveRuns = currentRuns;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Qualquer conclusão, não só o cancelamento, passa a ser relevada por um run verde posterior",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "if (run.status !== 'completed' || run.conclusion !== 'cancelled') return false;",
+            "replace": "if (run.status !== 'completed') return false;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um run verde de outro app substitui o cancelado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "&& other.app?.id === run.app?.id",
+            "replace": "&& true",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um run verde que começou antes do cancelado o substitui",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "&& Date.parse(other.started_at ?? '') > startedAt);",
+            "replace": ");",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Um cancelado sem app é substituído por um verde também sem app",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "if (run.app?.id === undefined) return false;",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        }
+    ]
+}
