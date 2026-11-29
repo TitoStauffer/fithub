@@ -151,4 +151,4 @@ function ItemLine({ item }: { item: MealItem }) {
     );
 }
 
-const styles = StyleSheet.create({ item: { gap: space[1] / 2 } });
+const styles = StyleSheet.create({ item: { gap: space[1] } });

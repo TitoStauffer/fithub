@@ -230,5 +230,5 @@ function Credit({ exercise }: { exercise?: ClientExercise }) {
 
 const styles = StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[3] },
-    exercise: { gap: space[1] / 2, paddingVertical: space[1] },
+    exercise: { gap: space[1], paddingVertical: space[1] },
 });
