@@ -127,17 +127,17 @@ export const minContrast = { text: 4.5, nonText: 3 } as const;
 
 /** Luminância relativa de uma cor `#RRGGBB`, pela definição da WCAG 2.2. */
 export function relativeLuminance(hex: string): number {
-    const match = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(hex);
-    if (!match) throw new Error(`Cor fora do formato #RRGGBB: ${hex}`);
-    const [red, green, blue] = match.slice(1).map((channel) => {
-        const value = parseInt(channel, 16) / 255;
+    if (!/^#[0-9A-F]{6}$/i.test(hex)) throw new Error(`Cor fora do formato #RRGGBB: ${hex}`);
+    // Canal linear a partir do par hexadecimal que começa na posição dada.
+    const channel = (start: number) => {
+        const value = parseInt(hex.slice(start, start + 2), 16) / 255;
         return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
 /** Razão de contraste entre duas cores, de 1 a 21. */
 export function contrastRatio(first: string, second: string): number {
-    const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a);
-    return (lighter + 0.05) / (darker + 0.05);
+    const [a, b] = [relativeLuminance(first), relativeLuminance(second)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }

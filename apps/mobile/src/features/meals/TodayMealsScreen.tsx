@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Meal, MealItem, MealLog, MealPlanToday } from '../../lib/api';
+import { Alert, Button, Card, EmptyState, Screen, Skeleton, space, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button } from '../profile/ui';
 import { LOG_STATUS_LABELS, amountText, differenceText, macrosText, type MealsApi } from './mealsApi';
 
 /**
@@ -44,27 +44,31 @@ export function TodayMealsScreen({
 
     if (today === undefined) {
         return (
-            <View style={styles.box}>
+            <Screen>
                 {error ? (
                     <>
                         <Alert>{error}</Alert>
                         <Button onPress={load}>Tentar de novo</Button>
                     </>
                 ) : (
-                    <Text accessibilityLiveRegion="polite">Carregando suas refeições…</Text>
+                    <>
+                        <Text accessibilityLiveRegion="polite" color="textSecondary">
+                            Carregando suas refeições…
+                        </Text>
+                        <Skeleton lines={4} />
+                    </>
                 )}
-                <Button onPress={onDone}>Voltar</Button>
-            </View>
+                <Button variant="quiet" onPress={onDone}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
 
     const plan = today?.plan;
     const logs = today?.logs ?? [];
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Refeições de hoje
-            </Text>
+        <Screen title="Refeições de hoje">
             {error ? (
                 <>
                     <Alert>{error}</Alert>
@@ -72,13 +76,14 @@ export function TodayMealsScreen({
                 </>
             ) : null}
             {!plan ? (
-                <Text>
-                    Você ainda não tem plano alimentar. Quando a sua nutricionista publicar, ele aparece aqui.
-                </Text>
+                <EmptyState
+                    title="Você ainda não tem plano alimentar."
+                    message="Quando a sua nutricionista publicar, ele aparece aqui."
+                />
             ) : (
                 <>
-                    <Text style={styles.subtitle}>{plan.name}</Text>
-                    {plan.note ? <Text>{plan.note}</Text> : null}
+                    <Text variant="subtitle">{plan.name}</Text>
+                    {plan.note ? <Text color="textSecondary">{plan.note}</Text> : null}
                     {(plan.meals ?? []).map((meal) => (
                         <MealCard
                             key={meal.position}
@@ -87,35 +92,43 @@ export function TodayMealsScreen({
                             onLog={onLog && today ? () => onLog(today, meal.position ?? 0) : undefined}
                         />
                     ))}
-                    <Text style={styles.total}>Total do dia: {macrosText(plan.day)}</Text>
+                    <Text variant="bodyStrong">Total do dia: {macrosText(plan.day)}</Text>
                 </>
             )}
-            <Button onPress={onDone}>Voltar</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
 function MealCard({ meal, log, onLog }: { meal: Meal; log: MealLog | undefined; onLog?: () => void }) {
     return (
-        <View accessibilityLabel={`Refeição ${meal.name}`} style={styles.card}>
-            <Text style={styles.subtitle}>
+        <Card accessibilityLabel={`Refeição ${meal.name}`}>
+            <Text variant="subtitle">
                 {meal.suggestedTime ? `${meal.suggestedTime} · ` : ''}
                 {meal.name}
             </Text>
-            {meal.note ? <Text>{meal.note}</Text> : null}
+            {meal.note ? <Text color="textSecondary">{meal.note}</Text> : null}
             {(meal.items ?? []).map((item, index) => (
                 <ItemLine key={`${item.foodId}-${index}`} item={item} />
             ))}
-            <Text>Total da refeição: {macrosText(meal.total)}</Text>
-            <Text accessibilityLiveRegion="polite">
+            <Text variant="secondary">Total da refeição: {macrosText(meal.total)}</Text>
+            <Text
+                accessibilityLiveRegion="polite"
+                variant="secondary"
+                color={log ? 'success' : 'textSecondary'}
+            >
                 {log
                     ? `Registrada hoje: ${LOG_STATUS_LABELS[log.status ?? ''] ?? log.status}`
                     : 'Ainda não registrada'}
             </Text>
             {onLog ? (
-                <Button onPress={onLog}>{log ? 'Corrigir registro' : 'Registrar refeição'}</Button>
+                <Button variant={log ? 'secondary' : 'primary'} onPress={onLog}>
+                    {log ? 'Corrigir registro' : 'Registrar refeição'}
+                </Button>
             ) : null}
-        </View>
+        </Card>
     );
 }
 
@@ -125,9 +138,11 @@ function ItemLine({ item }: { item: MealItem }) {
             <Text>
                 {item.foodName} — {amountText(item)}
             </Text>
-            <Text style={styles.muted}>{macrosText(item.nutrients)}</Text>
+            <Text variant="secondary" color="textSecondary">
+                {macrosText(item.nutrients)}
+            </Text>
             {(item.alternatives ?? []).map((alternative, index) => (
-                <Text key={`${alternative.foodId}-${index}`} style={styles.muted}>
+                <Text key={`${alternative.foodId}-${index}`} variant="secondary" color="textSecondary">
                     {index === 0 ? 'Ou' : 'Ou ainda'}: {alternative.foodName} — {alternative.amount}{' '}
                     {alternative.baseUnit === 'ML' ? 'ml' : 'g'} ({differenceText(alternative.difference)})
                 </Text>
@@ -136,12 +151,4 @@ function ItemLine({ item }: { item: MealItem }) {
     );
 }
 
-const styles = StyleSheet.create({
-    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch' },
-    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-    subtitle: { fontWeight: '600' },
-    card: { gap: 6, borderWidth: 1, borderRadius: 8, padding: 10 },
-    item: { gap: 2 },
-    muted: { color: '#555' },
-    total: { fontWeight: '600' },
-});
+const styles = StyleSheet.create({ item: { gap: space[1] / 2 } });

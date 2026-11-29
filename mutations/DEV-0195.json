@@ -1,0 +1,113 @@
+{
+    "issue": "DEV-0195",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O app abre antes de a Plus Jakarta Sans carregar, com o texto na fonte do sistema",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/FontGate.tsx",
+            "find": "if (!loaded && !error) return",
+            "replace": "if (false) return",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M2",
+            "description": "Se a fonte não carregar, o app fica preso no fundo areia",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/FontGate.tsx",
+            "find": "if (!loaded && !error) return",
+            "replace": "if (!loaded) return",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M3",
+            "description": "O botão desabilitado continua chamando a ação no toque",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Button.tsx",
+            "find": "            disabled={disabled}\n",
+            "replace": "            disabled={false}\n",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M4",
+            "description": "O erro do campo some para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Field.tsx",
+            "find": "accessibilityHint={error}",
+            "replace": "accessibilityHint={undefined}",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M5",
+            "description": "O campo com erro perde a borda de perigo",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Field.tsx",
+            "find": "error ? styles.inputError : null,",
+            "replace": "null,",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M6",
+            "description": "O campo em foco perde o anel no destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Field.tsx",
+            "find": "focused ? styles.inputFocused : null,",
+            "replace": "null,",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M7",
+            "description": "A opção marcada deixa de anunciar o estado ao leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Field.tsx",
+            "find": "accessibilityState={{ checked }}",
+            "replace": "accessibilityState={{ checked: false }}",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M8",
+            "description": "A opção marcada fica só na cor, sem a marca",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Field.tsx",
+            "find": "            {checked ? (",
+            "replace": "            {false ? (",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M9",
+            "description": "O esqueleto de carregamento aparece para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Feedback.tsx",
+            "find": "            testID=\"skeleton\"\n            {...decorative}\n",
+            "replace": "            testID=\"skeleton\"\n",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M10",
+            "description": "A ilustração do estado vazio aparece para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Feedback.tsx",
+            "find": "<View testID=\"illustration\" {...decorative}>",
+            "replace": "<View testID=\"illustration\">",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui"]
+        },
+        {
+            "id": "M11",
+            "description": "A tela perde o rodapé, e o \"Sair\" some da área do cliente",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "                {footer}\n",
+            "replace": "",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui", "App.test"]
+        },
+        {
+            "id": "M12",
+            "description": "Um componente volta a usar cor solta em vez do papel do pacote de tokens",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Button.tsx",
+            "find": "primary: { backgroundColor: colors.accent },",
+            "replace": "primary: { backgroundColor: '#B85A1E' },",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "--ci", "src/ui/tokensOnly"]
+        }
+    ]
+}

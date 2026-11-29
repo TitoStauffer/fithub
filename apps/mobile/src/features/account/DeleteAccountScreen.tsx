@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
+import { Alert, Button, Field, Screen, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Field } from '../profile/ui';
 import { CONFIRMATION_WORD, isConfirmed, type AccountApi } from './accountApi';
 
 /**
@@ -41,10 +39,7 @@ export function DeleteAccountScreen({
     };
 
     return (
-        <View style={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Excluir minha conta
-            </Text>
+        <Screen title="Excluir minha conta">
             <Text>
                 Isto apaga de vez seu perfil, seu perfil de saúde, suas avaliações e fotos, seus treinos,
                 refeições e recordes, suas restrições, sua ficha própria, seus vínculos e seu login (a menos
@@ -65,17 +60,12 @@ export function DeleteAccountScreen({
                 editable={!deleting}
             />
             {error ? <Alert>{error}</Alert> : null}
-            <Button onPress={() => void remove()} disabled={!confirmed || deleting}>
+            <Button variant="destructive" onPress={() => void remove()} disabled={!confirmed || deleting}>
                 {deleting ? 'Excluindo…' : 'Excluir minha conta de vez'}
             </Button>
-            <Button onPress={onCancel} disabled={deleting}>
+            <Button variant="quiet" onPress={onCancel} disabled={deleting}>
                 Cancelar
             </Button>
-        </View>
+        </Screen>
     );
 }
-
-const styles = StyleSheet.create({
-    box: { gap: 12, alignSelf: 'stretch' },
-    title: { fontSize: 20, fontWeight: '600' },
-});

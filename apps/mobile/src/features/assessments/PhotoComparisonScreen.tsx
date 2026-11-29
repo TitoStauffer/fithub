@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import type { Assessment, Photo, PhotoPose } from '../../lib/api';
+import { Alert, Button, Choices, EmptyState, radius, Screen, space, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Choices } from '../profile/ui';
 import type { AssessmentApi } from './assessmentApi';
 
 const POSES: { value: PhotoPose; label: string }[] = [
@@ -42,19 +42,34 @@ export function PhotoComparisonScreen({ api, onDone }: { api: AssessmentApi; onD
 
     if (loadError) {
         return (
-            <View style={styles.box}>
+            <Screen title="Comparar fotos">
                 <Alert>{loadError}</Alert>
-                <Button onPress={onDone}>Voltar</Button>
-            </View>
+                <Button variant="quiet" onPress={onDone}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
-    if (!assessments) return <Text accessibilityLiveRegion="polite">Carregando suas avaliações…</Text>;
+    if (!assessments) {
+        return (
+            <Screen>
+                <Text accessibilityLiveRegion="polite" color="textSecondary">
+                    Carregando suas avaliações…
+                </Text>
+            </Screen>
+        );
+    }
     if (assessments.length < 2) {
         return (
-            <View style={styles.box}>
-                <Text>Para comparar, você precisa de pelo menos duas avaliações.</Text>
-                <Button onPress={onDone}>Voltar</Button>
-            </View>
+            <Screen title="Comparar fotos">
+                <EmptyState
+                    title="Para comparar, você precisa de pelo menos duas avaliações."
+                    message="Cada avaliação online com fotos entra aqui."
+                />
+                <Button variant="quiet" onPress={onDone}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
 
@@ -63,10 +78,7 @@ export function PhotoComparisonScreen({ api, onDone }: { api: AssessmentApi; onD
         label: dateOf(assessment),
     }));
     return (
-        <View style={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Comparar fotos
-            </Text>
+        <Screen title="Comparar fotos">
             <Choices
                 label="Primeira data"
                 options={options}
@@ -90,14 +102,16 @@ export function PhotoComparisonScreen({ api, onDone }: { api: AssessmentApi; onD
                             pose={pose}
                         />
                     ) : (
-                        <Text key={index} style={styles.side}>
+                        <Text key={index} color="textSecondary" style={styles.side}>
                             Escolha a {index === 0 ? 'primeira' : 'segunda'} data.
                         </Text>
                     ),
                 )}
             </View>
-            <Button onPress={onDone}>Voltar</Button>
-        </View>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
@@ -122,10 +136,10 @@ function Side({ api, assessment, pose }: { api: AssessmentApi; assessment?: Asse
 
     return (
         <View style={styles.side}>
-            <Text style={styles.date}>{dateOf(assessment)}</Text>
+            <Text variant="bodyStrong">{dateOf(assessment)}</Text>
             {error ? <Alert>{error}</Alert> : null}
-            {!error && photo === undefined ? <Text>Carregando a foto…</Text> : null}
-            {photo === null ? <Text>Sem foto de {label} nesta avaliação.</Text> : null}
+            {!error && photo === undefined ? <Text color="textSecondary">Carregando a foto…</Text> : null}
+            {photo === null ? <Text color="textSecondary">Sem foto de {label} nesta avaliação.</Text> : null}
             {photo?.url && broken ? <Alert>Não foi possível carregar a foto.</Alert> : null}
             {photo?.url && !broken ? (
                 <Image
@@ -145,10 +159,8 @@ function Side({ api, assessment, pose }: { api: AssessmentApi; assessment?: Asse
 }
 
 const styles = StyleSheet.create({
-    box: { gap: 10, alignSelf: 'stretch' },
-    title: { fontSize: 18, fontWeight: '600' },
-    sides: { flexDirection: 'row', gap: 8 },
-    side: { flex: 1, gap: 4 },
-    date: { fontWeight: '600' },
-    photo: { width: '100%', aspectRatio: 3 / 4 },
+    sides: { flexDirection: 'row', gap: space[2] },
+    side: { flex: 1, gap: space[1] },
+    // Foto em pé (3 por 4), com o canto do cartão.
+    photo: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.lg },
 });

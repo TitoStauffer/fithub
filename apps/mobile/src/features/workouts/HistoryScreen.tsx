@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SessionSummary, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button } from '../profile/ui';
+import { Alert, Button, colors, EmptyState, radius, Screen, space, Text } from '../../ui';
 import { FEELING_LABELS } from './sessionForm';
 import { formatKg, type HistoryApi, type SessionApi } from './workoutsApi';
 
@@ -76,10 +76,7 @@ export function HistoryScreen({
     };
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Histórico de treinos
-            </Text>
+        <Screen title="Histórico de treinos">
             {error ? (
                 <>
                     <Alert>{error}</Alert>
@@ -96,9 +93,16 @@ export function HistoryScreen({
                 </>
             ) : null}
             {items === undefined && !error ? (
-                <Text accessibilityLiveRegion="polite">Carregando o histórico…</Text>
+                <Text accessibilityLiveRegion="polite" color="textSecondary">
+                    Carregando o histórico…
+                </Text>
             ) : null}
-            {items?.length === 0 ? <Text>Você ainda não finalizou nenhum treino.</Text> : null}
+            {items?.length === 0 ? (
+                <EmptyState
+                    title="Você ainda não finalizou nenhum treino."
+                    message="Cada treino que você finalizar aparece aqui, do mais novo para o mais antigo."
+                />
+            ) : null}
             {items?.map((session) => (
                 <Pressable
                     key={session.id}
@@ -110,7 +114,7 @@ export function HistoryScreen({
                     onPress={() => setOpened(session.id)}
                     style={styles.card}
                 >
-                    <Text style={styles.strong}>{formatDay(session.startedAt)}</Text>
+                    <Text variant="bodyStrong">{formatDay(session.startedAt)}</Text>
                     <Text>
                         {session.planName} · {divisionTitle(session.divisionLetter, session.divisionName)}
                     </Text>
@@ -125,8 +129,10 @@ export function HistoryScreen({
                     {loadingMore ? 'Carregando…' : 'Carregar mais'}
                 </Button>
             ) : null}
-            <Button onPress={onDone}>Voltar</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
@@ -156,22 +162,23 @@ function SessionDetail({
 
     if (!session) {
         return (
-            <View style={styles.box}>
+            <Screen>
                 {error ? (
                     <Alert>{error}</Alert>
                 ) : (
-                    <Text accessibilityLiveRegion="polite">Carregando o treino…</Text>
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando o treino…
+                    </Text>
                 )}
-                <Button onPress={onBack}>Voltar</Button>
-            </View>
+                <Button variant="quiet" onPress={onBack}>
+                    Voltar
+                </Button>
+            </Screen>
         );
     }
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                {divisionTitle(session.divisionLetter, session.divisionName)}
-            </Text>
+        <Screen title={divisionTitle(session.divisionLetter, session.divisionName)}>
             <Text>{formatDay(session.startedAt)}</Text>
             {(session.items ?? []).map((item) => {
                 const names = new Map(
@@ -179,7 +186,7 @@ function SessionDetail({
                 );
                 return (
                     <View key={item.position} style={styles.card}>
-                        <Text style={styles.strong}>{item.exercise?.name}</Text>
+                        <Text variant="bodyStrong">{item.exercise?.name}</Text>
                         {(item.recorded ?? []).length === 0 ? <Text>Nenhuma série registrada.</Text> : null}
                         {(item.recorded ?? []).map((set) => (
                             <Text key={set.id}>
@@ -194,14 +201,13 @@ function SessionDetail({
             })}
             {session.comment ? <Text>Comentário: {session.comment}</Text> : null}
             {session.feeling ? <Text>Sensação: {FEELING_LABELS[String(session.feeling)]}</Text> : null}
-            <Button onPress={onBack}>Voltar ao histórico</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onBack}>
+                Voltar ao histórico
+            </Button>
+        </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch', padding: 4 },
-    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-    card: { gap: 4, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10 },
-    strong: { fontWeight: '600' },
+    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
 });

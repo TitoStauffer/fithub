@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type ExerciseRecords, type RecordMark } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Field } from '../profile/ui';
+import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
 import { parseLoad, parseReps } from './sessionForm';
 import { formatDate, formatKg, type HistoryApi } from './workoutsApi';
 
@@ -75,10 +75,7 @@ export function RecordsScreen({
     }
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Recordes
-            </Text>
+        <Screen title="Recordes">
             {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
             {error ? (
                 <>
@@ -94,23 +91,29 @@ export function RecordsScreen({
                 </>
             ) : null}
             {records === undefined && !error ? (
-                <Text accessibilityLiveRegion="polite">Carregando os recordes…</Text>
+                <Text accessibilityLiveRegion="polite" color="textSecondary">
+                    Carregando os recordes…
+                </Text>
             ) : null}
             {records?.length === 0 ? (
                 <Text>Ainda não há recordes. Eles aparecem com as séries registradas.</Text>
             ) : null}
             {records?.map((record) => (
                 <View key={record.exerciseId} style={styles.card} accessibilityLabel={record.exerciseName}>
-                    <Text style={styles.strong}>{record.exerciseName}</Text>
+                    <Text variant="bodyStrong">{record.exerciseName}</Text>
                     {record.maxLoad ? <Text>Maior carga: {markText(record.maxLoad)}</Text> : null}
                     {record.estimatedOneRepMax ? (
                         <Text>1RM estimado: {markText(record.estimatedOneRepMax)}</Text>
                     ) : null}
                 </View>
             ))}
-            <Button onPress={() => setAdding(true)}>Lançar recorde</Button>
-            <Button onPress={onDone}>Voltar</Button>
-        </ScrollView>
+            <Button variant="primary" onPress={() => setAdding(true)}>
+                Lançar recorde
+            </Button>
+            <Button variant="quiet" onPress={onDone}>
+                Voltar
+            </Button>
+        </Screen>
     );
 }
 
@@ -179,15 +182,14 @@ function ManualRecordForm({
     };
 
     return (
-        <ScrollView contentContainerStyle={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Lançar recorde
-            </Text>
+        <Screen title="Lançar recorde">
             {message ? <Alert>{message}</Alert> : null}
             {exercise ? (
                 <View style={styles.row}>
-                    <Text style={styles.strong}>Exercício: {exercise.name}</Text>
-                    <Button onPress={() => setExercise(undefined)}>Trocar exercício</Button>
+                    <Text variant="bodyStrong">Exercício: {exercise.name}</Text>
+                    <Button variant="quiet" onPress={() => setExercise(undefined)}>
+                        Trocar exercício
+                    </Button>
                 </View>
             ) : (
                 <>
@@ -222,18 +224,17 @@ function ManualRecordForm({
                 error={errors.reps}
             />
             <Field label="Data (dd/mm/aaaa)" value={date} onChangeText={setDate} error={errors.performedOn} />
-            <Button disabled={saving} onPress={() => void save()}>
+            <Button variant="primary" disabled={saving} onPress={() => void save()}>
                 {saving ? 'Salvando…' : 'Salvar recorde'}
             </Button>
-            <Button onPress={onCancel}>Cancelar</Button>
-        </ScrollView>
+            <Button variant="quiet" onPress={onCancel}>
+                Cancelar
+            </Button>
+        </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    box: { gap: 10, alignItems: 'stretch', alignSelf: 'stretch', padding: 4 },
-    title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-    card: { gap: 4, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10 },
-    strong: { fontWeight: '600' },
-    row: { gap: 6 },
+    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+    row: { gap: space[2] },
 });

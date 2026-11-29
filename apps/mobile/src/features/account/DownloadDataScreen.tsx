@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share } from 'react-native';
 
-import { Alert, Button } from '../profile/ui';
+import { Alert, Button, Screen, Text } from '../../ui';
 import { collectExport, PART_LABELS, type DataExportApi } from './dataExport';
 
 /**
@@ -54,30 +54,26 @@ export function DownloadDataScreen({
     };
 
     return (
-        <View style={styles.box}>
-            <Text accessibilityRole="header" style={styles.title}>
-                Baixar meus dados
-            </Text>
+        <Screen title="Baixar meus dados">
             <Text>
                 Junta tudo o que o FitHub tem de você (perfil, saúde, avaliações, vínculos, treinos e
                 alimentação) num arquivo de texto, para você guardar ou enviar.
             </Text>
-            <Text>As fotos vêm por um link que vale 5 minutos: abra ou salve logo depois de baixar.</Text>
+            <Text color="textSecondary">
+                As fotos vêm por um link que vale 5 minutos: abra ou salve logo depois de baixar.
+            </Text>
             {error ? <Alert>{error}</Alert> : null}
             {shared ? (
-                <Text accessibilityLiveRegion="polite">Pronto: seus dados foram entregues.</Text>
+                <Text accessibilityLiveRegion="polite" color="success">
+                    Pronto: seus dados foram entregues.
+                </Text>
             ) : null}
-            <Button onPress={() => void download()} disabled={working}>
+            <Button variant="primary" onPress={() => void download()} disabled={working}>
                 {working ? 'Juntando seus dados…' : 'Baixar meus dados'}
             </Button>
-            <Button onPress={onDone} disabled={working}>
+            <Button variant="quiet" onPress={onDone} disabled={working}>
                 Voltar
             </Button>
-        </View>
+        </Screen>
     );
 }
-
-const styles = StyleSheet.create({
-    box: { gap: 12, alignSelf: 'stretch' },
-    title: { fontSize: 20, fontWeight: '600' },
-});
