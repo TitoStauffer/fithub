@@ -39,6 +39,7 @@ papel é o que o código usa.
 | Borda de controle | `#8F7F72` | Contorno de campo, caixa de seleção vazia, ícone inativo |
 | Divisor | `#E8DED2` | Linha entre itens de lista (decorativo) |
 | Perigo | `#B3261E` | Erro, ação destrutiva |
+| Sobre o perigo | `#FFFFFF` | Texto e ícone em cima do perigo (botão destrutivo) |
 | Sucesso | `#2A7148` | Confirmação, meta batida |
 
 O laranja pêssego `#B85A1E` não é usado como cor de texto sobre a areia: lá ele dá 4,0:1, abaixo do mínimo. Para

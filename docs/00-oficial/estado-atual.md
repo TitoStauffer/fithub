@@ -115,14 +115,15 @@
 - **Perfil no app** (DEV-0041): depois do login, o cliente sem perfil cai no cadastro; com perfil, vê o nome e a idade e edita o perfil e o perfil de saúde, com a validação do client-service espelhada e o erro da API no campo. Sem conexão, o app avisa e mantém o que foi digitado. A saúde fica só na tela aberta, nunca em armazenamento local nem em log
 - **Convite e vínculos no app** (DEV-0042): o link `fithub://convite/<token>` abre a tela de aceite; também dá para digitar o código do convite ou o código pessoal do profissional. A tela mostra o que será compartilhado e a versão do termo e só aceita com a confirmação marcada; recusar não chama a API. O cliente lista os vínculos ativos e encerrados e encerra um vínculo com confirmação
 - **Tipos da API** (DEV-0022): [packages/api-types](../../packages/api-types/README.md) (`@fithub/api-types`) com os tipos TypeScript gerados (openapi-typescript) do contrato OpenAPI de cada serviço, versionado em `packages/api-types/openapi/<servico>.json`. O teste de esqueleto do serviço falha se o contrato estiver desatualizado, e o teste do pacote falha se os tipos não baterem com a geração. Web e mobile consomem o pacote pelo workspace. Os contratos ainda não têm rotas de negócio
+- **Tokens de design** (DEV-0194): [packages/design-tokens](../../packages/design-tokens/README.md) (`@fithub/design-tokens`), a única fonte dos valores visuais da web e do app, tirados do guia de identidade visual: cores por papel, espaço em múltiplos de 4, cantos, a fonte Plus Jakarta Sans e a escala de texto. O teste do pacote confere o contraste WCAG 2.2 AA de cada par declarado (4,5:1 para texto, 3:1 para borda, ícone e foco) e que a paleta é igual à tabela do guia. Os apps ainda não usam o pacote
 
 ## Ainda não existe
 
 - Regras de negócio, endpoints e tabelas dos serviços — épicos E1 em diante. Apps e demais bibliotecas — resto do E0.
 - Deploy na VPS — épico de operação.
-- Identidade visual no código (E14): o [guia de identidade visual](identidade-visual.md) e o ADR-017 existem
-  (DEV-0193), mas o pacote de tokens, o tema e as abas do app e o tema da web ainda não (DEV-0194 a DEV-0203). Hoje
-  o app não tem tema nem navegação por abas, e a web usa a base neutra do shadcn/ui.
+- Identidade visual nas telas (E14): o [guia de identidade visual](identidade-visual.md), o ADR-017 e o pacote de
+  tokens existem (DEV-0193, DEV-0194), mas o tema e as abas do app e o tema da web ainda não (DEV-0195 a DEV-0203).
+  Hoje o app não tem tema nem navegação por abas, e a web usa a base neutra do shadcn/ui.
 
 ## Limitações conhecidas
 

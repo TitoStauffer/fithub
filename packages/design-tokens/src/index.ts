@@ -1,0 +1,143 @@
+/**
+ * Tokens de design do FitHub (DEV-0194): a única fonte dos valores visuais da web e do app, tirados do guia de
+ * identidade visual (docs/00-oficial/identidade-visual.md, ADR-017). Sem dependência e sem lógica de tela.
+ *
+ * As cores são por papel, nunca pelo nome da cor: o modo escuro (DEV-0203) troca só os valores.
+ */
+
+/** Papéis de cor. O comentário diz onde cada um entra; o guia tem a tabela completa. */
+export interface ColorRoles {
+    /** Fundo das telas (areia). */
+    background: string;
+    /** Cartões, folhas e barra de abas. */
+    surface: string;
+    /** Texto principal. */
+    text: string;
+    /** Texto secundário, legendas e datas. */
+    textSecondary: string;
+    /** Botão principal, marca de concluído, aba ativa e anel de foco. */
+    accent: string;
+    /** Texto e ícone em cima do destaque. */
+    onAccent: string;
+    /** Link e texto em laranja sobre o fundo ou o cartão. */
+    accentText: string;
+    /** Fundo de etiqueta e de item selecionado. */
+    accentSoft: string;
+    /** Texto em cima do destaque suave. */
+    onAccentSoft: string;
+    /** Contorno de campo, caixa de seleção vazia e ícone inativo. */
+    controlBorder: string;
+    /** Linha entre itens de lista (decorativa, sem exigência de contraste). */
+    divider: string;
+    /** Erro e ação destrutiva. */
+    danger: string;
+    /** Texto em cima do perigo. */
+    onDanger: string;
+    /** Confirmação e meta batida. */
+    success: string;
+}
+
+export const colors: ColorRoles = {
+    background: '#F4EEE6',
+    surface: '#FFFCF8',
+    text: '#2B2420',
+    textSecondary: '#6E625A',
+    accent: '#B85A1E',
+    onAccent: '#FFFFFF',
+    accentText: '#A04E17',
+    accentSoft: '#F9E4D2',
+    onAccentSoft: '#7C3A10',
+    controlBorder: '#8F7F72',
+    divider: '#E8DED2',
+    danger: '#B3261E',
+    onDanger: '#FFFFFF',
+    success: '#2A7148',
+};
+
+/** Espaçamento em múltiplos de 4. A chave é o passo (como no Tailwind), o valor é em pontos (app) ou pixels (web). */
+export const space = {
+    1: 4,
+    2: 8,
+    3: 12,
+    4: 16,
+    5: 20,
+    6: 24,
+    8: 32,
+    10: 40,
+} as const;
+
+/** Margem lateral das telas. */
+export const screenMargin = { mobile: 16, web: 24 } as const;
+
+/** Cantos: etiqueta pequena e campo, botão, cartão e pílula. */
+export const radius = { sm: 8, md: 14, lg: 18, full: 999 } as const;
+
+/** Área mínima de toque no app, inclusive para ícone sozinho. */
+export const minTouchTarget = 44;
+
+export const fontFamily = 'Plus Jakarta Sans';
+
+export interface TextStyle {
+    fontSize: number;
+    lineHeight: number;
+    fontWeight: 400 | 500 | 600 | 700;
+}
+
+/** Escala de texto do guia. Nada abaixo de 12. */
+export const textStyles = {
+    display: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+    title: { fontSize: 22, lineHeight: 28, fontWeight: 700 },
+    subtitle: { fontSize: 18, lineHeight: 24, fontWeight: 600 },
+    body: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
+    bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
+    secondary: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+    caption: { fontSize: 12, lineHeight: 16, fontWeight: 500 },
+} as const satisfies Record<string, TextStyle>;
+
+/**
+ * Pares de cor que a interface usa, com o contraste mínimo da WCAG 2.2 AA: 4,5:1 para texto (1.4.3) e 3:1 para borda
+ * de controle, ícone e anel de foco (1.4.11). Par novo na interface entra aqui, e o teste do pacote o confere.
+ */
+export const contrastPairs: readonly {
+    foreground: keyof ColorRoles;
+    background: keyof ColorRoles;
+    kind: 'text' | 'nonText';
+}[] = [
+    { foreground: 'text', background: 'background', kind: 'text' },
+    { foreground: 'text', background: 'surface', kind: 'text' },
+    { foreground: 'textSecondary', background: 'background', kind: 'text' },
+    { foreground: 'textSecondary', background: 'surface', kind: 'text' },
+    { foreground: 'onAccent', background: 'accent', kind: 'text' },
+    { foreground: 'accentText', background: 'background', kind: 'text' },
+    { foreground: 'accentText', background: 'surface', kind: 'text' },
+    { foreground: 'onAccentSoft', background: 'accentSoft', kind: 'text' },
+    { foreground: 'danger', background: 'background', kind: 'text' },
+    { foreground: 'danger', background: 'surface', kind: 'text' },
+    { foreground: 'onDanger', background: 'danger', kind: 'text' },
+    { foreground: 'success', background: 'background', kind: 'text' },
+    { foreground: 'success', background: 'surface', kind: 'text' },
+    { foreground: 'controlBorder', background: 'background', kind: 'nonText' },
+    { foreground: 'controlBorder', background: 'surface', kind: 'nonText' },
+    { foreground: 'accent', background: 'background', kind: 'nonText' },
+    { foreground: 'accent', background: 'surface', kind: 'nonText' },
+];
+
+/** Contraste mínimo de cada tipo de par, pela WCAG 2.2 AA. */
+export const minContrast = { text: 4.5, nonText: 3 } as const;
+
+/** Luminância relativa de uma cor `#RRGGBB`, pela definição da WCAG 2.2. */
+export function relativeLuminance(hex: string): number {
+    const match = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(hex);
+    if (!match) throw new Error(`Cor fora do formato #RRGGBB: ${hex}`);
+    const [red, green, blue] = match.slice(1).map((channel) => {
+        const value = parseInt(channel, 16) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** Razão de contraste entre duas cores, de 1 a 21. */
+export function contrastRatio(first: string, second: string): number {
+    const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+}
