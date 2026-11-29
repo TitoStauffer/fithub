@@ -1,0 +1,22 @@
+{
+    "name": "@fithub/design-tokens",
+    "private": true,
+    "version": "0.1.0",
+    "description": "Tokens de design compartilhados pela web e pelo app: cores por papel, espaço, cantos e texto (DEV-0194).",
+    "type": "module",
+    "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "node -e \"require('node:fs').mkdirSync('reports',{recursive:true})\" && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml \"test/*.test.ts\"",
+        "lint": "prettier --check .",
+        "format": "prettier --write ."
+    },
+    "devDependencies": {
+        "@types/node": "26.6.6",
+        "prettier": "3.9.10",
+        "typescript": "5.9.3"
+    }
+}

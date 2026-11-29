@@ -1,0 +1,50 @@
+{
+    "issue": "DEV-0194",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O destaque clareia, e o texto branco do botão principal fica abaixo de 4,5:1",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "accent: '#B85A1E',",
+            "replace": "accent: '#D9783A',",
+            "command": ["pnpm", "--filter", "@fithub/design-tokens", "run", "test"]
+        },
+        {
+            "id": "M2",
+            "description": "O contraste mínimo de texto cai para 3:1, abaixo da WCAG 2.2 AA",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "export const minContrast = { text: 4.5, nonText: 3 } as const;",
+            "replace": "export const minContrast = { text: 3, nonText: 3 } as const;",
+            "command": ["pnpm", "--filter", "@fithub/design-tokens", "run", "test"]
+        },
+        {
+            "id": "M3",
+            "description": "O texto em laranja volta a usar o destaque, que dá 4,0:1 sobre a areia",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "accentText: '#A04E17',",
+            "replace": "accentText: '#B85A1E',",
+            "command": ["pnpm", "--filter", "@fithub/design-tokens", "run", "test"]
+        },
+        {
+            "id": "M4",
+            "description": "A razão de contraste deixa de seguir a fórmula da WCAG",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "return (lighter + 0.05) / (darker + 0.05);",
+            "replace": "return (lighter + 0.5) / (darker + 0.5);",
+            "command": ["pnpm", "--filter", "@fithub/design-tokens", "run", "test"]
+        },
+        {
+            "id": "M5",
+            "description": "Um token muda sem o guia de identidade visual mudar junto",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "textSecondary: '#6E625A',",
+            "replace": "textSecondary: '#5E534C',",
+            "command": ["pnpm", "--filter", "@fithub/design-tokens", "run", "test"]
+        }
+    ]
+}
