@@ -67,7 +67,7 @@ describe('DownloadDataScreen', () => {
         await render(<DownloadDataScreen api={exportApi()} share={share} onDone={jest.fn()} />);
 
         expect(screen.getByText(/link que vale 5 minutos/)).toBeOnTheScreen();
-        await user.press(screen.getByRole('button', { name: 'Baixar meus dados' }));
+        await user.press(await screen.findByRole('button', { name: 'Baixar meus dados' }));
 
         expect(share).toHaveBeenCalledTimes(1);
         const [title, message] = share.mock.calls[0] as unknown as [string, string];
@@ -128,7 +128,7 @@ describe('ClientArea', () => {
         addEventListener: () => ({ remove: () => undefined }),
     };
 
-    it('leva da tela inicial ao Baixar meus dados', async () => {
+    it('leva do Perfil ao Baixar meus dados', async () => {
         const user = userEvent.setup();
         const share = jest.fn(async () => true);
         await render(
@@ -140,6 +140,8 @@ describe('ClientArea', () => {
             />,
         );
 
+        // Nas abas (DEV-0196), a conta fica no fim do Perfil.
+        await user.press(await screen.findByRole('button', { name: 'Perfil, aba 5 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Baixar meus dados' }));
         await user.press(screen.getByRole('button', { name: 'Baixar meus dados' }));
 

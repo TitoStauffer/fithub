@@ -1,6 +1,9 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 
 import { ApiProblemError, OfflineError, type ClientProfile, type HealthProfile } from '../../lib/api';
+import { Text } from 'react-native';
+
+import { colors } from '../../ui';
 import { ClientArea } from './ClientArea';
 import type { ProgressApi } from '../progress/progressApi';
 import type { ProfileApi } from './profileApi';
@@ -27,6 +30,18 @@ const TODAY = new Date(2026, 10, 23);
 
 /** Nenhum link aberto pelo sistema. */
 const NO_LINK = { getInitialURL: async () => null, addEventListener: () => ({ remove: () => undefined }) };
+
+/** Títulos das pilhas montadas: no Jest, o cabeçalho nativo das abas (DEV-0196) guarda o título como propriedade. */
+function headerTitles(): string[] {
+    return [...JSON.stringify(screen.toJSON()).matchAll(/"title":"((?:[^"\\]|\\.)*)"/g)].map(
+        ([, title]) => JSON.parse(`"${title}"`) as string,
+    );
+}
+
+/** Abre a aba pelo nome que o leitor de tela anuncia ("Perfil, aba 5 de 5"). */
+async function openTab(user: ReturnType<typeof userEvent.setup>, label: string, position: number) {
+    await user.press(await screen.findByRole('button', { name: `${label}, aba ${position} de 5` }));
+}
 
 const TERMS_TEXT = 'Ao salvar, você autoriza o FitHub a guardar as condições de saúde.';
 
@@ -106,9 +121,10 @@ describe('ClientArea', () => {
             <ClientArea api={fakeApi({ fetchProfile: jest.fn(async () => PROFILE) })} linkSource={NO_LINK} />,
         );
 
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Editar perfil' }));
 
-        expect(screen.getByLabelText('Nome')).toHaveDisplayValue('Ana Cliente');
+        expect(await screen.findByLabelText('Nome')).toHaveDisplayValue('Ana Cliente');
         expect(screen.getByLabelText('Data de nascimento')).toHaveDisplayValue('24/11/1990');
         expect(screen.getByRole('checkbox', { name: 'Feminino' })).toBeChecked();
     });
@@ -204,6 +220,7 @@ describe('HealthFormScreen', () => {
             })),
         });
         await render(<ClientArea api={api} linkSource={NO_LINK} />);
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
 
         expect(await screen.findByText(TERMS_TEXT)).toBeOnTheScreen();
@@ -242,6 +259,7 @@ describe('HealthFormScreen', () => {
             }),
         });
         await render(<ClientArea api={api} linkSource={NO_LINK} />);
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
 
         await user.press(await screen.findByRole('button', { name: 'Salvar saúde' }));
@@ -259,6 +277,7 @@ describe('HealthFormScreen', () => {
         const user = userEvent.setup();
         const api = fakeApi({ fetchProfile: jest.fn(async () => PROFILE) });
         await render(<ClientArea api={api} linkSource={NO_LINK} />);
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
 
         await user.press(await screen.findByRole('button', { name: 'Salvar saúde' }));
@@ -281,6 +300,7 @@ describe('HealthFormScreen', () => {
         });
         await render(<ClientArea api={api} linkSource={NO_LINK} />);
 
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
         expect(await screen.findByRole('checkbox', { name: 'Diabetes' })).toBeChecked();
         expect(screen.getByLabelText('Observações')).toHaveDisplayValue('joelho');
@@ -296,6 +316,7 @@ describe('HealthFormScreen', () => {
         const user = userEvent.setup();
         const api = fakeApi({ fetchProfile: jest.fn(async () => PROFILE) });
         await render(<ClientArea api={api} linkSource={NO_LINK} />);
+        await openTab(user, 'Perfil', 5);
         await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
 
         await act(async () => {
@@ -331,9 +352,196 @@ describe('HealthFormScreen', () => {
             />,
         );
 
+        await openTab(user, 'Evolução', 4);
         await user.press(await screen.findByRole('button', { name: 'Minha evolução' }));
         expect(await screen.findByText('Aderência: 1 de 2 treinos esperados (50%)')).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Ver recordes' }));
-        expect(await screen.findByRole('header', { name: 'Recordes' })).toBeOnTheScreen();
+        // O atalho troca para a aba Treino, nos recordes.
+        expect(await screen.findByRole('button', { name: 'Lançar recorde' })).toBeOnTheScreen();
+        await waitFor(() => expect(headerTitles()).toContain('Recordes'));
+    });
+});
+
+describe('abas (DEV-0196)', () => {
+    const withProfile = () => fakeApi({ fetchProfile: jest.fn(async () => PROFILE) });
+    const TOKEN = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+    const linksApi = () => ({
+        lookup: jest.fn(async () => ({
+            professionalName: 'Paula Personal',
+            termsVersion: 'v1',
+            sharedData: [],
+        })),
+        accept: jest.fn(),
+        list: jest.fn(async () => []),
+        end: jest.fn(),
+    });
+
+    it('as cinco abas na ordem do guia, abrindo em Hoje com a saudação e o aviso de serviço', async () => {
+        await render(
+            <ClientArea
+                api={withProfile()}
+                linkSource={NO_LINK}
+                statusBanner={<Text>FitHub fora do ar</Text>}
+            />,
+        );
+
+        const tabs = ['Hoje', 'Treino', 'Dieta', 'Evolução', 'Perfil'];
+        for (const [index, label] of tabs.entries()) {
+            expect(
+                await screen.findByRole('button', { name: `${label}, aba ${index + 1} de 5` }),
+            ).toBeOnTheScreen();
+        }
+        expect(screen.getByText('Olá, Ana Cliente')).toBeOnTheScreen();
+        expect(screen.getByText('FitHub fora do ar')).toBeOnTheScreen();
+        await waitFor(() => expect(headerTitles()).toContain('Hoje'));
+    });
+
+    it('a aba ativa tem o rótulo no destaque como texto; as outras, no apoio', async () => {
+        await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+        expect(await screen.findByText('Hoje', { includeHiddenElements: true })).toHaveStyle({
+            color: colors.accentText,
+        });
+        expect(screen.getByText('Perfil', { includeHiddenElements: true })).toHaveStyle({
+            color: colors.textSecondary,
+        });
+    });
+
+    it('cada aba abre as próprias telas: Treino, Evolução e Perfil, com o "Sair" no fim do Perfil', async () => {
+        const user = userEvent.setup();
+        const onSignOut = jest.fn();
+        await render(<ClientArea api={withProfile()} linkSource={NO_LINK} onSignOut={onSignOut} />);
+
+        await openTab(user, 'Treino', 2);
+        for (const item of ['Treino de hoje', 'Minha ficha', 'Histórico de treinos', 'Recordes']) {
+            expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
+        }
+        await openTab(user, 'Evolução', 4);
+        for (const item of ['Minha evolução', 'Avaliação online', 'Comparar fotos']) {
+            expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
+        }
+        await openTab(user, 'Perfil', 5);
+        for (const item of [
+            'Editar perfil',
+            'Perfil de saúde',
+            'Meus vínculos',
+            'Aceitar convite',
+            'Baixar meus dados',
+            'Excluir minha conta',
+        ]) {
+            expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
+        }
+        await user.press(screen.getByRole('button', { name: 'Sair' }));
+        expect(onSignOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('nas pilhas, a tela não tem "Voltar" no fim: vale o voltar do sistema', async () => {
+        const user = userEvent.setup();
+        await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+        await openTab(user, 'Perfil', 5);
+        await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
+
+        expect(await screen.findByRole('button', { name: 'Salvar saúde' })).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
+        await waitFor(() => expect(headerTitles()).toContain('Perfil de saúde'));
+    });
+
+    it('o treino do histórico abre como tela da pilha, com o histórico embaixo', async () => {
+        const user = userEvent.setup();
+        await render(
+            <ClientArea
+                api={withProfile()}
+                linkSource={NO_LINK}
+                historyApi={{
+                    history: jest.fn(async () => ({
+                        items: [
+                            {
+                                id: 's1',
+                                startedAt: '2026-11-20T10:00:00Z',
+                                planName: 'Hipertrofia',
+                                divisionLetter: 'A',
+                                divisionName: 'Peito',
+                                setCount: 3,
+                            },
+                        ],
+                        total: 1,
+                        page: 0,
+                        size: 20,
+                    })),
+                    records: jest.fn(async () => []),
+                    addRecord: jest.fn(),
+                    searchExercises: jest.fn(),
+                }}
+                sessionApi={{
+                    view: jest.fn(async () => ({
+                        id: 's1',
+                        startedAt: '2026-11-20T10:00:00Z',
+                        divisionLetter: 'A',
+                        divisionName: 'Peito',
+                        items: [],
+                    })),
+                    record: jest.fn(),
+                    remove: jest.fn(),
+                    feedback: jest.fn(),
+                    finish: jest.fn(),
+                }}
+            />,
+        );
+
+        await openTab(user, 'Treino', 2);
+        await user.press(await screen.findByRole('button', { name: 'Histórico de treinos' }));
+        await user.press(await screen.findByRole('button', { name: /Hipertrofia/ }));
+
+        await waitFor(() => expect(headerTitles()).toContain('Treino A — Peito'));
+        expect(headerTitles()).toContain('Histórico de treinos');
+        expect(screen.queryByRole('button', { name: 'Voltar ao histórico' })).not.toBeOnTheScreen();
+    });
+
+    it('o atalho da aba Hoje leva ao treino de hoje, na aba Treino', async () => {
+        const user = userEvent.setup();
+        await render(
+            <ClientArea
+                api={withProfile()}
+                linkSource={NO_LINK}
+                workoutsApi={{
+                    activePlans: jest.fn(async () => []),
+                    start: jest.fn(),
+                }}
+            />,
+        );
+
+        await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
+
+        expect(await screen.findByText('Você ainda não tem ficha de treino.')).toBeOnTheScreen();
+    });
+
+    it('o cadastro vem antes de tudo, com o "Sair" no fim, e o convite aberto antes dele abre o aceite depois', async () => {
+        const user = userEvent.setup();
+        const links = linksApi();
+        const onSignOut = jest.fn();
+        await render(
+            <ClientArea
+                api={fakeApi()}
+                linksApi={links}
+                onSignOut={onSignOut}
+                linkSource={{
+                    getInitialURL: async () => `fithub://convite/${TOKEN}`,
+                    addEventListener: () => ({ remove: () => undefined }),
+                }}
+            />,
+        );
+
+        expect(await screen.findByText('Seu perfil')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Hoje, aba 1 de 5' })).not.toBeOnTheScreen();
+        expect(links.lookup).not.toHaveBeenCalled();
+        await user.press(screen.getByRole('button', { name: 'Sair' }));
+        expect(onSignOut).toHaveBeenCalledTimes(1);
+
+        await fillProfile(user);
+        await user.press(screen.getByRole('button', { name: 'Salvar perfil' }));
+
+        await waitFor(() => expect(headerTitles()).toContain('Paula Personal quer acompanhar você'));
+        expect(links.lookup).toHaveBeenCalledWith({ token: TOKEN });
     });
 });

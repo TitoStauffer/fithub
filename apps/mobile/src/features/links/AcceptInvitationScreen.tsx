@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiProblemError, type InvitationPreview } from '../../lib/api';
 import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { PROFESSIONAL_LABELS, SHARED_DATA_LABELS, type LinksApi } from './linksApi';
 
@@ -96,9 +97,7 @@ export function AcceptInvitationScreen({
                 >
                     Continuar
                 </Button>
-                <Button variant="quiet" onPress={() => onDone(false)}>
-                    Voltar
-                </Button>
+                <BackButton onPress={() => onDone(false)} />
             </Screen>
         );
     }

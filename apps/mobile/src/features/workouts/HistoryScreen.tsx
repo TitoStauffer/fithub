@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { SessionSummary, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
 import { Alert, Button, colors, EmptyState, radius, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { FEELING_LABELS } from './sessionForm';
 import { formatKg, type HistoryApi, type SessionApi } from './workoutsApi';
 
@@ -28,10 +29,13 @@ export function HistoryScreen({
     api,
     sessionApi,
     onDone,
+    onOpenSession,
 }: {
     api: HistoryApi;
     sessionApi: SessionApi;
     onDone: () => void;
+    /** Abre o treino como tela da pilha (abas, DEV-0196); sem ele, o detalhe abre dentro desta tela. */
+    onOpenSession?: (sessionId: string) => void;
 }) {
     const [items, setItems] = useState<SessionSummary[]>();
     const [total, setTotal] = useState(0);
@@ -111,7 +115,7 @@ export function HistoryScreen({
                         session.divisionLetter,
                         session.divisionName,
                     )}`}
-                    onPress={() => setOpened(session.id)}
+                    onPress={() => (onOpenSession ? onOpenSession(session.id ?? '') : setOpened(session.id))}
                     style={styles.card}
                 >
                     <Text variant="bodyStrong">{formatDay(session.startedAt)}</Text>
@@ -129,15 +133,13 @@ export function HistoryScreen({
                     {loadingMore ? 'Carregando…' : 'Carregar mais'}
                 </Button>
             ) : null}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }
 
 /** Um treino feito, só para ler: cada exercício com as séries, o comentário e a sensação. */
-function SessionDetail({
+export function SessionDetail({
     api,
     sessionId,
     onBack,
@@ -170,9 +172,7 @@ function SessionDetail({
                         Carregando o treino…
                     </Text>
                 )}
-                <Button variant="quiet" onPress={onBack}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onBack} />
             </Screen>
         );
     }
@@ -201,9 +201,7 @@ function SessionDetail({
             })}
             {session.comment ? <Text>Comentário: {session.comment}</Text> : null}
             {session.feeling ? <Text>Sensação: {FEELING_LABELS[String(session.feeling)]}</Text> : null}
-            <Button variant="quiet" onPress={onBack}>
-                Voltar ao histórico
-            </Button>
+            <BackButton onPress={onBack} label="Voltar ao histórico" />
         </Screen>
     );
 }

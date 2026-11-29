@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 
 import { ApiProblemError, type ClientLink, type ClientProfile, type InvitationPreview } from '../../lib/api';
 import { ClientArea, type LinkSource } from '../profile/ClientArea';
@@ -12,6 +12,22 @@ jest.mock('expo-auth-session', () => ({ __esModule: true }));
 
 // Telas inteiras no Jest: com os testes em paralelo, o primeiro render passa dos 5 s padrão.
 jest.setTimeout(20_000);
+
+/** Títulos das pilhas montadas: no Jest, o cabeçalho nativo das abas (DEV-0196) guarda o título como propriedade. */
+function headerTitles(): string[] {
+    return [...JSON.stringify(screen.toJSON()).matchAll(/"title":"((?:[^"\\]|\\.)*)"/g)].map(
+        ([, title]) => JSON.parse(`"${title}"`) as string,
+    );
+}
+
+async function expectHeader(title: string) {
+    await waitFor(() => expect(headerTitles()).toContain(title));
+}
+
+/** Abre a aba pelo nome que o leitor de tela anuncia. */
+async function openProfileTab(user: ReturnType<typeof userEvent.setup>) {
+    await user.press(await screen.findByRole('button', { name: 'Perfil, aba 5 de 5' }));
+}
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
 
@@ -66,9 +82,9 @@ describe('aceite do convite', () => {
             <ClientArea api={profileApi} linksApi={api} linkSource={source(`fithub://convite/${TOKEN}`)} />,
         );
 
-        expect(await screen.findByText('Paula Personal quer acompanhar você')).toBeOnTheScreen();
+        await expectHeader('Paula Personal quer acompanhar você');
         expect(api.lookup).toHaveBeenCalledWith({ token: TOKEN });
-        expect(screen.getByText('• Seu perfil de saúde')).toBeOnTheScreen();
+        expect(await screen.findByText('• Seu perfil de saúde')).toBeOnTheScreen();
         expect(screen.getByText('• Suas fotos de evolução')).toBeOnTheScreen();
         expect(screen.getByText('Termo de consentimento, versão v1')).toBeOnTheScreen();
     });
@@ -89,10 +105,11 @@ describe('aceite do convite', () => {
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
 
         expect(api.accept).toHaveBeenCalledWith({ token: TOKEN, consent: true, termsVersion: 'v1' });
-        expect(await screen.findByText('Meus vínculos')).toBeOnTheScreen();
+        await expectHeader('Meus vínculos');
+        expect(api.list).toHaveBeenCalled();
     });
 
-    it('recusar volta sem criar vínculo', async () => {
+    it('recusar volta ao Perfil sem criar vínculo', async () => {
         const user = userEvent.setup();
         const api = links();
         await render(
@@ -102,7 +119,7 @@ describe('aceite do convite', () => {
         await user.press(await screen.findByRole('button', { name: 'Recusar' }));
 
         expect(api.accept).not.toHaveBeenCalled();
-        expect(await screen.findByText('Olá, Ana Cliente')).toBeOnTheScreen();
+        expect(await screen.findByRole('button', { name: 'Editar perfil' })).toBeOnTheScreen();
     });
 
     it('aceita digitando o código do convite ou do profissional', async () => {
@@ -110,11 +127,12 @@ describe('aceite do convite', () => {
         const api = links();
         await render(<ClientArea api={profileApi} linksApi={api} linkSource={source()} />);
 
+        await openProfileTab(user);
         await user.press(await screen.findByRole('button', { name: 'Aceitar convite' }));
-        await user.type(screen.getByLabelText('Código do convite ou do profissional'), 'abcd-2345');
+        await user.type(await screen.findByLabelText('Código do convite ou do profissional'), 'abcd-2345');
         await user.press(screen.getByRole('button', { name: 'Continuar' }));
 
-        expect(await screen.findByText('Paula Personal quer acompanhar você')).toBeOnTheScreen();
+        await expectHeader('Paula Personal quer acompanhar você');
         expect(api.lookup).toHaveBeenCalledWith({ code: 'abcd-2345' });
         await user.press(screen.getByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }));
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
@@ -130,8 +148,9 @@ describe('aceite do convite', () => {
                 new ApiProblemError(410, 'Este convite não vale mais. Peça um novo ao profissional.', {}),
             );
         await render(<ClientArea api={profileApi} linksApi={links({ lookup })} linkSource={source()} />);
+        await openProfileTab(user);
         await user.press(await screen.findByRole('button', { name: 'Aceitar convite' }));
-        const field = screen.getByLabelText('Código do convite ou do profissional');
+        const field = await screen.findByLabelText('Código do convite ou do profissional');
 
         await user.type(field, 'ZZZZ9999');
         await user.press(screen.getByRole('button', { name: 'Continuar' }));
@@ -170,7 +189,7 @@ describe('aceite do convite', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro.',
         );
-        expect(screen.getByText('Paula Personal quer acompanhar você')).toBeOnTheScreen();
+        await expectHeader('Paula Personal quer acompanhar você');
     });
 });
 

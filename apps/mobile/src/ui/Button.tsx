@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import { useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from './Text';
@@ -54,6 +55,28 @@ export function Button({
                 {children}
             </Text>
         </Pressable>
+    );
+}
+
+/**
+ * "Voltar" no fim da tela. Dentro de uma pilha das abas (DEV-0196) ele some: lá valem a seta do cabeçalho e o gesto de
+ * voltar do sistema. Fora dela (cadastro, testes de cada tela), continua.
+ */
+export function BackButton({
+    onPress,
+    disabled,
+    label = 'Voltar',
+}: {
+    onPress: () => void;
+    disabled?: boolean;
+    label?: string;
+}) {
+    const navigation = useContext(NavigationContext);
+    if (navigation) return null;
+    return (
+        <Button variant="quiet" onPress={onPress} disabled={disabled}>
+            {label}
+        </Button>
     );
 }
 

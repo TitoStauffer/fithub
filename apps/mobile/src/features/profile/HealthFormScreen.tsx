@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiProblemError, type HealthConsentTerms } from '../../lib/api';
 import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf, splitErrors, type ProfileApi } from './profileApi';
 import {
     CONDITIONS,
@@ -58,9 +59,7 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
                 >
                     Tentar de novo
                 </Button>
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onDone} />
             </Screen>
         );
     }
@@ -161,9 +160,7 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
             <Button variant="primary" onPress={() => void submit()} disabled={saving}>
                 {saving ? 'Salvando…' : 'Salvar saúde'}
             </Button>
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }

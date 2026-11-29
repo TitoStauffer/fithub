@@ -105,7 +105,7 @@ describe('DeleteAccountScreen', () => {
             <DeleteAccountScreen api={account(deleteAccount)} onDeleted={onDeleted} onCancel={jest.fn()} />,
         );
 
-        await user.type(screen.getByLabelText(CONFIRM_LABEL), 'EXCLUIR');
+        await user.type(await screen.findByLabelText(CONFIRM_LABEL), 'EXCLUIR');
         await user.press(deleteButton());
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -133,7 +133,7 @@ describe('DeleteAccountScreen', () => {
 });
 
 describe('ClientArea', () => {
-    it('leva da tela inicial à exclusão e, excluída a conta, encerra a sessão', async () => {
+    it('leva do Perfil à exclusão e, excluída a conta, encerra a sessão', async () => {
         const user = userEvent.setup();
         const api = account();
         const onAccountDeleted = jest.fn();
@@ -146,8 +146,10 @@ describe('ClientArea', () => {
             />,
         );
 
+        // Nas abas (DEV-0196), a conta fica no fim do Perfil.
+        await user.press(await screen.findByRole('button', { name: 'Perfil, aba 5 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
-        await user.type(screen.getByLabelText(CONFIRM_LABEL), 'excluir');
+        await user.type(await screen.findByLabelText(CONFIRM_LABEL), 'excluir');
         await user.press(deleteButton());
 
         expect(api.deleteAccount).toHaveBeenCalledTimes(1);
@@ -160,6 +162,8 @@ describe('ClientArea', () => {
         const api = account();
         await render(<ClientArea api={profileApi} linkSource={noLinks} accountApi={api} />);
 
+        // Nas abas (DEV-0196), a conta fica no fim do Perfil.
+        await user.press(await screen.findByRole('button', { name: 'Perfil, aba 5 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
         await user.type(screen.getByLabelText(CONFIRM_LABEL), 'EXCLUIR');
         await user.press(deleteButton());

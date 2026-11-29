@@ -142,6 +142,15 @@ Abas embaixo, nesta ordem, cada uma com a própria pilha de telas e o gesto de v
 O que é raro ou perigoso (excluir conta, baixar dados) fica no fim do Perfil, nunca na tela inicial. Estado técnico
 (serviço fora do ar) só aparece quando atrapalha a pessoa.
 
+Decisões do Tito na DEV-0196, vistas em desenho lado a lado:
+
+- **Ícones das abas** (Lucide, conjunto clássico): casa (Hoje), haltere (Treino), talheres (Dieta), linha subindo
+  (Evolução) e pessoa (Perfil). Sempre com o rótulo embaixo. Na aba ativa, o ícone fica no destaque e o rótulo no
+  destaque como texto; nas outras, o ícone na borda de controle e o rótulo no apoio.
+- **Cabeçalho das telas:** no iPhone, o título grande no topo da tela, que vira a barra compacta ao rolar, como no
+  Apple Saúde. A seta e o gesto de voltar são os do sistema, sem botão "Voltar" no fim da tela. A barra de abas usa a
+  cor do cartão, e o cabeçalho, a do fundo.
+
 ## Web do profissional
 
 Segue a mesma paleta, a mesma fonte e o mesmo tom, com mais densidade: tabelas e listas em linhas com divisor, em vez

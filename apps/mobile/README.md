@@ -61,9 +61,10 @@ laranja, use `accentText` (o `accent` dá 4,0:1 sobre a areia).
 - **Fonte:** `FontGate` carrega as quatro faces da escala (400, 500, 600 e 700) pelo `expo-font` e segura o app no
   fundo areia até elas chegarem; se falharem, o app abre com a fonte do sistema. O `Text` escolhe a face pelo peso
   da variante, porque o React Native não escolhe a face pelo `fontWeight` numa fonte própria.
-- **Componentes** (`src/ui`, importe de `../../ui`):
-    - `Screen`: fundo areia, área segura, título como cabeçalho e rolagem. O rodapé de `ScreenFooter` (o status do
-      serviço e "Sair", até as abas da DEV-0196) aparece no fim de toda tela da área do cliente;
+- **Componentes** (`src/ui`, importe de `../../ui`; o `BackButton`, de `../../ui/Button`):
+    - `Screen`: fundo areia, área segura, título e rolagem. Dentro de uma pilha das abas, o título vai para o
+      cabeçalho do navegador. O rodapé de `ScreenFooter` aparece no fim da tela (o "Sair" antes das abas);
+    - `BackButton`: o "Voltar" do fim da tela, que some dentro das abas, onde valem a seta e o gesto do sistema;
     - `Text`, com as variantes da escala (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`,
       `caption`), a cor pelo papel e `tabular` para número que muda, e `Alert` para erro anunciado;
     - `Button`: `primary` (a ação da tela, uma por tela), `secondary` (o padrão), `destructive` e `quiet` (voltar e
@@ -104,11 +105,31 @@ está no ADR-007.
 - **Rodar no aparelho:** o esquema `fithub://` e o cofre exigem um build de desenvolvimento
   (`expo run:android` ou `expo run:ios`); o Expo Go não registra o esquema do app.
 
+## Navegação por abas (DEV-0196)
+
+`features/profile/ClientTabs.tsx` monta as abas embaixo (React Navigation 7: `bottom-tabs` e `native-stack`, com o
+`react-native-screens`). Cada aba tem a própria pilha, com o cabeçalho nativo: no iPhone, o título grande que encolhe
+ao rolar, e o voltar pela seta e pelo gesto do sistema.
+
+| Aba      | Pilha                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
+| Hoje     | Saudação, o aviso de serviço fora do ar (só quando falha) e os atalhos para o treino e as refeições de hoje |
+| Treino   | Menu: treino de hoje (e a sessão), minha ficha, histórico (e o treino aberto) e recordes                    |
+| Dieta    | Refeições de hoje e o registro da refeição                                                                  |
+| Evolução | Menu: minha evolução, avaliação online e comparar fotos                                                     |
+| Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"  |
+
+- O link de convite abre o aceite na aba Perfil. Se chegar antes do cadastro do perfil, abre depois dele.
+- O treino de hoje e as refeições de hoje remontam quando voltam a ficar visíveis, para reler a API depois da sessão,
+  da ficha nova ou do registro.
+- Nos testes, o título das telas fica no cabeçalho nativo (a propriedade `title`), e a aba se aperta pelo nome que o
+  leitor de tela anuncia: "Perfil, aba 5 de 5".
+
 ## Perfil, saúde, convite e vínculos (DEV-0041, DEV-0042)
 
-- **Depois do login:** sem perfil, o app abre o cadastro; com perfil, a tela inicial mostra o nome e a idade
-  calculada pela API e o menu agrupado em Treino, Dieta, Evolução e Perfil (DEV-0210), com acesso a editar o perfil, o
-  perfil de saúde, aceitar convite e ver os vínculos.
+- **Depois do login:** sem perfil, o app abre o cadastro, antes das abas, com o "Sair" no fim; com perfil, abre nas
+  abas (DEV-0196), em Hoje, que mostra o nome e a idade calculada pela API. Editar o perfil, o perfil de saúde, aceitar
+  convite e os vínculos ficam no Perfil.
 - **Formulários:** a validação espelha a do client-service (`features/profile/profileForm.ts`). Erro da API vai
   para o campo; campo que a tela não mostra vai para o aviso geral. Um envio por vez. Sem conexão
   (`OfflineError`), o app avisa e mantém o que foi digitado.
@@ -136,12 +157,12 @@ está no ADR-007.
 
 ## Comparativo de fotos (DEV-0051)
 
-- "Comparar fotos" na tela inicial: o cliente escolhe duas datas e a pose e vê as próprias fotos lado a lado. A URL de
+- "Comparar fotos", na aba Evolução: o cliente escolhe duas datas e a pose e vê as próprias fotos lado a lado. A URL de
   cada foto é pedida na hora de mostrar e pedida de novo uma vez se a imagem não carregar (URL vencida).
 
 ## Treino de hoje (DEV-0070)
 
-- "Treino de hoje" na tela inicial: cada ficha ativa (a do personal e, se houver, a própria) com o próximo treino da
+- "Treino de hoje", na aba Treino (e no atalho da aba Hoje): cada ficha ativa (a do personal e, se houver, a própria) com o próximo treino da
   sequência e cada exercício com séries e repetições (ou a faixa), carga sugerida, descanso, técnica, observação e
   alternativas. A mídia abre fora do app, pelo link; o exercício importado mostra o crédito (fonte, licença e autor).
 - Ficha vencida mostra o aviso e continua disponível; sem ficha, a tela convida a pedir ao personal.
@@ -175,7 +196,7 @@ está no ADR-007.
 
 ## Minha ficha (DEV-0073)
 
-- "Minha ficha" no menu, ou "Montar minha ficha" no treino de hoje sem ficha: o aluno monta a ficha própria (DEV-0069)
+- "Minha ficha", no menu da aba Treino, ou "Montar minha ficha" no treino de hoje sem ficha: o aluno monta a ficha própria (DEV-0069)
   com nome, início, validade e até 7 treinos, cada um com exercícios do catálogo (busca pelo nome), séries, repetições
   ou faixa, carga e descanso. Sem técnica nem alternativas no app (a API aceita).
 - A validação espelha a da API e o erro aparece no campo do item, inclusive o que a API devolver.
@@ -184,7 +205,7 @@ está no ADR-007.
 
 ## Refeições de hoje (DEV-0089)
 
-- "Refeições de hoje", na tela inicial, mostra o plano alimentar publicado (`GET /me/meal-plan/today`, DEV-0087):
+- "Refeições de hoje", na aba Dieta (e no atalho da aba Hoje), mostra o plano alimentar publicado (`GET /me/meal-plan/today`, DEV-0087):
     - cada refeição na ordem, com o horário e a observação;
     - os alimentos com a quantidade ou a medida caseira (ex.: "2 Concha (50 g)");
     - as alternativas, com a diferença de macros para o principal;
@@ -208,7 +229,7 @@ está no ADR-007.
 
 ## Minha evolução (DEV-0096)
 
-- "Minha evolução", na tela inicial, mostra no período de 4, 8 ou 12 semanas até hoje:
+- "Minha evolução", na aba Evolução, mostra no período de 4, 8 ou 12 semanas até hoje:
     - **treino:** a aderência (feitos contra esperados) e, do exercício escolhido entre os que têm treino no período,
       a maior carga e o volume de cada treino, com o atalho "Ver recordes";
     - **dieta:** a aderência (refeições feitas contra prescritas, a parcial vale meia);
@@ -219,7 +240,7 @@ está no ADR-007.
 
 ## Excluir minha conta (DEV-0164)
 
-- Na tela inicial, **Excluir minha conta** abre a explicação do [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
+- No fim do Perfil, **Excluir minha conta** abre a explicação do [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
   o que é apagado de vez, que não há volta e que as fichas e os planos dos profissionais ficam sem identificar o
   cliente. Avisa também que, na conta que também é de profissional, o login fica, e que o registro de leituras da
   saúde fica 6 meses.
@@ -229,7 +250,7 @@ está no ADR-007.
 
 ## Baixar meus dados (DEV-0168)
 
-- Na tela inicial, **Baixar meus dados** chama, ao mesmo tempo, a exportação do client-service (`/clients/me/export`),
+- No fim do Perfil, **Baixar meus dados** chama, ao mesmo tempo, a exportação do client-service (`/clients/me/export`),
   do training e do nutrition (`/me/export`) e junta as três num JSON legível, com a data em que foi gerado.
 - O arquivo sai pelo compartilhamento do sistema (`Share` do React Native, sem dependência nova).
 - Se uma parte falhar, a tela diz qual faltou e não entrega nada: nunca um arquivo incompleto como se estivesse

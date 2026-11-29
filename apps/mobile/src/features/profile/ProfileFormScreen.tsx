@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ClientProfile } from '../../lib/api';
 import { Alert, Button, Choices, Field, Screen } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { splitErrors, type ProfileApi } from './profileApi';
 import {
     EMPTY_PROFILE,
@@ -102,11 +103,7 @@ export function ProfileFormScreen({
             <Button variant="primary" onPress={() => void submit()} disabled={saving}>
                 {saving ? 'Salvando…' : 'Salvar perfil'}
             </Button>
-            {onCancel ? (
-                <Button variant="quiet" onPress={onCancel}>
-                    Voltar
-                </Button>
-            ) : null}
+            {onCancel ? <BackButton onPress={onCancel} /> : null}
         </Screen>
     );
 }

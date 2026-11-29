@@ -14,19 +14,34 @@ function deferred<T>() {
     return { promise, resolve, reject };
 }
 
+const UNAVAILABLE = 'Não foi possível falar com o FitHub agora. Confira a conexão e tente de novo.';
+
 describe('ServiceStatus', () => {
-    it('mostra que está verificando e depois que o serviço está disponível', async () => {
+    it('com o FitHub respondendo, não aparece: nem verificando, nem disponível (DEV-0196)', async () => {
         const response = deferred<boolean>();
         await render(<ServiceStatus checkHealth={() => response.promise} />);
 
-        expect(screen.getByText('Verificando o serviço…')).toBeOnTheScreen();
-        expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeOnTheScreen();
+        expect(screen.toJSON()).toBeNull();
 
         await act(async () => response.resolve(true));
 
-        expect(await screen.findByText('Serviço disponível.')).toBeOnTheScreen();
-        expect(screen.queryByText('Verificando o serviço…')).not.toBeOnTheScreen();
-        expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeOnTheScreen();
+        expect(screen.toJSON()).toBeNull();
+    });
+
+    it('o health fora do ar (sem UP) também avisa, e a nova tentativa aparece enquanto verifica', async () => {
+        const secondTry = deferred<boolean>();
+        const checkHealth = jest
+            .fn<Promise<boolean>, []>()
+            .mockResolvedValueOnce(false)
+            .mockReturnValueOnce(secondTry.promise);
+        await render(<ServiceStatus checkHealth={checkHealth} />);
+
+        expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+        await userEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+        expect(await screen.findByText('Verificando o serviço…')).toBeOnTheScreen();
+        await act(async () => secondTry.resolve(true));
+        expect(screen.toJSON()).toBeNull();
     });
 
     it('avisa quando o serviço está fora, volta a verificar e tenta de novo pelo botão', async () => {
@@ -39,15 +54,16 @@ describe('ServiceStatus', () => {
         await render(<ServiceStatus checkHealth={checkHealth} />);
 
         await act(async () => firstTry.reject(new Error('rede')));
-        expect(await screen.findByText('Serviço indisponível no momento.')).toBeOnTheScreen();
+        expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
 
         await userEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
         // Enquanto a nova tentativa não responde, a tela volta a "verificando" e o botão some.
         expect(await screen.findByText('Verificando o serviço…')).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeOnTheScreen();
 
+        // Voltou: o aviso some.
         await act(async () => secondTry.resolve(true));
-        expect(await screen.findByText('Serviço disponível.')).toBeOnTheScreen();
+        expect(screen.toJSON()).toBeNull();
         expect(checkHealth).toHaveBeenCalledTimes(2);
     });
 });

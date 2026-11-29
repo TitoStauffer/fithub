@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, OfflineError, type MealPlanToday } from '../../lib/api';
 import { Alert, Button, Choice, Field, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import type { MealPhotoSource, MealShot } from './mealPhotoSource';
 import { LOG_STATUSES, MAX_DEVIATION, amountText, newLogId, type LogStatus, type MealsApi } from './mealsApi';
@@ -51,9 +52,7 @@ export function MealLogScreen({
                 <Alert>
                     Esta refeição não está mais no plano. Volte e abra as refeições de hoje de novo.
                 </Alert>
-                <Button variant="quiet" onPress={() => onDone(false)}>
-                    Voltar
-                </Button>
+                <BackButton onPress={() => onDone(false)} />
             </Screen>
         );
     }
@@ -188,9 +187,7 @@ export function MealLogScreen({
             <Button variant="primary" onPress={() => void save()} disabled={saving}>
                 {saving ? 'Enviando…' : 'Salvar registro'}
             </Button>
-            <Button variant="quiet" onPress={() => onDone(false)}>
-                Voltar
-            </Button>
+            <BackButton onPress={() => onDone(false)} />
         </Screen>
     );
 }

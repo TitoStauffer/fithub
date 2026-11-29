@@ -11,26 +11,35 @@ type ServiceStatusProps = {
     checkHealth?: () => Promise<boolean>;
 };
 
-const MESSAGES: Record<Status, string> = {
+const MESSAGES: Record<Exclude<Status, 'available'>, string> = {
     checking: 'Verificando o serviço…',
-    available: 'Serviço disponível.',
-    unavailable: 'Serviço indisponível no momento.',
+    unavailable: 'Não foi possível falar com o FitHub agora. Confira a conexão e tente de novo.',
 };
 
 /**
- * Mostra se a API do cliente responde, com os estados de carregando, sucesso e erro e uma ação para
- * tentar de novo. Exemplo do padrão de tela com dado remoto no app.
+ * Avisa quando a API do cliente não responde, com a ação de tentar de novo. Enquanto o FitHub responde, não aparece:
+ * estado técnico só vai para a frente do cliente quando atrapalha (DEV-0196, guia de identidade visual).
  */
 export function ServiceStatus({ checkHealth = fetchClientHealth }: ServiceStatusProps) {
     const [status, setStatus] = useState<Status>('checking');
     const [attempt, setAttempt] = useState(0);
+    // Depois de uma falha, a nova verificação aparece; antes dela, a tela não mostra nada.
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         // O estado só muda quando a resposta chega, e nunca depois de a tela sair.
         let active = true;
         checkHealth().then(
-            (available) => active && setStatus(available ? 'available' : 'unavailable'),
-            () => active && setStatus('unavailable'),
+            (available) => {
+                if (!active) return;
+                setStatus(available ? 'available' : 'unavailable');
+                setFailed(!available);
+            },
+            () => {
+                if (!active) return;
+                setStatus('unavailable');
+                setFailed(true);
+            },
         );
         return () => {
             active = false;
@@ -42,13 +51,15 @@ export function ServiceStatus({ checkHealth = fetchClientHealth }: ServiceStatus
         setAttempt((current) => current + 1);
     };
 
+    if (status === 'available' || (status === 'checking' && !failed)) return null;
+
     return (
         <View style={styles.row}>
             <Text
                 accessibilityRole="text"
                 accessibilityLiveRegion="polite"
-                variant="caption"
-                color="textSecondary"
+                variant="secondary"
+                color={status === 'unavailable' ? 'danger' : 'textSecondary'}
                 style={styles.center}
             >
                 {MESSAGES[status]}

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Meal, MealItem, MealLog, MealPlanToday } from '../../lib/api';
 import { Alert, Button, Card, EmptyState, Screen, Skeleton, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { LOG_STATUS_LABELS, amountText, differenceText, macrosText, type MealsApi } from './mealsApi';
 
@@ -58,9 +59,7 @@ export function TodayMealsScreen({
                         <Skeleton lines={4} />
                     </>
                 )}
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onDone} />
             </Screen>
         );
     }
@@ -95,9 +94,7 @@ export function TodayMealsScreen({
                     <Text variant="bodyStrong">Total do dia: {macrosText(plan.day)}</Text>
                 </>
             )}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }

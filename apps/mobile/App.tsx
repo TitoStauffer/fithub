@@ -8,7 +8,7 @@ import { SessionProvider, useSession } from './src/features/auth/SessionProvider
 import { SignInScreen } from './src/features/auth/SignInScreen';
 import { ClientArea } from './src/features/profile/ClientArea';
 import { ServiceStatus } from './src/features/status/ServiceStatus';
-import { Alert, Button, FontGate, Screen, ScreenFooter, Text } from './src/ui';
+import { Alert, Button, FontGate, Screen, Text } from './src/ui';
 
 // Uma sessão por app: é ela que guarda o access token em memória.
 const appSession = createSession(createExpoAuthGateway(), secureTokenStore);
@@ -56,19 +56,6 @@ function Content() {
 
     if (status === 'signedOut') return <SignInScreen />;
 
-    // Até as abas (DEV-0196), o status do serviço e "Sair" ficam no fim de toda tela da área do cliente.
-    return (
-        <ScreenFooter
-            value={
-                <>
-                    <ServiceStatus />
-                    <Button variant="quiet" onPress={() => void session.signOut()}>
-                        Sair
-                    </Button>
-                </>
-            }
-        >
-            <ClientArea />
-        </ScreenFooter>
-    );
+    // Nas abas (DEV-0196), o "Sair" fica no Perfil e o status do serviço só aparece quando o FitHub não responde.
+    return <ClientArea statusBanner={<ServiceStatus />} onSignOut={() => void session.signOut()} />;
 }

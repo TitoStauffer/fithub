@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiProblemError, type WorkoutPlan } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
 import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { BackButton } from '../../ui/Button';
 import {
     emptyForm,
     fromPlan,
@@ -104,9 +105,7 @@ export function OwnPlanScreen({
                         Carregando sua ficha…
                     </Text>
                 )}
-                <Button variant="quiet" onPress={onDone}>
-                    Voltar
-                </Button>
+                <BackButton onPress={onDone} />
             </Screen>
         );
     }
@@ -297,9 +296,7 @@ export function OwnPlanScreen({
                     Publicar
                 </Button>
             )}
-            <Button variant="quiet" onPress={onDone}>
-                Voltar
-            </Button>
+            <BackButton onPress={onDone} />
         </Screen>
     );
 }
