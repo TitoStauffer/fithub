@@ -38,7 +38,7 @@ export function FoodsPage() {
     return (
         <section className="space-y-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold">Alimentos</h3>
+                <h3 className="text-2xl font-bold">Alimentos</h3>
                 <Button asChild size="sm">
                     <Link to="/app/alimentos/novo">Novo alimento ou receita</Link>
                 </Button>
@@ -47,7 +47,6 @@ export function FoodsPage() {
                 <label className="space-y-1">
                     <span className="block text-sm font-medium">Nome</span>
                     <input
-                        className="rounded border px-2 py-1"
                         value={draft.name}
                         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     />
@@ -55,7 +54,6 @@ export function FoodsPage() {
                 <label className="space-y-1">
                     <span className="block text-sm font-medium">Vegano</span>
                     <select
-                        className="rounded border px-2 py-1"
                         value={draft.vegan}
                         onChange={(event) =>
                             setDraft({ ...draft, vegan: event.target.value as FoodSearch['vegan'] })
@@ -125,13 +123,17 @@ function FoodCard({ food }: { food: FoodSummary }) {
     const own = food.kind === 'OWN';
     const unit = food.baseUnit === 'ML' ? '100 ml' : '100 g';
     return (
-        <article aria-label={food.name} className="space-y-2 rounded border p-3">
+        <article aria-label={food.name} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <header className="flex flex-wrap items-center gap-2">
                 <h4 className="font-medium">{food.name}</h4>
-                <span className="rounded bg-muted px-2 text-xs">
+                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                     {own ? (food.recipe ? 'Receita própria' : 'Próprio') : 'TACO'}
                 </span>
-                {food.vegan ? <span className="rounded bg-muted px-2 text-xs">Vegano</span> : null}
+                {food.vegan ? (
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                        Vegano
+                    </span>
+                ) : null}
             </header>
             <p className="text-sm">
                 Por {unit}: {per100Text(food)}

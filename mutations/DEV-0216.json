@@ -1,0 +1,39 @@
+{
+    "issue": "DEV-0216",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O alerta da alternativa que conflita com uma restrição vira erro e interrompe o leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "                                    <Alert key={alert.restrictionId} tone=\"attention\">",
+            "replace": "                                    <Alert key={alert.restrictionId}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O total do dia some do editor do plano",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "Total do dia: {macrosText(saved.day)}",
+            "replace": "{macrosText(saved.day)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        }
+    ]
+}
