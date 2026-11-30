@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,8 @@ import { PlanEditorPage } from '@/features/plans/PlanEditorPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { ServiceStatus } from '@/features/status/ServiceStatus';
 import { SubscriptionPage } from '@/features/subscription/SubscriptionPage';
+import { ThemeChoice } from '@/features/theme/ThemeChoice';
+import { applyThemePreference, readThemePreference } from '@/features/theme/themePreference';
 import { cn } from '@/lib/utils';
 
 /** Papéis que entram na área do profissional (ADR-007). */
@@ -27,10 +29,12 @@ const PROFESSIONAL_ROLES = ['personal', 'nutritionist'] as const;
 /**
  * App do profissional: página inicial pública, a área protegida por papel (DEV-0027) e o onboarding de
  * quem ainda não tem cadastro de profissional (DEV-0031). Dentro da área, o menu lateral (DEV-0213, escolha do Tito)
- * leva o nome do FitHub, os itens do papel e o "Sair"; fora dela, o cabeçalho no topo.
+ * leva o nome do FitHub, os itens do papel, a escolha do tema (DEV-0220) e o "Sair"; fora dela, o cabeçalho no topo.
  */
 export function App() {
     const { pathname } = useLocation();
+    // O tema escolhido vale desde a primeira tela, antes de pintar e antes de o menu lateral aparecer (DEV-0220).
+    useLayoutEffect(() => applyThemePreference(readThemePreference()), []);
     const inArea = pathname === '/app' || pathname.startsWith('/app/');
     return (
         <div className="min-h-screen bg-background font-sans text-foreground">
@@ -186,6 +190,7 @@ function ProfessionalArea() {
                     <MenuLink to="/app/assinatura">Assinatura</MenuLink>
                 </nav>
                 <div className="mt-auto space-y-2 border-t border-border px-3 pt-4">
+                    <ThemeChoice />
                     <p className="truncate text-sm text-muted-foreground">{user?.name || user?.email}</p>
                     <Button variant="outline" size="sm" onClick={() => void logout()}>
                         Sair

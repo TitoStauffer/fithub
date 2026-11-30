@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { colors, contrastRatio, minContrast, type ColorRoles } from '@fithub/design-tokens';
+import { colors, contrastRatio, darkColors, minContrast, type ColorRoles } from '@fithub/design-tokens';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,10 +64,65 @@ describe('tokens do tema da web (DEV-0201)', () => {
         expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(minContrast[kind]);
     });
 
+    it('o claro avisa o navegador do esquema, para os controles nativos seguirem o tema', () => {
+        expect(/:root \{[^}]*color-scheme: light;/.exec(css)).not.toBeNull();
+    });
+
     it('a fonte da web é a Plus Jakarta Sans, carregada pelo pacote, sem servidor de fora', () => {
         expect(css).toContain("@import '@fontsource-variable/plus-jakarta-sans';");
         expect(css).toMatch(/--font-sans:\s*'Plus Jakarta Sans Variable'/);
         expect(css).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    });
+});
+
+/** O corpo de um bloco do index.css, pelo seletor; os blocos escuros não têm chave dentro. */
+function block(selector: string): string {
+    const start = css.indexOf(`${selector} {`);
+    if (start < 0) throw new Error(`bloco "${selector}" ausente no index.css`);
+    const body = css.slice(start + selector.length + 2);
+    return body.slice(0, body.indexOf('}'));
+}
+
+/** O valor `#rrggbb` de uma variável num bloco. */
+function tokenIn(body: string, name: string): string {
+    const match = new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'i').exec(body);
+    if (!match?.[1]) throw new Error(`--${name} não é uma cor #rrggbb no bloco`);
+    return match[1].toUpperCase();
+}
+
+// Modo escuro (DEV-0220): o bloco do aparelho (sem escolha "Claro") e o da escolha "Escuro" têm as cores de darkColors.
+const DARK_BLOCKS: [string, string][] = [
+    [
+        'de acordo com o aparelho',
+        "@media (prefers-color-scheme: dark) {\n    :root:not([data-theme='light'])",
+    ],
+    ['escolha "Escuro"', ":root[data-theme='dark']"],
+];
+
+describe('tokens do modo escuro da web (DEV-0220)', () => {
+    it('o bloco do aparelho segue o prefers-color-scheme, a menos que a pessoa tenha escolhido "Claro"', () => {
+        expect(css).toContain("@media (prefers-color-scheme: dark) {\n    :root:not([data-theme='light']) {");
+    });
+
+    describe.each(DARK_BLOCKS)('bloco %s', (_, selector) => {
+        const body = () => block(selector);
+
+        it('avisa o navegador do esquema escuro', () => {
+            expect(body()).toContain('color-scheme: dark;');
+        });
+
+        it.each(Object.entries(ROLES))('--%s vem do papel "%s" da paleta escura', (name, role) => {
+            expect(tokenIn(body(), name)).toBe(darkColors[role].toUpperCase());
+        });
+
+        it.each(PAIRS)(
+            '%s sobre %s tem o contraste mínimo no escuro (%s)',
+            (foreground, background, kind) => {
+                expect(
+                    contrastRatio(tokenIn(body(), foreground), tokenIn(body(), background)),
+                ).toBeGreaterThanOrEqual(minContrast[kind]);
+            },
+        );
     });
 });
 

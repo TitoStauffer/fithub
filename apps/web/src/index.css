@@ -7,6 +7,7 @@
  * Os nomes seguem o shadcn/ui, para os componentes de ui/ continuarem funcionando; o comentário diz o papel do guia.
  */
 :root {
+    color-scheme: light;
     --background: #f4eee6; /* fundo (areia) */
     --foreground: #2b2420; /* texto */
     --card: #fffcf8; /* cartão */
@@ -25,6 +26,54 @@
     /* Anel de foco no destaque (DEV-0144): 4,0:1 sobre o fundo e 4,5:1 sobre o cartão, acima dos 3:1 da WCAG 1.4.11. */
     --ring: #b85a1e;
     --radius: 0.875rem; /* 14, o canto do botão */
+}
+
+/*
+ * Modo escuro (DEV-0220): as cores de `darkColors` do pacote de tokens (fundo espresso e pêssego mais claro, decisão do
+ * Tito na DEV-0203), com os mesmos papéis do claro. "De acordo com o aparelho" é o padrão e não marca o <html>: o bloco
+ * do prefers-color-scheme segue o sistema e troca junto com ele. A escolha "Claro" ou "Escuro" marca o <html> com o
+ * data-theme. O theme.test.ts confere os dois blocos contra o pacote e o contraste de cada par no escuro.
+ */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        color-scheme: dark;
+        --background: #1c1714; /* fundo (espresso) */
+        --foreground: #f4eee6; /* texto */
+        --card: #2a231f; /* cartão */
+        --card-foreground: #f4eee6; /* texto */
+        --primary: #e08a4f; /* destaque (pêssego mais claro) */
+        --primary-foreground: #1c1714; /* sobre o destaque: o próprio fundo, porque o branco dá 2,7:1 */
+        --muted-foreground: #b8aa9e; /* apoio */
+        --accent: #4a2e1c; /* destaque suave */
+        --accent-foreground: #f9e4d2; /* sobre o destaque suave */
+        --accent-text: #f0a97a; /* destaque como texto */
+        --destructive: #f2857b; /* perigo */
+        --destructive-foreground: #1c1714; /* sobre o perigo */
+        --success: #6cc08f; /* sucesso */
+        --border: #3a312b; /* divisor */
+        --input: #8c7b6e; /* borda de controle */
+        --ring: #e08a4f; /* anel de foco no destaque */
+    }
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --background: #1c1714; /* fundo (espresso) */
+    --foreground: #f4eee6; /* texto */
+    --card: #2a231f; /* cartão */
+    --card-foreground: #f4eee6; /* texto */
+    --primary: #e08a4f; /* destaque (pêssego mais claro) */
+    --primary-foreground: #1c1714; /* sobre o destaque: o próprio fundo, porque o branco dá 2,7:1 */
+    --muted-foreground: #b8aa9e; /* apoio */
+    --accent: #4a2e1c; /* destaque suave */
+    --accent-foreground: #f9e4d2; /* sobre o destaque suave */
+    --accent-text: #f0a97a; /* destaque como texto */
+    --destructive: #f2857b; /* perigo */
+    --destructive-foreground: #1c1714; /* sobre o perigo */
+    --success: #6cc08f; /* sucesso */
+    --border: #3a312b; /* divisor */
+    --input: #8c7b6e; /* borda de controle */
+    --ring: #e08a4f; /* anel de foco no destaque */
 }
 
 @theme inline {
