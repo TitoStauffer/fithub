@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type ExerciseRecords, type RecordMark } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, type ColorRoles, Field, radius, Screen, space, Text, useStyles } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { parseLoad, parseReps } from './sessionForm';
 import { formatDate, formatKg, type HistoryApi } from './workoutsApi';
@@ -43,6 +43,7 @@ export function RecordsScreen({
     now?: Date;
     onDone: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [records, setRecords] = useState<ExerciseRecords[]>();
     const [error, setError] = useState<string>();
     const [notice, setNotice] = useState<string>();
@@ -128,6 +129,7 @@ function ManualRecordForm({
     onSaved: () => void;
     onCancel: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<{ id?: string; name?: string }[]>([]);
     const [exercise, setExercise] = useState<{ id?: string; name?: string }>();
@@ -233,7 +235,8 @@ function ManualRecordForm({
     );
 }
 
-const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
-    row: { gap: space[2] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+        row: { gap: space[2] },
+    });

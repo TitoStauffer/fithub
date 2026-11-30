@@ -3,7 +3,18 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import type { ActivePlan, ClientExercise, ClientWorkoutItem } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, EmptyState, Illustration, radius, Screen, space, Text } from '../../ui';
+import {
+    Alert,
+    Button,
+    type ColorRoles,
+    EmptyState,
+    Illustration,
+    radius,
+    Screen,
+    space,
+    Text,
+    useStyles,
+} from '../../ui';
 import { BackButton } from '../../ui/Button';
 import {
     formatDate,
@@ -150,6 +161,7 @@ function PlanCard({
     onContinue: () => void;
     openUrl: (url: string) => Promise<unknown>;
 }) {
+    const styles = useStyles(makeStyles);
     const division = plan.divisions?.find((each) => each.position === plan.nextDivision);
     const title = `Próximo: Treino ${plan.nextDivisionLetter ?? ''}`;
     return (
@@ -187,6 +199,7 @@ function ExerciseRow({
     item: ClientWorkoutItem;
     openUrl: (url: string) => Promise<unknown>;
 }) {
+    const styles = useStyles(makeStyles);
     const name = item.exercise?.name ?? 'Exercício';
     const details = [
         setsAndReps(item),
@@ -226,7 +239,8 @@ function Credit({ exercise }: { exercise?: ClientExercise }) {
     );
 }
 
-const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[3] },
-    exercise: { gap: space[1], paddingVertical: space[1] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[3] },
+        exercise: { gap: space[1], paddingVertical: space[1] },
+    });

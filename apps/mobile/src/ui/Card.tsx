@@ -3,10 +3,20 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { Text } from './Text';
-import { colors, iconSize, minTouchTarget, pressedOpacity, radius, space } from './theme';
+import {
+    type ColorRoles,
+    iconSize,
+    minTouchTarget,
+    pressedOpacity,
+    radius,
+    space,
+    useColors,
+    useStyles,
+} from './theme';
 
 /** Cartão claro sobre o fundo areia, sem sombra. */
 export function Card({ style, ...props }: ViewProps) {
+    const styles = useStyles(makeStyles);
     return <View {...props} style={[styles.card, style]} />;
 }
 
@@ -28,6 +38,8 @@ export function ListItem({
     /** O que apaga ou encerra (excluir a conta): o título na cor de perigo. */
     destructive?: boolean;
 }) {
+    const styles = useStyles(makeStyles);
+    const colors = useColors();
     return (
         <Pressable
             accessibilityRole="button"
@@ -56,6 +68,7 @@ export type BadgeTone = 'accent' | 'neutral';
 
 /** Etiqueta de estado em pílula: destaque suave para o que pede atenção, neutra para o resto. */
 export function Badge({ children, tone = 'accent' }: { children: ReactNode; tone?: BadgeTone }) {
+    const styles = useStyles(makeStyles);
     return (
         <View style={[styles.badge, tone === 'accent' ? styles.badgeAccent : styles.badgeNeutral]}>
             <Text variant="caption" color={tone === 'accent' ? 'onAccentSoft' : 'textSecondary'}>
@@ -65,30 +78,31 @@ export function Badge({ children, tone = 'accent' }: { children: ReactNode; tone
     );
 }
 
-const styles = StyleSheet.create({
-    card: {
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        padding: space[4],
-        gap: space[3],
-        alignSelf: 'stretch',
-    },
-    item: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[3],
-        minHeight: minTouchTarget,
-        paddingVertical: space[2],
-    },
-    itemDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
-    itemText: { flex: 1 },
-    pressed: { opacity: pressedOpacity },
-    badge: {
-        alignSelf: 'flex-start',
-        paddingHorizontal: space[2],
-        paddingVertical: space[1],
-        borderRadius: radius.full,
-    },
-    badgeAccent: { backgroundColor: colors.accentSoft },
-    badgeNeutral: { backgroundColor: colors.background },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        card: {
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            padding: space[4],
+            gap: space[3],
+            alignSelf: 'stretch',
+        },
+        item: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[3],
+            minHeight: minTouchTarget,
+            paddingVertical: space[2],
+        },
+        itemDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+        itemText: { flex: 1 },
+        pressed: { opacity: pressedOpacity },
+        badge: {
+            alignSelf: 'flex-start',
+            paddingHorizontal: space[2],
+            paddingVertical: space[1],
+            borderRadius: radius.full,
+        },
+        badgeAccent: { backgroundColor: colors.accentSoft },
+        badgeNeutral: { backgroundColor: colors.background },
+    });

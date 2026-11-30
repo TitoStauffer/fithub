@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
-import { colors, screenMargin, space } from './theme';
+import { type ColorRoles, screenMargin, space, useStyles } from './theme';
 
 /**
  * O que aparece no fim de toda tela de dentro de um provedor. Fora das abas (carregando o perfil, primeiro cadastro),
@@ -20,6 +20,7 @@ export const ScreenFooter = createContext<ReactNode>(null);
  * dele (entrada, carregamento, cadastro e os testes de cada tela), a própria tela desenha o título.
  */
 export function Screen({ title, children }: { title?: string; children: ReactNode }) {
+    const styles = useStyles(makeStyles);
     const navigation = useContext(NavigationContext);
     const insets = useSafeAreaInsets();
     const footer = useContext(ScreenFooter);
@@ -69,9 +70,10 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
     );
 }
 
-const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    content: { flexGrow: 1, gap: space[4] },
-    // A barra de abas fica embaixo e o cabeçalho em cima: a tela só cuida das margens.
-    inStack: { paddingTop: space[2], paddingHorizontal: screenMargin.mobile, paddingBottom: space[8] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        screen: { flex: 1, backgroundColor: colors.background },
+        content: { flexGrow: 1, gap: space[4] },
+        // A barra de abas fica embaixo e o cabeçalho em cima: a tela só cuida das margens.
+        inStack: { paddingTop: space[2], paddingHorizontal: screenMargin.mobile, paddingBottom: space[8] },
+    });

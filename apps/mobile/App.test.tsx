@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 
 import App from './App';
 import { fakeGateway, fakeStore } from './src/features/auth/fakes';
@@ -20,6 +21,14 @@ jest.mock('./src/features/profile/ClientArea', () => {
 });
 jest.mock('expo-auth-session', () => ({ __esModule: true }));
 jest.mock('expo-secure-store', () => ({ __esModule: true }));
+// A barra de status nativa não roda no Jest: o falso guarda o estilo que o App pede (DEV-0219).
+const mockStatusBarStyles: string[] = [];
+jest.mock('expo-status-bar', () => ({
+    StatusBar: ({ style }: { style: string }) => {
+        mockStatusBarStyles.push(style);
+        return null;
+    },
+}));
 
 function setup(storedRefreshToken?: string) {
     const gateway = fakeGateway();
@@ -28,6 +37,16 @@ function setup(storedRefreshToken?: string) {
 }
 
 describe('App', () => {
+    it('a barra de status acompanha o tema do aparelho (DEV-0219)', async () => {
+        const scheme = jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('dark');
+        const { session } = setup();
+        await render(<App session={session} />);
+
+        await screen.findByRole('button', { name: 'Entrar' });
+        expect(mockStatusBarStyles.at(-1)).toBe('light');
+        scheme.mockRestore();
+    });
+
     it('sem sessão, mostra a tela de entrada', async () => {
         const { session } = setup();
         await render(<App session={session} />);

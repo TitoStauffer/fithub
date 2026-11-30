@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, space, Text } from '../../ui';
+import { type ColorRoles, radius, space, Text, useStyles } from '../../ui';
 import { minTouchTarget, pressedOpacity } from '../../ui/theme';
 
 /** Quanto o "+15 s" acrescenta ao descanso. */
@@ -75,6 +75,7 @@ export function RestBar({
     onAddExtra: () => void;
     onSkip: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const time = clockText(remainingSeconds);
     return (
         <View style={styles.bar} testID="rest-bar">
@@ -106,6 +107,7 @@ function BarButton({
     accessibilityLabel: string;
     onPress: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <Pressable
             accessibilityRole="button"
@@ -120,25 +122,26 @@ function BarButton({
     );
 }
 
-const styles = StyleSheet.create({
-    bar: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[2],
-        backgroundColor: colors.text,
-        borderRadius: radius.md,
-        paddingVertical: space[2],
-        paddingHorizontal: space[4],
-        marginHorizontal: space[4],
-        marginBottom: space[2],
-    },
-    time: { flex: 1 },
-    button: {
-        minHeight: minTouchTarget,
-        minWidth: minTouchTarget,
-        paddingHorizontal: space[2],
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    pressed: { opacity: pressedOpacity },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        bar: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[2],
+            backgroundColor: colors.text,
+            borderRadius: radius.md,
+            paddingVertical: space[2],
+            paddingHorizontal: space[4],
+            marginHorizontal: space[4],
+            marginBottom: space[2],
+        },
+        time: { flex: 1 },
+        button: {
+            minHeight: minTouchTarget,
+            minWidth: minTouchTarget,
+            paddingHorizontal: space[2],
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        pressed: { opacity: pressedOpacity },
+    });

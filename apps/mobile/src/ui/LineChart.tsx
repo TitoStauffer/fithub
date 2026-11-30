@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, space } from './theme';
+import { space, useColors } from './theme';
 
 const HEIGHT = space[10] + space[8];
 // Respiro em cima e embaixo para o traço e o ponto final não encostarem na borda.
@@ -27,6 +27,7 @@ export function chartPoints(values: number[], width: number): { x: number; y: nu
  * `accessibilityLabel`.
  */
 export function LineChart({ values, accessibilityLabel }: { values: number[]; accessibilityLabel: string }) {
+    const colors = useColors();
     const [width, setWidth] = useState(0);
     const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
     const points = width > 0 && values.length > 0 ? chartPoints(values, width) : [];

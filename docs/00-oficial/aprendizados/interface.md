@@ -37,3 +37,36 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** quando o critério diz "usa os componentes base", cada componente que a tela passou a usar conta como
     um item (campo, tabela, cartão, aviso, etiqueta), com a sua asserção e o seu mutante. Antes do PR, cruzar os imports
     de `@/components/ui` que o diff acrescentou com as asserções do teste.
+
+## leitura-assincrona-nao-vence-a-escolha
+
+**Regra:** valor lido de forma assíncrona na abertura (armazenamento do aparelho, API) só preenche o estado se a pessoa
+ainda não mudou aquele valor na tela. Uma escolha feita antes de a leitura terminar vence; a leitura que chega depois é
+descartada. O teste segura a leitura com uma promessa resolvida à mão, faz a escolha e só então resolve.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #442, no SHA `1b86d72` (LOW, resolvido na rodada) — DEV-0219 (#415) · **PR:** #442
+  - **Impacto:** no app, quem escolhesse o tema no Perfil antes de terminar a leitura do tema guardado via a escolha
+    ser trocada pelo valor antigo. A escolha nova continuava gravada e só aparecia ao reabrir o app.
+  - **Correção:** o `ThemeProvider` marca a escolha feita na tela (`useRef`) e ignora a leitura que chega depois. O teste
+    da corrida e o mutante M11 provam a guarda.
+  - **Prevenção:** todo `useEffect` que preenche estado com uma leitura assíncrona confere se o estado já foi mudado
+    pela pessoa desde que a leitura começou.
+
+## configuracao-nativa-confere-o-que-o-teste-simula
+
+**Regra:** quando o teste simula um valor que o sistema do aparelho entrega (esquema claro ou escuro, permissões,
+orientação), um teste à parte confere a configuração do app (`app.json`) que decide se o sistema entrega esse valor de
+verdade. A simulação prova o código; só a configuração prova o comportamento no aparelho.
+
+### Ocorrências
+
+- **Validação:** QA do PR #442, no SHA `413a9a9` (INCONCLUSIVE no critério 3) — DEV-0219 (#415) · **PR:** #442
+  - **Impacto:** o `app.json` fixava `"userInterfaceStyle": "light"`. Num aparelho real, o `useColorScheme` devolveria
+    sempre o claro, e o padrão "de acordo com o aparelho" nunca ficaria escuro. Os testes passavam porque simulavam o
+    `useColorScheme`.
+  - **Correção:** `"automatic"` no `app.json` e o teste "configuração do app", que lê o arquivo e recusa chave por
+    plataforma que vença a geral, com o mutante M14.
+  - **Prevenção:** ao simular um gancho do sistema (`useColorScheme`, permissões), procurar no `app.json` a chave que o
+    controla e cobri-la com teste no mesmo PR.

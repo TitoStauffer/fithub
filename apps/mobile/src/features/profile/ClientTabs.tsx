@@ -1,11 +1,9 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
     createNavigationContainerRef,
-    DefaultTheme,
     NavigationContainer,
     useFocusEffect,
     type NavigatorScreenParams,
-    type Theme,
 } from '@react-navigation/native';
 import {
     createNativeStackNavigator,
@@ -20,8 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Reac
 import { StyleSheet } from 'react-native';
 
 import type { ClientProfile, MealPlanToday } from '../../lib/api';
-import { Button, Card, colors, iconSize, ListItem, Screen, space, Text } from '../../ui';
-import { fontFaces } from '../../ui/theme';
+import { Button, Card, iconSize, ListItem, Screen, space, Text, useStyles } from '../../ui';
 import type { AccountApi } from '../account/accountApi';
 import { TodayScreen } from '../home/TodayScreen';
 import type { DataExportApi } from '../account/dataExport';
@@ -49,7 +46,9 @@ import { WorkoutSessionScreen } from '../workouts/WorkoutSessionScreen';
 import { HealthFormScreen } from './HealthFormScreen';
 import type { ProfileApi } from './profileApi';
 import { fromProfile } from './profileForm';
+import { navigationTheme, stackOptionsFor, tabBarOptionsFor } from './navigationTheme';
 import { ProfileHeader } from './ProfileHeader';
+import { ThemeChoice } from './ThemeChoice';
 import { ProfileFormScreen } from './ProfileFormScreen';
 
 /** As APIs e fontes de foto que as telas das abas usam, montadas pela área do cliente. */
@@ -117,42 +116,10 @@ const Profile = createNativeStackNavigator<ProfileStack>();
 
 const navigation = createNavigationContainerRef<Tabs>();
 
-/** Cores e fontes do navegador, dos tokens: o fundo areia atrás das telas e o cartão na barra de abas. */
-const theme: Theme = {
-    ...DefaultTheme,
-    colors: {
-        ...DefaultTheme.colors,
-        primary: colors.accent,
-        background: colors.background,
-        card: colors.surface,
-        text: colors.text,
-        border: colors.divider,
-        notification: colors.danger,
-    },
-    fonts: {
-        regular: { fontFamily: fontFaces[400], fontWeight: '400' },
-        medium: { fontFamily: fontFaces[500], fontWeight: '500' },
-        bold: { fontFamily: fontFaces[600], fontWeight: '600' },
-        heavy: { fontFamily: fontFaces[700], fontWeight: '700' },
-    },
-};
-
-/**
- * Cabeçalho das pilhas, escolhido pelo Tito na DEV-0196: no iPhone, o título grande que encolhe ao rolar, como no Apple
- * Saúde, com a seta e o gesto de voltar do sistema.
- */
-const stackOptions: NativeStackNavigationOptions = {
-    headerLargeTitle: true,
-    headerLargeTitleShadowVisible: false,
-    headerShadowVisible: false,
-    headerStyle: { backgroundColor: colors.background },
-    headerLargeStyle: { backgroundColor: colors.background },
-    headerTintColor: colors.accentText,
-    headerTitleStyle: { fontFamily: fontFaces[600], color: colors.text },
-    headerLargeTitleStyle: { fontFamily: fontFaces[700], color: colors.text },
-    headerBackTitleStyle: { fontFamily: fontFaces[400] },
-    contentStyle: { backgroundColor: colors.background },
-};
+/** O cabeçalho das pilhas no tema em uso. */
+function useStackOptions(): NativeStackNavigationOptions {
+    return useStyles(stackOptionsFor);
+}
 
 /** As abas, na ordem do guia, com o ícone de traço do Lucide escolhido pelo Tito (DEV-0196). */
 const TABS: { name: keyof Tabs; label: string; Icon: ComponentType<{ size: number; color: string }> }[] = [
@@ -187,6 +154,8 @@ export function ClientTabs({
     onSignOut: () => void;
     onAccountDeleted: () => void;
 }) {
+    const navTheme = useStyles(navigationTheme);
+    const tabBarOptions = useStyles(tabBarOptionsFor);
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
@@ -218,15 +187,8 @@ export function ClientTabs({
     };
 
     return (
-        <NavigationContainer ref={navigation} theme={theme} onReady={() => setReady(true)}>
-            <Tab.Navigator
-                screenOptions={{
-                    headerShown: false,
-                    tabBarActiveTintColor: colors.accent,
-                    tabBarInactiveTintColor: colors.controlBorder,
-                    tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.divider },
-                }}
-            >
+        <NavigationContainer ref={navigation} theme={navTheme} onReady={() => setReady(true)}>
+            <Tab.Navigator screenOptions={tabBarOptions}>
                 {TABS.map(({ name, label, Icon }, index) => (
                     <Tab.Screen
                         key={name}
@@ -291,6 +253,7 @@ function TodayTab({
 }) {
     // Os atalhos levam às telas das outras abas com `pop`, que volta à tela que já estiver na pilha em vez de empilhar
     // outra cópia, e `initial: false`, que deixa a tela inicial da aba embaixo para o gesto de voltar.
+    const stackOptions = useStackOptions();
     return (
         <Today.Navigator screenOptions={stackOptions}>
             <Today.Screen name="Today" options={{ title: 'Hoje' }}>
@@ -353,6 +316,7 @@ function TodayTab({
 }
 
 function WorkoutTab({ apis }: { apis: ClientApis }) {
+    const stackOptions = useStackOptions();
     return (
         <Workout.Navigator screenOptions={stackOptions}>
             <Workout.Screen name="WorkoutMenu" options={{ title: 'Treino' }}>
@@ -429,6 +393,7 @@ function WorkoutTab({ apis }: { apis: ClientApis }) {
 }
 
 function DietTab({ apis }: { apis: ClientApis }) {
+    const stackOptions = useStackOptions();
     return (
         <Diet.Navigator screenOptions={stackOptions}>
             <Diet.Screen name="TodayMeals" options={{ title: 'Refeições de hoje' }}>
@@ -461,6 +426,7 @@ function DietTab({ apis }: { apis: ClientApis }) {
 }
 
 function ProgressTab({ apis }: { apis: ClientApis }) {
+    const stackOptions = useStackOptions();
     return (
         <Progress.Navigator screenOptions={stackOptions}>
             <Progress.Screen name="ProgressMenu" options={{ title: 'Evolução' }}>
@@ -521,12 +487,14 @@ function ProfileTab({
     onSignOut: () => void;
     onAccountDeleted: () => void;
 }) {
+    const stackOptions = useStackOptions();
     return (
         <Profile.Navigator screenOptions={stackOptions}>
             <Profile.Screen name="ProfileMenu" options={{ title: 'Perfil' }}>
                 {({ navigation: stack }) => (
                     <Screen title="Perfil">
                         <ProfileHeader profile={profile} />
+                        <ThemeChoice />
                         <Card style={styles.list}>
                             {(
                                 [

@@ -3,7 +3,7 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 import { OfflineError, type ActivePlan, type RecordedSet, type SessionView } from '../../lib/api';
 import { ClientArea } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
-import { colors } from '../../ui';
+import { colors } from '@fithub/design-tokens';
 import { clockText } from './RestBar';
 import { nudgeLoad, nudgeReps, parseLoad, prefill } from './sessionForm';
 import type { SessionApi, WorkoutsApi } from './workoutsApi';

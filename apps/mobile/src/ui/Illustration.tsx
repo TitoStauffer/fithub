@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-import { colors } from './theme';
+import { useColors } from './theme';
 
 /** Os desenhos dos estados vazios (DEV-0200): um para cada coisa que ainda não chegou. */
 export type IllustrationName = 'workout' | 'meals' | 'history' | 'assessment' | 'links';
 
 const SIZE = 120;
+// O traço usa a cor do Svg (currentColor), que vem do tema em uso.
 const STROKE = {
-    stroke: colors.accent,
+    stroke: 'currentColor',
     strokeWidth: 3,
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
@@ -20,8 +21,15 @@ const STROKE = {
  * `EmptyState`) a deixa fora do leitor de tela, e o texto ao lado diz o que falta.
  */
 export function Illustration({ name }: { name: IllustrationName }) {
+    const colors = useColors();
     return (
-        <Svg width={SIZE} height={SIZE * 0.75} viewBox="0 0 120 90" testID={`illustration-${name}`}>
+        <Svg
+            width={SIZE}
+            height={SIZE * 0.75}
+            viewBox="0 0 120 90"
+            color={colors.accent}
+            testID={`illustration-${name}`}
+        >
             <Circle cx={60} cy={48} r={36} fill={colors.accentSoft} />
             {DRAWINGS[name]}
             {/* O brilho no alto, o mesmo em todas, dá o tom de convite. */}

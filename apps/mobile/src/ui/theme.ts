@@ -5,7 +5,6 @@ import { textStyles, type TextStyle } from '@fithub/design-tokens';
  * visual. Aqui ficam só as traduções para o React Native e as poucas medidas que o guia não fixa.
  */
 export {
-    colors,
     minTouchTarget,
     radius,
     screenMargin,
@@ -15,6 +14,8 @@ export {
 } from '@fithub/design-tokens';
 
 export type TextVariant = keyof typeof textStyles;
+
+export { statusBarStyleFor, ThemeProvider, useColors, useStyles, useTheme } from './ThemeProvider';
 
 /**
  * Face da Plus Jakarta Sans por peso. Com fonte própria, o React Native não escolhe a face pelo `fontWeight` (no

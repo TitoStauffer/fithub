@@ -4,7 +4,21 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ClientExercise, RecordedSet, SessionItem, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, Card, Choices, colors, Field, iconSize, radius, Screen, space, Text } from '../../ui';
+import {
+    Alert,
+    Button,
+    Card,
+    Choices,
+    type ColorRoles,
+    Field,
+    iconSize,
+    radius,
+    Screen,
+    space,
+    Text,
+    useColors,
+    useStyles,
+} from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import { RestBar, useRestTimer } from './RestBar';
@@ -47,6 +61,7 @@ export function WorkoutSessionScreen({
     onFinished: () => void;
     onBack: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [session, setSession] = useState<SessionView>();
     const [error, setError] = useState<string>();
     const [attempt, setAttempt] = useState(0);
@@ -359,6 +374,7 @@ function ExerciseCard({
     ) => void;
     onRemove: (recorded: RecordedSet, key: string) => void;
 }) {
+    const styles = useStyles(makeStyles);
     const position = item.position ?? 0;
     const exercises = [item.exercise, ...(item.alternatives ?? [])].filter((each): each is ClientExercise =>
         Boolean(each),
@@ -470,6 +486,8 @@ function SetRow({
     onConfirm: () => void;
     onRemove: () => void;
 }) {
+    const styles = useStyles(makeStyles);
+    const colors = useColors();
     const summary = `${draft.load} kg × ${draft.reps}`;
     return (
         <View style={[styles.set, divider ? styles.setDivider : null]}>
@@ -579,6 +597,7 @@ function SetRow({
 }
 
 function Stepper({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
+    const styles = useStyles(makeStyles);
     return (
         <Pressable
             accessibilityRole="button"
@@ -595,40 +614,41 @@ function Stepper({ label, text, onPress }: { label: string; text: string; onPres
 
 const CHECK = space[8];
 
-const styles = StyleSheet.create({
-    page: { flex: 1, backgroundColor: colors.background },
-    exercise: { gap: space[2] },
-    sets: { gap: 0, paddingVertical: space[1] },
-    set: { paddingVertical: space[2], gap: space[2] },
-    setDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
-    setLine: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-    setNumber: { width: space[4] },
-    summary: { flex: 1, minHeight: minTouchTarget, justifyContent: 'center' },
-    check: {
-        width: CHECK,
-        height: CHECK,
-        borderRadius: radius.full,
-        alignItems: 'center',
-        justifyContent: 'center',
-        // A área de toque chega a 44 sem aumentar o desenho.
-        margin: (minTouchTarget - CHECK) / 2,
-    },
-    checkDone: { backgroundColor: colors.success },
-    checkNext: { backgroundColor: colors.accent },
-    checkLater: { borderWidth: borderWidth.focus, borderColor: colors.controlBorder },
-    editor: { gap: space[2] },
-    row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
-    field: { flex: 1 },
-    stepper: {
-        width: minTouchTarget,
-        height: minTouchTarget,
-        borderRadius: radius.md,
-        borderWidth: borderWidth.control,
-        borderColor: colors.controlBorder,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    paging: { flexDirection: 'row', gap: space[2] },
-    pagingButton: { flex: 1 },
-    pressed: { opacity: pressedOpacity },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        page: { flex: 1, backgroundColor: colors.background },
+        exercise: { gap: space[2] },
+        sets: { gap: 0, paddingVertical: space[1] },
+        set: { paddingVertical: space[2], gap: space[2] },
+        setDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
+        setLine: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+        setNumber: { width: space[4] },
+        summary: { flex: 1, minHeight: minTouchTarget, justifyContent: 'center' },
+        check: {
+            width: CHECK,
+            height: CHECK,
+            borderRadius: radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+            // A área de toque chega a 44 sem aumentar o desenho.
+            margin: (minTouchTarget - CHECK) / 2,
+        },
+        checkDone: { backgroundColor: colors.success },
+        checkNext: { backgroundColor: colors.accent },
+        checkLater: { borderWidth: borderWidth.focus, borderColor: colors.controlBorder },
+        editor: { gap: space[2] },
+        row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+        field: { flex: 1 },
+        stepper: {
+            width: minTouchTarget,
+            height: minTouchTarget,
+            borderRadius: radius.md,
+            borderWidth: borderWidth.control,
+            borderColor: colors.controlBorder,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        paging: { flexDirection: 'row', gap: space[2] },
+        pagingButton: { flex: 1 },
+        pressed: { opacity: pressedOpacity },
+    });
