@@ -1,26 +1,101 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { colors, contrastRatio, minContrast, type ColorRoles } from '@fithub/design-tokens';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(fileURLToPath(new URL('./index.css', import.meta.url)), 'utf8');
 
-/**
- * Luminância relativa de um token oklch cinza (croma 0): sem croma, os três canais lineares do sRGB valem L³, e a
- * luminância também. Token com croma precisa de outra conta, então o teste recusa.
- */
-function luminance(token: string): number {
-    const match = new RegExp(`--${token}:\\s*oklch\\(([0-9.]+) 0 0\\);`).exec(css);
-    if (!match) throw new Error(`--${token} não é um oklch cinza`);
-    return Number(match[1]) ** 3;
+/** O valor `#rrggbb` de uma variável do `:root`. */
+function token(name: string): string {
+    const match = new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'i').exec(css);
+    if (!match?.[1]) throw new Error(`--${name} não é uma cor #rrggbb no index.css`);
+    return match[1].toUpperCase();
 }
 
-const contrast = (first: number, second: number) =>
-    (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+/** Cada variável do tema e o papel do guia de que ela vem (DEV-0201). */
+const ROLES: Record<string, keyof ColorRoles> = {
+    background: 'background',
+    foreground: 'text',
+    card: 'surface',
+    'card-foreground': 'text',
+    primary: 'accent',
+    'primary-foreground': 'onAccent',
+    'muted-foreground': 'textSecondary',
+    accent: 'accentSoft',
+    'accent-foreground': 'onAccentSoft',
+    'accent-text': 'accentText',
+    destructive: 'danger',
+    'destructive-foreground': 'onDanger',
+    success: 'success',
+    border: 'divider',
+    input: 'controlBorder',
+    ring: 'accent',
+};
 
-describe('tokens do tema da web', () => {
+/** Os pares que as telas usam: texto sobre fundo (4,5:1) e borda, ícone ou foco sobre fundo (3:1). */
+const PAIRS: [string, string, 'text' | 'nonText'][] = [
+    ['foreground', 'background', 'text'],
+    ['card-foreground', 'card', 'text'],
+    ['muted-foreground', 'background', 'text'],
+    ['muted-foreground', 'card', 'text'],
+    ['primary-foreground', 'primary', 'text'],
+    ['accent-foreground', 'accent', 'text'],
+    ['accent-text', 'background', 'text'],
+    ['accent-text', 'card', 'text'],
+    ['destructive', 'background', 'text'],
+    ['destructive', 'card', 'text'],
+    ['destructive-foreground', 'destructive', 'text'],
+    ['success', 'card', 'text'],
+    ['input', 'background', 'nonText'],
+    ['input', 'card', 'nonText'],
     // WCAG 2.2, 1.4.11 (DEV-0144): o indicador de foco precisa de 3:1 sobre o fundo ao lado dele.
-    it('o anel de foco tem contraste de pelo menos 3:1 sobre o fundo', () => {
-        expect(contrast(luminance('ring'), luminance('background'))).toBeGreaterThanOrEqual(3);
+    ['ring', 'background', 'nonText'],
+    ['ring', 'card', 'nonText'],
+];
+
+describe('tokens do tema da web (DEV-0201)', () => {
+    it.each(Object.entries(ROLES))('--%s vem do papel "%s" do pacote de tokens', (name, role) => {
+        expect(token(name)).toBe(colors[role].toUpperCase());
+    });
+
+    it.each(PAIRS)('%s sobre %s tem o contraste mínimo (%s)', (foreground, background, kind) => {
+        expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(minContrast[kind]);
+    });
+
+    it('a fonte da web é a Plus Jakarta Sans, carregada pelo pacote, sem servidor de fora', () => {
+        expect(css).toContain("@import '@fontsource-variable/plus-jakarta-sans';");
+        expect(css).toMatch(/--font-sans:\s*'Plus Jakarta Sans Variable'/);
+        expect(css).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    });
+});
+
+// Toda cor da web vem do tema (DEV-0201): nenhuma classe de cor fixa do Tailwind nem `#RRGGBB` solto nas telas.
+const root = fileURLToPath(new URL('.', import.meta.url));
+const LOOSE_COLOR =
+    /\b(?:text|bg|border|ring|fill|stroke|outline|divide|from|to|via)-(?:red|amber|green|gray|slate|zinc|neutral|stone|orange|yellow|lime|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)(?:-\d{2,3})?\b|['"`]#[0-9a-f]{3,8}['"`]/i;
+
+function sourceFiles(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return sourceFiles(path);
+        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+    });
+}
+
+describe('cores da web', () => {
+    it('nenhuma tela ou componente usa cor fixa fora do tema', () => {
+        const files = sourceFiles(root);
+        const loose = files.flatMap((file) =>
+            readFileSync(file, 'utf8')
+                .split('\n')
+                .flatMap((line, index) =>
+                    LOOSE_COLOR.test(line) ? [`${relative(root, file)}:${index + 1}: ${line.trim()}`] : [],
+                ),
+        );
+
+        expect(files.length).toBeGreaterThan(20);
+        expect(loose).toEqual([]);
     });
 });

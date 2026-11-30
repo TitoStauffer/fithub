@@ -1,0 +1,107 @@
+{
+    "issue": "DEV-0201",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O destaque da web sai da cor do pacote de tokens",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "--primary: #b85a1e;",
+            "replace": "--primary: #c46a2e;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O anel de foco perde o contraste de 3:1",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "--ring: #b85a1e;",
+            "replace": "--ring: #e8ded2;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A fonte deixa de vir do pacote",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "@import '@fontsource-variable/plus-jakarta-sans';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Uma tela volta a usar o vermelho fixo do Tailwind",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "text-destructive",
+            "replace": "text-red-700",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O aviso de atenção interrompe o leitor de tela como erro",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/alert.tsx",
+            "find": "tone === 'error' || tone == null ? 'alert' : 'note'",
+            "replace": "'alert'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O campo inválido não muda a borda para o perigo",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": " aria-[invalid=true]:border-destructive",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components"
+            ]
+        }
+    ]
+}

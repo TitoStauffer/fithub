@@ -195,7 +195,7 @@ function RestrictionEditor({
                 </select>
             </label>
             {errors.kind ? (
-                <p id="kind-erro" className="text-sm text-red-700">
+                <p id="kind-erro" className="text-sm text-destructive">
                     {errors.kind}
                 </p>
             ) : null}
@@ -209,7 +209,7 @@ function RestrictionEditor({
                 />
             </label>
             {errors.description ? (
-                <p id="description-erro" className="text-sm text-red-700">
+                <p id="description-erro" className="text-sm text-destructive">
                     {errors.description}
                 </p>
             ) : null}
@@ -230,13 +230,13 @@ function RestrictionEditor({
             {termErrors.length > 0 ? (
                 <div id="terms-erro">
                     {termErrors.map(([key, message]) => (
-                        <p key={key} className="text-sm text-red-700">
+                        <p key={key} className="text-sm text-destructive">
                             {message}
                         </p>
                     ))}
                 </div>
             ) : null}
-            {errors.restrictions ? <p className="text-sm text-red-700">{errors.restrictions}</p> : null}
+            {errors.restrictions ? <p className="text-sm text-destructive">{errors.restrictions}</p> : null}
             {formError ? <p role="alert">{formError}</p> : null}
             <div className="flex gap-2">
                 <Button type="submit" size="sm" disabled={save.isPending}>

@@ -51,7 +51,7 @@ export function ExpiringPlansPage({ now = new Date() }: { now?: Date }) {
                                 <span>
                                     · {expired ? 'venceu em' : 'vence em'} {plan.expiresOn}
                                 </span>
-                                {expired ? <strong className="text-red-700">Vencida</strong> : null}
+                                {expired ? <strong className="text-destructive">Vencida</strong> : null}
                             </li>
                         );
                     })}

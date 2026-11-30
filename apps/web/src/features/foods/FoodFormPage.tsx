@@ -59,7 +59,7 @@ export function FoodFormPage() {
 }
 
 function FieldError({ message }: { message?: string }) {
-    return message ? <span className="block text-sm text-red-700">{message}</span> : null;
+    return message ? <span className="block text-sm text-destructive">{message}</span> : null;
 }
 
 /**

@@ -97,7 +97,7 @@ export function OnboardingPage() {
                     liberando seu acesso; isso costuma levar alguns segundos.
                 </p>
                 {reloadError && (
-                    <p role="alert" className="text-sm text-red-700">
+                    <p role="alert" className="text-sm text-destructive">
                         {reloadError}
                     </p>
                 )}
@@ -130,7 +130,7 @@ export function OnboardingPage() {
     });
     const fieldError = (field: string) =>
         errors[field] ? (
-            <p id={`${field}-erro`} className="text-sm text-red-700">
+            <p id={`${field}-erro`} className="text-sm text-destructive">
                 {errors[field]}
             </p>
         ) : null;
@@ -223,7 +223,7 @@ export function OnboardingPage() {
                 </div>
 
                 {formError && (
-                    <p role="alert" className="text-sm text-red-700">
+                    <p role="alert" className="text-sm text-destructive">
                         {formError}
                     </p>
                 )}

@@ -74,7 +74,7 @@ export function InvitationsPage() {
                         />
                     </label>
                     {emailError ? (
-                        <p id="email-erro" className="text-sm text-red-700">
+                        <p id="email-erro" className="text-sm text-destructive">
                             {emailError}
                         </p>
                     ) : null}

@@ -197,4 +197,12 @@ Decisões do Tito na DEV-0200, para a evolução e o perfil, vistas em desenho l
 ## Web do profissional
 
 Segue a mesma paleta, a mesma fonte e o mesmo tom, com mais densidade: tabelas e listas em linhas com divisor, em vez
-de cartões soltos. A reforma das telas vem depois do app (DEV-0201 e DEV-0202).
+de cartões soltos.
+
+Na DEV-0201, o tema da web passou a seguir o guia (`apps/web/src/index.css`, com os nomes do shadcn/ui e o papel do
+guia ao lado de cada cor; o `theme.test.ts` confere cada cor contra o pacote de tokens e o contraste de cada par). A
+fonte carrega pelo pacote `@fontsource-variable/plus-jakarta-sans`, que entra no build em woff2, sem chamar servidor de
+fora (decisão do Tito). Os componentes base ficam em `apps/web/src/components/ui`: botão (principal no destaque,
+contorno no cartão com o rótulo no destaque como texto, discreto e destrutivo no perigo), campo, rótulo, cartão,
+tabela (cabeçalho no apoio, linhas com divisor) e aviso (erro no perigo, atenção no destaque suave). Nenhuma tela usa
+cor fixa do Tailwind. As telas passam para os componentes na DEV-0202.
