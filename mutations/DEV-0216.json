@@ -68,6 +68,57 @@
                 "run",
                 "src/features/foods"
             ]
+        },
+        {
+            "id": "M5",
+            "description": "O alerta do alimento principal que conflita com uma restrição vira erro e interrompe o leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "                <Alert key={alert.restrictionId} tone=\"attention\">\n                    Atenção: o alimento conflita",
+            "replace": "                <Alert key={alert.restrictionId}>\n                    Atenção: o alimento conflita",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O total do dia perde o destaque suave",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<p className=\"rounded-md bg-accent px-4 py-3 font-semibold text-accent-foreground\">",
+            "replace": "<p className=\"font-semibold\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A refeição deixa de ser um cartão",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "className=\"space-y-2 rounded-lg border border-border bg-card p-4\"\n                        >\n                            <legend",
+            "replace": "className=\"space-y-2\"\n                        >\n                            <legend",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
         }
     ]
 }

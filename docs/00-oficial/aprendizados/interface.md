@@ -19,3 +19,12 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     porque o `clients.test.tsx` simula parte delas.
   - **Prevenção:** antes do PR, reler cada critério de tela e apontar no teste a asserção de cada item listado; LOW
     que contradiz um critério é corrigido na rodada, não levado adiante.
+- **Revisão:** QA do PR #418 (CHANGES_REQUESTED no HEAD `dd1803f`) · **PR:** #418
+  - **Impacto:** o código entregava o critério 2 inteiro, mas o teste só provava parte dele. O destaque do total do dia
+    tinha asserção só do texto, a refeição em cartão não tinha nenhuma, e o alerta de atenção do alimento principal
+    não era exercitado, porque a fixture só tinha alerta na alternativa. O QA reprovou o critério.
+  - **Correção:** a fixture do `mealPlans.test.tsx` ganhou um alerta no principal, e o teste confere os dois avisos
+    como nota, a classe de destaque do total do dia e o cartão da refeição. Cada um tem o seu mutante (M5 a M7).
+  - **Prevenção:** para item visual (destaque, cartão, tom do aviso), a asserção confere a classe ou o papel, não só o
+    texto. Se o mesmo item aparece em mais de um lugar (alimento principal e alternativa), a fixture exercita cada
+    lugar, e cada um tem o seu mutante.
