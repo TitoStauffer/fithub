@@ -161,7 +161,8 @@
       ],
       "documents": [
         "docs/00-oficial/PRD.md",
-        "docs/00-oficial/ENGENHARIA.md"
+        "docs/00-oficial/ENGENHARIA.md",
+        "docs/00-oficial/aprendizados/produto.md"
       ]
     }
   ]

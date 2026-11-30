@@ -141,7 +141,11 @@
   em abas (DEV-0196) com a tela Hoje nova (DEV-0197), a sessão de treino pensada para a academia (DEV-0198), a dieta
   (DEV-0199) e a evolução e o perfil (DEV-0200) no novo visual, e a web tem o tema e os componentes base (DEV-0201),
   e a estrutura com o menu lateral (DEV-0213), os clientes (DEV-0214), o treino (DEV-0215), a dieta (DEV-0216), a
-  avaliação, a evolução e a assinatura (DEV-0217) e as telas de login (DEV-0218), mas o modo escuro ainda não (DEV-0203).
+  avaliação, a evolução e a assinatura (DEV-0217) e as telas de login (DEV-0218), e a paleta escura está no pacote de
+  tokens (DEV-0203), mas o app e a web ainda não trocam de tema (DEV-0219 e DEV-0220).
+- Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
+  profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus
+  e acompanhado). O código ainda tem o plano único com o teste de 14 dias (DEV-0099, DEV-0100), que sai na DEV-0230.
 
 ## Limitações conhecidas
 

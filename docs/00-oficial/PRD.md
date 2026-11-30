@@ -1,7 +1,7 @@
 # PRD — FitHub
 
-**Versão:** 1.0.0
-**Data:** 2026-11-21
+**Versão:** 1.1.0
+**Data:** 2026-11-21 (planos e vínculo revistos em 2026-11-30)
 **Dono:** Tito Stauffer
 **Status:** Em revisão
 
@@ -40,9 +40,11 @@ O cliente pode contratar **só personal, só nutricionista, os dois ou nenhum**
 fitness e nutrição no Brasil, com o cliente como dono dos próprios dados e do
 próprio histórico.
 
-**Modelo de negócio (FATO):** o profissional paga uma assinatura mensal para
-gerenciar seus clientes. O cliente usa o app gratuitamente. A plataforma não
-intermedeia pagamento entre cliente e profissional.
+**Modelo de negócio (FATO, revisto em 30/11/2026):** o profissional paga uma assinatura
+mensal por faixa de clientes ativos, com um plano grátis para começar. O cliente com
+vínculo ativo tem tudo liberado, pago pelo profissional. Sem vínculo, o cliente usa o
+básico de graça ou assina o Plus. A plataforma não intermedeia pagamento entre cliente e
+profissional (seção 9.2).
 
 ---
 
@@ -107,6 +109,9 @@ vínculo com um profissional.
 **GOAL-06** — Validar que profissionais autônomos pagam assinatura pela
 ferramenta.
 
+**GOAL-07** — Manter o cliente no FitHub quando o acompanhamento acaba: ele leva o
+histórico, continua usando no grátis ou no Plus e traz o próximo profissional.
+
 ---
 
 ## 5. Fora dos objetivos (non-goals)
@@ -160,7 +165,7 @@ ferramenta.
 |---|---|---|
 | Fundador (produto e engenharia) | Validar o modelo de assinatura com o menor escopo possível | Define prioridades e constrói |
 | Profissionais (pagantes) | Ferramenta que poupe tempo e passe credibilidade | Determinam receita e adoção |
-| Clientes | App simples e gratuito | Determinam engajamento, que é o valor que o profissional percebe |
+| Clientes | App simples, grátis com profissional e com o básico sem ele, e o Plus opcional | Determinam engajamento, que é o valor que o profissional percebe |
 | Conselhos (CREF/CRN) | Prescrição feita por profissional habilitado | Restrição regulatória |
 | Titulares de dados (LGPD) | Controle e segurança dos dados sensíveis | Restrição legal |
 
@@ -174,11 +179,14 @@ Profissional se cadastra (web)
    ↓
 Informa dados profissionais (tipo: personal ou nutri, nº CREF/CRN)
    ↓
-Entra no teste grátis de 14 dias e depois assina o plano mensal (seção 9.2)
+Usa o plano Início (grátis até 3 clientes, com o registro conferido) ou assina
+o Profissional ou o Ilimitado (seção 9.2)
    ↓
-Convida um cliente (e-mail, link ou código)
+Convida um cliente (e-mail, link ou código); quem não tem conta se cadastra pelo link
    ↓
 Cliente aceita e autoriza o compartilhamento dos dados
+   ↓
+Profissional registra até quando vai o acompanhamento (a próxima consulta)
    ↓
 Profissional vê a ficha do cliente e faz a primeira avaliação
    ↓
@@ -204,20 +212,32 @@ Cliente se cadastra no app
    ↓
 Preenche perfil e perfil de saúde
    ↓
-Monta a própria ficha e registra treinos, peso, medidas, fotos e recordes
+Usa o grátis (treino, peso, 1 ficha própria) ou assina o Plus pela web
    ↓
 (Opcional) Aceita convite de um profissional no futuro
 ```
 
 ### 8.4 Fim do vínculo
 ```
-Cliente ou profissional encerra o vínculo
+Cliente ou profissional encerra o vínculo, ou a data do acompanhamento passa
+sem renovação (o vínculo vence e se encerra 30 dias depois)
    ↓
 Profissional perde acesso aos dados novos do cliente
    ↓
 Profissional mantém apenas o que ele prescreveu (registro do trabalho)
    ↓
-Cliente mantém todo o histórico
+Cliente mantém todo o histórico e ganha 30 dias de Plus
+```
+
+### 8.5 Troca de profissional
+```
+Cliente com personal (ou nutri) ativo recebe convite de outro da mesma área
+   ↓
+Ao aceitar, o app oferece encerrar o vínculo atual e aceitar o novo, num passo só
+   ↓
+Cliente escolhe se o novo personal vê o histórico de treinos e recordes anteriores
+   ↓
+O profissional anterior perde o acesso na hora
 ```
 
 ---
@@ -234,29 +254,66 @@ Cliente mantém todo o histórico
   cadastro. No MVP o registro é só declarado: o formato é validado e a
   existência no conselho não (QUESTÃO-08, decidida). Formato aceito: número
   de 1 a 6 dígitos e UF de emissão; no CREF, também a categoria (G ou P).
+- **FR-60** — O plano Início (grátis) só libera depois que um admin confere o
+  registro na consulta pública do conselho (decisão do Tito em 30/11/2026). O
+  registro conferido aparece para o cliente como "registro conferido". Os planos
+  pagos não exigem a conferência, porque pagar para ganhar o Plus de outra conta
+  não compensa.
 
-### 9.2 Assinatura do profissional
-- **FR-05** — O profissional assina um plano mensal para usar o lado
-  profissional da plataforma.
-- **FR-06** — Sem assinatura ativa, o profissional não consegue criar novas
+### 9.2 Planos e assinatura
+
+Decisão do Tito em 30/11/2026, depois de uma pesquisa de preços do mercado (MFIT Personal, Tecnofit,
+Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único de R$ 200/mês da DEV-0098.
+
+- **FR-05** — O profissional assina um plano mensal pela faixa de clientes ativos. Cliente ativo é vínculo
+  ativo: vínculo vencido ou encerrado não conta.
+- **FR-06** — Sem assinatura ativa, ou acima do limite do plano, o profissional não cria nem edita
   prescrições, mas o cliente continua vendo o que já recebeu.
-- **Plano, preço, teste e pagamento** (QUESTÃO-01, decidida pelo Tito em 26/11/2026, DEV-0098):
-  - **Plano único** mensal (`PROFESSIONAL_MONTHLY`), sem limite de clientes.
-  - **Preço:** R$ 200/mês.
-  - **Preço de lançamento:** R$ 150/mês nos 3 primeiros meses pagos, só para quem assinar até a data de corte do
-    lançamento. A data é uma configuração, provisória no fim do beta, e o Tito define a real. Quem assinou a tempo
-    mantém os 3 meses a R$ 150, mesmo que o corte caia no meio deles.
-  - Os valores e a data ficam em configuração: mudar o preço não exige mudar código, e vale para as próximas
-    cobranças.
-  - **Teste grátis:** 14 dias desde o cadastro, sem pedir cartão (DEV-0099).
-  - **Meio de pagamento:** Asaas, pelo checkout hospedado dele, só com **cartão de crédito** em cobrança recorrente
-    automática (decisão do Tito em 26/11/2026). O próprio Asaas coleta os dados do pagador, inclusive o CPF ou CNPJ:
-    o FitHub não pede nem guarda esse dado. O checkout recorrente do Asaas não aceita Pix nem boleto. Esses dois
-    exigiriam guardar o CPF no FitHub e pagamento manual a cada mês, e ficam para depois do MVP, se os profissionais
-    pedirem.
-  - **Lançamento:** já cobra, com o preço de lançamento. Não há beta gratuito além do teste de 14 dias.
-  - **Motivo do preço de lançamento por data:** a conversão de quem assina depois mede o preço cheio (GOAL-06), e o
-    desconto recompensa os primeiros profissionais sem virar desconto permanente.
+- **FR-61** — O cliente sem vínculo ativo usa o plano grátis ou assina o Plus. O cliente com vínculo ativo
+  tem tudo do Plus, pago pelo profissional.
+
+| Plano | Para quem | Preço | O que libera |
+|---|---|---|---|
+| Cliente grátis | Cliente sem vínculo ativo | R$ 0 | O básico (tabela abaixo) |
+| Cliente Plus | Cliente sem vínculo ativo | R$ 14,90/mês ou R$ 119,90/ano | Tudo do cliente, sem limite |
+| Cliente acompanhado | Cliente com vínculo ativo | R$ 0, pago pelo profissional | Tudo do Plus, enquanto o vínculo durar |
+| Profissional Início | Personal ou nutricionista | R$ 0 até 3 clientes ativos | Prescrição, avaliação e evolução, com o registro conferido (FR-60) |
+| Profissional | Personal ou nutricionista | R$ 49,90/mês até 15 clientes ativos | Prescrição, avaliação e evolução |
+| Profissional Ilimitado | Personal ou nutricionista | R$ 99,90/mês | Clientes ilimitados |
+
+- **O plano profissional não libera nada para a própria conta:** o uso pessoal de quem também é cliente
+  segue o plano de cliente.
+- **Valores em configuração:** mudar o preço não exige mudar código e vale para as próximas cobranças.
+- **Meio de pagamento:** Asaas, pelo checkout hospedado dele, só com cartão de crédito em cobrança recorrente
+  automática (decisão de 26/11/2026). O Asaas coleta os dados do pagador, inclusive o CPF ou CNPJ, e o
+  FitHub não pede nem guarda esse dado. Pix e boleto ficam para depois do MVP.
+- **O Plus é vendido só pela web** (decisão do Tito em 30/11/2026): o app mostra o que é do Plus e o que está
+  no limite, mas não mostra preço nem link de pagamento, pelas regras das lojas, que exigem a cobrança delas
+  (taxa de 15% a 30%) para assinatura vendida no app.
+- **Fim do vínculo:** quando o vínculo vence ou é encerrado, o cliente ganha 30 dias de Plus. Valer uma vez por
+  fim de vínculo é decisão do Agent, para revisão do Tito.
+- **Teste e preço de lançamento (decisão do Agent, para revisão do Tito):** o teste de 14 dias e o preço de
+  lançamento da DEV-0098 saem, porque o plano Início cumpre o papel do teste sem prazo. Quem estiver no teste
+  na virada tem a transição definida na tarefa dos planos do profissional.
+
+**O que é grátis e o que é pago para o cliente:**
+
+| Recurso | Grátis | Plus ou acompanhado |
+|---|---|---|
+| Registrar treino e peso | Sim | Sim |
+| Ficha própria | 1 ficha | Ilimitadas |
+| Gráficos e análises de evolução | Últimos 90 dias | Todo o período |
+| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre | Todo o histórico, sempre |
+| Recordes | Automáticos | Automáticos e manuais |
+| Medidas e % de gordura online | Não | Sim |
+| Envio de fotos de evolução | Não | Sim |
+| Registro de refeições | Não (a dieta vem da nutricionista) | Sim, com nutricionista |
+| Ver o que já recebeu e exportar os próprios dados | Sempre | Sempre |
+
+- **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
+  qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
+  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. Por quanto
+  tempo ficam as fotos de quem está no grátis e sem login é a QUESTÃO-11.
 
 ### 9.3 Perfil do cliente (dono: cliente)
 - **FR-07** — O cliente mantém seu perfil: nome, data de nascimento, gênero,
@@ -268,13 +325,27 @@ Cliente mantém todo o histórico
 
 ### 9.4 Vínculo e consentimento
 - **FR-10** — O profissional convida um cliente por e-mail, link ou código.
-  O cliente também pode se vincular informando o código do profissional.
+  O cliente também pode se vincular informando o código do profissional. O
+  profissional não cria a conta do cliente: quem não tem conta abre o link, se
+  cadastra com o e-mail do convite já preenchido e cai direto no aceite.
 - **FR-11** — Ao aceitar, o cliente vê exatamente quais dados serão
   compartilhados e dá consentimento explícito.
 - **FR-12** — O cliente vê seus vínculos ativos e pode encerrar qualquer um a
   qualquer momento. O profissional também pode encerrar.
 - **FR-13** — O cliente tem no máximo 1 personal e 1 nutricionista ativos ao
-  mesmo tempo.
+  mesmo tempo. Ao aceitar o convite de outro profissional da mesma área, o app
+  oferece encerrar o vínculo atual e aceitar o novo num passo só, com
+  confirmação.
+- **FR-63** — O profissional registra até quando vai o acompanhamento (a data
+  da próxima consulta ou o fim do pacote) no aceite e a cada renovação, de 1 a
+  12 meses. Os dois lados recebem aviso 7 dias antes, na tela (web e app) e por
+  e-mail, sem notificação push (NON-GOAL-05).
+- **FR-64** — Na data, sem renovação, o vínculo fica vencido: o profissional
+  perde o acesso como num encerramento (BR-05), tanto aos dados novos quanto
+  aos compartilhados, e pode renovar sozinho por até 30 dias. Depois
+  disso, o vínculo se encerra e só volta por convite novo e novo consentimento.
+- **FR-65** — Na troca de personal, o cliente escolhe se o novo personal vê as
+  sessões e os recordes anteriores. A escolha entra no termo de consentimento.
 
 ### 9.5 Avaliação corporal (dono: cliente; registrada por cliente ou profissional)
 - **FR-14** — Registro de peso e circunferências (pescoço, tórax, cintura,
@@ -407,13 +478,14 @@ Cliente mantém todo o histórico
 - **BR-04** — Ambos os profissionais vinculados veem o perfil, o perfil de
   saúde, as avaliações corporais e as fotos (dados compartilhados por
   consentimento).
-- **BR-05** — Ao encerrar o vínculo, o profissional perde acesso imediato a
-  qualquer dado novo do cliente e aos dados compartilhados. Ele mantém apenas
+- **BR-05** — Ao encerrar o vínculo, ou quando ele vence (FR-64), o profissional
+  perde acesso imediato a qualquer dado novo do cliente e aos dados compartilhados. Ele mantém apenas
   as prescrições que ele mesmo criou.
 - **BR-06** — O cliente mantém todo o histórico após o fim de qualquer vínculo,
   incluindo as prescrições recebidas (somente leitura).
 - **BR-07** — Máximo de 1 personal e 1 nutricionista ativos por cliente.
-  Para trocar, o vínculo atual precisa ser encerrado.
+  Para trocar, o vínculo atual é encerrado, no mesmo passo do aceite do novo
+  (FR-13).
 - **BR-08** — Registros de execução (séries, refeições) podem ser corrigidos
   pelo cliente no mesmo dia (QUESTÃO-04); depois disso ficam imutáveis.
 - **BR-09** — Uma prescrição publicada nunca é sobrescrita: editar gera nova
@@ -426,10 +498,14 @@ Cliente mantém todo o histórico
   diferentes não são misturados numa mesma linha de gráfico sem indicação.
 - **BR-13** — Exercícios e alimentos próprios de um profissional são visíveis
   apenas para ele e para os clientes que receberam prescrições com eles.
-- **BR-14** — Profissional sem assinatura ativa não cria nem edita prescrições.
-  O que já foi entregue continua visível para o cliente.
+- **BR-14** — Profissional sem assinatura ativa, acima do limite de clientes do
+  plano ou no Início sem o registro conferido não cria nem edita prescrições. O
+  que já foi entregue continua visível para o cliente.
 - **BR-15** — Cliente menor de idade não usa o app no MVP: o perfil exige 18 anos
   ou mais (QUESTÃO-05).
+- **BR-16** — O plano do cliente limita o que ele cria de novo e as análises,
+  nunca o acesso nem a exportação do que já é dele (FR-62). A lista completa dos
+  registros fica visível em qualquer plano.
 
 ---
 
@@ -484,17 +560,21 @@ Cliente mantém todo o histórico
 
 ## 13. Fluxos alternativos
 
-- Convite enviado para e-mail sem conta → cliente cria a conta pelo link e o
-  vínculo é aceito em seguida.
-- Cliente já tem um personal ativo e recebe convite de outro → precisa
-  encerrar o atual antes de aceitar.
+- Convite enviado para e-mail sem conta → cliente cria a conta pelo link, com
+  o e-mail já preenchido, e o vínculo é aceito em seguida.
+- Cliente já tem um personal ativo e recebe convite de outro → o app oferece
+  encerrar o atual e aceitar o novo num passo só.
+- Data do acompanhamento passa sem renovação → o vínculo vence; o profissional
+  pode renovar por 30 dias, depois o vínculo se encerra.
 - Cliente recusa o consentimento → vínculo não é criado.
 - Ficha vencida → aluno continua vendo e registrando; personal vê o aviso de
   vencimento.
 - Exercício indisponível → cliente usa a alternativa prevista.
 - Cliente não faz a refeição → marca "não feita", opcionalmente com desvio.
-- Assinatura do profissional vence → prescrições existentes seguem visíveis;
-  criação bloqueada.
+- Assinatura do profissional vence, ou ele passa do limite do plano →
+  prescrições existentes seguem visíveis; criação bloqueada.
+- Cliente perde o vínculo → ganha 30 dias de Plus e depois volta ao grátis,
+  sem perder nada do que já tem.
 
 ---
 
@@ -518,7 +598,9 @@ Cliente mantém todo o histórico
 
 ### No MVP
 - Conta, login (e-mail e Google) e recuperação de senha
-- Assinatura do profissional (plano único mensal, seção 9.2)
+- Planos do profissional por faixa de clientes ativos e planos do cliente (grátis,
+  Plus e acompanhado), seção 9.2
+- Vínculo com data de renovação e troca de profissional em um passo
 - Perfil e perfil de saúde do cliente
 - Vínculo por convite com consentimento e encerramento
 - Avaliação corporal presencial (dobras, Pollock) e online (Marinha dos EUA),
@@ -552,7 +634,8 @@ Cliente mantém todo o histórico
 | Base externa de exercícios com vídeo/animação (ex.: ExerciseDB) | Sem ela, o personal começa com a base vazia. Licença e custo precisam ser validados (QUESTÃO-07) |
 | Tabela TACO | Base de alimentos da nutri. Pública, precisa de importação e de conversões caseiras |
 | Login com Google | Necessário para FR-01 |
-| Meio de pagamento recorrente (Asaas) | Necessário para a assinatura (seção 9.2); a conta de produção pede CNPJ e conta bancária |
+| Meio de pagamento recorrente (Asaas) | Necessário para os planos do profissional e o Plus do cliente (seção 9.2); a conta de produção pede CNPJ e conta bancária |
+| Consulta pública dos conselhos (CFN e CREFs) | Conferência manual do registro para o plano Início (FR-60); não há API oficial |
 | Lojas de aplicativo (Apple/Google) | Publicação do app do cliente; contas de desenvolvedor e revisão das lojas |
 | Envio de e-mail | Convites e recuperação de senha |
 
@@ -570,6 +653,11 @@ Cliente mantém todo o histórico
   maioria dos casos.
 - **PREMISSA-05** — A fórmula da Marinha dos EUA é aceita pelas nutricionistas
   como estimativa no atendimento online.
+- **PREMISSA-06** — Clientes sem profissional pagam R$ 14,90/mês pelo Plus para
+  manter o histórico completo, as fotos e as medidas.
+- **PREMISSA-07** — R$ 49,90 e R$ 99,90 estão na faixa que personais e
+  nutricionistas brasileiros pagam por ferramentas parecidas (pesquisa de
+  30/11/2026: MFIT R$ 39,90 ilimitado, Dietbox R$ 74,90 a R$ 91,90).
 
 ---
 
@@ -577,13 +665,16 @@ Cliente mantém todo o histórico
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Profissional não vê valor suficiente para pagar | Modelo de receita falha | Validar com profissionais reais antes e durante o MVP; teste grátis |
+| Profissional não vê valor suficiente para pagar | Modelo de receita falha | Validar com profissionais reais antes e durante o MVP; plano Início grátis |
 | Cliente não registra (abandono do app) | Profissional não vê aderência e perde interesse | Registro com um toque, pré-preenchimento, sinalização de inatividade |
 | Licença ou custo da base de exercícios | Base vazia ou custo inesperado | Validar licença antes de integrar; permitir exercícios próprios desde o início |
 | Vazamento de dados sensíveis (fotos, saúde) | Dano legal e de reputação | Storage privado, links temporários, auditoria, consentimento granular |
 | Escopo grande para um dev solo | MVP não sai | Entregar por épicos demonstráveis; cortar o que não valida a hipótese |
 | Complexidade operacional dos microsserviços | Lentidão no desenvolvimento | Infraestrutura simples (ver ENGENHARIA.md), serviços pequenos, automação desde o início |
 | Revisão das lojas de app | Atraso no lançamento | Iniciar publicação cedo (beta fechado) |
+| Conta falsa de profissional no Início para dar o Plus a outra conta | Plus de graça e base suja | O Início só libera com o registro conferido (FR-60) |
+| Regras das lojas sobre venda fora delas | App recusado ou removido | O Plus é vendido só na web, e o app não mostra preço nem link (seção 9.2) |
+| Vínculo "zumbi" (ninguém encerra) | Ex-profissional vê dados novos de saúde | Data de renovação com vencimento (FR-63, FR-64) |
 
 ---
 
@@ -594,19 +685,21 @@ Metas numéricas **a definir** com base nos primeiros profissionais.
 | Métrica | O que mede |
 |---|---|
 | Profissionais pagantes | Validação do modelo de receita (GOAL-06) |
-| Conversão do teste grátis para pago | Valor percebido pelo profissional |
+| Conversão para plano pago | Valor percebido pelo profissional |
 | Clientes ativos por profissional | Uso real da ferramenta |
 | % de clientes vinculados que registram ao menos um treino ou refeição por semana | Engajamento do cliente (GOAL-02, GOAL-03) |
 | Prescrições publicadas por profissional por mês | Uso do lado profissional (GOAL-01) |
 | Retenção mensal de profissionais | Saúde do negócio |
 | Clientes que mantêm uso após o fim de um vínculo | Valor do histórico próprio (GOAL-05) |
+| Clientes Plus pagantes e conversão dos 30 dias de Plus | Valor do modo sozinho (GOAL-07) |
 
 **Como cada métrica é medida (DEV-0113).** Os números são agregados por tipo de profissional, sem dado de pessoa. Cada
 serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub — Métricas de sucesso" do Grafana
 (ADR-013).
 
-- **Profissionais pagantes:** profissionais com o período pago valendo. O mesmo número mostra quem está em teste e quem
-  expirou. Até o pagamento existir (DEV-0100), o número de pagantes fica em zero.
+- **Profissionais pagantes:** profissionais com o período pago valendo. Hoje o mesmo número mostra quem está em teste e
+  quem expirou. Com os planos da DEV-0230, que tiram o teste, passa a mostrar quem está no Início, no Profissional e no
+  Ilimitado.
 - **Clientes ativos por profissional:** vínculos ativos divididos pelos profissionais que têm ao menos um vínculo
   ativo, por tipo.
 - **Engajamento semanal:** entre os clientes com vínculo ativo, a fração que registrou ao menos um treino iniciado
@@ -617,8 +710,9 @@ serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub �
   dias, divididas pelos profissionais que publicaram. A ficha que o próprio cliente monta não conta.
 - **Uso depois do fim de um vínculo:** clientes sem vínculo ativo, com um vínculo encerrado, que registraram treino
   ou refeição depois do fim do último vínculo, nos últimos 30 dias.
-- **Conversão do teste para pago (DEV-0100):** entre os profissionais com o teste grátis já terminado, a fração com ao
-  menos uma cobrança confirmada.
+- **Conversão para plano pago (DEV-0100):** hoje, entre os profissionais com o teste grátis já terminado, a fração com
+  ao menos uma cobrança confirmada. Com os planos da DEV-0230, que tiram o teste, passa a medir os profissionais do
+  Início que assinam o Profissional ou o Ilimitado.
 - **Retenção mensal (DEV-0100):** entre os profissionais com cobrança confirmada que vence no mês passado, a fração que
   também tem cobrança confirmada que vence neste mês (meses de São Paulo).
 
@@ -681,10 +775,11 @@ Então um novo recorde de supino é registrado
 
 ## 21. Questões em aberto
 
-- ~~**QUESTÃO-01**~~ — **Decidida pelo Tito em 26/11/2026** (DEV-0098): plano
-  único de R$ 200/mês, preço de lançamento de R$ 150/mês nos 3 primeiros meses
-  para quem assinar até a data de corte, 14 dias grátis sem cartão, Asaas
-  (checkout com cartão recorrente; Pix e boleto depois do MVP). O lançamento já cobra. Detalhes na seção 9.2.
+- ~~**QUESTÃO-01**~~ — **Decidida pelo Tito em 26/11/2026** (DEV-0098) e **revista
+  por ele em 30/11/2026**: planos do profissional por faixa de clientes ativos
+  (Início grátis até 3, R$ 49,90 até 15 e R$ 99,90 ilimitado), planos do cliente
+  (grátis, Plus de R$ 14,90/mês ou R$ 119,90/ano e acompanhado), Asaas com cartão
+  recorrente e o Plus vendido só pela web. O lançamento já cobra. Detalhes na seção 9.2.
 - ~~**QUESTÃO-02**~~ — **Decidida pelo Tito em 22/11/2026:** sim, a mesma
   conta pode ser profissional e cliente.
 - ~~**QUESTÃO-03**~~ — **Decidida pelo Tito em 26/11/2026:** a ficha própria do
@@ -710,10 +805,13 @@ Então um novo recorde de supino é registrado
   no MVP, com o formato validado e uma situação (`DECLARED`) gravada para
   permitir verificação futura. O formato exato (número de 1 a 6 dígitos, UF e,
   no CREF, categoria G ou P) foi decisão do Agent na ausência do Tito, para
-  revisão (DEV-0029).
+  revisão (DEV-0029). Em 30/11/2026 o Tito decidiu que o plano Início exige o
+  registro conferido por um admin (FR-60).
 - ~~**QUESTÃO-09**~~ — **Decidida pelo Tito em 26/11/2026:** sim, o cliente vê
   as restrições que o profissional registrou sobre ele (com o termo v2 da
   DEV-0160, que as inclui no consentimento).
 - ~~**QUESTÃO-10**~~ — **Decidida pelo Tito em 26/11/2026:** o cliente aparece
   como inativo depois de 7 dias sem registro, e o profissional ajusta de 1 a 60
   dias na tela.
+- **QUESTÃO-11** — Por quanto tempo ficam as fotos de quem está no plano grátis
+  e não entra no app? A decisão vai para o ADR-012, com aviso antes de apagar.

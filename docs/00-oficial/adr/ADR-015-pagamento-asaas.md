@@ -4,6 +4,9 @@
   Agent, para revisão.
 - **Data:** 26/11/2026
 - **Tarefa:** DEV-0100 (#92), a partir da DEV-0098 (#90)
+- **Revisão de 30/11/2026 (DEV-0223):** o Tito trocou o plano único pelos planos por faixa de clientes ativos e criou
+  o Plus do cliente (PRD, seção 9.2). O checkout hospedado, o cartão recorrente e o webhook idempotente continuam; os
+  valores abaixo (R$ 200 e R$ 150) e a troca de valor no 3º pagamento saem na DEV-0230 e na DEV-0232.
 
 ## Contexto
 
