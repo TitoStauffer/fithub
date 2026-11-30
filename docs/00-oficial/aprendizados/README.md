@@ -19,6 +19,7 @@ que fazemos para não repeti-los.
 | Operação: backup e restauração | [operacao.md](operacao.md) |
 | Logs e dados sensíveis (mensagem de erro do banco) | [logs.md](logs.md) |
 | Interface: critérios de tela (web e app) | [interface.md](interface.md) |
+| Produto: PRD e regras de negócio | [produto.md](produto.md) |
 
 Regras de registro: [AGENTS.md](../../../AGENTS.md), seção **Aprendizados**.
 

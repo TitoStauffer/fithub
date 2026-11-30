@@ -165,7 +165,7 @@ histórico, continua usando no grátis ou no Plus e traz o próximo profissional
 |---|---|---|
 | Fundador (produto e engenharia) | Validar o modelo de assinatura com o menor escopo possível | Define prioridades e constrói |
 | Profissionais (pagantes) | Ferramenta que poupe tempo e passe credibilidade | Determinam receita e adoção |
-| Clientes | App simples e gratuito | Determinam engajamento, que é o valor que o profissional percebe |
+| Clientes | App simples, grátis com profissional e com o básico sem ele, e o Plus opcional | Determinam engajamento, que é o valor que o profissional percebe |
 | Conselhos (CREF/CRN) | Prescrição feita por profissional habilitado | Restrição regulatória |
 | Titulares de dados (LGPD) | Controle e segurança dos dados sensíveis | Restrição legal |
 
@@ -302,7 +302,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 |---|---|---|
 | Registrar treino e peso | Sim | Sim |
 | Ficha própria | 1 ficha | Ilimitadas |
-| Histórico e gráficos | Últimos 90 dias | Todo o histórico |
+| Gráficos e análises de evolução | Últimos 90 dias | Todo o período |
+| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre | Todo o histórico, sempre |
 | Recordes | Automáticos | Automáticos e manuais |
 | Medidas e % de gordura online | Não | Sim |
 | Envio de fotos de evolução | Não | Sim |
@@ -310,7 +311,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Ver o que já recebeu e exportar os próprios dados | Sempre | Sempre |
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
-  qualquer que seja o plano (LGPD). O plano limita o que é novo, nunca o acesso ao que é dele. Por quanto
+  qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
+  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. Por quanto
   tempo ficam as fotos de quem está no grátis e sem login é a QUESTÃO-11.
 
 ### 9.3 Perfil do cliente (dono: cliente)
@@ -501,8 +503,9 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   que já foi entregue continua visível para o cliente.
 - **BR-15** — Cliente menor de idade não usa o app no MVP: o perfil exige 18 anos
   ou mais (QUESTÃO-05).
-- **BR-16** — O plano do cliente limita o que ele cria de novo, nunca o acesso
-  nem a exportação do que já é dele (FR-62).
+- **BR-16** — O plano do cliente limita o que ele cria de novo e as análises,
+  nunca o acesso nem a exportação do que já é dele (FR-62). A lista completa dos
+  registros fica visível em qualquer plano.
 
 ---
 
@@ -694,8 +697,9 @@ Metas numéricas **a definir** com base nos primeiros profissionais.
 serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub — Métricas de sucesso" do Grafana
 (ADR-013).
 
-- **Profissionais pagantes:** profissionais com o período pago valendo. O mesmo número mostra quem está em teste e quem
-  expirou. Até o pagamento existir (DEV-0100), o número de pagantes fica em zero.
+- **Profissionais pagantes:** profissionais com o período pago valendo. Hoje o mesmo número mostra quem está em teste e
+  quem expirou. Com os planos da DEV-0230, que tiram o teste, passa a mostrar quem está no Início, no Profissional e no
+  Ilimitado.
 - **Clientes ativos por profissional:** vínculos ativos divididos pelos profissionais que têm ao menos um vínculo
   ativo, por tipo.
 - **Engajamento semanal:** entre os clientes com vínculo ativo, a fração que registrou ao menos um treino iniciado
