@@ -53,3 +53,20 @@ descartada. O teste segura a leitura com uma promessa resolvida à mão, faz a e
     da corrida e o mutante M11 provam a guarda.
   - **Prevenção:** todo `useEffect` que preenche estado com uma leitura assíncrona confere se o estado já foi mudado
     pela pessoa desde que a leitura começou.
+
+## configuracao-nativa-confere-o-que-o-teste-simula
+
+**Regra:** quando o teste simula um valor que o sistema do aparelho entrega (esquema claro ou escuro, permissões,
+orientação), um teste à parte confere a configuração do app (`app.json`) que decide se o sistema entrega esse valor de
+verdade. A simulação prova o código; só a configuração prova o comportamento no aparelho.
+
+### Ocorrências
+
+- **Validação:** QA do PR #442, no SHA `413a9a9` (INCONCLUSIVE no critério 3) — DEV-0219 (#415) · **PR:** #442
+  - **Impacto:** o `app.json` fixava `"userInterfaceStyle": "light"`. Num aparelho real, o `useColorScheme` devolveria
+    sempre o claro, e o padrão "de acordo com o aparelho" nunca ficaria escuro. Os testes passavam porque simulavam o
+    `useColorScheme`.
+  - **Correção:** `"automatic"` no `app.json` e o teste "configuração do app", que lê o arquivo e recusa chave por
+    plataforma que vença a geral, com o mutante M14.
+  - **Prevenção:** ao simular um gancho do sistema (`useColorScheme`, permissões), procurar no `app.json` a chave que o
+    controla e cobri-la com teste no mesmo PR.

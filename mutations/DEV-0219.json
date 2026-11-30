@@ -221,6 +221,23 @@
                 "--ci",
                 "src/ui/theme.test.tsx"
             ]
+        },
+        {
+            "id": "M14",
+            "description": "O app.json volta a fixar o tema claro, e o aparelho nunca informa o escuro",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "\"userInterfaceStyle\": \"automatic\",",
+            "replace": "\"userInterfaceStyle\": \"light\",",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
         }
     ]
 }

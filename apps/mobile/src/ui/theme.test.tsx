@@ -150,6 +150,24 @@ describe('tema do app (DEV-0219)', () => {
     });
 });
 
+// Critério 3 (DEV-0219, QA do PR #442): sem "automatic" no app.json, o sistema informa sempre o claro num aparelho real,
+// e "de acordo com o aparelho" nunca escurece. Os testes acima simulam o esquema; este confere a configuração do app.
+describe('configuração do app', () => {
+    it('o app deixa o sistema informar o esquema claro ou escuro', () => {
+        const config = JSON.parse(readFileSync(join(__dirname, '..', '..', 'app.json'), 'utf8')) as {
+            expo: {
+                userInterfaceStyle?: string;
+                ios?: { userInterfaceStyle?: string };
+                android?: { userInterfaceStyle?: string };
+            };
+        };
+        expect(config.expo.userInterfaceStyle).toBe('automatic');
+        // Uma chave por plataforma venceria a geral.
+        expect(config.expo.ios?.userInterfaceStyle).toBeUndefined();
+        expect(config.expo.android?.userInterfaceStyle).toBeUndefined();
+    });
+});
+
 // Critério 4 (DEV-0219): a barra de status, o cabeçalho e a barra de abas acompanham o tema, cada um com a sua asserção.
 describe('barra de status, cabeçalho e abas no tema', () => {
     it('a barra de status tem texto escuro no claro e claro no escuro', () => {
