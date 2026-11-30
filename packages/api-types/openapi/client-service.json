@@ -344,6 +344,11 @@
             "enum" : [ "CLIENT", "PROFESSIONAL" ],
             "type" : "string"
           },
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.",
+            "format" : "date",
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -2280,7 +2285,7 @@
                 }
               }
             },
-            "description" : "Vínculos ativos, do mais novo para o mais antigo."
+            "description" : "Vínculos ativos e vencidos há até 30 dias (expired), do mais novo para o mais antigo."
           },
           "401" : {
             "content" : {
@@ -2303,7 +2308,7 @@
             "description" : "A conta não é profissional."
           }
         },
-        "summary" : "Clientes com vínculo ativo do profissional autenticado",
+        "summary" : "Clientes do profissional autenticado com vínculo ativo ou vencido que ainda pode ser renovado",
         "tags" : [ "Vínculos" ]
       }
     },

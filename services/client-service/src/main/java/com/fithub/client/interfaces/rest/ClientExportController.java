@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -62,6 +63,10 @@ class ClientExportController {
             ProfessionalType professionalType,
             Link.Status status,
             Instant startedAt,
+
+            @Schema(description = "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.")
+            LocalDate followUpUntil,
+
             Instant endedAt,
             Link.Party endedBy,
             ConsentExport consent) {
@@ -75,6 +80,7 @@ class ClientExportController {
                     link.type(),
                     link.status(),
                     link.startedAt(),
+                    link.followUpUntil(),
                     link.endedAt(),
                     link.endedBy(),
                     found.consent().map(ConsentExport::of).orElse(null));

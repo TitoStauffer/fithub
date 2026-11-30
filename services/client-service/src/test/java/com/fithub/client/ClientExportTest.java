@@ -152,6 +152,8 @@ class ClientExportTest extends ServiceIntegrationTest {
                         .value("v2"))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].status")
                         .value("ACTIVE"))
+                .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].followUpUntil")
+                        .value("2027-02-23"))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].consent.scope.length()")
                         .value(4))
                 .andExpect(jsonPath("$.healthReads.length()").value(1))

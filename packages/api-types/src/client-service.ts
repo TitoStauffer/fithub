@@ -342,7 +342,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Clientes com vínculo ativo do profissional autenticado */
+        /** Clientes do profissional autenticado com vínculo ativo ou vencido que ainda pode ser renovado */
         get: operations["mine_6"];
         put?: never;
         post?: never;
@@ -602,6 +602,11 @@ export interface components {
             endedAt?: string;
             /** @enum {string} */
             endedBy?: "CLIENT" | "PROFESSIONAL";
+            /**
+             * Format: date
+             * @description Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.
+             */
+            followUpUntil?: string;
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
@@ -2027,7 +2032,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Vínculos ativos, do mais novo para o mais antigo. */
+            /** @description Vínculos ativos e vencidos há até 30 dias (expired), do mais novo para o mais antigo. */
             200: {
                 headers: {
                     [name: string]: unknown;

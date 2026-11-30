@@ -182,11 +182,10 @@ Informa dados profissionais (tipo: personal ou nutri, nº CREF/CRN)
 Usa o plano Início (grátis até 3 clientes, com o registro conferido) ou assina
 o Profissional ou o Ilimitado (seção 9.2)
    ↓
-Convida um cliente (e-mail, link ou código); quem não tem conta se cadastra pelo link
+Convida um cliente (e-mail, link ou código) e diz por quantos meses vai o
+acompanhamento; quem não tem conta se cadastra pelo link
    ↓
-Cliente aceita e autoriza o compartilhamento dos dados
-   ↓
-Profissional registra até quando vai o acompanhamento (a próxima consulta)
+Cliente vê a duração, aceita e autoriza o compartilhamento dos dados
    ↓
 Profissional vê a ficha do cliente e faz a primeira avaliação
    ↓

@@ -560,6 +560,126 @@
                 "-Dtest=FollowUpBackfillMigrationTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M29",
+            "description": "O banco aceita convite com duração de 0 mês",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "check (follow_up_months between 1 and 12);",
+            "replace": "check (follow_up_months between 0 and 12);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O banco aceita convite com duração de 13 meses",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "check (follow_up_months between 1 and 12);",
+            "replace": "check (follow_up_months between 1 and 13);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O banco aceita convite sem duração",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "follow_up_months smallint not null default 3;",
+            "replace": "follow_up_months smallint default 3;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O convite gravado sem a coluna fica com 6 meses, e não 3",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "follow_up_months smallint not null default 3;",
+            "replace": "follow_up_months smallint not null default 6;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O banco aceita vínculo sem a data do acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "alter table client_link alter column follow_up_until set not null;",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A renovação que o banco não gravou responde como gravada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "        if (!links.renew(renewed, today)) {\n            throw new Link.RenewalClosedException();\n        }\n",
+            "replace": "        links.renew(renewed, today);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ManageLinksTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

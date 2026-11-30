@@ -86,3 +86,14 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `mutations/DEV-0153.json`.
   - **Prevenção:** migration de dados (`delete`, `update` em massa) é guarda também: cada condição do `where` entra na
     tabela de mutantes, com teste que lê o SQL do arquivo e roda numa transação desfeita.
+- **Revisão:** Code Review do PR #448, no SHA `30e6bc8` (MEDIUM) — DEV-0224 (#426) · **PR:** #448
+  - **Impacto:** a V19 do client-service criou a CHECK `ck_invitation_follow_up_months` (1 a 12) e o `NOT NULL` de
+    `client_link.follow_up_until` sem teste de escrita direta nem mutante. O manifesto tinha 28 mutantes, mas da
+    migration só o `update` de preenchimento; a faixa da duração era testada no domínio e nunca chegava ao banco. A
+    duração define por quanto tempo o profissional acessa dado sensível.
+  - **Correção:** `FollowUpBackfillMigrationTest` grava direto convites com 0, 13 e nulo, um convite sem a coluna (padrão
+    3) e um vínculo sem a data, esperando o nome da constraint ou da coluna; mutantes M29 a M33 de
+    `mutations/DEV-0224.json`.
+  - **Prevenção:** oitava ocorrência. Cobrir o comando de dados da migration não cobre o resto dela: cada linha do
+    arquivo é percorrida, e `not null` e `default` de coluna nova contam como guarda, além de `check`, chaves e
+    `unique`.

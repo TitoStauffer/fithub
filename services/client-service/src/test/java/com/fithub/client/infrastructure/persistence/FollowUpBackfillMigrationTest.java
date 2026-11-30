@@ -1,6 +1,7 @@
 package com.fithub.client.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fithub.client.application.RecordProfessional;
 import com.fithub.client.domain.professional.ProfessionalType;
@@ -14,11 +15,13 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Preenchimento da migration V19 (DEV-0224): o vínculo que já existia ganha 3 meses a partir da migration se está ativo,
+ * Guardas de banco da migration V19 (DEV-0224), por escrita direta, sem passar pelo domínio: a faixa, o padrão e a
+ * obrigatoriedade da duração do convite, e a data obrigatória do vínculo. E o preenchimento da mesma migration: o vínculo que já existia ganha 3 meses a partir da migration se está ativo,
  * e fica com o dia do encerramento se está encerrado. O SQL é o próprio comando da migration, rodado numa transação
  * desfeita no fim, para não mudar o que outros testes gravaram no banco compartilhado.
  */
@@ -62,6 +65,80 @@ class FollowUpBackfillMigrationTest extends ServiceIntegrationTest {
         assertThat(dates.get(1)).isEqualTo(today.plusMonths(3));
         // Encerrado às 02h de 15/10 em UTC: no calendário de São Paulo ainda era dia 14.
         assertThat(dates.get(2)).isEqualTo(LocalDate.of(2026, 10, 14));
+    }
+
+    @Test
+    void theDatabaseRejectsADurationOutsideOneToTwelveEvenByDirectWrite() {
+        UUID professional = professional();
+
+        for (String months : new String[] {"0", "13"}) {
+            assertThatThrownBy(() -> invitation(professional, ", follow_up_months", ", " + months))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ck_invitation_follow_up_months");
+        }
+        assertThat(followUpMonths(invitation(professional, ", follow_up_months", ", 1")))
+                .isEqualTo(1);
+        assertThat(followUpMonths(invitation(professional, ", follow_up_months", ", 12")))
+                .isEqualTo(12);
+    }
+
+    @Test
+    void theDatabaseDefaultsTheDurationTo3MonthsAndRejectsItMissingEvenByDirectWrite() {
+        UUID professional = professional();
+
+        // Quem grava sem a coluna (como os convites anteriores à migration) fica com 3 meses.
+        assertThat(followUpMonths(invitation(professional, "", ""))).isEqualTo(3);
+        assertThatThrownBy(() -> invitation(professional, ", follow_up_months", ", null"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("follow_up_months");
+    }
+
+    @Test
+    void theDatabaseRejectsALinkWithoutTheFollowUpDateEvenByDirectWrite() {
+        UUID professional = professional();
+
+        assertThatThrownBy(() -> jdbc.sql(
+                                "insert into client_link (id, client_id, professional_id, professional_type, status,"
+                                        + " started_at, follow_up_until) values (:id, :client, :professional,"
+                                        + " 'PERSONAL_TRAINER', 'ACTIVE', now(), null)")
+                        .param("id", UUID.randomUUID())
+                        .param("client", UUID.randomUUID())
+                        .param("professional", professional)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("follow_up_until");
+    }
+
+    private UUID professional() {
+        UUID professional = UUID.randomUUID();
+        recordProfessional.registered(
+                professional, ProfessionalType.PERSONAL_TRAINER, "Paulo", Instant.parse("2026-09-01T10:00:00Z"));
+        return professional;
+    }
+
+    /** Convite gravado direto na tabela; a coluna e o valor da duração entram como texto, para testar a falta dela. */
+    private UUID invitation(UUID professional, String column, String value) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("insert into invitation (id, professional_id, token_hash, code_hash, status, expires_at, created_at"
+                        + column + ") values (:id, :professional, :token, :code, 'PENDING', now() + interval '7 days',"
+                        + " now()" + value + ")")
+                .param("id", id)
+                .param("professional", professional)
+                .param("token", hash())
+                .param("code", hash())
+                .update();
+        return id;
+    }
+
+    private static String hash() {
+        return (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", "");
+    }
+
+    private int followUpMonths(UUID invitation) {
+        return jdbc.sql("select follow_up_months from invitation where id = :id")
+                .param("id", invitation)
+                .query(Integer.class)
+                .single();
     }
 
     private void link(UUID id, UUID professional, String status) {

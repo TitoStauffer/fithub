@@ -125,9 +125,12 @@ class ProfessionalClientsController {
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
-            summary = "Clientes com vínculo ativo do profissional autenticado",
+            summary = "Clientes do profissional autenticado com vínculo ativo ou vencido que ainda pode ser renovado",
             responses = {
-                @ApiResponse(responseCode = "200", description = "Vínculos ativos, do mais novo para o mais antigo."),
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Vínculos ativos e vencidos há até 30 dias (expired), do mais novo para o mais"
+                                + " antigo."),
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",

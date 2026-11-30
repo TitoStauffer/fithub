@@ -115,7 +115,7 @@ public record Link(
     public static final class RenewalClosedException extends RuntimeException {
 
         public RenewalClosedException() {
-            super("Este vínculo não pode mais ser renovado. Envie um novo convite ao cliente.");
+            super("Este vínculo não pode mais ser renovado. Encerre o vínculo e envie um novo convite ao cliente.");
         }
     }
 
