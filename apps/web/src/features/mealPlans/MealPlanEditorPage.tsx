@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
@@ -86,7 +87,7 @@ function AccessEnded({ clientId, error }: { clientId: string; error: unknown }) 
                     ? 'O acesso a este plano acabou: o vínculo foi encerrado ou o plano não existe.'
                     : messageOf(error)}
             </p>
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o paciente
             </Link>
         </section>
@@ -238,10 +239,10 @@ function MealPlanEditor({
 
     return (
         <section className="max-w-3xl space-y-4">
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o paciente
             </Link>
-            <h3 className="text-base font-semibold">
+            <h3 className="text-2xl font-bold">
                 {current
                     ? `Plano alimentar: ${STATUS_LABELS[current.status ?? ''] ?? ''}, versão ${current.version}`
                     : 'Novo plano alimentar'}
@@ -261,8 +262,8 @@ function MealPlanEditor({
                 <div className="flex flex-wrap gap-3">
                     <label className="block space-y-1">
                         <span className="text-sm font-medium">Nome do plano</span>
-                        <input
-                            className="block rounded border px-2 py-1"
+                        <Input
+                            className="block"
                             value={form.name}
                             disabled={readOnly}
                             onChange={(event) => update({ ...form, name: event.target.value })}
@@ -271,9 +272,9 @@ function MealPlanEditor({
                     </label>
                     <label className="block space-y-1">
                         <span className="text-sm font-medium">Início</span>
-                        <input
+                        <Input
                             type="date"
-                            className="block rounded border px-2 py-1"
+                            className="block"
                             value={form.startsOn}
                             disabled={readOnly}
                             onChange={(event) => update({ ...form, startsOn: event.target.value })}
@@ -285,8 +286,8 @@ function MealPlanEditor({
                 {errorOf('startsOn')}
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Observação geral</span>
-                    <textarea
-                        className="block w-full rounded border px-2 py-1"
+                    <Textarea
+                        className="block w-full"
                         maxLength={LIMITS.maxNote}
                         value={form.note}
                         disabled={readOnly}
@@ -301,12 +302,15 @@ function MealPlanEditor({
                     const number = position + 1;
                     const savedMeal = saved?.meals?.[position];
                     return (
-                        <fieldset key={position} className="space-y-2 rounded border p-3">
+                        <fieldset
+                            key={position}
+                            className="space-y-2 rounded-lg border border-border bg-card p-4"
+                        >
                             <legend className="font-medium">Refeição {number}</legend>
                             <div className="flex flex-wrap items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={`Nome da refeição ${number}`}
-                                    className="rounded border px-2 py-1"
+
                                     placeholder="Ex.: Café da manhã"
                                     maxLength={LIMITS.maxMealName}
                                     value={meal.name}
@@ -316,9 +320,9 @@ function MealPlanEditor({
                                     }
                                     {...invalid(`${path}.name`)}
                                 />
-                                <input
+                                <Input
                                     aria-label={`Horário da refeição ${number}`}
-                                    className="w-20 rounded border px-2 py-1"
+                                    className="w-20"
                                     placeholder="07:30"
                                     value={meal.suggestedTime}
                                     disabled={readOnly}
@@ -367,9 +371,9 @@ function MealPlanEditor({
                             </div>
                             {errorOf(`${path}.name`)}
                             {errorOf(`${path}.suggestedTime`)}
-                            <input
+                            <Input
                                 aria-label={`Observação da refeição ${number}`}
-                                className="w-full rounded border px-2 py-1"
+                                className="w-full"
                                 placeholder="Observação (opcional)"
                                 maxLength={LIMITS.maxNote}
                                 value={meal.note}
@@ -429,7 +433,9 @@ function MealPlanEditor({
                     </Button>
                 ) : null}
                 {saved ? (
-                    <p className="font-medium">Total do dia: {macrosText(saved.day)}</p>
+                    <p className="rounded-md bg-accent px-4 py-3 font-semibold text-accent-foreground">
+                        Total do dia: {macrosText(saved.day)}
+                    </p>
                 ) : current ? (
                     <p className="text-sm text-muted-foreground">
                         Salve para recalcular os macros e os alertas.

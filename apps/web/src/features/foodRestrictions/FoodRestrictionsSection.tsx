@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
@@ -82,7 +83,10 @@ function RestrictionItem({ clientId, restriction }: { clientId: string; restrict
         );
     }
     return (
-        <article aria-label={`${kind}: ${restriction.description}`} className="space-y-1 rounded border p-2">
+        <article
+            aria-label={`${kind}: ${restriction.description}`}
+            className="space-y-1 rounded-lg border border-border bg-card p-4"
+        >
             <p>
                 <span className="font-medium">{kind}</span> — {restriction.description}
             </p>
@@ -178,11 +182,11 @@ function RestrictionEditor({
     });
 
     return (
-        <form noValidate onSubmit={submit} className="space-y-2 rounded border p-2">
+        <form noValidate onSubmit={submit} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Tipo</span>
-                <select
-                    className="block rounded border px-2 py-1"
+                <Select
+                    className="block"
                     value={form.kind}
                     onChange={(event) =>
                         setForm({ ...form, kind: event.target.value as FoodRestrictionKind | '' })
@@ -195,7 +199,7 @@ function RestrictionEditor({
                             {KIND_LABELS[kind]}
                         </option>
                     ))}
-                </select>
+                </Select>
             </label>
             {errors.kind ? (
                 <p id="kind-erro" className="text-sm text-destructive">
@@ -204,8 +208,8 @@ function RestrictionEditor({
             ) : null}
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Descrição</span>
-                <input
-                    className="block w-full rounded border px-2 py-1"
+                <Input
+                    className="block w-full"
                     value={form.description}
                     onChange={(event) => setForm({ ...form, description: event.target.value })}
                     {...invalid(Boolean(errors.description), 'description-erro')}
@@ -218,8 +222,8 @@ function RestrictionEditor({
             ) : null}
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Termos (separados por vírgula)</span>
-                <input
-                    className="block w-full rounded border px-2 py-1"
+                <Input
+                    className="block w-full"
                     placeholder="Ex.: leite, queijo, lactose"
                     value={form.terms}
                     onChange={(event) => setForm({ ...form, terms: event.target.value })}

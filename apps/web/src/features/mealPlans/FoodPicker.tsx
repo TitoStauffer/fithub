@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { FOODS_KEY, useNutritionApi } from '@/features/foods/useNutritionApi';
 
@@ -37,9 +38,9 @@ export function FoodPicker({
     return (
         <div className="space-y-1">
             <div className="flex gap-2">
-                <input
+                <Input
                     aria-label={label}
-                    className="rounded border px-2 py-1"
+
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={onKeyDown}

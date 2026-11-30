@@ -168,6 +168,13 @@ describe('planos alimentares do paciente', () => {
                         savedItem({
                             amount: 150,
                             nutrients: amounts(192, 3.8, 42.2, 0.3),
+                            alerts: [
+                                {
+                                    restrictionId: 'r-2',
+                                    kind: 'INTOLERANCE',
+                                    description: 'Intolerância ao arroz',
+                                },
+                            ],
                             alternatives: [
                                 {
                                     foodId: PASTA,
@@ -208,6 +215,9 @@ describe('planos alimentares do paciente', () => {
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
         await user.click(await screen.findByRole('button', { name: 'Adicionar Arroz, tipo 1, cozido' }));
         const rice = screen.getByRole('article', { name: 'Arroz, tipo 1, cozido' });
+        // O alimento é uma linha com divisor dentro da refeição, não um cartão solto (DEV-0216).
+        expect(rice).toHaveClass('border-t');
+        expect(rice).not.toHaveClass('bg-card');
         await user.clear(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'));
         await user.type(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'), '150');
         await user.type(
@@ -251,12 +261,18 @@ describe('planos alimentares do paciente', () => {
         await waitFor(() => expect(sent(`GET /meal-plans/${PLAN}`).length).toBeGreaterThan(0));
         const publishButton = await screen.findByRole('button', { name: 'Publicar' });
         // Os macros e o alerta vêm da API; o alerta não impede publicar (BR-11).
-        expect(screen.getByText(/Total do dia: 192,0 kcal · P 3,8 g/)).toBeInTheDocument();
+        // O total do dia vai no destaque suave, e cada refeição é um cartão (DEV-0216).
+        expect(screen.getByText(/Total do dia: 192,0 kcal · P 3,8 g/)).toHaveClass('bg-accent');
+        expect(screen.getByRole('group', { name: 'Refeição 1' })).toHaveClass('bg-card');
         expect(screen.getByText(/Total da refeição: 192,0 kcal/)).toBeInTheDocument();
         expect(
             screen.getByText(/Diferença para o principal: -110,4 kcal · P -1,1 g · C -26,3 g · G \+0,7 g/),
         ).toBeInTheDocument();
-        expect(screen.getByRole('note')).toHaveTextContent('Alergia ao trigo');
+        // Os dois alertas, do principal e da alternativa, vão no aviso de atenção, lido como nota (DEV-0216).
+        expect(screen.getAllByRole('note').map((note) => note.textContent)).toEqual([
+            'Atenção: o alimento conflita com uma restrição do paciente — Intolerância ao arroz',
+            'Atenção: a alternativa conflita com uma restrição do paciente — Alergia ao trigo',
+        ]);
         await user.click(publishButton);
         expect(sent(`POST /meal-plans/${PLAN}/publish`)).toHaveLength(0);
         await user.click(screen.getByRole('button', { name: 'Confirmar publicação' }));

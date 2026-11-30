@@ -1,0 +1,124 @@
+{
+    "issue": "DEV-0216",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O alerta da alternativa que conflita com uma restrição vira erro e interrompe o leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "                                    <Alert key={alert.restrictionId} tone=\"attention\">",
+            "replace": "                                    <Alert key={alert.restrictionId}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O total do dia some do editor do plano",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "Total do dia: {macrosText(saved.day)}",
+            "replace": "{macrosText(saved.day)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O alimento da refeição volta a ser um cartão solto em vez de uma linha com divisor",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "<article aria-label={name} className=\"space-y-2 border-t border-border pt-3\">",
+            "replace": "<article aria-label={name} className=\"space-y-2 rounded-lg border border-border bg-card p-4\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os nutrientes do formulário de alimento deixam de ficar em grade",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "<div className=\"grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5\">",
+            "replace": "<div className=\"flex flex-wrap gap-3\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O alerta do alimento principal que conflita com uma restrição vira erro e interrompe o leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "                <Alert key={alert.restrictionId} tone=\"attention\">\n                    Atenção: o alimento conflita",
+            "replace": "                <Alert key={alert.restrictionId}>\n                    Atenção: o alimento conflita",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O total do dia perde o destaque suave",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<p className=\"rounded-md bg-accent px-4 py-3 font-semibold text-accent-foreground\">",
+            "replace": "<p className=\"font-semibold\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A refeição deixa de ser um cartão",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "className=\"space-y-2 rounded-lg border border-border bg-card p-4\"\n                        >\n                            <legend",
+            "replace": "className=\"space-y-2\"\n                        >\n                            <legend",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        }
+    ]
+}

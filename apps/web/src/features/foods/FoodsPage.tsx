@@ -3,10 +3,12 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Label, Select } from '@/components/ui/field';
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { messageOf } from '@/features/clients/messages';
 import type { FoodSearch, FoodSummary } from '@/lib/nutritionApi';
 
-import { per100Text } from './foodForm';
+import { decimalText } from './foodForm';
 import { FOODS_KEY, useNutritionApi } from './useNutritionApi';
 
 const PAGE_SIZE = 20;
@@ -38,24 +40,22 @@ export function FoodsPage() {
     return (
         <section className="space-y-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold">Alimentos</h3>
+                <h3 className="text-2xl font-bold">Alimentos</h3>
                 <Button asChild size="sm">
                     <Link to="/app/alimentos/novo">Novo alimento ou receita</Link>
                 </Button>
             </div>
             <form role="search" onSubmit={submit} className="flex flex-wrap items-end gap-3">
-                <label className="space-y-1">
+                <Label className="space-y-1">
                     <span className="block text-sm font-medium">Nome</span>
-                    <input
-                        className="rounded border px-2 py-1"
+                    <Input
                         value={draft.name}
                         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     />
-                </label>
-                <label className="space-y-1">
+                </Label>
+                <Label className="space-y-1">
                     <span className="block text-sm font-medium">Vegano</span>
-                    <select
-                        className="rounded border px-2 py-1"
+                    <Select
                         value={draft.vegan}
                         onChange={(event) =>
                             setDraft({ ...draft, vegan: event.target.value as FoodSearch['vegan'] })
@@ -64,8 +64,8 @@ export function FoodsPage() {
                         <option value="">Todos</option>
                         <option value="true">Só veganos</option>
                         <option value="false">Só não veganos</option>
-                    </select>
-                </label>
+                    </Select>
+                </Label>
                 <Button type="submit" variant="outline">
                     Buscar
                 </Button>
@@ -87,13 +87,24 @@ export function FoodsPage() {
                     <p className="text-sm text-muted-foreground">
                         {total === 1 ? '1 alimento' : `${total} alimentos`}
                     </p>
-                    <ul className="space-y-3">
-                        {(results.data.items ?? []).map((food) => (
-                            <li key={food.id}>
-                                <FoodCard food={food} />
-                            </li>
-                        ))}
-                    </ul>
+                    <Table aria-label="Alimentos encontrados">
+                        <thead>
+                            <tr>
+                                <TableHead>Alimento</TableHead>
+                                <TableHead>Por</TableHead>
+                                <TableHead>Energia</TableHead>
+                                <TableHead>Proteína</TableHead>
+                                <TableHead>Carboidrato</TableHead>
+                                <TableHead>Gordura</TableHead>
+                                <TableHead>Ações</TableHead>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {(results.data.items ?? []).map((food) => (
+                                <FoodRow key={food.id} food={food} />
+                            ))}
+                        </tbody>
+                    </Table>
                     <nav aria-label="Páginas" className="flex items-center gap-3">
                         <Button
                             variant="outline"
@@ -121,23 +132,31 @@ export function FoodsPage() {
     );
 }
 
-function FoodCard({ food }: { food: FoodSummary }) {
+/**
+ * Uma linha da base de alimentos (DEV-0216): nome com a origem e o vegano, a base (100 g ou 100 ml), a energia e os
+ * macros em colunas, e as ações do próprio.
+ */
+function FoodRow({ food }: { food: FoodSummary }) {
     const own = food.kind === 'OWN';
-    const unit = food.baseUnit === 'ML' ? '100 ml' : '100 g';
+    const badge = 'rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground';
     return (
-        <article aria-label={food.name} className="space-y-2 rounded border p-3">
-            <header className="flex flex-wrap items-center gap-2">
-                <h4 className="font-medium">{food.name}</h4>
-                <span className="rounded bg-muted px-2 text-xs">
-                    {own ? (food.recipe ? 'Receita própria' : 'Próprio') : 'TACO'}
-                </span>
-                {food.vegan ? <span className="rounded bg-muted px-2 text-xs">Vegano</span> : null}
-            </header>
-            <p className="text-sm">
-                Por {unit}: {per100Text(food)}
-            </p>
-            {own ? <OwnActions food={food} /> : null}
-        </article>
+        <TableRow aria-label={food.name}>
+            <TableCell>
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{food.name}</span>
+                    <span className={badge}>
+                        {own ? (food.recipe ? 'Receita própria' : 'Próprio') : 'TACO'}
+                    </span>
+                    {food.vegan ? <span className={badge}>Vegano</span> : null}
+                </div>
+            </TableCell>
+            <TableCell className="whitespace-nowrap">{food.baseUnit === 'ML' ? '100 ml' : '100 g'}</TableCell>
+            <TableCell className="whitespace-nowrap">{decimalText(food.energyKcal)} kcal</TableCell>
+            <TableCell className="whitespace-nowrap">{decimalText(food.proteinG)} g</TableCell>
+            <TableCell className="whitespace-nowrap">{decimalText(food.carbsG)} g</TableCell>
+            <TableCell className="whitespace-nowrap">{decimalText(food.fatG)} g</TableCell>
+            <TableCell>{own ? <OwnActions food={food} /> : null}</TableCell>
+        </TableRow>
     );
 }
 

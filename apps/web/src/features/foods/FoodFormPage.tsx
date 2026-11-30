@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { ApiProblemError } from '@/lib/api';
 import type { Food, FoodSummary } from '@/lib/nutritionApi';
@@ -45,7 +46,7 @@ export function FoodFormPage() {
         return (
             <section className="space-y-3">
                 <p role="alert">{messageOf(existing.error)}</p>
-                <Link className="underline" to="/app/alimentos">
+                <Link className="font-semibold underline" to="/app/alimentos">
                     Voltar para os alimentos
                 </Link>
             </section>
@@ -106,8 +107,7 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
         <div className="space-y-1">
             <label className="space-y-1">
                 <span className="block text-sm font-medium">{label}</span>
-                <input
-                    className="w-28 rounded border px-2 py-1"
+                <Input
                     inputMode="decimal"
                     value={form[field]}
                     aria-invalid={Boolean(errors[field])}
@@ -121,15 +121,13 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
 
     return (
         <section className="space-y-4">
-            <h3 className="text-base font-semibold">
-                {food ? 'Editar alimento' : 'Novo alimento ou receita'}
-            </h3>
+            <h3 className="text-2xl font-bold">{food ? 'Editar alimento' : 'Novo alimento ou receita'}</h3>
             {formError ? <p role="alert">{formError}</p> : null}
             <form onSubmit={submit} className="space-y-4" noValidate>
                 <label className="block space-y-1">
                     <span className="block text-sm font-medium">Nome</span>
-                    <input
-                        className="w-full max-w-md rounded border px-2 py-1"
+                    <Input
+                        className="w-full max-w-md"
                         value={form.name}
                         aria-invalid={Boolean(errors.name)}
                         onChange={(event) => setForm({ ...form, name: event.target.value })}
@@ -153,8 +151,7 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
                         <legend className="text-sm font-medium">Valores por 100</legend>
                         <label className="space-y-1">
                             <span className="block text-sm font-medium">Unidade</span>
-                            <select
-                                className="rounded border px-2 py-1"
+                            <Select
                                 value={form.baseUnit}
                                 onChange={(event) =>
                                     setForm({ ...form, baseUnit: event.target.value as 'G' | 'ML' })
@@ -162,9 +159,9 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
                             >
                                 <option value="G">Gramas (por 100 g)</option>
                                 <option value="ML">Mililitros (por 100 ml)</option>
-                            </select>
+                            </Select>
                         </label>
-                        <div className="flex flex-wrap gap-3">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                             {number('energyKcal', 'Energia (kcal)')}
                             {number('proteinG', 'Proteína (g)')}
                             {number('carbsG', 'Carboidrato (g)')}
@@ -257,8 +254,8 @@ function RecipeEditor({
                         <span className="text-sm">{ingredient.name}</span>
                         <label className="space-y-1">
                             <span className="block text-xs">Quantidade (g ou ml) de {ingredient.name}</span>
-                            <input
-                                className="w-24 rounded border px-2 py-1"
+                            <Input
+                                className="w-24"
                                 inputMode="decimal"
                                 value={ingredient.amount}
                                 aria-invalid={Boolean(errors[`recipe.ingredients[${index}].amount`])}
@@ -293,11 +290,7 @@ function RecipeEditor({
             <div className="flex flex-wrap items-end gap-2">
                 <label className="space-y-1">
                     <span className="block text-sm">Buscar ingrediente</span>
-                    <input
-                        className="rounded border px-2 py-1"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                    />
+                    <Input value={query} onChange={(event) => setQuery(event.target.value)} />
                 </label>
                 <Button
                     type="button"
@@ -318,8 +311,8 @@ function RecipeEditor({
             ))}
             <label className="block space-y-1">
                 <span className="block text-sm font-medium">Rendimento total (g)</span>
-                <input
-                    className="w-28 rounded border px-2 py-1"
+                <Input
+                    className="w-28"
                     inputMode="decimal"
                     value={form.yieldGrams}
                     aria-invalid={Boolean(errors['recipe.yieldGrams'])}
@@ -381,16 +374,12 @@ function MeasuresEditor({ food }: { food: Food }) {
             <div className="flex flex-wrap items-end gap-2">
                 <label className="space-y-1">
                     <span className="block text-sm">Nome da medida</span>
-                    <input
-                        className="rounded border px-2 py-1"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                    />
+                    <Input value={name} onChange={(event) => setName(event.target.value)} />
                 </label>
                 <label className="space-y-1">
                     <span className="block text-sm">Vale ({unit})</span>
-                    <input
-                        className="w-24 rounded border px-2 py-1"
+                    <Input
+                        className="w-24"
                         inputMode="decimal"
                         value={amount}
                         onChange={(event) => setAmount(event.target.value)}

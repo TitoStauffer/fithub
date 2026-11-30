@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Select, Textarea } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { BODY_REGIONS, regionLabel } from '@/features/plans/planForm';
@@ -183,7 +184,7 @@ function RestrictionEditor({
         <form noValidate onSubmit={submit} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Região do corpo</span>
-                <select
+                <Select
                     className="block"
                     value={form.region}
                     onChange={(event) => setForm({ ...form, region: event.target.value as BodyRegion | '' })}
@@ -196,7 +197,7 @@ function RestrictionEditor({
                             {regionLabel(region)}
                         </option>
                     ))}
-                </select>
+                </Select>
             </label>
             {errors.region ? (
                 <p id="region-erro" className="text-sm text-destructive">
@@ -205,7 +206,7 @@ function RestrictionEditor({
             ) : null}
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Descrição</span>
-                <textarea
+                <Textarea
                     className="block w-full"
                     rows={2}
                     value={form.description}

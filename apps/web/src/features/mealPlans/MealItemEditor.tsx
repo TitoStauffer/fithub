@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import type { MealPlan } from '@/lib/nutritionApi';
+import { Alert } from '@/components/ui/alert';
+import { Input, Select } from '@/components/ui/field';
 
 import { FoodPicker } from './FoodPicker';
 import { LIMITS, differenceText, macrosText, unitLabel, type ItemForm } from './mealPlanForm';
@@ -63,7 +65,7 @@ export function MealItemEditor({
     });
 
     return (
-        <article aria-label={name} className="space-y-2 rounded border p-2">
+        <article aria-label={name} className="space-y-2 border-t border-border pt-3">
             <header className="flex flex-wrap items-center gap-2">
                 <h6 className="font-medium">{name}</h6>
                 {!readOnly ? (
@@ -94,18 +96,18 @@ export function MealItemEditor({
             </header>
             {(saved?.alerts ?? []).map((alert) => (
                 // Alerta, não bloqueio (BR-11): a nutricionista decide manter o alimento.
-                <p key={alert.restrictionId} role="note" className="text-sm text-accent-text">
+                <Alert key={alert.restrictionId} tone="attention">
                     Atenção: o alimento conflita com uma restrição do paciente — {alert.description}
-                </p>
+                </Alert>
             ))}
             <div className="flex flex-wrap items-end gap-3">
                 {item.measure === null ? (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantidade ({unit})</span>
-                        <input
+                        <Input
                             aria-label={`Quantidade de ${name}`}
                             inputMode="decimal"
-                            className="w-24 rounded border px-2 py-1"
+                            className="w-24"
                             value={item.amount}
                             disabled={readOnly}
                             onChange={(event) => set('amount', event.target.value)}
@@ -115,10 +117,10 @@ export function MealItemEditor({
                 ) : (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantas ({item.measure.name})</span>
-                        <input
+                        <Input
                             aria-label={`Quantas medidas de ${name}`}
                             inputMode="decimal"
-                            className="w-24 rounded border px-2 py-1"
+                            className="w-24"
                             value={item.measureCount}
                             disabled={readOnly}
                             onChange={(event) => set('measureCount', event.target.value)}
@@ -134,9 +136,9 @@ export function MealItemEditor({
                 {!readOnly && choosingMeasure ? (
                     <label className="space-y-1 text-sm">
                         <span className="block">Medida caseira</span>
-                        <select
+                        <Select
                             aria-label={`Medida caseira de ${name}`}
-                            className="rounded border px-2 py-1"
+
                             value={item.measure?.id ?? ''}
                             onChange={(event) => {
                                 const picked = (food.data?.measures ?? []).find(
@@ -158,7 +160,7 @@ export function MealItemEditor({
                                     {measure.name} ({measure.amount} {unit})
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </label>
                 ) : null}
                 {saved ? (
@@ -181,10 +183,10 @@ export function MealItemEditor({
                             <li key={alternative.food.id} className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span>{alternative.food.name}</span>
-                                    <input
+                                    <Input
                                         aria-label={`Quantidade da alternativa ${alternative.food.name}`}
                                         inputMode="decimal"
-                                        className="w-24 rounded border px-2 py-1"
+                                        className="w-24"
                                         value={alternative.amount}
                                         disabled={readOnly}
                                         onChange={(event) =>
@@ -224,10 +226,10 @@ export function MealItemEditor({
                                     </p>
                                 ) : null}
                                 {(savedAlternative?.alerts ?? []).map((alert) => (
-                                    <p key={alert.restrictionId} role="note" className="text-accent-text">
+                                    <Alert key={alert.restrictionId} tone="attention">
                                         Atenção: a alternativa conflita com uma restrição do paciente —{' '}
                                         {alert.description}
-                                    </p>
+                                    </Alert>
                                 ))}
                                 {errorOf(`alternatives[${index}].amount`)}
                                 {errorOf(`alternatives[${index}].foodId`)}
