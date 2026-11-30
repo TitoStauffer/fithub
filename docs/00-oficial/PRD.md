@@ -109,7 +109,7 @@ vínculo com um profissional.
 **GOAL-06** — Validar que profissionais autônomos pagam assinatura pela
 ferramenta.
 
-**GOAL-11** — Manter o cliente no FitHub quando o acompanhamento acaba: ele leva o
+**GOAL-07** — Manter o cliente no FitHub quando o acompanhamento acaba: ele leva o
 histórico, continua usando no grátis ou no Plus e traz o próximo profissional.
 
 ---
@@ -290,8 +290,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 - **O Plus é vendido só pela web** (decisão do Tito em 30/11/2026): o app mostra o que é do Plus e o que está
   no limite, mas não mostra preço nem link de pagamento, pelas regras das lojas, que exigem a cobrança delas
   (taxa de 15% a 30%) para assinatura vendida no app.
-- **Fim do vínculo:** quando o vínculo vence ou é encerrado, o cliente ganha 30 dias de Plus, uma vez por fim
-  de vínculo.
+- **Fim do vínculo:** quando o vínculo vence ou é encerrado, o cliente ganha 30 dias de Plus. Valer uma vez por
+  fim de vínculo é decisão do Agent, para revisão do Tito.
 - **Teste e preço de lançamento (decisão do Agent, para revisão do Tito):** o teste de 14 dias e o preço de
   lançamento da DEV-0098 saem, porque o plano Início cumpre o papel do teste sem prazo. Quem estiver no teste
   na virada tem a transição definida na tarefa dos planos do profissional.
@@ -336,9 +336,11 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   confirmação.
 - **FR-63** — O profissional registra até quando vai o acompanhamento (a data
   da próxima consulta ou o fim do pacote) no aceite e a cada renovação, de 1 a
-  12 meses. Os dois lados recebem aviso 7 dias antes.
+  12 meses. Os dois lados recebem aviso 7 dias antes, na tela (web e app) e por
+  e-mail, sem notificação push (NON-GOAL-05).
 - **FR-64** — Na data, sem renovação, o vínculo fica vencido: o profissional
-  perde o acesso a dados novos e pode renovar sozinho por até 30 dias. Depois
+  perde o acesso como num encerramento (BR-05), tanto aos dados novos quanto
+  aos compartilhados, e pode renovar sozinho por até 30 dias. Depois
   disso, o vínculo se encerra e só volta por convite novo e novo consentimento.
 - **FR-65** — Na troca de personal, o cliente escolhe se o novo personal vê as
   sessões e os recordes anteriores. A escolha entra no termo de consentimento.
@@ -660,7 +662,7 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Profissional não vê valor suficiente para pagar | Modelo de receita falha | Validar com profissionais reais antes e durante o MVP; teste grátis |
+| Profissional não vê valor suficiente para pagar | Modelo de receita falha | Validar com profissionais reais antes e durante o MVP; plano Início grátis |
 | Cliente não registra (abandono do app) | Profissional não vê aderência e perde interesse | Registro com um toque, pré-preenchimento, sinalização de inatividade |
 | Licença ou custo da base de exercícios | Base vazia ou custo inesperado | Validar licença antes de integrar; permitir exercícios próprios desde o início |
 | Vazamento de dados sensíveis (fotos, saúde) | Dano legal e de reputação | Storage privado, links temporários, auditoria, consentimento granular |
@@ -680,13 +682,13 @@ Metas numéricas **a definir** com base nos primeiros profissionais.
 | Métrica | O que mede |
 |---|---|
 | Profissionais pagantes | Validação do modelo de receita (GOAL-06) |
-| Conversão do teste grátis para pago | Valor percebido pelo profissional |
+| Conversão para plano pago | Valor percebido pelo profissional |
 | Clientes ativos por profissional | Uso real da ferramenta |
 | % de clientes vinculados que registram ao menos um treino ou refeição por semana | Engajamento do cliente (GOAL-02, GOAL-03) |
 | Prescrições publicadas por profissional por mês | Uso do lado profissional (GOAL-01) |
 | Retenção mensal de profissionais | Saúde do negócio |
 | Clientes que mantêm uso após o fim de um vínculo | Valor do histórico próprio (GOAL-05) |
-| Clientes Plus pagantes e conversão dos 30 dias de Plus | Valor do modo sozinho (GOAL-11) |
+| Clientes Plus pagantes e conversão dos 30 dias de Plus | Valor do modo sozinho (GOAL-07) |
 
 **Como cada métrica é medida (DEV-0113).** Os números são agregados por tipo de profissional, sem dado de pessoa. Cada
 serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub — Métricas de sucesso" do Grafana
@@ -704,8 +706,9 @@ serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub �
   dias, divididas pelos profissionais que publicaram. A ficha que o próprio cliente monta não conta.
 - **Uso depois do fim de um vínculo:** clientes sem vínculo ativo, com um vínculo encerrado, que registraram treino
   ou refeição depois do fim do último vínculo, nos últimos 30 dias.
-- **Conversão do teste para pago (DEV-0100):** entre os profissionais com o teste grátis já terminado, a fração com ao
-  menos uma cobrança confirmada.
+- **Conversão para plano pago (DEV-0100):** hoje, entre os profissionais com o teste grátis já terminado, a fração com
+  ao menos uma cobrança confirmada. Com os planos da DEV-0230, que tiram o teste, passa a medir os profissionais do
+  Início que assinam o Profissional ou o Ilimitado.
 - **Retenção mensal (DEV-0100):** entre os profissionais com cobrança confirmada que vence no mês passado, a fração que
   também tem cobrança confirmada que vence neste mês (meses de São Paulo).
 
