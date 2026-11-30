@@ -36,8 +36,9 @@ si podem ser feitas em paralelo.
 | E10 | Evolução e painéis | Telas de evolução dos três lados e lista de inativos | E3, E6, E9 |
 | E11 | Assinatura | Profissional assina; sem assinatura não prescreve | E1 |
 | E12 | LGPD e operação | Exportar e excluir dados, auditoria, backup, observabilidade | E2 |
-| E13 | Lançamento | Beta fechado com profissionais reais, app nas lojas | E10, E11, E12 |
+| E13 | Lançamento | Beta fechado com profissionais reais, app nas lojas | E10, E11, E12, E17 |
 | E14 | Identidade visual e UI | App e web com a identidade acolhedora (areia e laranja pêssego), tokens compartilhados e o app em abas | E10 |
+| E17 | Planos e vínculo | Vínculo com data de renovação e troca em um passo; planos do profissional por faixa de clientes e do cliente (grátis, Plus e acompanhado) | E2, E11 |
 
 ### Dependências e trilhas paralelas
 
@@ -54,6 +55,7 @@ E0 → E1 ─┬→ E2 ─┬→ E3 ──────────────�
 - **Trilha treino** (E4 → E5 → E6) e **trilha nutrição** (E7 → E8 → E9) são
   independentes entre si.
 - E3, E11 e E12 podem andar em paralelo às trilhas.
+- E17 (planos e vínculo) depende de E2 e E11 e vem antes do E13, porque o lançamento cobra pelos planos novos.
 
 ### Sugestão de lançamento em duas ondas (decisão do Tito)
 
@@ -297,6 +299,36 @@ dias, e a DEV-0218 traz as telas de login para a mesma paleta. A DEV-0213 (estru
 Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro tem as decisões do Tito (fundo espresso, pêssego
 mais claro e a escolha do tema nas configurações), registradas na issue #385, e foi quebrado em três partes: a paleta
 nos tokens (DEV-0203), o app (DEV-0219) e a web (DEV-0220).
+
+---
+
+## E17 — Planos e vínculo
+
+Decisões do Tito em 30/11/2026 (DEV-0223, PRD seção 9.2 e FR-60 a FR-65), depois de uma pesquisa de preços do mercado.
+Elas substituem o plano único de R$ 200/mês da DEV-0098. A ordem também é dele: primeiro o vínculo com data de renovação
+e a troca de profissional, que não dependem de cobrança nova; os planos depois. O lançamento (E13) passa a depender
+deste épico, porque o lançamento já cobra pelos planos novos.
+
+| ID | Tarefa | Tam. | Depende |
+|---|---|---|---|
+| DEV-0223 | **Decisão:** planos de cliente e profissional e vínculo com data de renovação (PRD e backlog) | P | — |
+| DEV-0224 | client-service: vínculo com data de renovação (ativo, vencido e encerrado) | M | DEV-0036 |
+| DEV-0225 | Web: data de renovação no aceite e na tela do cliente, com o aviso de vencimento | M | DEV-0224 |
+| DEV-0226 | App: vínculo vencendo e vencido, com o aviso ao cliente | P | DEV-0224 |
+| DEV-0227 | Troca de profissional em um passo | M | DEV-0036 |
+| DEV-0228 | Compartilhar o histórico de treinos e recordes com o novo personal | M | DEV-0227 |
+| DEV-0229 | Convite que cadastra: o link leva ao cadastro com o e-mail preenchido e depois ao aceite | M | DEV-0035 |
+| DEV-0230 | account-service: planos do profissional por faixa de clientes ativos | M | DEV-0099, DEV-0224 |
+| DEV-0231 | Conferência do registro CREF/CRN para o plano Início | M | DEV-0029 |
+| DEV-0232 | Asaas: cobrança dos planos Profissional e Ilimitado e tela de plano na web | M | DEV-0230, DEV-0100 |
+| DEV-0233 | Direitos do cliente: grátis, Plus e acompanhado | M | DEV-0224 |
+| DEV-0234 | training: limites do cliente grátis (fichas, histórico e recordes manuais) | M | DEV-0233 |
+| DEV-0235 | client-service: limites do cliente grátis (medidas online e fotos novas) | M | DEV-0233 |
+| DEV-0236 | Cliente Plus: assinatura pela web com o Asaas e 30 dias de Plus ao fim do vínculo | M | DEV-0233, DEV-0100 |
+| DEV-0237 | App: o que é Plus e os estados de limite, sem preço nem link de pagamento | M | DEV-0233 |
+| DEV-0238 | **Decisão:** retenção das fotos de quem não paga (QUESTÃO-11, ADR-012) | P | DEV-0107 |
+
+As issues nascem em Backlog e passam pela Definition of Ready antes de começar.
 
 ---
 
