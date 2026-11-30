@@ -51,6 +51,23 @@
                 "run",
                 "src/features/clients"
             ]
+        },
+        {
+            "id": "M4",
+            "description": "Dentro da área, a página fica sem título de nível 1",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "                    <h1 className=\"text-xl font-bold\">",
+            "replace": "                    <h1 className=\"text-xl font-bold\" role=\"presentation\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
         }
     ]
 }
