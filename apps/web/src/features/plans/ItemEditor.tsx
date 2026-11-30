@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import type { WorkoutPlanAlert } from '@/lib/trainingApi';
 import { Alert } from '@/components/ui/alert';
+import { Input, Select } from '@/components/ui/field';
 
 import { ExercisePicker } from './ExercisePicker';
 import { LIMITS, TECHNIQUES, regionLabel, type ItemForm } from './planForm';
@@ -39,7 +40,7 @@ export function ItemEditor({
         return (
             <label className="space-y-1 text-sm">
                 <span className="block">{label}</span>
-                <input
+                <Input
                     aria-label={`${label} de ${name}`}
                     inputMode="decimal"
                     className="w-24"
@@ -60,7 +61,7 @@ export function ItemEditor({
         ) : null;
 
     return (
-        <article aria-label={name} className="space-y-2 rounded-lg border border-border bg-card p-4">
+        <article aria-label={name} className="space-y-2 border-t border-border pt-3">
             <header className="flex flex-wrap items-center gap-2">
                 <h6 className="font-medium">{name}</h6>
                 {!readOnly ? (
@@ -96,7 +97,7 @@ export function ItemEditor({
                     {regionLabel(alert.region ?? '')}, região restrita do aluno — {alert.description}
                 </Alert>
             ))}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-end gap-3">
                 {field('sets', 'Séries')}
                 {field('repsMin', 'Repetições')}
                 {field('repsMax', 'Até (faixa)')}
@@ -104,7 +105,7 @@ export function ItemEditor({
                 {field('restSeconds', 'Descanso (s)')}
                 <label className="space-y-1 text-sm">
                     <span className="block">Técnica</span>
-                    <select
+                    <Select
                         aria-label={`Técnica de ${name}`}
 
                         value={item.technique}
@@ -117,7 +118,7 @@ export function ItemEditor({
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             </div>
             {errorOf('sets')}
@@ -128,7 +129,7 @@ export function ItemEditor({
             {errorOf('exerciseId')}
             <label className="block space-y-1 text-sm">
                 <span className="block">Observação</span>
-                <input
+                <Input
                     aria-label={`Observação de ${name}`}
                     className="w-full"
                     maxLength={LIMITS.maxNote}

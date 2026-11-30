@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { EXERCISES_KEY, useTrainingApi } from '@/features/exercises/useTrainingApi';
 
@@ -39,7 +40,7 @@ export function ExercisePicker({
     return (
         <div className="space-y-1">
             <div className="flex gap-2">
-                <input
+                <Input
                     aria-label={label}
 
                     value={draft}

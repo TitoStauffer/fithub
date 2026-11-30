@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Select, Textarea } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { ApiProblemError } from '@/lib/api';
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/trainingApi';
@@ -121,7 +122,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
             <form noValidate onSubmit={submit} className="space-y-4">
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Nome</span>
-                    <input
+                    <Input
                         className="block w-full"
                         maxLength={LIMITS.maxName}
                         value={form.name}
@@ -148,7 +149,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                 </fieldset>
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Equipamento</span>
-                    <select
+                    <Select
                         className="block w-full"
                         value={form.equipment}
                         onChange={(event) => change('equipment', event.target.value as Equipment | '')}
@@ -160,12 +161,12 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 {errorOf('equipment')}
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Instruções (opcional)</span>
-                    <textarea
+                    <Textarea
                         className="block w-full"
                         rows={5}
                         value={form.instructions}
@@ -176,7 +177,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                 {errorOf('instructions')}
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Link do vídeo ou da imagem (opcional)</span>
-                    <input
+                    <Input
                         type="url"
                         className="block w-full"
                         placeholder="https://"

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { ApiProblemError } from '@/lib/api';
@@ -237,7 +238,7 @@ function PlanEditor({
     const headerField = (key: 'name' | 'startsOn' | 'validityWeeks', label: string, type = 'text') => (
         <label className="block space-y-1">
             <span className="text-sm font-medium">{label}</span>
-            <input
+            <Input
                 type={type}
                 className="block"
                 value={form[key]}
@@ -296,7 +297,7 @@ function PlanEditor({
                         >
                             <legend className="font-medium">Treino {letter}</legend>
                             <div className="flex flex-wrap items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={`Nome da divisão ${letter}`}
 
                                     placeholder="Ex.: Peito e tríceps"

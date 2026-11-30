@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Label, Select } from '@/components/ui/field';
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { messageOf } from '@/features/clients/messages';
 import type { Equipment, Exercise, ExerciseSearch, MuscleGroup } from '@/lib/trainingApi';
 
@@ -50,16 +52,16 @@ export function ExercisesPage() {
                 </Button>
             </div>
             <form role="search" onSubmit={submit} className="flex flex-wrap items-end gap-3">
-                <label className="space-y-1">
+                <Label className="space-y-1">
                     <span className="block text-sm font-medium">Nome</span>
-                    <input
+                    <Input
                         value={draft.name}
                         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     />
-                </label>
-                <label className="space-y-1">
+                </Label>
+                <Label className="space-y-1">
                     <span className="block text-sm font-medium">Grupo muscular</span>
-                    <select
+                    <Select
                         value={draft.muscleGroup}
                         onChange={(event) =>
                             setDraft({ ...draft, muscleGroup: event.target.value as MuscleGroup | '' })
@@ -71,11 +73,11 @@ export function ExercisesPage() {
                                 {label}
                             </option>
                         ))}
-                    </select>
-                </label>
-                <label className="space-y-1">
+                    </Select>
+                </Label>
+                <Label className="space-y-1">
                     <span className="block text-sm font-medium">Equipamento</span>
-                    <select
+                    <Select
                         value={draft.equipment}
                         onChange={(event) =>
                             setDraft({ ...draft, equipment: event.target.value as Equipment | '' })
@@ -87,8 +89,8 @@ export function ExercisesPage() {
                                 {label}
                             </option>
                         ))}
-                    </select>
-                </label>
+                    </Select>
+                </Label>
                 <Button type="submit" variant="outline">
                     Buscar
                 </Button>
@@ -110,13 +112,21 @@ export function ExercisesPage() {
                     <p className="text-sm text-muted-foreground">
                         {total === 1 ? '1 exercício' : `${total} exercícios`}
                     </p>
-                    <ul className="space-y-3">
-                        {(results.data.items ?? []).map((exercise) => (
-                            <li key={exercise.id}>
-                                <ExerciseCard exercise={exercise} />
-                            </li>
-                        ))}
-                    </ul>
+                    <Table aria-label="Exercícios encontrados">
+                        <thead>
+                            <tr>
+                                <TableHead>Exercício</TableHead>
+                                <TableHead>Grupo muscular</TableHead>
+                                <TableHead>Equipamento</TableHead>
+                                <TableHead>Ações</TableHead>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {(results.data.items ?? []).map((exercise) => (
+                                <ExerciseRow key={exercise.id} exercise={exercise} />
+                            ))}
+                        </tbody>
+                    </Table>
                     <nav aria-label="Páginas" className="flex items-center gap-3">
                         <Button
                             variant="outline"
@@ -144,49 +154,55 @@ export function ExercisesPage() {
     );
 }
 
-function ExerciseCard({ exercise }: { exercise: Exercise }) {
+/**
+ * Uma linha do catálogo (DEV-0215): nome e origem, grupos, equipamento e ações. As instruções e a atribuição ficam
+ * sob o nome, em apoio: a atribuição do importado é exigência da licença (ADR-010) e não pode sumir da tela.
+ */
+function ExerciseRow({ exercise }: { exercise: Exercise }) {
     const own = exercise.kind === 'OWN';
     return (
-        <article aria-label={exercise.name} className="space-y-2 rounded-lg border border-border bg-card p-4">
-            <header className="flex items-center gap-2">
-                <h4 className="font-medium">{exercise.name}</h4>
-                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-                    {own ? 'Próprio' : 'Catálogo'}
-                </span>
-            </header>
-            <p className="text-sm">
-                {(exercise.muscleGroups ?? []).map(muscleLabel).join(', ')} ·{' '}
-                {equipmentLabel(exercise.equipment ?? '')}
-            </p>
-            {exercise.instructions ? (
-                <p className="whitespace-pre-line text-sm">{exercise.instructions}</p>
-            ) : null}
-            {exercise.mediaUrl ? (
-                // Link, sem player embutido no MVP; abre em outra aba sem dar acesso a esta página.
-                <a
-                    className="text-sm underline"
-                    href={exercise.mediaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Ver vídeo ou imagem
-                </a>
-            ) : null}
-            {exercise.attribution ? (
-                <p className="text-xs text-muted-foreground">
-                    Fonte: {exercise.attribution.source} · Licença {exercise.attribution.license} · Autor:{' '}
-                    {exercise.attribution.author}
-                    {exercise.attribution.mediaLicense ? (
-                        <>
-                            {' '}
-                            · Mídia: licença {exercise.attribution.mediaLicense}, autor{' '}
-                            {exercise.attribution.mediaAuthor}
-                        </>
-                    ) : null}
-                </p>
-            ) : null}
-            {own ? <OwnActions exercise={exercise} /> : null}
-        </article>
+        <TableRow aria-label={exercise.name}>
+            <TableCell className="space-y-1">
+                <div className="flex items-center gap-2">
+                    <span className="font-semibold">{exercise.name}</span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                        {own ? 'Próprio' : 'Catálogo'}
+                    </span>
+                </div>
+                {exercise.instructions ? (
+                    <p className="whitespace-pre-line text-muted-foreground">{exercise.instructions}</p>
+                ) : null}
+                {exercise.attribution ? (
+                    <p className="text-xs text-muted-foreground">
+                        Fonte: {exercise.attribution.source} · Licença {exercise.attribution.license} · Autor:{' '}
+                        {exercise.attribution.author}
+                        {exercise.attribution.mediaLicense ? (
+                            <>
+                                {' '}
+                                · Mídia: licença {exercise.attribution.mediaLicense}, autor{' '}
+                                {exercise.attribution.mediaAuthor}
+                            </>
+                        ) : null}
+                    </p>
+                ) : null}
+            </TableCell>
+            <TableCell>{(exercise.muscleGroups ?? []).map(muscleLabel).join(', ')}</TableCell>
+            <TableCell>{equipmentLabel(exercise.equipment ?? '')}</TableCell>
+            <TableCell className="space-y-2">
+                {exercise.mediaUrl ? (
+                    // Link, sem player embutido no MVP; abre em outra aba sem dar acesso a esta página.
+                    <a
+                        className="underline"
+                        href={exercise.mediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Ver vídeo ou imagem
+                    </a>
+                ) : null}
+                {own ? <OwnActions exercise={exercise} /> : null}
+            </TableCell>
+        </TableRow>
     );
 }
 
