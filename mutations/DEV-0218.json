@@ -91,6 +91,32 @@
                 "--test",
                 "infra/keycloak/realm.test.mjs"
             ]
+        },
+        {
+            "id": "M8",
+            "description": "Mudar só o pacote de tokens volta a não ligar o job da infraestrutura, que confere o tema",
+            "area": "tools",
+            "file": "tools/repo-checks/ci-changes.mjs",
+            "find": "|| path === '.github/workflows/deploy.yml' || DESIGN_TOKENS(path),",
+            "replace": "|| path === '.github/workflows/deploy.yml',",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O cartão do login volta ao canto do botão",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "    border: 1px solid var(--fithub-border);\n    border-radius: var(--fithub-radius-card);",
+            "replace": "    border: 1px solid var(--fithub-border);\n    border-radius: var(--fithub-radius);",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
         }
     ]
 }

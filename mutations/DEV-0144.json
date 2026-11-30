@@ -3,11 +3,11 @@
     "mutants": [
         {
             "id": "M1",
-            "description": "O anel de foco do tema do Keycloak volta ao cinza claro, abaixo de 3:1",
+            "description": "O anel de foco do tema do Keycloak vai para o divisor, abaixo de 3:1",
             "area": "tools",
             "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
-            "find": "--fithub-ring: #737373;",
-            "replace": "--fithub-ring: #a1a1a1;",
+            "find": "--fithub-ring: #b85a1e;",
+            "replace": "--fithub-ring: #e8ded2;",
             "command": [
                 "node",
                 "--test",
@@ -29,11 +29,11 @@
         },
         {
             "id": "M3",
-            "description": "O anel de foco da web volta ao cinza claro, abaixo de 3:1",
+            "description": "O anel de foco da web vai para o divisor, abaixo de 3:1",
             "area": "apps",
             "file": "apps/web/src/index.css",
-            "find": "--ring: oklch(0.556 0 0);",
-            "replace": "--ring: oklch(0.708 0 0);",
+            "find": "--ring: #b85a1e;",
+            "replace": "--ring: #e8ded2;",
             "command": [
                 "pnpm",
                 "--filter",

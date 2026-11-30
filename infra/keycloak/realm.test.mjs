@@ -332,6 +332,17 @@ test('as cores do tema e da moldura do e-mail vêm do pacote de tokens', async (
   }
 });
 
+// Os cantos seguem o guia: 14 no botão e 18 no cartão e no rodapé dele (Code Review do PR #421).
+test('os cantos do tema vêm do pacote de tokens: botão e cartão', async () => {
+  const { radius } = await import('../../packages/design-tokens/src/index.ts');
+  const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
+  assert.match(css, new RegExp(`--fithub-radius:\\s*${radius.md}px;`));
+  assert.match(css, new RegExp(`--fithub-radius-card:\\s*${radius.lg}px;`));
+  assert.match(css, /\.pf-v5-c-login__main \{[^}]*border-radius: var\(--fithub-radius-card\);/);
+  assert.match(css, /\.pf-v5-c-login__main-footer-band \{[^}]*border-radius: 0 0 var\(--fithub-radius-card\) var\(--fithub-radius-card\);/);
+  assert.match(css, /\.pf-v5-c-button \{[^}]*border-radius: var\(--fithub-radius\);/);
+});
+
 test('a fonte Plus Jakarta Sans vem do próprio tema, com a licença OFL ao lado', () => {
   const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
   assert.match(css, /--fithub-font:\s*'Plus Jakarta Sans'/);

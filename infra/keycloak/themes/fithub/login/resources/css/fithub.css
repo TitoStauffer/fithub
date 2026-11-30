@@ -38,7 +38,8 @@
     /* Anel de foco no destaque (DEV-0144): 4,5:1 sobre o cartão e 4,0:1 sobre a página, acima dos 3:1 da WCAG 1.4.11. */
     --fithub-ring: #b85a1e;
     --fithub-danger: #b3261e; /* perigo */
-    --fithub-radius: 14px;
+    --fithub-radius: 14px; /* botão */
+    --fithub-radius-card: 18px; /* cartão */
     --fithub-font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
     /* Variáveis do PatternFly 5 usadas pelo tema pai. */
@@ -90,7 +91,7 @@ body#keycloak-bg,
 .pf-v5-c-login__main {
     background: var(--fithub-background);
     border: 1px solid var(--fithub-border);
-    border-radius: var(--fithub-radius);
+    border-radius: var(--fithub-radius-card);
 }
 
 #kc-page-title {
@@ -128,7 +129,7 @@ a:focus-visible {
 .pf-v5-c-login__main-footer-band {
     background: var(--fithub-background);
     border-top: 1px solid var(--fithub-border);
-    border-radius: 0 0 var(--fithub-radius) var(--fithub-radius);
+    border-radius: 0 0 var(--fithub-radius-card) var(--fithub-radius-card);
 }
 
 /* Celular: o app abre estas telas no navegador do sistema. */
