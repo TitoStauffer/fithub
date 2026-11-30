@@ -56,7 +56,8 @@ public class ManageInvitations {
             String professionalName,
             ProfessionalType professionalType,
             Set<SharedData> sharedData,
-            Instant expiresAt) {
+            Instant expiresAt,
+            int followUpMonths) {
 
         public enum Kind {
             INVITATION,
@@ -80,8 +81,10 @@ public class ManageInvitations {
         }
     }
 
-    public Created create(String professionalAccount, String email) {
+    public Created create(String professionalAccount, String email, Integer followUpMonths) {
         Professional professional = professionalOf(professionalAccount);
+        // Recusa a duração inválida antes de gerar os segredos.
+        int months = Invitation.followUpMonthsOrDefault(followUpMonths);
         Instant now = clock.instant();
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             String token = InviteSecrets.newToken();
@@ -92,7 +95,8 @@ public class ManageInvitations {
                     email,
                     InviteSecrets.hash(token),
                     InviteSecrets.hash(code),
-                    now);
+                    now,
+                    months);
             if (invitations.saveNew(invitation)) {
                 String link = linkBase + token;
                 // O e-mail sai depois da gravação: se falhar, o convite vale e o profissional compartilha o link.
@@ -140,7 +144,12 @@ public class ManageInvitations {
         }
         Professional professional = professionals.findByInviteCode(code).orElseThrow(NotFoundException::new);
         return new Preview(
-                Preview.Kind.PROFESSIONAL_CODE, professional.name(), professional.type(), ConsentTerms.SCOPE, null);
+                Preview.Kind.PROFESSIONAL_CODE,
+                professional.name(),
+                professional.type(),
+                ConsentTerms.SCOPE,
+                null,
+                Invitation.DEFAULT_FOLLOW_UP_MONTHS);
     }
 
     private Preview previewOf(Invitation invitation) {
@@ -154,7 +163,8 @@ public class ManageInvitations {
                 professional.name(),
                 professional.type(),
                 ConsentTerms.SCOPE,
-                invitation.expiresAt());
+                invitation.expiresAt(),
+                invitation.followUpMonths());
     }
 
     private Professional professionalOf(String account) {

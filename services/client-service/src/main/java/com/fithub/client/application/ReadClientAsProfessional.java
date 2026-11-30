@@ -1,5 +1,6 @@
 package com.fithub.client.application;
 
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
 import com.fithub.client.domain.profile.HealthProfile;
@@ -58,7 +59,7 @@ public class ReadClientAsProfessional {
 
     private UUID requireActiveLink(String professionalAccount, UUID clientId) {
         UUID professionalId = UUID.fromString(professionalAccount);
-        if (!links.hasActiveLink(professionalId, clientId)) {
+        if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {
             throw new NotFoundException("Cliente não encontrado.");
         }
         return professionalId;

@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -73,7 +75,10 @@ class LinkController {
             String professionalName,
             ProfessionalType professionalType,
             Set<SharedData> sharedData,
-            Instant startedAt) {}
+            Instant startedAt,
+
+            @Schema(description = "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.")
+            LocalDate followUpUntil) {}
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -130,7 +135,8 @@ class LinkController {
                         result.professional().name(),
                         result.professional().type(),
                         ConsentTerms.SCOPE,
-                        result.link().startedAt()));
+                        result.link().startedAt(),
+                        result.link().followUpUntil()));
     }
 
     @Schema(name = "ClientLink", description = "Vínculo visto pelo cliente.")
@@ -150,9 +156,17 @@ class LinkController {
             @Schema(
                     description = "Vínculo ativo com termo aceito numa versão anterior: o cliente precisa aceitar o"
                             + " termo vigente (POST /links/{id}/consent).")
-            boolean consentOutdated) {
+            boolean consentOutdated,
 
-        static ClientLinkResponse of(Link link, String professionalName, String consentVersion) {
+            @Schema(description = "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.")
+            LocalDate followUpUntil,
+
+            @Schema(
+                    description = "Vínculo ativo com a data do acompanhamento vencida: o profissional está sem acesso"
+                            + " até renovar.")
+            boolean expired) {
+
+        static ClientLinkResponse of(Link link, String professionalName, String consentVersion, LocalDate today) {
             return new ClientLinkResponse(
                     link.id(),
                     link.professionalId(),
@@ -163,7 +177,9 @@ class LinkController {
                     link.endedAt(),
                     link.endedBy(),
                     consentVersion,
-                    link.status() == Link.Status.ACTIVE && !ConsentTerms.isCurrent(consentVersion));
+                    link.status() == Link.Status.ACTIVE && !ConsentTerms.isCurrent(consentVersion),
+                    link.followUpUntil(),
+                    link.stateOn(today) == Link.State.EXPIRED);
         }
     }
 
@@ -201,8 +217,9 @@ class LinkController {
                                         schema = @Schema(implementation = ApiProblem.class)))
             })
     List<ClientLinkResponse> mine(@AuthenticationPrincipal Jwt jwt) {
+        LocalDate today = manageLinks.today();
         return manageLinks.listMine(jwt.getSubject()).stream()
-                .map(view -> ClientLinkResponse.of(view.link(), view.professionalName(), view.consentVersion()))
+                .map(view -> ClientLinkResponse.of(view.link(), view.professionalName(), view.consentVersion(), today))
                 .toList();
     }
 
@@ -273,6 +290,71 @@ class LinkController {
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody RenewConsentRequest request) {
         String version = manageLinks.renewConsent(jwt.getSubject(), id, request.consent(), request.termsVersion());
         return new LinkConsentResponse(id, version);
+    }
+
+    @Schema(name = "FollowUpRequest", description = "Data nova do acompanhamento.")
+    record FollowUpRequest(
+            @Schema(
+                    description = "Último dia do acompanhamento, de hoje até 12 meses à frente (America/Sao_Paulo).",
+                    example = "2027-02-28")
+            LocalDate followUpUntil) {}
+
+    @Schema(name = "LinkFollowUp", description = "Data do acompanhamento que passou a valer no vínculo.")
+    record FollowUpResponse(UUID id, LocalDate followUpUntil) {}
+
+    @PutMapping(path = "/{id}/follow-up", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "O profissional muda a data do acompanhamento, inclusive de um vínculo vencido há até 30 dias",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Data gravada; o acesso do profissional vale até ela."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Data ausente, no passado ou a mais de 12 meses.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "Vínculo não encontrado, ou a conta não é o profissional dele.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "Vínculo encerrado ou vencido há mais de 30 dias: só um convite novo.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class)))
+            })
+    FollowUpResponse renewFollowUp(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody FollowUpRequest request) {
+        Link link = manageLinks.renewFollowUp(jwt.getSubject(), id, request.followUpUntil());
+        return new FollowUpResponse(link.id(), link.followUpUntil());
+    }
+
+    @ExceptionHandler(Link.RenewalClosedException.class)
+    ProblemDetail renewalClosed(Link.RenewalClosedException exception) {
+        return InvitationController.problem(HttpStatus.CONFLICT, "Vínculo sem renovação", exception.getMessage());
+    }
+
+    @ExceptionHandler(Link.InvalidFollowUpException.class)
+    ProblemDetail invalidFollowUp(Link.InvalidFollowUpException exception) {
+        ProblemDetail problem = InvitationController.problem(
+                HttpStatus.BAD_REQUEST, "Dados inválidos", "Um ou mais campos são inválidos.");
+        problem.setProperty("errors", List.of(Map.of("field", "followUpUntil", "message", exception.getMessage())));
+        return problem;
     }
 
     @ExceptionHandler(ManageLinks.EndedLinkException.class)

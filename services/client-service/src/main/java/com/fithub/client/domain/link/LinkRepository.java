@@ -3,6 +3,7 @@ package com.fithub.client.domain.link;
 import com.fithub.client.domain.invitation.SharedData;
 import com.fithub.client.domain.professional.ProfessionalType;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -13,20 +14,42 @@ public interface LinkRepository {
 
     Optional<Link> findById(UUID id);
 
-    /** Se o profissional tem vínculo ativo com o cliente (BR-02). */
-    boolean hasActiveLink(UUID professionalId, UUID clientId);
+    /**
+     * Se o profissional tem acesso aos dados do cliente neste dia (BR-02, BR-05): vínculo ativo e dentro da data do
+     * acompanhamento. Vínculo vencido responde como sem vínculo (DEV-0224).
+     */
+    boolean hasActiveLink(UUID professionalId, UUID clientId, LocalDate today);
 
     /** Vínculo com o nome do profissional e a versão do último termo aceito, para a lista do cliente. */
     record WithProfessional(Link link, String professionalName, String consentVersion) {}
 
-    /** Vínculo ativo com o nome do cliente, para a lista do profissional. */
-    record ActiveClient(UUID linkId, UUID clientId, String clientName, Instant startedAt) {}
+    /**
+     * Vínculo com o nome do cliente, para a lista do profissional: os ativos e os vencidos que ele ainda pode renovar.
+     *
+     * @param expired a data do acompanhamento passou, e o profissional está sem acesso até renovar
+     */
+    record ActiveClient(
+            UUID linkId,
+            UUID clientId,
+            String clientName,
+            Instant startedAt,
+            LocalDate followUpUntil,
+            boolean expired) {}
 
     /** Vínculos do cliente, ativos e encerrados, do mais novo para o mais antigo. */
     List<WithProfessional> listByClient(UUID clientId);
 
-    /** Vínculos ativos do profissional, do mais novo para o mais antigo. */
-    List<ActiveClient> listActiveByProfessional(UUID professionalId);
+    /**
+     * Vínculos do profissional que não foram encerrados e estão ativos ou ainda podem ser renovados neste dia, do mais
+     * novo para o mais antigo.
+     */
+    List<ActiveClient> listActiveByProfessional(UUID professionalId, LocalDate today);
+
+    /**
+     * Grava a data nova do acompanhamento se o vínculo ainda puder ser renovado neste dia, numa instrução só. Devolve
+     * {@code false} se ele foi encerrado ou passou do prazo enquanto o pedido chegava.
+     */
+    boolean renew(Link renewed, LocalDate today);
 
     /**
      * Grava o encerramento se o vínculo ainda estiver ativo, numa instrução só. Devolve {@code false} se outro

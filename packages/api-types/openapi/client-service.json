@@ -344,6 +344,11 @@
             "enum" : [ "CLIENT", "PROFESSIONAL" ],
             "type" : "string"
           },
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.",
+            "format" : "date",
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -389,6 +394,15 @@
           "endedBy" : {
             "enum" : [ "CLIENT", "PROFESSIONAL" ],
             "type" : [ "string", "null" ]
+          },
+          "expired" : {
+            "description" : "Vínculo ativo com a data do acompanhamento vencida: o profissional está sem acesso até renovar.",
+            "type" : "boolean"
+          },
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.",
+            "format" : "date",
+            "type" : "string"
           },
           "id" : {
             "format" : "uuid",
@@ -488,12 +502,31 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "followUpMonths" : {
+            "description" : "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1,
+            "type" : "integer"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
           "link" : {
             "description" : "Link do convite; só aparece nesta resposta.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FollowUpRequest" : {
+        "description" : "Data nova do acompanhamento.",
+        "properties" : {
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento, de hoje até 12 meses à frente (America/Sao_Paulo).",
+            "example" : "2027-02-28",
+            "format" : "date",
             "type" : "string"
           }
         },
@@ -589,6 +622,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "followUpMonths" : {
+            "description" : "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1,
+            "type" : "integer"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -618,6 +658,13 @@
             "description" : "Vazio para o código pessoal do profissional, que não vence.",
             "format" : "date-time",
             "type" : [ "string", "null" ]
+          },
+          "followUpMonths" : {
+            "description" : "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224); depois disso o profissional perde o acesso, a menos que renove.",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1,
+            "type" : "integer"
           },
           "kind" : {
             "enum" : [ "INVITATION", "PROFESSIONAL_CODE" ],
@@ -657,6 +704,13 @@
             "maxLength" : 254,
             "minLength" : 0,
             "type" : "string"
+          },
+          "followUpMonths" : {
+            "description" : "Por quantos meses o acompanhamento dura a partir do aceite, de 1 a 12 (DEV-0224). Sem valor, 3.",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
           }
         },
         "type" : "object"
@@ -672,6 +726,11 @@
       },
       "Link" : {
         "properties" : {
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.",
+            "format" : "date",
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -706,6 +765,20 @@
         "description" : "Versão do termo que passou a valer no vínculo.",
         "properties" : {
           "consentVersion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LinkFollowUp" : {
+        "description" : "Data do acompanhamento que passou a valer no vínculo.",
+        "properties" : {
+          "followUpUntil" : {
+            "format" : "date",
             "type" : "string"
           },
           "id" : {
@@ -843,6 +916,15 @@
             "type" : "string"
           },
           "clientName" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "description" : "A data passou: o profissional está sem acesso aos dados do cliente até renovar (PUT /links/{id}/follow-up), o que pode fazer por até 30 dias.",
+            "type" : "boolean"
+          },
+          "followUpUntil" : {
+            "description" : "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.",
+            "format" : "date",
             "type" : "string"
           },
           "linkId" : {
@@ -2110,6 +2192,84 @@
         "tags" : [ "Vínculos" ]
       }
     },
+    "/links/{id}/follow-up" : {
+      "put" : {
+        "operationId" : "renewFollowUp",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FollowUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkFollowUp"
+                }
+              }
+            },
+            "description" : "Data gravada; o acesso do profissional vale até ela."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Data ausente, no passado ou a mais de 12 meses."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Vínculo não encontrado, ou a conta não é o profissional dele."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Vínculo encerrado ou vencido há mais de 30 dias: só um convite novo."
+          }
+        },
+        "summary" : "O profissional muda a data do acompanhamento, inclusive de um vínculo vencido há até 30 dias",
+        "tags" : [ "Vínculos" ]
+      }
+    },
     "/professionals/me/clients" : {
       "get" : {
         "operationId" : "mine_6",
@@ -2125,7 +2285,7 @@
                 }
               }
             },
-            "description" : "Vínculos ativos, do mais novo para o mais antigo."
+            "description" : "Vínculos ativos e vencidos há até 30 dias (expired), do mais novo para o mais antigo."
           },
           "401" : {
             "content" : {
@@ -2148,7 +2308,7 @@
             "description" : "A conta não é profissional."
           }
         },
-        "summary" : "Clientes com vínculo ativo do profissional autenticado",
+        "summary" : "Clientes do profissional autenticado com vínculo ativo ou vencido que ainda pode ser renovado",
         "tags" : [ "Vínculos" ]
       }
     },

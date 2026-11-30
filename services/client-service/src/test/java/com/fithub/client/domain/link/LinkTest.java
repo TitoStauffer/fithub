@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fithub.client.domain.professional.ProfessionalType;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,79 @@ class LinkTest {
     private static final UUID PROFESSIONAL = UUID.randomUUID();
 
     private static Link active() {
-        return Link.start(UUID.randomUUID(), CLIENT, PROFESSIONAL, ProfessionalType.PERSONAL_TRAINER, null, NOW);
+        return Link.start(UUID.randomUUID(), CLIENT, PROFESSIONAL, ProfessionalType.PERSONAL_TRAINER, null, NOW, 3);
+    }
+
+    /** O dia do aceite dos testes (23/11/2026 em São Paulo) e a data de um vínculo de 3 meses. */
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 23);
+
+    private static final LocalDate UNTIL = LocalDate.of(2027, 2, 23);
+
+    @Test
+    void theLinkStartsWithTheAcceptanceDatePlusTheDurationOnTheSaoPauloCalendar() {
+        assertThat(active().followUpUntil()).isEqualTo(UNTIL);
+        // 02h de 24/11 em UTC ainda é 23/11 em São Paulo: a data conta a partir do dia local.
+        Link lateNight = Link.start(
+                UUID.randomUUID(),
+                CLIENT,
+                PROFESSIONAL,
+                ProfessionalType.PERSONAL_TRAINER,
+                null,
+                Instant.parse("2026-11-24T02:00:00Z"),
+                1);
+        assertThat(lateNight.followUpUntil()).isEqualTo(LocalDate.of(2026, 12, 23));
+    }
+
+    @Test
+    void untilTheDateTheLinkIsActiveAndTheNextDayItIsExpired() {
+        Link link = active();
+
+        assertThat(link.stateOn(TODAY)).isEqualTo(Link.State.ACTIVE);
+        assertThat(link.stateOn(UNTIL)).isEqualTo(Link.State.ACTIVE);
+        assertThat(link.stateOn(UNTIL.plusDays(1))).isEqualTo(Link.State.EXPIRED);
+        // Encerrado continua encerrado, com a data vencida ou não.
+        assertThat(link.end(Link.Party.CLIENT, NOW).stateOn(TODAY)).isEqualTo(Link.State.ENDED);
+        assertThat(link.end(Link.Party.CLIENT, NOW).stateOn(UNTIL.plusDays(1))).isEqualTo(Link.State.ENDED);
+    }
+
+    @Test
+    void anExpiredLinkIsRenewableFor30DaysAndAnEndedOneNever() {
+        Link link = active();
+
+        assertThat(link.renewableOn(TODAY)).isTrue();
+        assertThat(link.renewableOn(UNTIL.plusDays(30))).isTrue();
+        assertThat(link.renewableOn(UNTIL.plusDays(31))).isFalse();
+        assertThat(link.end(Link.Party.PROFESSIONAL, NOW).renewableOn(TODAY)).isFalse();
+    }
+
+    @Test
+    void renewingChangesOnlyTheDateAndAcceptsFromTodayUpTo12Months() {
+        Link link = active();
+        LocalDate day = UNTIL.plusDays(10);
+
+        Link renewed = link.renew(day.plusMonths(2), day);
+
+        assertThat(renewed.followUpUntil()).isEqualTo(day.plusMonths(2));
+        assertThat(renewed.stateOn(day)).isEqualTo(Link.State.ACTIVE);
+        assertThat(renewed)
+                .usingRecursiveComparison()
+                .ignoringFields("followUpUntil")
+                .isEqualTo(link);
+        assertThat(link.renew(day, day).followUpUntil()).isEqualTo(day);
+        assertThat(link.renew(day.plusMonths(12), day).followUpUntil()).isEqualTo(day.plusMonths(12));
+        assertThatThrownBy(() -> link.renew(day.minusDays(1), day)).isInstanceOf(Link.InvalidFollowUpException.class);
+        assertThatThrownBy(() -> link.renew(day.plusMonths(12).plusDays(1), day))
+                .isInstanceOf(Link.InvalidFollowUpException.class);
+    }
+
+    @Test
+    void afterTheGracePeriodOrEndedTheRenewalIsRejected() {
+        Link link = active();
+        LocalDate late = UNTIL.plusDays(31);
+
+        assertThatThrownBy(() -> link.renew(late.plusMonths(1), late)).isInstanceOf(Link.RenewalClosedException.class);
+        assertThatThrownBy(() -> link.end(Link.Party.CLIENT, NOW).renew(TODAY.plusMonths(1), TODAY))
+                .isInstanceOf(Link.RenewalClosedException.class);
     }
 
     @Test
@@ -48,14 +121,15 @@ class LinkTest {
                         null,
                         NOW,
                         null,
-                        null))
+                        null,
+                        UNTIL))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void ninguemSeVinculaASiMesmo() {
-        assertThatThrownBy(
-                        () -> Link.start(UUID.randomUUID(), CLIENT, CLIENT, ProfessionalType.NUTRITIONIST, null, NOW))
+        assertThatThrownBy(() ->
+                        Link.start(UUID.randomUUID(), CLIENT, CLIENT, ProfessionalType.NUTRITIONIST, null, NOW, 3))
                 .isInstanceOf(LinkRuleException.class);
     }
 }

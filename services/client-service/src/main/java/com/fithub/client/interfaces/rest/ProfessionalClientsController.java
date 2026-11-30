@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -108,13 +109,28 @@ class ProfessionalClientsController {
     }
 
     @Schema(name = "ProfessionalClient")
-    record ClientResponse(UUID linkId, UUID clientId, String clientName, Instant startedAt) {}
+    record ClientResponse(
+            UUID linkId,
+            UUID clientId,
+            String clientName,
+            Instant startedAt,
+
+            @Schema(description = "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.")
+            LocalDate followUpUntil,
+
+            @Schema(
+                    description = "A data passou: o profissional está sem acesso aos dados do cliente até renovar"
+                            + " (PUT /links/{id}/follow-up), o que pode fazer por até 30 dias.")
+            boolean expired) {}
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
-            summary = "Clientes com vínculo ativo do profissional autenticado",
+            summary = "Clientes do profissional autenticado com vínculo ativo ou vencido que ainda pode ser renovado",
             responses = {
-                @ApiResponse(responseCode = "200", description = "Vínculos ativos, do mais novo para o mais antigo."),
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Vínculos ativos e vencidos há até 30 dias (expired), do mais novo para o mais"
+                                + " antigo."),
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",
@@ -132,8 +148,13 @@ class ProfessionalClientsController {
             })
     List<ClientResponse> mine(@AuthenticationPrincipal Jwt jwt) {
         return manageLinks.listClients(jwt.getSubject()).stream()
-                .map(client ->
-                        new ClientResponse(client.linkId(), client.clientId(), client.clientName(), client.startedAt()))
+                .map(client -> new ClientResponse(
+                        client.linkId(),
+                        client.clientId(),
+                        client.clientName(),
+                        client.startedAt(),
+                        client.followUpUntil(),
+                        client.expired()))
                 .toList();
     }
 }

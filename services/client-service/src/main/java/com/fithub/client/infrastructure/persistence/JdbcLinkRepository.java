@@ -1,6 +1,7 @@
 package com.fithub.client.infrastructure.persistence;
 
 import com.fithub.client.domain.invitation.SharedData;
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.professional.ProfessionalType;
@@ -10,6 +11,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +29,8 @@ class JdbcLinkRepository implements LinkRepository {
             "select c.terms_version from consent c where c.link_id = l.id order by c.granted_at desc, c.id desc limit 1";
 
     private static final String COLUMNS =
-            "id, client_id, professional_id, professional_type, status, invitation_id, started_at, ended_at, ended_by";
+            "id, client_id, professional_id, professional_type, status, invitation_id, started_at, ended_at, ended_by,"
+                    + " follow_up_until";
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -46,14 +49,15 @@ class JdbcLinkRepository implements LinkRepository {
     }
 
     @Override
-    public boolean hasActiveLink(UUID professionalId, UUID clientId) {
+    public boolean hasActiveLink(UUID professionalId, UUID clientId, LocalDate today) {
         return jdbc.sql("""
                         select exists (select 1 from client_link
                                         where professional_id = :professionalId and client_id = :clientId
-                                          and status = 'ACTIVE')
+                                          and status = 'ACTIVE' and follow_up_until >= :today)
                         """)
                 .param("professionalId", professionalId)
                 .param("clientId", clientId)
+                .param("today", today)
                 .query(Boolean.class)
                 .single();
     }
@@ -71,21 +75,42 @@ class JdbcLinkRepository implements LinkRepository {
     }
 
     @Override
-    public List<ActiveClient> listActiveByProfessional(UUID professionalId) {
-        // O nome vem do perfil do cliente (o aceite exige o perfil); nada de saúde nesta lista.
+    public List<ActiveClient> listActiveByProfessional(UUID professionalId, LocalDate today) {
+        // O nome vem do perfil do cliente (o aceite exige o perfil); nada de saúde nesta lista. Os vencidos entram só
+        // enquanto o profissional ainda pode renovar (DEV-0224).
         return jdbc.sql("""
-                        select l.id, l.client_id, c.name, l.started_at
+                        select l.id, l.client_id, c.name, l.started_at, l.follow_up_until
                           from client_link l join client_profile c on c.account_id = l.client_id::text
                          where l.professional_id = :professionalId and l.status = 'ACTIVE'
+                           and l.follow_up_until >= :lastRenewable
                          order by l.started_at desc, l.id desc
                         """)
                 .param("professionalId", professionalId)
-                .query((row, index) -> new ActiveClient(
-                        row.getObject("id", UUID.class),
-                        row.getObject("client_id", UUID.class),
-                        row.getString("name"),
-                        row.getTimestamp("started_at").toInstant()))
+                .param("lastRenewable", today.minusDays(FollowUp.GRACE_DAYS))
+                .query((row, index) -> {
+                    LocalDate followUpUntil = row.getObject("follow_up_until", LocalDate.class);
+                    return new ActiveClient(
+                            row.getObject("id", UUID.class),
+                            row.getObject("client_id", UUID.class),
+                            row.getString("name"),
+                            row.getTimestamp("started_at").toInstant(),
+                            followUpUntil,
+                            today.isAfter(followUpUntil));
+                })
                 .list();
+    }
+
+    @Override
+    public boolean renew(Link renewed, LocalDate today) {
+        return jdbc.sql("""
+                                update client_link set follow_up_until = :until
+                                 where id = :id and status = 'ACTIVE' and follow_up_until >= :lastRenewable
+                                """)
+                        .param("until", renewed.followUpUntil())
+                        .param("id", renewed.id())
+                        .param("lastRenewable", today.minusDays(FollowUp.GRACE_DAYS))
+                        .update()
+                == 1;
     }
 
     @Override
@@ -123,8 +148,9 @@ class JdbcLinkRepository implements LinkRepository {
         try {
             jdbc.sql("""
                             insert into client_link (id, client_id, professional_id, professional_type, status,
-                                invitation_id, started_at)
-                            values (:id, :clientId, :professionalId, :type, :status, :invitationId, :startedAt)
+                                invitation_id, started_at, follow_up_until)
+                            values (:id, :clientId, :professionalId, :type, :status, :invitationId, :startedAt,
+                                :followUpUntil)
                             """)
                     .param("id", link.id())
                     .param("clientId", link.clientId())
@@ -133,6 +159,7 @@ class JdbcLinkRepository implements LinkRepository {
                     .param("status", link.status().name())
                     .param("invitationId", link.invitationId())
                     .param("startedAt", Timestamp.from(link.startedAt()))
+                    .param("followUpUntil", link.followUpUntil())
                     .update();
         } catch (DuplicateKeyException duplicate) {
             // O índice parcial ux_client_link_active_type recusou: outro aceite do mesmo tipo ganhou a corrida.
@@ -169,6 +196,7 @@ class JdbcLinkRepository implements LinkRepository {
                 row.getObject("invitation_id", UUID.class),
                 row.getTimestamp("started_at").toInstant(),
                 endedAt == null ? null : endedAt.toInstant(),
-                endedBy == null ? null : Link.Party.valueOf(endedBy));
+                endedBy == null ? null : Link.Party.valueOf(endedBy),
+                row.getObject("follow_up_until", LocalDate.class));
     }
 }

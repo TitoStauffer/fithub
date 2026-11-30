@@ -5,6 +5,7 @@ import com.fithub.client.domain.assessment.AssessmentRepository;
 import com.fithub.client.domain.assessment.BodySeries;
 import com.fithub.client.domain.assessment.Circumferences;
 import com.fithub.client.domain.assessment.Skinfolds;
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
 import com.fithub.client.domain.profile.ClientProfileRepository;
@@ -147,7 +148,7 @@ public class ManageAssessments {
 
     private UUID requireActiveLink(String professionalAccount, UUID clientId) {
         UUID professionalId = UUID.fromString(professionalAccount);
-        if (!links.hasActiveLink(professionalId, clientId)) {
+        if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {
             throw new NotFoundException("Cliente não encontrado.");
         }
         return professionalId;

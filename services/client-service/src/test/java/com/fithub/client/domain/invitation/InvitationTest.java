@@ -15,7 +15,26 @@ class InvitationTest {
     private static final Instant NOW = Instant.parse("2026-11-23T12:00:00Z");
 
     private static Invitation invitation(String email) {
-        return Invitation.create(UUID.randomUUID(), UUID.randomUUID(), email, "t".repeat(64), "c".repeat(64), NOW);
+        return invitation(email, null);
+    }
+
+    private static Invitation invitation(String email, Integer followUpMonths) {
+        return Invitation.create(
+                UUID.randomUUID(), UUID.randomUUID(), email, "t".repeat(64), "c".repeat(64), NOW, followUpMonths);
+    }
+
+    @Test
+    void theInvitationCarriesTheFollowUpDurationFrom1To12MonthsWith3ByDefault() {
+        assertThat(invitation(null).followUpMonths()).isEqualTo(3);
+        assertThat(invitation(null, 1).followUpMonths()).isEqualTo(1);
+        assertThat(invitation(null, 12).followUpMonths()).isEqualTo(12);
+        assertThat(invitation(null, 6).cancel(NOW).followUpMonths()).isEqualTo(6);
+        for (int invalid : new int[] {0, 13, -1}) {
+            assertThatThrownBy(() -> invitation(null, invalid))
+                    .isInstanceOfSatisfying(
+                            InvalidInvitationException.class,
+                            exception -> assertThat(exception.field()).isEqualTo("followUpMonths"));
+        }
     }
 
     @Test
@@ -81,7 +100,8 @@ class InvitationTest {
                 Invitation.Status.ACCEPTED,
                 pending.expiresAt(),
                 pending.createdAt(),
-                null);
+                null,
+                pending.followUpMonths());
 
         assertThat(accepted.usableAt(NOW)).isFalse();
         assertThat(accepted.stateAt(NOW)).isEqualTo(Invitation.State.ACCEPTED);

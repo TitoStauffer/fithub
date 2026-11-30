@@ -38,6 +38,12 @@ class LinkMetricsTest extends ServiceIntegrationTest {
         link(personal, "PERSONAL_TRAINER", "ENDED");
         link(professional("PERSONAL_TRAINER"), "PERSONAL_TRAINER", "ENDED");
         link(professional("NUTRITIONIST"), "NUTRITIONIST", "ACTIVE");
+        // Vínculo vencido não conta como ativo, nem o profissional que só tem vínculo vencido (DEV-0224). No dia da
+        // data,
+        // ainda conta.
+        link(personal, "PERSONAL_TRAINER", "ACTIVE", -1);
+        link(professional("PERSONAL_TRAINER"), "PERSONAL_TRAINER", "ACTIVE", -1);
+        link(professional("NUTRITIONIST"), "NUTRITIONIST", "ACTIVE", -1);
         gauges.refresh();
 
         assertThat(value(LinkMetrics.ACTIVE_LINKS, "PERSONAL") - links).isEqualTo(2);
@@ -74,11 +80,16 @@ class LinkMetricsTest extends ServiceIntegrationTest {
     }
 
     private void link(UUID professional, String type, String status) {
+        link(professional, type, status, 90);
+    }
+
+    /** Vínculo com o acompanhamento indo até daqui a estes dias; negativo é vencido. */
+    private void link(UUID professional, String type, String status, int followUpInDays) {
         boolean ended = status.equals("ENDED");
         jdbc.sql("insert into client_link (id, client_id, professional_id, professional_type, status, started_at,"
-                        + " ended_at, ended_by) values (?, ?, ?, ?, ?, now() - interval '10 days', "
+                        + " ended_at, ended_by, follow_up_until) values (?, ?, ?, ?, ?, now() - interval '10 days', "
                         + (ended ? "now(), 'CLIENT'" : "null, null")
-                        + ")")
+                        + ", (now() at time zone 'America/Sao_Paulo')::date + " + followUpInDays + ")")
                 .params(UUID.randomUUID(), UUID.randomUUID(), professional, type, status)
                 .update();
     }

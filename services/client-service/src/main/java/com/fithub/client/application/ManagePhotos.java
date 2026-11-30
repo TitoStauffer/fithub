@@ -6,6 +6,7 @@ import com.fithub.client.domain.assessment.InvalidAssessmentException;
 import com.fithub.client.domain.assessment.Photo;
 import com.fithub.client.domain.assessment.PhotoRepository;
 import com.fithub.client.domain.assessment.PhotoStorage;
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
 import java.net.URI;
@@ -102,7 +103,7 @@ public class ManagePhotos {
     }
 
     public List<Viewable> listForClient(String professionalAccount, UUID clientId, UUID assessmentId) {
-        if (!links.hasActiveLink(UUID.fromString(professionalAccount), clientId)) {
+        if (!links.hasActiveLink(UUID.fromString(professionalAccount), clientId, FollowUp.today(clock.instant()))) {
             throw new ManageAssessments.NotFoundException("Cliente não encontrado.");
         }
         assessments
