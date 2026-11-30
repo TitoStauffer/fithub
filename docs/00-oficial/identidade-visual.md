@@ -63,6 +63,7 @@ confere estes pares em teste.
 | Borda de controle sobre fundo / cartão (3:1) | 3,3:1 / 3,8:1 |
 | Anel de foco (destaque) sobre fundo / cartão (3:1) | 4,0:1 / 4,5:1 |
 | Cartão e destaque suave sobre o texto (barra do descanso) | 14,9:1 / 12,4:1 |
+| Ícone branco sobre o sucesso (✓ da série feita, 3:1) | 5,9:1 |
 
 ### Modo escuro
 
@@ -172,6 +173,16 @@ Decisões do Tito na DEV-0198, para a sessão de treino, que é usada na academi
 - **Descanso em barra embaixo da tela**, no texto como fundo, com o tempo no cartão e "+15 s" e "Pular" no destaque
   suave, deixando o treino visível para conferir a próxima série. Vibra de leve no fim. A sessão usa o título
   compacto no cabeçalho, porque a barra fica fora da rolagem.
+
+Decisões do Tito na DEV-0199, para a dieta, vistas em telas completas lado a lado:
+
+- **Consumido do dia em destaque** nas refeições de hoje: as calorias grandes no destaque como texto ("1.240 de 2.100
+  kcal"), com o aviso de que é estimado pelo que a pessoa marcou, e uma barra por macro (proteína, carboidrato e
+  gordura) no destaque sobre o divisor, contra o plano. Feita conta a refeição inteira, parcial conta metade, não
+  feita não conta, e o alimento trocado conta pelos macros da alternativa. Os números vão escritos ao lado da barra.
+- **Registro da refeição numa tela só**: "Como foi?" num seletor em uma linha (Feita, Parcial e Não feita, cheio no
+  destaque quando escolhido), a lista dos alimentos com "Trocar" em cada um que tem alternativa (a linha passa a
+  dizer o que foi comido no lugar), o desvio, a foto do prato e "Salvar registro".
 
 ## Web do profissional
 

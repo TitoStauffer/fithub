@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, OfflineError, type MealPlanToday } from '../../lib/api';
-import { Alert, Button, Choice, Field, Screen, space, Text } from '../../ui';
+import { Alert, Button, Card, Choice, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import type { MealPhotoSource, MealShot } from './mealPhotoSource';
-import { LOG_STATUSES, MAX_DEVIATION, amountText, newLogId, type LogStatus, type MealsApi } from './mealsApi';
+import {
+    LOG_STATUSES,
+    MAX_DEVIATION,
+    amountText,
+    newLogId,
+    unitOf,
+    type LogStatus,
+    type MealsApi,
+} from './mealsApi';
 
 /**
  * Registro de uma refeição de hoje (DEV-0090, FR-50, FR-51): como foi (feita, parcial ou não feita), a alternativa
@@ -45,6 +54,8 @@ export function MealLogScreen({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [error, setError] = useState<string>();
     const [saving, setSaving] = useState(false);
+    // O alimento com as trocas abertas.
+    const [swapping, setSwapping] = useState<number>();
 
     if (!plan || !meal) {
         return (
@@ -127,9 +138,14 @@ export function MealLogScreen({
     return (
         <Screen title={`${existing ? 'Corrigir registro' : 'Registrar refeição'}: ${meal.name}`}>
             <Text variant="bodyStrong">Como foi?</Text>
-            <View style={styles.row} accessibilityLabel="Como foi a refeição">
+            {/* Seletor em uma linha, escolha do Tito na DEV-0199. */}
+            <View
+                style={styles.segmented}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Como foi a refeição"
+            >
                 {LOG_STATUSES.map((option) => (
-                    <Option
+                    <Segment
                         key={option.value}
                         label={option.label}
                         checked={status === option.value}
@@ -138,30 +154,66 @@ export function MealLogScreen({
                 ))}
             </View>
             {errors.status ? <Alert>{errors.status}</Alert> : null}
-            {status && status !== 'SKIPPED'
-                ? (meal.items ?? []).map((item, index) =>
-                      (item.alternatives ?? []).length === 0 ? null : (
-                          <View key={`${item.foodId}-${index}`} style={styles.item}>
-                              <Text>O que você comeu no lugar de {item.foodName}?</Text>
-                              <View style={styles.row}>
-                                  <Option
-                                      label={`${item.foodName} (${amountText(item)})`}
-                                      checked={choices[index] === undefined}
-                                      onPress={() => choose(index, undefined)}
-                                  />
-                                  {(item.alternatives ?? []).map((alternative, position) => (
-                                      <Option
-                                          key={`${alternative.foodId}-${position}`}
-                                          label={`${alternative.foodName} (${alternative.amount} ${alternative.baseUnit === 'ML' ? 'ml' : 'g'})`}
-                                          checked={choices[index] === position}
-                                          onPress={() => choose(index, position)}
-                                      />
-                                  ))}
-                              </View>
-                          </View>
-                      ),
-                  )
-                : null}
+            {status && status !== 'SKIPPED' ? (
+                <Card style={styles.items}>
+                    {(meal.items ?? []).map((item, index) => {
+                        const alternatives = item.alternatives ?? [];
+                        const chosen =
+                            choices[index] === undefined ? undefined : alternatives[choices[index]];
+                        const open = swapping === index;
+                        return (
+                            <View
+                                key={`${item.foodId}-${index}`}
+                                style={[styles.food, index > 0 ? styles.foodDivider : null]}
+                            >
+                                <View style={styles.foodLine}>
+                                    <View style={styles.foodName}>
+                                        <Text>{chosen ? chosen.foodName : item.foodName}</Text>
+                                        <Text variant="secondary" color="textSecondary">
+                                            {chosen
+                                                ? `${chosen.amount} ${unitOf(chosen.baseUnit)}, no lugar de ${item.foodName}`
+                                                : amountText(item)}
+                                        </Text>
+                                    </View>
+                                    {alternatives.length > 0 ? (
+                                        <Pressable
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Trocar ${item.foodName}`}
+                                            accessibilityState={{ expanded: open }}
+                                            onPress={() => setSwapping(open ? undefined : index)}
+                                            style={({ pressed }) => [
+                                                styles.swap,
+                                                pressed ? styles.pressed : null,
+                                            ]}
+                                        >
+                                            <Text variant="bodyStrong" color="accentText">
+                                                {open ? 'Fechar' : 'Trocar'}
+                                            </Text>
+                                        </Pressable>
+                                    ) : null}
+                                </View>
+                                {open ? (
+                                    <View style={styles.row}>
+                                        <Option
+                                            label={`${item.foodName} (${amountText(item)})`}
+                                            checked={choices[index] === undefined}
+                                            onPress={() => choose(index, undefined)}
+                                        />
+                                        {alternatives.map((alternative, position) => (
+                                            <Option
+                                                key={`${alternative.foodId}-${position}`}
+                                                label={`${alternative.foodName} (${alternative.amount} ${unitOf(alternative.baseUnit)})`}
+                                                checked={choices[index] === position}
+                                                onPress={() => choose(index, position)}
+                                            />
+                                        ))}
+                                    </View>
+                                ) : null}
+                            </View>
+                        );
+                    })}
+                </Card>
+            ) : null}
             <Field
                 label="Desvio (opcional)"
                 value={deviation}
@@ -192,6 +244,27 @@ export function MealLogScreen({
     );
 }
 
+/** Um estado do seletor em uma linha: cheio no destaque quando escolhido, com o papel de rádio. */
+function Segment({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+    return (
+        <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked }}
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={({ pressed }) => [
+                styles.segment,
+                checked ? styles.segmentOn : null,
+                pressed ? styles.pressed : null,
+            ]}
+        >
+            <Text variant="bodyStrong" color={checked ? 'onAccent' : 'accentText'}>
+                {label}
+            </Text>
+        </Pressable>
+    );
+}
+
 /** Escolha única do registro, como pílula com o papel de rádio. */
 function Option({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
     return <Choice role="radio" label={label} checked={checked} onPress={onPress} />;
@@ -199,5 +272,28 @@ function Option({ label, checked, onPress }: { label: string; checked: boolean; 
 
 const styles = StyleSheet.create({
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    item: { gap: space[1] },
+    segmented: {
+        flexDirection: 'row',
+        gap: space[1],
+        padding: space[1],
+        backgroundColor: colors.surface,
+        borderRadius: radius.md,
+        borderWidth: borderWidth.control,
+        borderColor: colors.divider,
+    },
+    segment: {
+        flex: 1,
+        minHeight: minTouchTarget,
+        borderRadius: radius.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    segmentOn: { backgroundColor: colors.accent },
+    items: { gap: 0, paddingVertical: space[1] },
+    food: { paddingVertical: space[2], gap: space[2] },
+    foodDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
+    foodLine: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+    foodName: { flex: 1 },
+    swap: { minHeight: minTouchTarget, paddingHorizontal: space[2], justifyContent: 'center' },
+    pressed: { opacity: pressedOpacity },
 });

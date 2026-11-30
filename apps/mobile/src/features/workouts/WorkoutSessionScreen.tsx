@@ -249,7 +249,10 @@ export function WorkoutSessionScreen({
                         drafts={drafts}
                         editing={editing}
                         busy={busy}
-                        openUrl={openUrl}
+                        openUrl={(url) =>
+                            // Sem app para abrir o link, o aparelho recusa: a tela avisa em vez de ficar parada.
+                            openUrl(url).catch(() => setError('Não deu para abrir o vídeo neste aparelho.'))
+                        }
                         onChoose={(exerciseId) =>
                             setChosen((all) => ({ ...all, [item.position ?? 0]: exerciseId }))
                         }

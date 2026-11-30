@@ -123,6 +123,8 @@ export const contrastPairs: readonly {
     // A barra do descanso da sessão (DEV-0198): fundo no texto, rótulo no cartão e ações no destaque suave.
     { foreground: 'surface', background: 'text', kind: 'text' },
     { foreground: 'accentSoft', background: 'text', kind: 'text' },
+    // O ✓ da série feita na sessão (DEV-0198): o ícone em "sobre o destaque" no sucesso.
+    { foreground: 'onAccent', background: 'success', kind: 'nonText' },
 ];
 
 /** Contraste mínimo de cada tipo de par, pela WCAG 2.2 AA. */

@@ -88,6 +88,31 @@ const signed = (value: number | undefined) => {
     return `${number > 0 ? '+' : ''}${oneDecimal(number)}`;
 };
 
+/** Quanto da refeição conta no consumido estimado, pelo registro de hoje. */
+export const CONSUMED_SHARE: Record<string, number> = { DONE: 1, PARTIAL: 0.5, SKIPPED: 0 };
+
+/**
+ * O consumido estimado de hoje (DEV-0199), pelo que a pessoa marcou: a refeição feita conta inteira, a parcial pela
+ * metade e a não feita não conta; o alimento trocado conta pelos macros da alternativa (o total da refeição mais a
+ * diferença da alternativa para o principal). Refeição sem registro não conta.
+ */
+export function consumedToday(today: MealPlanToday): Required<Omit<NutrientAmounts, 'fiberG'>> {
+    const total = { energyKcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    for (const log of today.logs ?? []) {
+        const meal = today.plan?.meals?.find((each) => each.position === log.mealPosition);
+        const share = CONSUMED_SHARE[log.status ?? ''] ?? 0;
+        if (!meal || share === 0) continue;
+        for (const key of Object.keys(total) as (keyof typeof total)[]) {
+            const swaps = (log.substitutions ?? []).reduce((sum, swap) => {
+                const item = meal.items?.[swap.itemPosition ?? -1];
+                return sum + (item?.alternatives?.[swap.alternative ?? -1]?.difference?.[key] ?? 0);
+            }, 0);
+            total[key] += share * ((meal.total?.[key] ?? 0) + swaps);
+        }
+    }
+    return total;
+}
+
 /** A diferença da alternativa para o principal, com sinal. */
 export function differenceText(amounts: NutrientAmounts | undefined): string {
     return `${signed(amounts?.energyKcal)} kcal · P ${signed(amounts?.proteinG)} g · C ${signed(
