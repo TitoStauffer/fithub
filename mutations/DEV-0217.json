@@ -187,6 +187,23 @@
                 "run",
                 "src/features/subscription"
             ]
+        },
+        {
+            "id": "M12",
+            "description": "O plano e o estado da assinatura saem do cartão da camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "import { Card } from '@/components/ui/card';",
+            "replace": "const Card = (props: object) => <div {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
         }
     ]
 }

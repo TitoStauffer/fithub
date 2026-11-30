@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -85,6 +85,14 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
             screen.getByText(/R\$\s?150,00 por mês nos 3 primeiros meses, depois R\$\s?200,00 por mês\./),
         ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
+        // O estado, o plano e o botão de assinar ficam no cartão da camada base (DEV-0217).
+        const card = screen.getByText('Teste grátis').closest('section');
+        expect(card).toHaveClass('rounded-lg', 'border-border', 'bg-card');
+        expect(card).toHaveTextContent(/em teste grátis\. Faltam 10 dias/);
+        expect(card).toHaveTextContent(/Plano mensal:/);
+        expect(
+            within(card as HTMLElement).getByRole('button', { name: 'Assinar com cartão' }),
+        ).toBeInTheDocument();
     });
 
     it('ativa, mostra até quando vale e não oferece outro checkout', async () => {

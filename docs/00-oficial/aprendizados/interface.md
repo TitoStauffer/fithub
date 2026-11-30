@@ -28,3 +28,12 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** para item visual (destaque, cartão, tom do aviso), a asserção confere a classe ou o papel, não só o
     texto. Se o mesmo item aparece em mais de um lugar (alimento principal e alternativa), a fixture exercita cada
     lugar, e cada um tem o seu mutante.
+- **Revisão:** QA do PR #419 (CHANGES_REQUESTED no HEAD `4b5f1f9`) · **PR:** #419
+  - **Impacto:** o critério 3 dizia que a assinatura usa os componentes base, e o plano e o estado já estavam num
+    `Card`. O teste conferia a etiqueta e os avisos, mas não o cartão, e nenhum mutante tirava o `Card`. O QA reprovou o
+    critério pela mesma falta do #418.
+  - **Correção:** o `SubscriptionPage.test.tsx` confere que o estado, o plano e o botão de assinar ficam dentro do
+    cartão (`rounded-lg border-border bg-card`). O mutante M12 troca o `Card` por um `div`.
+  - **Prevenção:** quando o critério diz "usa os componentes base", cada componente que a tela passou a usar conta como
+    um item (campo, tabela, cartão, aviso, etiqueta), com a sua asserção e o seu mutante. Antes do PR, cruzar os imports
+    de `@/components/ui` que o diff acrescentou com as asserções do teste.
