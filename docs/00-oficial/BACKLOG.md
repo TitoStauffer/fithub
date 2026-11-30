@@ -279,9 +279,21 @@ prática. A identidade está no [guia de identidade visual](identidade-visual.md
 | DEV-0198 | App: treino no novo visual, com a sessão pensada para a academia | M | DEV-0196 |
 | DEV-0199 | App: dieta no novo visual | M | DEV-0196 |
 | DEV-0200 | App: evolução e perfil no novo visual, com ilustrações nos estados vazios | M | DEV-0196 |
+| DEV-0210 | App: telas nos componentes base do tema | M | DEV-0195 |
 | DEV-0201 | Web: tema da identidade visual e componentes base | M | DEV-0194 |
 | DEV-0202 | Web: telas do profissional no novo visual (refinar e quebrar) | M | DEV-0201 |
-| DEV-0203 | Modo escuro no app e na web | M | DEV-0200, DEV-0202 |
+| DEV-0213 | Web: estrutura da área do profissional, com o menu lateral | M | DEV-0202 |
+| DEV-0214 | Web: clientes, convites e detalhe do cliente | M | DEV-0213 |
+| DEV-0215 | Web: exercícios e ficha do personal | M | DEV-0213 |
+| DEV-0216 | Web: alimentos e plano alimentar da nutricionista | M | DEV-0213 |
+| DEV-0217 | Web: avaliação, evolução e assinatura | M | DEV-0213 |
+| DEV-0218 | Telas de login (Keycloak) na paleta do guia | P | DEV-0201 |
+| DEV-0203 | Modo escuro no app e na web | M | DEV-0200, DEV-0213 a DEV-0217 |
+
+O refinamento da DEV-0202 (29/11/2026) quebrou as telas da web em DEV-0213 a DEV-0217, por área, cada uma de até 2
+dias, e a DEV-0218 traz as telas de login para a mesma paleta. A DEV-0213 (estrutura e menu lateral, escolhido pelo
+Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro já tem as decisões do Tito (fundo espresso, pêssego
+mais claro e a escolha do tema nas configurações), registradas na issue #385.
 
 ---
 
