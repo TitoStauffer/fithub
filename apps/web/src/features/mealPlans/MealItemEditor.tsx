@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import type { MealPlan } from '@/lib/nutritionApi';
 import { Alert } from '@/components/ui/alert';
+import { Input, Select } from '@/components/ui/field';
 
 import { FoodPicker } from './FoodPicker';
 import { LIMITS, differenceText, macrosText, unitLabel, type ItemForm } from './mealPlanForm';
@@ -64,7 +65,7 @@ export function MealItemEditor({
     });
 
     return (
-        <article aria-label={name} className="space-y-2 rounded-lg border border-border bg-card p-4">
+        <article aria-label={name} className="space-y-2 border-t border-border pt-3">
             <header className="flex flex-wrap items-center gap-2">
                 <h6 className="font-medium">{name}</h6>
                 {!readOnly ? (
@@ -103,7 +104,7 @@ export function MealItemEditor({
                 {item.measure === null ? (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantidade ({unit})</span>
-                        <input
+                        <Input
                             aria-label={`Quantidade de ${name}`}
                             inputMode="decimal"
                             className="w-24"
@@ -116,7 +117,7 @@ export function MealItemEditor({
                 ) : (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantas ({item.measure.name})</span>
-                        <input
+                        <Input
                             aria-label={`Quantas medidas de ${name}`}
                             inputMode="decimal"
                             className="w-24"
@@ -135,7 +136,7 @@ export function MealItemEditor({
                 {!readOnly && choosingMeasure ? (
                     <label className="space-y-1 text-sm">
                         <span className="block">Medida caseira</span>
-                        <select
+                        <Select
                             aria-label={`Medida caseira de ${name}`}
 
                             value={item.measure?.id ?? ''}
@@ -159,7 +160,7 @@ export function MealItemEditor({
                                     {measure.name} ({measure.amount} {unit})
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </label>
                 ) : null}
                 {saved ? (
@@ -182,7 +183,7 @@ export function MealItemEditor({
                             <li key={alternative.food.id} className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span>{alternative.food.name}</span>
-                                    <input
+                                    <Input
                                         aria-label={`Quantidade da alternativa ${alternative.food.name}`}
                                         inputMode="decimal"
                                         className="w-24"

@@ -34,6 +34,40 @@
                 "run",
                 "src/features/mealPlans"
             ]
+        },
+        {
+            "id": "M3",
+            "description": "O alimento da refeição volta a ser um cartão solto em vez de uma linha com divisor",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "<article aria-label={name} className=\"space-y-2 border-t border-border pt-3\">",
+            "replace": "<article aria-label={name} className=\"space-y-2 rounded-lg border border-border bg-card p-4\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os nutrientes do formulário de alimento deixam de ficar em grade",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "<div className=\"grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5\">",
+            "replace": "<div className=\"flex flex-wrap gap-3\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods"
+            ]
         }
     ]
 }

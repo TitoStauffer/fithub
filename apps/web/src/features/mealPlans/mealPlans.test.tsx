@@ -208,6 +208,9 @@ describe('planos alimentares do paciente', () => {
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
         await user.click(await screen.findByRole('button', { name: 'Adicionar Arroz, tipo 1, cozido' }));
         const rice = screen.getByRole('article', { name: 'Arroz, tipo 1, cozido' });
+        // O alimento é uma linha com divisor dentro da refeição, não um cartão solto (DEV-0216).
+        expect(rice).toHaveClass('border-t');
+        expect(rice).not.toHaveClass('bg-card');
         await user.clear(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'));
         await user.type(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'), '150');
         await user.type(

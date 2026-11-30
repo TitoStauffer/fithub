@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
@@ -184,7 +185,7 @@ function RestrictionEditor({
         <form noValidate onSubmit={submit} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Tipo</span>
-                <select
+                <Select
                     className="block"
                     value={form.kind}
                     onChange={(event) =>
@@ -198,7 +199,7 @@ function RestrictionEditor({
                             {KIND_LABELS[kind]}
                         </option>
                     ))}
-                </select>
+                </Select>
             </label>
             {errors.kind ? (
                 <p id="kind-erro" className="text-sm text-destructive">
@@ -207,7 +208,7 @@ function RestrictionEditor({
             ) : null}
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Descrição</span>
-                <input
+                <Input
                     className="block w-full"
                     value={form.description}
                     onChange={(event) => setForm({ ...form, description: event.target.value })}
@@ -221,7 +222,7 @@ function RestrictionEditor({
             ) : null}
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Termos (separados por vírgula)</span>
-                <input
+                <Input
                     className="block w-full"
                     placeholder="Ex.: leite, queijo, lactose"
                     value={form.terms}

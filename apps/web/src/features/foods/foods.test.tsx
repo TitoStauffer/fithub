@@ -114,8 +114,15 @@ describe('catálogo de alimentos', () => {
         replies.set('GET /foods?name=feijao&vegan=true&page=0&size=20', { status: 200, body: page([beans]) });
         renderAt('/app/alimentos');
 
-        const own = await screen.findByRole('article', { name: 'Granola da casa' });
+        const own = await screen.findByRole('row', { name: 'Granola da casa' });
         expect(within(own).getByText('Próprio')).toBeInTheDocument();
+        // A base de alimentos é uma tabela densa (DEV-0216).
+        const table = screen.getByRole('table', { name: 'Alimentos encontrados' });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Alimento', 'Por', 'Energia', 'Proteína', 'Carboidrato', 'Gordura', 'Ações']);
         expect(within(own).getByRole('link', { name: 'Editar' })).toHaveAttribute(
             'href',
             '/app/alimentos/f-granola/editar',
@@ -125,13 +132,18 @@ describe('catálogo de alimentos', () => {
         await user.selectOptions(screen.getByLabelText('Vegano'), 'true');
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
-        const card = await screen.findByRole('article', { name: 'Feijão, preto, cozido' });
+        const card = await screen.findByRole('row', { name: 'Feijão, preto, cozido' });
         expect(within(card).getByText('TACO')).toBeInTheDocument();
         expect(within(card).getByText('Vegano')).toBeInTheDocument();
-        expect(card).toHaveTextContent('Por 100 g: 77 kcal · P 4,5 g · C 14 g · G 0,5 g');
+        // Os valores por 100 ficam em colunas (DEV-0216).
+        expect(
+            within(card)
+                .getAllByRole('cell')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Feijão, preto, cozidoTACOVegano', '100 g', '77 kcal', '4,5 g', '14 g', '0,5 g', '']);
         // A TACO não é da nutricionista: sem editar nem arquivar.
         expect(within(card).queryByRole('button', { name: 'Arquivar' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('article', { name: 'Granola da casa' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('row', { name: 'Granola da casa' })).not.toBeInTheDocument();
     });
 
     it('arquivar pede confirmação e o alimento sai da busca', async () => {
@@ -140,7 +152,7 @@ describe('catálogo de alimentos', () => {
         replies.set('POST /foods/f-granola/archive', { status: 200, body: { ...granola, archived: true } });
         renderAt('/app/alimentos');
 
-        const own = await screen.findByRole('article', { name: 'Granola da casa' });
+        const own = await screen.findByRole('row', { name: 'Granola da casa' });
         await user.click(within(own).getByRole('button', { name: 'Arquivar' }));
         expect(sent('POST /foods/f-granola/archive')).toHaveLength(0);
         replies.set(`GET ${FIRST_PAGE}`, { status: 200, body: page([beans]) });
@@ -148,7 +160,7 @@ describe('catálogo de alimentos', () => {
 
         await waitFor(() => expect(sent('POST /foods/f-granola/archive')).toHaveLength(1));
         await waitFor(() =>
-            expect(screen.queryByRole('article', { name: 'Granola da casa' })).not.toBeInTheDocument(),
+            expect(screen.queryByRole('row', { name: 'Granola da casa' })).not.toBeInTheDocument(),
         );
     });
 });
@@ -169,6 +181,12 @@ describe('cadastro de alimento e receita', () => {
 
         await user.type(screen.getByLabelText('Nome'), 'Granola da casa');
         await user.type(screen.getByLabelText('Energia (kcal)'), '400');
+        // Os nutrientes ficam alinhados em grade, nos campos base (DEV-0216).
+        const nutrients = screen.getByLabelText('Energia (kcal)').closest('div.grid');
+        expect(nutrients).not.toBeNull();
+        expect(within(nutrients as HTMLElement).getByLabelText('Fibra (g, opcional)')).toHaveClass(
+            'border-input',
+        );
         await user.type(screen.getByLabelText('Proteína (g)'), '10');
         await user.type(screen.getByLabelText('Carboidrato (g)'), '60');
         await user.type(screen.getByLabelText('Gordura (g)'), '15,5');

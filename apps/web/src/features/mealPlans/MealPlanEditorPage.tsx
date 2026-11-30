@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
@@ -261,7 +262,7 @@ function MealPlanEditor({
                 <div className="flex flex-wrap gap-3">
                     <label className="block space-y-1">
                         <span className="text-sm font-medium">Nome do plano</span>
-                        <input
+                        <Input
                             className="block"
                             value={form.name}
                             disabled={readOnly}
@@ -271,7 +272,7 @@ function MealPlanEditor({
                     </label>
                     <label className="block space-y-1">
                         <span className="text-sm font-medium">Início</span>
-                        <input
+                        <Input
                             type="date"
                             className="block"
                             value={form.startsOn}
@@ -285,7 +286,7 @@ function MealPlanEditor({
                 {errorOf('startsOn')}
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Observação geral</span>
-                    <textarea
+                    <Textarea
                         className="block w-full"
                         maxLength={LIMITS.maxNote}
                         value={form.note}
@@ -307,7 +308,7 @@ function MealPlanEditor({
                         >
                             <legend className="font-medium">Refeição {number}</legend>
                             <div className="flex flex-wrap items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={`Nome da refeição ${number}`}
 
                                     placeholder="Ex.: Café da manhã"
@@ -319,7 +320,7 @@ function MealPlanEditor({
                                     }
                                     {...invalid(`${path}.name`)}
                                 />
-                                <input
+                                <Input
                                     aria-label={`Horário da refeição ${number}`}
                                     className="w-20"
                                     placeholder="07:30"
@@ -370,7 +371,7 @@ function MealPlanEditor({
                             </div>
                             {errorOf(`${path}.name`)}
                             {errorOf(`${path}.suggestedTime`)}
-                            <input
+                            <Input
                                 aria-label={`Observação da refeição ${number}`}
                                 className="w-full"
                                 placeholder="Observação (opcional)"
