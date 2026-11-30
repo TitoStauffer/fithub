@@ -99,9 +99,17 @@ describe('catálogo de exercícios', () => {
         replies.set(`GET ${FIRST_PAGE}`, { status: 200, body: page([bench, curl]) });
         renderAt('/app/exercicios');
 
-        const card = await screen.findByRole('article', { name: 'Supino reto' });
+        const card = await screen.findByRole('row', { name: 'Supino reto' });
+        // O catálogo é uma tabela densa (DEV-0215).
+        const table = screen.getByRole('table', { name: 'Exercícios encontrados' });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Exercício', 'Grupo muscular', 'Equipamento', 'Ações']);
         expect(within(card).getByText('Catálogo')).toBeInTheDocument();
-        expect(within(card).getByText('Peito, Tríceps · Barra')).toBeInTheDocument();
+        expect(within(card).getByText('Peito, Tríceps')).toBeInTheDocument();
+        expect(within(card).getByText('Barra')).toBeInTheDocument();
         expect(within(card).getByText('Deite no banco e desça a barra até o peito.')).toBeInTheDocument();
         const media = within(card).getByRole('link', { name: 'Ver vídeo ou imagem' });
         expect(media).toHaveAttribute('href', 'https://wger.de/media/supino.png');
@@ -112,7 +120,7 @@ describe('catálogo de exercícios', () => {
         // O catálogo não é do personal: sem editar nem arquivar.
         expect(within(card).queryByRole('button', { name: 'Arquivar' })).not.toBeInTheDocument();
 
-        const own = screen.getByRole('article', { name: 'Rosca do meu jeito' });
+        const own = screen.getByRole('row', { name: 'Rosca do meu jeito' });
         expect(within(own).getByText('Próprio')).toBeInTheDocument();
         expect(within(own).queryByText(/Fonte:/)).not.toBeInTheDocument();
         expect(within(own).queryByRole('link', { name: 'Ver vídeo ou imagem' })).not.toBeInTheDocument();
@@ -131,7 +139,7 @@ describe('catálogo de exercícios', () => {
             body: page([bench]),
         });
         renderAt('/app/exercicios');
-        await screen.findByRole('article', { name: 'Rosca do meu jeito' });
+        await screen.findByRole('row', { name: 'Rosca do meu jeito' });
 
         await user.type(screen.getByLabelText('Nome'), ' supino ');
         await user.selectOptions(screen.getByLabelText('Grupo muscular'), 'CHEST');
@@ -139,9 +147,9 @@ describe('catálogo de exercícios', () => {
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
         await waitFor(() =>
-            expect(screen.queryByRole('article', { name: 'Rosca do meu jeito' })).not.toBeInTheDocument(),
+            expect(screen.queryByRole('row', { name: 'Rosca do meu jeito' })).not.toBeInTheDocument(),
         );
-        expect(screen.getByRole('article', { name: 'Supino reto' })).toBeInTheDocument();
+        expect(screen.getByRole('row', { name: 'Supino reto' })).toBeInTheDocument();
         expect(screen.getByText('1 exercício')).toBeInTheDocument();
     });
 
@@ -161,7 +169,7 @@ describe('catálogo de exercícios', () => {
         expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
         await user.click(screen.getByRole('button', { name: 'Próxima' }));
         expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument();
-        expect(await screen.findByRole('article', { name: 'Rosca do meu jeito' })).toBeInTheDocument();
+        expect(await screen.findByRole('row', { name: 'Rosca do meu jeito' })).toBeInTheDocument();
 
         await user.type(screen.getByLabelText('Nome'), 'nada');
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
@@ -179,7 +187,7 @@ describe('catálogo de exercícios', () => {
         replies.set(`GET ${FIRST_PAGE}`, { status: 200, body: page([bench, curl]) });
         replies.set('DELETE /exercises/e-2', { status: 204 });
         renderAt('/app/exercicios');
-        const own = await screen.findByRole('article', { name: 'Rosca do meu jeito' });
+        const own = await screen.findByRole('row', { name: 'Rosca do meu jeito' });
 
         await user.click(within(own).getByRole('button', { name: 'Arquivar' }));
         expect(within(own).getByText(/as fichas que já o usam continuam mostrando/)).toBeInTheDocument();
@@ -192,7 +200,7 @@ describe('catálogo de exercícios', () => {
 
         await waitFor(() => expect(sent('DELETE /exercises/e-2')).toHaveLength(1));
         await waitFor(() =>
-            expect(screen.queryByRole('article', { name: 'Rosca do meu jeito' })).not.toBeInTheDocument(),
+            expect(screen.queryByRole('row', { name: 'Rosca do meu jeito' })).not.toBeInTheDocument(),
         );
     });
 });
@@ -236,7 +244,7 @@ describe('cadastro de exercício próprio', () => {
         await user.type(screen.getByLabelText('Instruções (opcional)'), 'Cotovelos colados.');
         await user.click(screen.getByRole('button', { name: 'Salvar exercício' }));
 
-        expect(await screen.findByRole('article', { name: 'Rosca do meu jeito' })).toBeInTheDocument();
+        expect(await screen.findByRole('row', { name: 'Rosca do meu jeito' })).toBeInTheDocument();
         expect(sent('POST /exercises')[0]?.body).toEqual({
             name: 'Rosca do meu jeito',
             muscleGroups: ['BICEPS', 'FOREARMS'],
@@ -281,7 +289,7 @@ describe('cadastro de exercício próprio', () => {
         await user.type(name, 'Rosca martelo');
         await user.click(screen.getByRole('button', { name: 'Salvar exercício' }));
 
-        expect(await screen.findByRole('article', { name: 'Rosca martelo' })).toBeInTheDocument();
+        expect(await screen.findByRole('row', { name: 'Rosca martelo' })).toBeInTheDocument();
         expect(sent('PUT /exercises/e-2')[0]?.body).toEqual({
             name: 'Rosca martelo',
             muscleGroups: ['BICEPS'],

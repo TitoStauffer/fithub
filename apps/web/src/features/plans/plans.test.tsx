@@ -341,6 +341,9 @@ describe('editor de ficha', () => {
 
         const squat = await screen.findByRole('article', { name: 'Agachamento livre' });
         expect(squat).toHaveTextContent('Leg press');
+        // Os itens da divisão ficam em linhas com divisor, não em cartões soltos (DEV-0215).
+        expect(squat).toHaveClass('border-t');
+        expect(squat).not.toHaveClass('bg-card');
         await user.click(within(squat).getByRole('button', { name: 'Remover a alternativa Leg press' }));
         await user.click(within(squat).getByRole('button', { name: 'Descer' }));
         await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));

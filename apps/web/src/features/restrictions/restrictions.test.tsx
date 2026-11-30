@@ -182,11 +182,11 @@ describe('fichas vencendo', () => {
 
         const ana = await screen.findByRole('link', { name: 'Ana Aluna' });
         expect(ana).toHaveAttribute('href', '/app/clientes/c-1');
-        const first = ana.closest('li');
+        const first = ana.closest('tr');
         expect(first).toHaveTextContent('Pernas');
         expect(first).toHaveTextContent('venceu em 2026-11-17');
         expect(first).toHaveTextContent('Vencida');
-        const second = screen.getByRole('link', { name: 'Aluno' }).closest('li');
+        const second = screen.getByRole('link', { name: 'Aluno' }).closest('tr');
         expect(second).toHaveTextContent('Superior');
         expect(second).toHaveTextContent('vence em 2026-11-27');
         expect(second).not.toHaveTextContent('Vencida');

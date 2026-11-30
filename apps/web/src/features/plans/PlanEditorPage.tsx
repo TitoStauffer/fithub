@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { ApiProblemError } from '@/lib/api';
@@ -101,7 +102,7 @@ function AccessEnded({ clientId, error }: { clientId: string; error: unknown }) 
                     ? 'O acesso a esta ficha acabou: o vínculo foi encerrado ou a ficha não existe.'
                     : messageOf(error)}
             </p>
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o aluno
             </Link>
         </section>
@@ -237,9 +238,9 @@ function PlanEditor({
     const headerField = (key: 'name' | 'startsOn' | 'validityWeeks', label: string, type = 'text') => (
         <label className="block space-y-1">
             <span className="text-sm font-medium">{label}</span>
-            <input
+            <Input
                 type={type}
-                className="block rounded border px-2 py-1"
+                className="block"
                 value={form[key]}
                 disabled={readOnly}
                 onChange={(event) => update({ ...form, [key]: event.target.value })}
@@ -257,10 +258,10 @@ function PlanEditor({
 
     return (
         <section className="max-w-3xl space-y-4">
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o aluno
             </Link>
-            <h3 className="text-base font-semibold">
+            <h3 className="text-2xl font-bold">
                 {current
                     ? `Ficha: ${STATUS_LABELS[current.status ?? ''] ?? ''}, versão ${current.version}`
                     : 'Nova ficha'}
@@ -290,12 +291,15 @@ function PlanEditor({
                     const letter = letterOf(position);
                     const path = `divisions[${position}]`;
                     return (
-                        <fieldset key={position} className="space-y-2 rounded border p-3">
+                        <fieldset
+                            key={position}
+                            className="space-y-2 rounded-lg border border-border bg-card p-4"
+                        >
                             <legend className="font-medium">Treino {letter}</legend>
                             <div className="flex flex-wrap items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={`Nome da divisão ${letter}`}
-                                    className="rounded border px-2 py-1"
+
                                     placeholder="Ex.: Peito e tríceps"
                                     maxLength={LIMITS.maxDivisionName}
                                     value={division.name}

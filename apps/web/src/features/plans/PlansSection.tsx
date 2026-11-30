@@ -37,7 +37,7 @@ export function PlansSection({ clientId }: { clientId: string }) {
                     {plans.data.map((plan) => (
                         <li key={plan.id}>
                             <Link
-                                className="underline"
+                                className="font-semibold underline"
                                 to={`/app/clientes/${clientId}/fichas/${plan.id ?? ''}`}
                             >
                                 {plan.name}

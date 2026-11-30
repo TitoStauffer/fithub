@@ -94,7 +94,10 @@ function RestrictionItem({ clientId, restriction }: { clientId: string; restrict
         );
     }
     return (
-        <article aria-label={`Restrição: ${label}`} className="space-y-1 rounded border p-2">
+        <article
+            aria-label={`Restrição: ${label}`}
+            className="space-y-1 rounded-lg border border-border bg-card p-4"
+        >
             <p>
                 <span className="font-medium capitalize">{label}</span> — {restriction.description}
             </p>
@@ -177,11 +180,11 @@ function RestrictionEditor({
     };
 
     return (
-        <form noValidate onSubmit={submit} className="space-y-2 rounded border p-2">
+        <form noValidate onSubmit={submit} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Região do corpo</span>
                 <select
-                    className="block rounded border px-2 py-1"
+                    className="block"
                     value={form.region}
                     onChange={(event) => setForm({ ...form, region: event.target.value as BodyRegion | '' })}
                     aria-invalid={errors.region ? true : undefined}
@@ -203,7 +206,7 @@ function RestrictionEditor({
             <label className="block space-y-1">
                 <span className="text-sm font-medium">Descrição</span>
                 <textarea
-                    className="block w-full rounded border px-2 py-1"
+                    className="block w-full"
                     rows={2}
                     value={form.description}
                     onChange={(event) => setForm({ ...form, description: event.target.value })}

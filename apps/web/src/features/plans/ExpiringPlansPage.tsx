@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 
 function todayIso(now: Date): string {
     const pad = (value: number) => String(value).padStart(2, '0');
@@ -24,7 +25,7 @@ export function ExpiringPlansPage({ now = new Date() }: { now?: Date }) {
 
     return (
         <section className="space-y-3">
-            <h3 className="text-base font-semibold">Fichas vencendo</h3>
+            <h3 className="text-2xl font-bold">Fichas vencendo</h3>
             <p className="text-sm text-muted-foreground">
                 Fichas publicadas que vencem nos próximos 7 dias ou já venceram.
             </p>
@@ -39,23 +40,45 @@ export function ExpiringPlansPage({ now = new Date() }: { now?: Date }) {
             ) : null}
             {plans.data && plans.data.length === 0 ? <p>Nenhuma ficha vencendo agora.</p> : null}
             {plans.data && plans.data.length > 0 ? (
-                <ul className="space-y-2">
-                    {plans.data.map((plan) => {
-                        const expired = (plan.expiresOn ?? '') < today;
-                        return (
-                            <li key={plan.planId} className="space-x-2">
-                                <Link className="underline" to={`/app/clientes/${plan.clientId ?? ''}`}>
-                                    {plan.clientName ?? 'Aluno'}
-                                </Link>
-                                <span>· {plan.name}</span>
-                                <span>
-                                    · {expired ? 'venceu em' : 'vence em'} {plan.expiresOn}
-                                </span>
-                                {expired ? <strong className="text-destructive">Vencida</strong> : null}
-                            </li>
-                        );
-                    })}
-                </ul>
+                <Table aria-label="Fichas vencendo">
+                    <thead>
+                        <tr>
+                            <TableHead>Aluno</TableHead>
+                            <TableHead>Ficha</TableHead>
+                            <TableHead>Validade</TableHead>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {plans.data.map((plan) => {
+                            const expired = (plan.expiresOn ?? '') < today;
+                            return (
+                                <TableRow key={plan.planId}>
+                                    <TableCell>
+                                        <Link
+                                            className="font-semibold underline"
+                                            to={`/app/clientes/${plan.clientId ?? ''}`}
+                                        >
+                                            {plan.clientName ?? 'Aluno'}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell>{plan.name}</TableCell>
+                                    <TableCell>
+                                        <span
+                                            className={
+                                                expired ? 'font-semibold text-destructive' : 'font-semibold'
+                                            }
+                                        >
+                                            {expired ? 'venceu em' : 'vence em'} {plan.expiresOn}
+                                        </span>
+                                        {expired ? (
+                                            <strong className="ml-2 text-destructive">Vencida</strong>
+                                        ) : null}
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </tbody>
+                </Table>
             ) : null}
         </section>
     );
