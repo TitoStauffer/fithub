@@ -198,6 +198,15 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   /professionals/me/clients/{clientId}/profile` e `/health` exigem vínculo
   ativo (404 sem ele, ou com ele encerrado). Cada leitura da saúde é registrada
   em `health_access_log` (quem, de quem, quando), sem o dado lido (NFR-03).
+- **Data do acompanhamento** (DEV-0224, FR-63, FR-64): o convite leva a
+  duração (`followUpMonths`, 1 a 12, padrão 3) e o vínculo nasce com
+  `follow_up_until`, um dia do calendário de `America/Sao_Paulo` (o último
+  dia de acesso). O estado vencido não é gravado: sai da data na leitura
+  (`Link.stateOn`). Toda checagem de vínculo ativo do client-service recebe o
+  dia de hoje e recusa o vencido (404, como o encerrado). O profissional do
+  vínculo muda a data em `PUT /links/{id}/follow-up`, de hoje até 12 meses à
+  frente, enquanto o vínculo está ativo ou vencido há até 30 dias; depois
+  disso, ou encerrado, 409. A renovação ainda não gera evento (DEV-0240).
 - **Eventos de vínculo** (DEV-0038): `VinculoAtivado` no aceite e
   `VinculoEncerrado` no encerramento, no outbox da mesma transação; só o
   encerramento que o banco gravou publica (repetir não publica de novo).

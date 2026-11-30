@@ -63,7 +63,15 @@ class InvitationController {
             @Schema(description = "E-mail do cliente; sem ele, o convite volta para o profissional compartilhar.")
             @Email(message = "Informe um e-mail válido.")
             @Size(max = Invitation.MAX_EMAIL, message = "Informe um e-mail válido.")
-            String email) {}
+            String email,
+
+            @Schema(
+                    nullable = true,
+                    description = "Por quantos meses o acompanhamento dura a partir do aceite, de 1 a 12 (DEV-0224)."
+                            + " Sem valor, 3.",
+                    minimum = "1",
+                    maximum = "12")
+            Integer followUpMonths) {}
 
     @Schema(name = "CreatedInvitation")
     record CreatedResponse(
@@ -79,7 +87,13 @@ class InvitationController {
             Instant expiresAt,
 
             @Schema(description = "Se o e-mail saiu; false sem e-mail ou se o envio falhou.")
-            boolean emailSent) {}
+            boolean emailSent,
+
+            @Schema(
+                    description = "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).",
+                    minimum = "1",
+                    maximum = "12")
+            int followUpMonths) {}
 
     @Schema(name = "Invitation")
     record InvitationResponse(
@@ -87,7 +101,13 @@ class InvitationController {
             @Schema(nullable = true) String email,
             Invitation.State state,
             Instant expiresAt,
-            Instant createdAt) {
+            Instant createdAt,
+
+            @Schema(
+                    description = "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).",
+                    minimum = "1",
+                    maximum = "12")
+            int followUpMonths) {
 
         static InvitationResponse of(Invitation invitation, Instant now) {
             return new InvitationResponse(
@@ -95,7 +115,8 @@ class InvitationController {
                     invitation.email(),
                     invitation.stateAt(now),
                     invitation.expiresAt(),
-                    invitation.createdAt());
+                    invitation.createdAt(),
+                    invitation.followUpMonths());
         }
     }
 
@@ -113,6 +134,13 @@ class InvitationController {
 
             @Schema(nullable = true, description = "Vazio para o código pessoal do profissional, que não vence.")
             Instant expiresAt,
+
+            @Schema(
+                    description = "Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224); depois disso"
+                            + " o profissional perde o acesso, a menos que renove.",
+                    minimum = "1",
+                    maximum = "12")
+            int followUpMonths,
 
             @Schema(description = "Versão do termo mostrado; o aceite repete esta versão.")
             String termsVersion,
@@ -160,7 +188,7 @@ class InvitationController {
             })
     ResponseEntity<CreatedResponse> create(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateRequest request) {
-        var created = manageInvitations.create(jwt.getSubject(), request.email());
+        var created = manageInvitations.create(jwt.getSubject(), request.email(), request.followUpMonths());
         Invitation invitation = created.invitation();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CreatedResponse(
@@ -169,7 +197,8 @@ class InvitationController {
                         created.link(),
                         created.code(),
                         invitation.expiresAt(),
-                        created.emailSent()));
+                        created.emailSent(),
+                        invitation.followUpMonths()));
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -290,6 +319,7 @@ class InvitationController {
                 preview.professionalType(),
                 preview.sharedData(),
                 preview.expiresAt(),
+                preview.followUpMonths(),
                 ConsentTerms.CURRENT_VERSION,
                 ConsentTerms.CURRENT_TEXT);
     }

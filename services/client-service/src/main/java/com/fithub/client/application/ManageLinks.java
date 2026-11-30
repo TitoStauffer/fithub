@@ -2,10 +2,12 @@ package com.fithub.client.application;
 
 import com.fithub.client.domain.invitation.InvalidInvitationException;
 import com.fithub.client.domain.link.ConsentTerms;
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkEvents;
 import com.fithub.client.domain.link.LinkRepository;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -38,12 +40,41 @@ public class ManageLinks {
         }
     }
 
+    /** O dia de hoje no calendário do acompanhamento, para quem mostra o estado do vínculo. */
+    public LocalDate today() {
+        return FollowUp.today(clock.instant());
+    }
+
     public List<LinkRepository.WithProfessional> listMine(String clientAccount) {
         return links.listByClient(UUID.fromString(clientAccount));
     }
 
     public List<LinkRepository.ActiveClient> listClients(String professionalAccount) {
-        return links.listActiveByProfessional(UUID.fromString(professionalAccount));
+        return links.listActiveByProfessional(UUID.fromString(professionalAccount), FollowUp.today(clock.instant()));
+    }
+
+    /**
+     * O profissional muda a data do acompanhamento (DEV-0224, FR-63, FR-64), inclusive de um vínculo vencido há até 30
+     * dias, o que devolve o acesso. Só o profissional do vínculo muda a data: para o cliente e para quem não é parte, o
+     * vínculo não existe (404).
+     */
+    public Link renewFollowUp(String professionalAccount, UUID linkId, LocalDate until) {
+        Link link = links.findById(linkId).orElseThrow(NotFoundException::new);
+        if (link.partyOf(UUID.fromString(professionalAccount))
+                .filter(Link.Party.PROFESSIONAL::equals)
+                .isEmpty()) {
+            throw new NotFoundException();
+        }
+        if (until == null) {
+            throw new Link.InvalidFollowUpException();
+        }
+        LocalDate today = FollowUp.today(clock.instant());
+        Link renewed = link.renew(until, today);
+        // O vínculo pode ter sido encerrado, ou o prazo pode ter virado, entre a leitura e a gravação.
+        if (!links.renew(renewed, today)) {
+            throw new Link.RenewalClosedException();
+        }
+        return renewed;
     }
 
     /**

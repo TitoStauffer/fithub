@@ -318,6 +318,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/links/{id}/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** O profissional muda a data do acompanhamento, inclusive de um vínculo vencido há até 30 dias */
+        put: operations["renewFollowUp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/professionals/me/clients": {
         parameters: {
             query?: never;
@@ -610,6 +627,13 @@ export interface components {
             endedAt?: string | null;
             /** @enum {string|null} */
             endedBy?: "CLIENT" | "PROFESSIONAL" | null;
+            /** @description Vínculo ativo com a data do acompanhamento vencida: o profissional está sem acesso até renovar. */
+            expired?: boolean;
+            /**
+             * Format: date
+             * @description Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.
+             */
+            followUpUntil?: string;
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
@@ -657,10 +681,24 @@ export interface components {
             emailSent?: boolean;
             /** Format: date-time */
             expiresAt?: string;
+            /**
+             * Format: int32
+             * @description Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).
+             */
+            followUpMonths?: number;
             /** Format: uuid */
             id?: string;
             /** @description Link do convite; só aparece nesta resposta. */
             link?: string;
+        };
+        /** @description Data nova do acompanhamento. */
+        FollowUpRequest: {
+            /**
+             * Format: date
+             * @description Último dia do acompanhamento, de hoje até 12 meses à frente (America/Sao_Paulo).
+             * @example 2027-02-28
+             */
+            followUpUntil?: string;
         };
         /** @description Aceite do termo do perfil de saúde. */
         HealthConsentExport: {
@@ -699,6 +737,11 @@ export interface components {
             email?: string | null;
             /** Format: date-time */
             expiresAt?: string;
+            /**
+             * Format: int32
+             * @description Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224).
+             */
+            followUpMonths?: number;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -715,6 +758,11 @@ export interface components {
              * @description Vazio para o código pessoal do profissional, que não vence.
              */
             expiresAt?: string | null;
+            /**
+             * Format: int32
+             * @description Por quantos meses o acompanhamento dura a partir do aceite (DEV-0224); depois disso o profissional perde o acesso, a menos que renove.
+             */
+            followUpMonths?: number;
             /** @enum {string} */
             kind?: "INVITATION" | "PROFESSIONAL_CODE";
             professionalName?: string;
@@ -732,12 +780,22 @@ export interface components {
              * @description E-mail do cliente; sem ele, o convite volta para o profissional compartilhar.
              */
             email?: string;
+            /**
+             * Format: int32
+             * @description Por quantos meses o acompanhamento dura a partir do aceite, de 1 a 12 (DEV-0224). Sem valor, 3.
+             */
+            followUpMonths?: number | null;
         };
         InviteCode: {
             /** @description Código pessoal de 8 caracteres. */
             code?: string;
         };
         Link: {
+            /**
+             * Format: date
+             * @description Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.
+             */
+            followUpUntil?: string;
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
@@ -752,6 +810,13 @@ export interface components {
         /** @description Versão do termo que passou a valer no vínculo. */
         LinkConsent: {
             consentVersion?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        /** @description Data do acompanhamento que passou a valer no vínculo. */
+        LinkFollowUp: {
+            /** Format: date */
+            followUpUntil?: string;
             /** Format: uuid */
             id?: string;
         };
@@ -818,6 +883,13 @@ export interface components {
             /** Format: uuid */
             clientId?: string;
             clientName?: string;
+            /** @description A data passou: o profissional está sem acesso aos dados do cliente até renovar (PUT /links/{id}/follow-up), o que pode fazer por até 30 dias. */
+            expired?: boolean;
+            /**
+             * Format: date
+             * @description Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.
+             */
+            followUpUntil?: string;
             /** Format: uuid */
             linkId?: string;
             /** Format: date-time */
@@ -1875,6 +1947,68 @@ export interface operations {
             };
             /** @description Vínculo não encontrado, ou a conta não é parte dele. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Data gravada; o acesso do profissional vale até ela. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkFollowUp"];
+                };
+            };
+            /** @description Data ausente, no passado ou a mais de 12 meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Vínculo não encontrado, ou a conta não é o profissional dele. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Vínculo encerrado ou vencido há mais de 30 dias: só um convite novo. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -16,7 +16,8 @@ import org.springframework.stereotype.Repository;
 class JdbcInvitationRepository implements InvitationRepository {
 
     private static final String COLUMNS =
-            "id, professional_id, email, token_hash, code_hash, status, expires_at, created_at, cancelled_at";
+            "id, professional_id, email, token_hash, code_hash, status, expires_at, created_at, cancelled_at,"
+                    + " follow_up_months";
 
     private final JdbcClient jdbc;
 
@@ -29,13 +30,14 @@ class JdbcInvitationRepository implements InvitationRepository {
         // Sem alvo no "on conflict": colisão de token ou de código não grava e devolve 0 linhas.
         return jdbc.sql("""
                         insert into invitation (id, professional_id, email, token_hash, code_hash, status, expires_at,
-                            created_at, cancelled_at)
+                            created_at, cancelled_at, follow_up_months)
                         values (:id, :professionalId, :email, :tokenHash, :codeHash, :status, :expiresAt, :createdAt,
-                            :cancelledAt)
+                            :cancelledAt, :followUpMonths)
                         on conflict do nothing
                         """)
                         .param("id", invitation.id())
                         .param("professionalId", invitation.professionalId())
+                        .param("followUpMonths", invitation.followUpMonths())
                         .param("email", invitation.email())
                         .param("tokenHash", invitation.tokenHash())
                         .param("codeHash", invitation.codeHash())
@@ -110,6 +112,7 @@ class JdbcInvitationRepository implements InvitationRepository {
                 Invitation.Status.valueOf(row.getString("status")),
                 row.getTimestamp("expires_at").toInstant(),
                 row.getTimestamp("created_at").toInstant(),
-                cancelledAt == null ? null : cancelledAt.toInstant());
+                cancelledAt == null ? null : cancelledAt.toInstant(),
+                row.getInt("follow_up_months"));
     }
 }

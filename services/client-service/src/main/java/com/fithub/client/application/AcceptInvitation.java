@@ -5,6 +5,7 @@ import com.fithub.client.domain.invitation.Invitation;
 import com.fithub.client.domain.invitation.InvitationRepository;
 import com.fithub.client.domain.invitation.InviteSecrets;
 import com.fithub.client.domain.link.ConsentTerms;
+import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkEvents;
 import com.fithub.client.domain.link.LinkRepository;
@@ -92,7 +93,9 @@ public class AcceptInvitation {
                 professional.id(),
                 professional.type(),
                 target.invitation().map(Invitation::id).orElse(null),
-                now);
+                now,
+                // A duração vem do convite; pelo código pessoal do profissional, vale o padrão (DEV-0224).
+                target.invitation().map(Invitation::followUpMonths).orElse(FollowUp.DEFAULT_MONTHS));
 
         transaction.executeWithoutResult(status -> {
             links.findActive(clientId, professional.type()).ifPresent(active -> {

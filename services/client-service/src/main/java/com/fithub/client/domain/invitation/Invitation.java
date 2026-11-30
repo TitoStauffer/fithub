@@ -12,6 +12,7 @@ import java.util.UUID;
  * <p>Decisão do Agent na ausência do Tito, para revisão: validade de 7 dias, código de 8 caracteres.
  *
  * @param email para onde o convite foi enviado, ou {@code null} quando o profissional compartilha o link
+ * @param followUpMonths por quantos meses o acompanhamento dura a partir do aceite (DEV-0224, FR-63)
  */
 public record Invitation(
         UUID id,
@@ -22,10 +23,29 @@ public record Invitation(
         Status status,
         Instant expiresAt,
         Instant createdAt,
-        Instant cancelledAt) {
+        Instant cancelledAt,
+        int followUpMonths) {
 
     public static final Duration VALIDITY = Duration.ofDays(7);
     public static final int MAX_EMAIL = 254;
+
+    /** Duração do acompanhamento que o convite leva (DEV-0224, decisão do Tito em 30/11/2026): de 1 a 12 meses. */
+    public static final int MIN_FOLLOW_UP_MONTHS = 1;
+
+    public static final int MAX_FOLLOW_UP_MONTHS = 12;
+    public static final int DEFAULT_FOLLOW_UP_MONTHS = 3;
+
+    /** A duração pedida: sem valor, o padrão; fora de 1 a 12 meses, recusada. */
+    public static int followUpMonthsOrDefault(Integer months) {
+        if (months == null) {
+            return DEFAULT_FOLLOW_UP_MONTHS;
+        }
+        if (months < MIN_FOLLOW_UP_MONTHS || months > MAX_FOLLOW_UP_MONTHS) {
+            throw new InvalidInvitationException(
+                    "followUpMonths", "Informe a duração do acompanhamento, de 1 a 12 meses.");
+        }
+        return months;
+    }
 
     /** O que está gravado. Vencido não é gravado: é calculado pela data ({@link #stateAt}). */
     public enum Status {
@@ -50,6 +70,7 @@ public record Invitation(
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(expiresAt, "expiresAt");
         Objects.requireNonNull(createdAt, "createdAt");
+        followUpMonthsOrDefault(followUpMonths);
         if (email != null && (email.isBlank() || email.length() > MAX_EMAIL || !email.contains("@"))) {
             throw new InvalidInvitationException("email", "Informe um e-mail válido.");
         }
@@ -57,10 +78,25 @@ public record Invitation(
 
     /** Convite novo, pendente, vencendo em {@link #VALIDITY}. O e-mail chega sem espaços nas pontas. */
     public static Invitation create(
-            UUID id, UUID professionalId, String email, String tokenHash, String codeHash, Instant now) {
+            UUID id,
+            UUID professionalId,
+            String email,
+            String tokenHash,
+            String codeHash,
+            Instant now,
+            Integer followUpMonths) {
         String trimmed = email == null || email.isBlank() ? null : email.strip();
         return new Invitation(
-                id, professionalId, trimmed, tokenHash, codeHash, Status.PENDING, now.plus(VALIDITY), now, null);
+                id,
+                professionalId,
+                trimmed,
+                tokenHash,
+                codeHash,
+                Status.PENDING,
+                now.plus(VALIDITY),
+                now,
+                null,
+                followUpMonthsOrDefault(followUpMonths));
     }
 
     public State stateAt(Instant now) {
@@ -85,6 +121,15 @@ public record Invitation(
             throw new InvitationStateException("Este convite já foi aceito; encerre o vínculo em vez de cancelar.");
         }
         return new Invitation(
-                id, professionalId, email, tokenHash, codeHash, Status.CANCELLED, expiresAt, createdAt, now);
+                id,
+                professionalId,
+                email,
+                tokenHash,
+                codeHash,
+                Status.CANCELLED,
+                expiresAt,
+                createdAt,
+                now,
+                followUpMonths);
     }
 }

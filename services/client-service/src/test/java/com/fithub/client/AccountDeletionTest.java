@@ -383,8 +383,9 @@ class AccountDeletionTest extends ServiceIntegrationTest {
                 Instant.parse("2026-11-21T10:00:00Z"));
         String ownClient = UUID.randomUUID().toString();
         jdbc.sql("""
-                        insert into client_link (id, client_id, professional_id, professional_type, status, started_at)
-                        values (:id, :c, :p, 'PERSONAL_TRAINER', 'ACTIVE', now())
+                        insert into client_link (id, client_id, professional_id, professional_type, status, started_at,
+                            follow_up_until)
+                        values (:id, :c, :p, 'PERSONAL_TRAINER', 'ACTIVE', now(), current_date + 90)
                         """)
                 .param("id", UUID.randomUUID())
                 .param("c", UUID.fromString(ownClient))

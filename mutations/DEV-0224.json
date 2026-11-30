@@ -1,0 +1,565 @@
+{
+    "issue": "DEV-0224",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O profissional de um vínculo vencido passa na checagem de vínculo ativo do banco",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                          and status = 'ACTIVE' and follow_up_until >= :today)",
+            "replace": "                                          and status = 'ACTIVE')",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "No próprio dia da data o profissional já fica sem acesso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                          and status = 'ACTIVE' and follow_up_until >= :today)",
+            "replace": "                                          and status = 'ACTIVE' and follow_up_until > :today)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A leitura do perfil e da saúde pelo profissional ignora o dia de hoje",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadClientAsProfessional.java",
+            "find": "if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {",
+            "replace": "if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()).minusYears(50))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "As avaliações, as séries e o registro presencial ignoram o dia de hoje",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageAssessments.java",
+            "find": "if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {",
+            "replace": "if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()).minusYears(50))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "As fotos de evolução ignoram o dia de hoje",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManagePhotos.java",
+            "find": "if (!links.hasActiveLink(UUID.fromString(professionalAccount), clientId, FollowUp.today(clock.instant()))) {",
+            "replace": "if (!links.hasActiveLink(UUID.fromString(professionalAccount), clientId, FollowUp.today(clock.instant()).minusYears(50))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O vínculo já conta como vencido no próprio dia da data",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "return today.isAfter(followUpUntil) ? State.EXPIRED : State.ACTIVE;",
+            "replace": "return !today.isBefore(followUpUntil) ? State.EXPIRED : State.ACTIVE;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O vínculo vencido se renova sem prazo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "return status == Status.ACTIVE && !today.isAfter(FollowUp.lastRenewalDay(followUpUntil));",
+            "replace": "return status == Status.ACTIVE;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O vínculo encerrado se renova",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "return status == Status.ACTIVE && !today.isAfter(FollowUp.lastRenewalDay(followUpUntil));",
+            "replace": "return !today.isAfter(FollowUp.lastRenewalDay(followUpUntil));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A renovação aceita data no passado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "if (until.isBefore(today) || until.isAfter(FollowUp.maxUntil(today))) {",
+            "replace": "if (until.isAfter(FollowUp.maxUntil(today))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A renovação aceita data a mais de 12 meses",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "if (until.isBefore(today) || until.isAfter(FollowUp.maxUntil(today))) {",
+            "replace": "if (until.isBefore(today)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O prazo de renovação do vencido passa de 30 para 60 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/FollowUp.java",
+            "find": "public static final int GRACE_DAYS = 30;",
+            "replace": "public static final int GRACE_DAYS = 60;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O dia do acompanhamento sai do calendário UTC em vez do de São Paulo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/FollowUp.java",
+            "find": "return now.atZone(ZONE).toLocalDate();",
+            "replace": "return now.atZone(java.time.ZoneOffset.UTC).toLocalDate();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O cliente do vínculo muda a data do acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "        if (link.partyOf(UUID.fromString(professionalAccount))\n                .filter(Link.Party.PROFESSIONAL::equals)\n                .isEmpty()) {",
+            "replace": "        if (link.partyOf(UUID.fromString(professionalAccount))\n                .isEmpty()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Qualquer profissional muda a data de um vínculo que não é dele",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "                .filter(Link.Party.PROFESSIONAL::equals)\n                .isEmpty()) {\n            throw new NotFoundException();\n        }\n        if (until == null) {",
+            "replace": "                .filter(Link.Party.PROFESSIONAL::equals)\n                .isEmpty()) {\n        }\n        if (until == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A renovação sem data vira erro interno em vez de 400",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "        if (until == null) {\n            throw new Link.InvalidFollowUpException();\n        }\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A gravação da renovação muda a data de um vínculo encerrado depois da leitura",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                 where id = :id and status = 'ACTIVE' and follow_up_until >= :lastRenewable",
+            "replace": "                                 where id = :id and follow_up_until >= :lastRenewable",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A gravação da renovação muda a data de um vínculo que saiu do prazo depois da leitura",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                 where id = :id and status = 'ACTIVE' and follow_up_until >= :lastRenewable",
+            "replace": "                                 where id = :id and status = 'ACTIVE'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A lista do profissional traz o vínculo vencido há mais de 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                           and l.follow_up_until >= :lastRenewable\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A lista do profissional não marca o vínculo vencido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                            today.isAfter(followUpUntil));",
+            "replace": "                            false);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A lista do cliente não marca o vínculo vencido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "link.stateOn(today) == Link.State.EXPIRED);",
+            "replace": "false);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O convite aceita duração abaixo de 1 mês",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "if (months < MIN_FOLLOW_UP_MONTHS || months > MAX_FOLLOW_UP_MONTHS) {",
+            "replace": "if (months > MAX_FOLLOW_UP_MONTHS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O convite aceita duração acima de 12 meses",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "if (months < MIN_FOLLOW_UP_MONTHS || months > MAX_FOLLOW_UP_MONTHS) {",
+            "replace": "if (months < MIN_FOLLOW_UP_MONTHS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O vínculo ignora a duração do convite e nasce sempre com 3 meses",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AcceptInvitation.java",
+            "find": "target.invitation().map(Invitation::followUpMonths).orElse(FollowUp.DEFAULT_MONTHS));",
+            "replace": "target.invitation().map(invitation -> FollowUp.DEFAULT_MONTHS).orElse(FollowUp.DEFAULT_MONTHS));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A métrica de vínculos ativos conta o vínculo vencido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/metrics/LinkMetrics.java",
+            "find": "\"select count(*) from client_link where status = 'ACTIVE' and professional_type = ?\"\n                                    + WITHIN_FOLLOW_UP)",
+            "replace": "\"select count(*) from client_link where status = 'ACTIVE' and professional_type = ?\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A métrica de profissionais com vínculo ativo conta quem só tem vínculo vencido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/metrics/LinkMetrics.java",
+            "find": "\" where status = 'ACTIVE' and professional_type = ?\" + WITHIN_FOLLOW_UP)",
+            "replace": "\" where status = 'ACTIVE' and professional_type = ?\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A migration dá 1 mês, e não 3, aos vínculos ativos que já existiam",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "interval '3 months'",
+            "replace": "interval '1 month'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A migration dá 3 meses também ao vínculo encerrado",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "           else (ended_at at time zone 'America/Sao_Paulo')::date",
+            "replace": "           else ((now() at time zone 'America/Sao_Paulo')::date + interval '3 months')::date",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O dia do encerramento na migration sai do calendário UTC",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V19__acompanhamento_ate.sql",
+            "find": "           else (ended_at at time zone 'America/Sao_Paulo')::date",
+            "replace": "           else (ended_at at time zone 'UTC')::date",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpBackfillMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

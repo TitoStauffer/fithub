@@ -222,7 +222,7 @@ Usa o grátis (treino, peso, 1 ficha própria) ou assina o Plus pela web
 Cliente ou profissional encerra o vínculo, ou a data do acompanhamento passa
 sem renovação (o vínculo vence e se encerra 30 dias depois)
    ↓
-Profissional perde acesso aos dados novos do cliente
+Profissional perde acesso aos dados novos e aos compartilhados do cliente (BR-05)
    ↓
 Profissional mantém apenas o que ele prescreveu (registro do trabalho)
    ↓
@@ -307,7 +307,7 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Recordes | Automáticos | Automáticos e manuais |
 | Medidas e % de gordura online | Não | Sim |
 | Envio de fotos de evolução | Não | Sim |
-| Registro de refeições | Não (a dieta vem da nutricionista) | Sim, com nutricionista |
+| Registro de refeições | Não | Sim: no plano da nutricionista vinculada ou, sem vínculo, no último plano recebido (só no Plus) |
 | Ver o que já recebeu e exportar os próprios dados | Sempre | Sempre |
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
@@ -337,9 +337,11 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   oferece encerrar o vínculo atual e aceitar o novo num passo só, com
   confirmação.
 - **FR-63** — O profissional registra até quando vai o acompanhamento (a data
-  da próxima consulta ou o fim do pacote) no aceite e a cada renovação, de 1 a
-  12 meses. Os dois lados recebem aviso 7 dias antes, na tela (web e app) e por
-  e-mail, sem notificação push (NON-GOAL-05).
+  da próxima consulta ou o fim do pacote): no convite, como duração de 1 a 12
+  meses (3 por padrão, e 3 pelo código pessoal), que a tela de aceite mostra ao
+  cliente, e a cada renovação, como data de hoje até 12 meses à frente. Os dois
+  lados recebem aviso 7 dias antes, na tela (web e app) e por e-mail, sem
+  notificação push (NON-GOAL-05).
 - **FR-64** — Na data, sem renovação, o vínculo fica vencido: o profissional
   perde o acesso como num encerramento (BR-05), tanto aos dados novos quanto
   aos compartilhados, e pode renovar sozinho por até 30 dias. Depois
