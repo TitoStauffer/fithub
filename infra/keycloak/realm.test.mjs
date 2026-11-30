@@ -3,6 +3,7 @@
 //
 //   node --test infra/keycloak/realm.test.mjs
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
@@ -336,6 +337,22 @@ test('a fonte Plus Jakarta Sans vem do próprio tema, com a licença OFL ao lado
   assert.match(css, /--fithub-font:\s*'Plus Jakarta Sans'/);
   assert.match(css, /@font-face\s*\{[^}]*font-family:\s*'Plus Jakarta Sans'/);
   assert.match(readFileSync(new URL('login/resources/fonts/OFL.txt', THEME), 'utf8'), /SIL Open Font License, Version 1\.1/);
+});
+
+// O Code Review não lê binário: recebe só o caminho, o tamanho e o SHA-256 de cada woff2 (DEV-0222). Os arquivos são
+// os do pacote @fontsource-variable/plus-jakarta-sans 5.3.0, o mesmo da web; trocar ou acrescentar uma fonte exige
+// mudar este hash, e a mudança fica visível na revisão.
+test('as fontes do tema são exatamente os arquivos fixados por hash', () => {
+  const pinned = {
+    'plus-jakarta-sans-latin-ext-wght-normal.woff2': '38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f',
+    'plus-jakarta-sans-latin-wght-normal.woff2': '153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79',
+  };
+  const fonts = new URL('login/resources/fonts/', THEME);
+  const found = readdirSync(fonts).filter((name) => name !== 'OFL.txt').sort();
+  assert.deepEqual(found, Object.keys(pinned).sort(), 'a pasta de fontes só tem a licença e os arquivos fixados');
+  for (const [name, sha256] of Object.entries(pinned)) {
+    assert.equal(createHash('sha256').update(readFileSync(new URL(name, fonts))).digest('hex'), sha256, `hash de ${name}`);
+  }
 });
 
 // Login e recuperação respondem igual com ou sem conta. No cadastro só o texto é neutro: o erro em si
