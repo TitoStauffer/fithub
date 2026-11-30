@@ -46,7 +46,8 @@ export function ClientDetailPage() {
         enabled: profile.isSuccess,
     });
     const clients = useQuery({ queryKey: CLIENTS_KEY, queryFn: () => api.listClients() });
-    const linkId = clients.data?.find((client) => client.clientId === clientId)?.linkId;
+    const link = clients.data?.find((client) => client.clientId === clientId);
+    const linkId = link?.linkId;
 
     const end = useMutation({
         mutationFn: () => api.endLink(linkId ?? ''),
@@ -92,6 +93,11 @@ export function ClientDetailPage() {
                             <span>Gênero: {GENDERS[profile.data.gender ?? ''] ?? '—'}</span>
                             <span>Altura: {profile.data.heightCm} cm</span>
                             <span>Objetivo: {GOALS[profile.data.goal ?? ''] ?? '—'}</span>
+                            {link?.startedAt ? (
+                                <span>
+                                    Vinculado desde {new Date(link.startedAt).toLocaleDateString('pt-BR')}
+                                </span>
+                            ) : null}
                         </p>
                     </div>
                 </Card>

@@ -126,7 +126,10 @@ export function InvitationsPage() {
                 <CardTitle>Convites pendentes</CardTitle>
                 {invitations.isError ? <Alert>{messageOf(invitations.error)}</Alert> : null}
                 {invitations.data && pending.length === 0 ? (
-                    <p className="text-muted-foreground">Nenhum convite pendente.</p>
+                    <p className="text-muted-foreground">
+                        Nenhum convite pendente. Convide por e-mail ou gere um link e código acima: os
+                        convites aguardando resposta aparecem aqui.
+                    </p>
                 ) : null}
                 <ul className="divide-y divide-border">
                     {pending.map((invitation) => (

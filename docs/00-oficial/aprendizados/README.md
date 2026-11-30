@@ -18,6 +18,7 @@ que fazemos para não repeti-los.
 | Auditoria de acesso a dados sensíveis | [auditoria.md](auditoria.md) |
 | Operação: backup e restauração | [operacao.md](operacao.md) |
 | Logs e dados sensíveis (mensagem de erro do banco) | [logs.md](logs.md) |
+| Interface: critérios de tela (web e app) | [interface.md](interface.md) |
 
 Regras de registro: [AGENTS.md](../../../AGENTS.md), seção **Aprendizados**.
 

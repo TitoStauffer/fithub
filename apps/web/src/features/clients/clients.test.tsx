@@ -178,7 +178,12 @@ describe('convites', () => {
         await user.click(cancelBia);
 
         await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
-        expect(await screen.findByText('Nenhum convite pendente.')).toBeInTheDocument();
+        // Sem convite pendente, a tela diz como convidar e o que vai aparecer aqui (DEV-0214).
+        expect(
+            await screen.findByText(
+                /Nenhum convite pendente\. Convide por e-mail ou gere um link e código acima/,
+            ),
+        ).toBeInTheDocument();
     });
 
     it('mostra e troca o código pessoal', async () => {
@@ -227,6 +232,8 @@ describe('clientes', () => {
 
         expect(await screen.findByText('35 anos')).toBeInTheDocument();
         expect(screen.getByText('Objetivo: Hipertrofia')).toBeInTheDocument();
+        // O cabeçalho mostra desde quando o cliente está vinculado (DEV-0214).
+        expect(await screen.findByText('Vinculado desde 23/11/2026')).toBeInTheDocument();
         // O cabeçalho do cliente tem as iniciais e o nome em destaque (DEV-0214).
         expect(screen.getByRole('heading', { name: PROFILE.name })).toBeInTheDocument();
         expect(screen.getByText(initials(PROFILE.name))).toHaveAttribute('aria-hidden', 'true');
