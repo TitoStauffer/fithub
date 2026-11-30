@@ -80,7 +80,7 @@ function renderAt(path: string, role: 'personal' | 'nutritionist' = 'personal') 
 }
 
 function item(name: string) {
-    return screen.getByRole('link', { name }).closest('li')!;
+    return screen.getByRole('link', { name }).closest('tr')!;
 }
 
 describe('clientes inativos (DEV-0097)', () => {
@@ -97,7 +97,9 @@ describe('clientes inativos (DEV-0097)', () => {
         renderAt('/app');
 
         expect(
-            await within(await screen.findByRole('list')).findByText(/Inativo há 15 dias/),
+            await within(await screen.findByRole('table', { name: 'Clientes vinculados' })).findByText(
+                /Inativo há 15 dias/,
+            ),
         ).toBeInTheDocument();
         expect(item('Ana')).toHaveTextContent('Última atividade em 24/11/2026');
         expect(item('Bruno')).toHaveTextContent('Inativo há 15 dias');
