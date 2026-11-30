@@ -37,3 +37,19 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** quando o critério diz "usa os componentes base", cada componente que a tela passou a usar conta como
     um item (campo, tabela, cartão, aviso, etiqueta), com a sua asserção e o seu mutante. Antes do PR, cruzar os imports
     de `@/components/ui` que o diff acrescentou com as asserções do teste.
+
+## leitura-assincrona-nao-vence-a-escolha
+
+**Regra:** valor lido de forma assíncrona na abertura (armazenamento do aparelho, API) só preenche o estado se a pessoa
+ainda não mudou aquele valor na tela. Uma escolha feita antes de a leitura terminar vence; a leitura que chega depois é
+descartada. O teste segura a leitura com uma promessa resolvida à mão, faz a escolha e só então resolve.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #442, no SHA `1b86d72` (LOW, resolvido na rodada) — DEV-0219 (#415) · **PR:** #442
+  - **Impacto:** no app, quem escolhesse o tema no Perfil antes de terminar a leitura do tema guardado via a escolha
+    ser trocada pelo valor antigo. A escolha nova continuava gravada e só aparecia ao reabrir o app.
+  - **Correção:** o `ThemeProvider` marca a escolha feita na tela (`useRef`) e ignora a leitura que chega depois. O teste
+    da corrida e o mutante M11 provam a guarda.
+  - **Prevenção:** todo `useEffect` que preenche estado com uma leitura assíncrona confere se o estado já foi mudado
+    pela pessoa desde que a leitura começou.

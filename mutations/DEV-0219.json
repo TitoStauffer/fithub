@@ -170,6 +170,57 @@
                 "--ci",
                 "src/ui/theme.test.tsx"
             ]
+        },
+        {
+            "id": "M11",
+            "description": "A leitura do tema guardado sobrescreve a escolha feita antes de ela terminar",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "if (active && !chosen.current && PREFERENCES.includes(saved as ThemePreference)) {",
+            "replace": "if (active && PREFERENCES.includes(saved as ThemePreference)) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Uma tela volta à paleta clara fixa pelo pacote de tokens",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ProfileHeader.tsx",
+            "find": "import { Card, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "replace": "import { colors } from '@fithub/design-tokens';\nimport { Card, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Uma tela volta à paleta clara fixa pelo ui/theme",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ProfileHeader.tsx",
+            "find": "import { Card, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "replace": "import { colors } from '../../ui/theme';\nimport { Card, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
         }
     ]
 }

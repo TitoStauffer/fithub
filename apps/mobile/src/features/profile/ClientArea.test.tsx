@@ -3,7 +3,7 @@ import { act, render, screen, userEvent, waitFor } from '@testing-library/react-
 import { ApiProblemError, OfflineError, type ClientProfile, type HealthProfile } from '../../lib/api';
 import { Text } from 'react-native';
 
-import { colors } from '../../ui';
+import { colors } from '@fithub/design-tokens';
 import { ClientArea } from './ClientArea';
 import type { ProgressApi } from '../progress/progressApi';
 import type { ProfileApi } from './profileApi';

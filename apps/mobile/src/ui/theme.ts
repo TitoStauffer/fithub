@@ -5,7 +5,6 @@ import { textStyles, type TextStyle } from '@fithub/design-tokens';
  * visual. Aqui ficam só as traduções para o React Native e as poucas medidas que o guia não fixa.
  */
 export {
-    colors,
     minTouchTarget,
     radius,
     screenMargin,

@@ -112,6 +112,27 @@ describe('tema do app (DEV-0219)', () => {
         expect(store.written).toEqual(['dark']);
     });
 
+    it('a escolha feita antes de terminar a leitura do aparelho não é sobrescrita por ela', async () => {
+        const user = userEvent.setup();
+        let finishRead: (value: string | null) => void = () => undefined;
+        const store: ThemeStore = {
+            read: () => new Promise((resolve) => (finishRead = resolve)),
+            write: jest.fn(async () => undefined),
+        };
+        await render(
+            <ThemeProvider store={store}>
+                <ThemeChoice />
+                <Probe />
+            </ThemeProvider>,
+        );
+
+        await user.press(screen.getByRole('radio', { name: 'Escuro' }));
+        await act(async () => finishRead('light'));
+
+        expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
+        expect(screen.getByRole('radio', { name: 'Escuro' })).toBeChecked();
+    });
+
     it('uma tela inteira troca as cores com o tema', async () => {
         const user = userEvent.setup();
         await render(
@@ -163,7 +184,9 @@ describe('barra de status, cabeçalho e abas no tema', () => {
 
 // Nenhuma tela usa a paleta clara fixa (DEV-0219): as cores vêm do tema em uso, por useColors ou useStyles.
 const root = join(__dirname, '..');
-const STATIC_PALETTE = /import \{[^}]*\bcolors\b[^}]*\} from '(?:\.\.\/)*(?:ui|\.\/theme|\.\.\/ui)'/;
+// Qualquer caminho: a camada ui, o ui/theme ou o próprio pacote de tokens (Code Review do PR #442).
+const STATIC_PALETTE =
+    /import \{[^}]*\b(?:colors|darkColors)\b[^}]*\} from '(?:[./]*ui(?:\/theme|\/index)?|\.\/theme|\.\/index|@fithub\/design-tokens)'/;
 
 function sourceFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -175,9 +198,7 @@ function sourceFiles(dir: string): string[] {
 
 describe('paleta do tema', () => {
     it('nenhuma tela ou componente importa a paleta clara fixa', () => {
-        const files = [...sourceFiles(root), join(root, '..', 'App.tsx')].filter(
-            (file) => !/[\\/]ui[\\/](theme|index)\.ts$/.test(file),
-        );
+        const files = [...sourceFiles(root), join(root, '..', 'App.tsx')];
         const offenders = files
             .filter((file) => STATIC_PALETTE.test(readFileSync(file, 'utf8')))
             .map((file) => relative(root, file));

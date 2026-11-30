@@ -1,6 +1,6 @@
 import { paletteFor, type ColorRoles, type ThemePreference } from '@fithub/design-tokens';
 import * as SecureStore from 'expo-secure-store';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 /** Onde a escolha do tema fica guardada no aparelho. Não é segredo, mas o cofre já é dependência do app. */
@@ -51,12 +51,14 @@ export function ThemeProvider({
 }) {
     const system = useColorScheme();
     const [preference, setPreferenceState] = useState<ThemePreference>('system');
+    // A escolha feita na tela vence a leitura do aparelho que ainda não terminou (Code Review do PR #442).
+    const chosen = useRef(false);
 
     useEffect(() => {
         let active = true;
         store.read().then(
             (saved) => {
-                if (active && PREFERENCES.includes(saved as ThemePreference)) {
+                if (active && !chosen.current && PREFERENCES.includes(saved as ThemePreference)) {
                     setPreferenceState(saved as ThemePreference);
                 }
             },
@@ -76,6 +78,7 @@ export function ThemeProvider({
             colors: paletteFor(scheme),
             preference,
             setPreference: (next) => {
+                chosen.current = true;
                 setPreferenceState(next);
                 void store.write(next).catch(() => undefined);
             },
