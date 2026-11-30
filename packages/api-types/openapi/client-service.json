@@ -14,7 +14,7 @@
           },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
-            "example" : "v2",
+            "example" : "v3",
             "type" : "string"
           },
           "token" : {
@@ -384,7 +384,7 @@
           },
           "consentVersion" : {
             "description" : "Versão do último termo de consentimento aceito no vínculo.",
-            "example" : "v2",
+            "example" : "v3",
             "type" : "string"
           },
           "endedAt" : {
@@ -947,7 +947,7 @@
           },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
-            "example" : "v2",
+            "example" : "v3",
             "type" : "string"
           }
         },
@@ -1800,7 +1800,7 @@
                 }
               }
             },
-            "description" : "E-mail inválido."
+            "description" : "E-mail inválido ou duração do acompanhamento fora de 1 a 12 meses."
           },
           "401" : {
             "content" : {
@@ -2244,6 +2244,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Conta sem o papel exigido pela API de vínculos."
           },
           "404" : {
             "content" : {

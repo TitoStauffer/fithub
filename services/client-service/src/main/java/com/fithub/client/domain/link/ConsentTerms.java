@@ -12,11 +12,12 @@ import java.util.Set;
  * <p>Decisão do Agent na ausência do Tito, para revisão: começou em {@code v1}, com o escopo do BR-04, e não se
  * grava IP nem aparelho (minimização). A {@code v2} (DEV-0160, decisão do Tito em 26/11/2026) inclui as restrições
  * de mobilidade e alimentares que o profissional registra sobre o cliente. Um vínculo aceito numa versão anterior fica
- * com o consentimento desatualizado até o cliente aceitar a vigente.
+ * com o consentimento desatualizado até o cliente aceitar a vigente. A {@code v3} (DEV-0242, decisão do Tito em
+ * 30/11/2026) diz que o acesso vai até a data do acompanhamento e que o profissional pode renová-la por até 30 dias.
  */
 public final class ConsentTerms {
 
-    public static final String CURRENT_VERSION = "v2";
+    public static final String CURRENT_VERSION = "v3";
 
     /**
      * Escopo do BR-04: o profissional vinculado vê o perfil, a saúde, as avaliações e as fotos. As restrições da v2 não
@@ -25,11 +26,15 @@ public final class ConsentTerms {
     public static final Set<SharedData> SCOPE = Collections.unmodifiableSet(EnumSet.allOf(SharedData.class));
 
     public static final String CURRENT_TEXT = """
-            Ao aceitar, você autoriza este profissional a ver, enquanto o vínculo estiver ativo: seu perfil (nome, \
-            data de nascimento, gênero, altura e objetivo), seu perfil de saúde, suas avaliações corporais e suas \
-            fotos de evolução. Você também autoriza o profissional a registrar e consultar restrições sobre você: \
-            de mobilidade, no caso do personal, e alimentares, no caso do nutricionista. Você pode encerrar o \
-            vínculo a qualquer momento; o profissional perde o acesso na hora. Você continua dono dos seus dados.""";
+            Ao aceitar, você autoriza este profissional a ver, enquanto o vínculo estiver ativo e até a data do \
+            acompanhamento: seu perfil (nome, data de nascimento, gênero, altura e objetivo), seu perfil de saúde, \
+            suas avaliações corporais e suas fotos de evolução. Você também autoriza o profissional a registrar e \
+            consultar restrições sobre você: de mobilidade, no caso do personal, e alimentares, no caso do \
+            nutricionista. O acompanhamento tem uma data final, que aparece no seu vínculo. Depois dela, o \
+            profissional perde o acesso. Ele pode renovar a data por até 30 dias depois do vencimento, sem um novo \
+            aceite seu, e volta a ver os mesmos dados; passado esse prazo, só com um novo convite e um novo aceite. \
+            Você pode encerrar o vínculo a qualquer momento; o profissional perde o acesso na hora. Você continua \
+            dono dos seus dados.""";
 
     private ConsentTerms() {}
 

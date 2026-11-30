@@ -10,7 +10,7 @@ versão anterior continua no histórico do git, como prova do que foi aceito.
 |---|---|---|---|
 | [Termos de uso](termos-de-uso.md) | v1 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
 | [Política de privacidade](politica-de-privacidade.md) | v1 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
-| [Termo de consentimento do vínculo](termo-de-consentimento.md) | v2 | Cliente, ao aceitar cada convite, e de novo no vínculo quando a versão muda | `consent` do client-service, com data, escopo e versão (DEV-0036, DEV-0160, NFR-01) |
+| [Termo de consentimento do vínculo](termo-de-consentimento.md) | v3 | Cliente, ao aceitar cada convite, e de novo no vínculo quando a versão muda | `consent` do client-service, com data, escopo e versão (DEV-0036, DEV-0160, DEV-0242, NFR-01) |
 | [Termo do perfil de saúde](termo-perfil-de-saude.md) | v1 | Cliente, na primeira vez que preenche o perfil de saúde | `health_consent` do client-service, com a versão e o momento (DEV-0179) |
 
 ## Regras

@@ -1,7 +1,8 @@
 # Termo de consentimento do vínculo
 
-**Versão:** v2
-**Vigência:** desde a DEV-0160 (27/11/2026). A v1 valeu desde a DEV-0036 (23/11/2026).
+**Versão:** v3
+**Vigência:** desde a DEV-0242 (30/11/2026). A v2 valeu desde a DEV-0160 (27/11/2026), e a v1 desde a DEV-0036
+(23/11/2026).
 **Status:** rascunho para revisão jurídica
 
 Este é o texto que o cliente lê no app antes de aceitar o convite de um profissional. O aceite registra a data, o
@@ -9,11 +10,14 @@ escopo e esta versão (NFR-01). O texto é o mesmo de `CURRENT_TEXT` em
 [`ConsentTerms.java`](../../../services/client-service/src/main/java/com/fithub/client/domain/link/ConsentTerms.java),
 no client-service. Mudar um exige mudar o outro, com versão nova.
 
-> Ao aceitar, você autoriza este profissional a ver, enquanto o vínculo estiver ativo: seu perfil (nome, data de
-> nascimento, gênero, altura e objetivo), seu perfil de saúde, suas avaliações corporais e suas fotos de evolução.
-> Você também autoriza o profissional a registrar e consultar restrições sobre você: de mobilidade, no caso do
-> personal, e alimentares, no caso do nutricionista. Você pode encerrar o vínculo a qualquer momento; o profissional
-> perde o acesso na hora. Você continua dono dos seus dados.
+> Ao aceitar, você autoriza este profissional a ver, enquanto o vínculo estiver ativo e até a data do
+> acompanhamento: seu perfil (nome, data de nascimento, gênero, altura e objetivo), seu perfil de saúde, suas
+> avaliações corporais e suas fotos de evolução. Você também autoriza o profissional a registrar e consultar
+> restrições sobre você: de mobilidade, no caso do personal, e alimentares, no caso do nutricionista. O
+> acompanhamento tem uma data final, que aparece no seu vínculo. Depois dela, o profissional perde o acesso. Ele pode
+> renovar a data por até 30 dias depois do vencimento, sem um novo aceite seu, e volta a ver os mesmos dados; passado
+> esse prazo, só com um novo convite e um novo aceite. Você pode encerrar o vínculo a qualquer momento; o
+> profissional perde o acesso na hora. Você continua dono dos seus dados.
 
 ## Escopo registrado
 
@@ -41,6 +45,17 @@ mobilidade (BR-03).
 
 - **Personal:** vê os treinos registrados nas fichas dele e os recordes do cliente.
 - **Nutricionista:** vê as refeições registradas nos planos dela, com os desvios e as fotos do prato.
+
+## Data do acompanhamento (desde a v3)
+
+O vínculo vale até a data do acompanhamento (DEV-0224, FR-63 e FR-64):
+
+- a duração vai no convite, de 1 a 12 meses, e a tela de aceite mostra essa duração antes do aceite; pelo código pessoal
+  do profissional, são 3 meses;
+- passada a data, o vínculo fica vencido, e o profissional perde o acesso aos dados novos e aos compartilhados (BR-05);
+- o profissional renova a data por até 30 dias depois do vencimento, sem novo aceite do cliente, e o acesso volta ao
+  mesmo escopo já consentido;
+- depois dos 30 dias, só um convite novo e um aceite novo.
 
 ## Mudança de versão
 

@@ -37,10 +37,9 @@ class LinkMetricsTest extends ServiceIntegrationTest {
         // Vínculo encerrado não conta, nem o profissional que só tem vínculo encerrado.
         link(personal, "PERSONAL_TRAINER", "ENDED");
         link(professional("PERSONAL_TRAINER"), "PERSONAL_TRAINER", "ENDED");
-        link(professional("NUTRITIONIST"), "NUTRITIONIST", "ACTIVE");
-        // Vínculo vencido não conta como ativo, nem o profissional que só tem vínculo vencido (DEV-0224). No dia da
-        // data,
-        // ainda conta.
+        // No próprio dia da data o vínculo ainda conta (DEV-0242).
+        link(professional("NUTRITIONIST"), "NUTRITIONIST", "ACTIVE", 0);
+        // Vínculo vencido não conta como ativo, nem o profissional que só tem vínculo vencido (DEV-0224).
         link(personal, "PERSONAL_TRAINER", "ACTIVE", -1);
         link(professional("PERSONAL_TRAINER"), "PERSONAL_TRAINER", "ACTIVE", -1);
         link(professional("NUTRITIONIST"), "NUTRITIONIST", "ACTIVE", -1);

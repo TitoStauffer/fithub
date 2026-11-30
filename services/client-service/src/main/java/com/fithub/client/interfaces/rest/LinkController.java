@@ -150,7 +150,7 @@ class LinkController {
             @Schema(nullable = true) Instant endedAt,
             @Schema(nullable = true) Link.Party endedBy,
 
-            @Schema(description = "Versão do último termo de consentimento aceito no vínculo.", example = "v2")
+            @Schema(description = "Versão do último termo de consentimento aceito no vínculo.", example = "v3")
             String consentVersion,
 
             @Schema(
@@ -319,6 +319,13 @@ class LinkController {
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Conta sem o papel exigido pela API de vínculos.",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

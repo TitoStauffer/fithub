@@ -159,7 +159,7 @@ class InvitationController {
                         content = @Content(schema = @Schema(implementation = CreatedResponse.class))),
                 @ApiResponse(
                         responseCode = "400",
-                        description = "E-mail inválido.",
+                        description = "E-mail inválido ou duração do acompanhamento fora de 1 a 12 meses.",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
