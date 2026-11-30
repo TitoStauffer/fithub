@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Select } from '@/components/ui/field';
 import { ORIGINS } from '@/features/assessments/assessmentForm';
 import { messageOf } from '@/features/clients/messages';
 import { useClientApi } from '@/features/clients/useClientApi';
@@ -83,8 +84,8 @@ export function BodyEvolution({ clientId }: { clientId: string }) {
                 <>
                     <label className="flex items-center gap-2 text-sm">
                         Medida
-                        <select
-                            className="rounded border px-2 py-1"
+                        <Select
+                            className="w-auto"
                             value={metric.key}
                             onChange={(event) => setMetricKey(event.target.value)}
                         >
@@ -93,7 +94,7 @@ export function BodyEvolution({ clientId }: { clientId: string }) {
                                     {item.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </label>
                     <LineChart title={metric.label} unit={metric.unit} points={chartPoints(metric.points)} />
                 </>

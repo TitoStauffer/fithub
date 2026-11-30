@@ -42,7 +42,6 @@ export function ExercisePicker({
             <div className="flex gap-2">
                 <Input
                     aria-label={label}
-
                     value={draft}
                     disabled={disabled}
                     onChange={(event) => setDraft(event.target.value)}

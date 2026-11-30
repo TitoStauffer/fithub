@@ -1,0 +1,209 @@
+{
+    "issue": "DEV-0217",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A queda aparece sem o sinal de menos",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/chartGeometry.ts",
+            "find": "delta < 0 ? '−' : ''",
+            "replace": "delta < 0 ? '' : ''",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com um ponto só, o gráfico desenha uma área",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/LineChart.tsx",
+            "find": "coordinates.length > 1 ?",
+            "replace": "coordinates.length > 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A linha do gráfico perde o destaque",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/LineChart.tsx",
+            "find": "className=\"stroke-primary\"",
+            "replace": "className=\"stroke-foreground\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os grupos de medidas da avaliação deixam de ser cartões",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "<fieldset className=\"space-y-3 rounded-lg border border-border bg-card p-6\">\n                    <legend className=\"font-semibold\">Medição</legend>",
+            "replace": "<fieldset className=\"space-y-3\">\n                    <legend className=\"font-semibold\">Medição</legend>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O formulário de avaliação volta para os campos nativos, sem a camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "import { Input, Select } from '@/components/ui/field';",
+            "replace": "const Input = (props: object) => <input {...props} />;\nconst Select = (props: object) => <select {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O histórico de avaliações perde a coluna do tipo",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentHistory.tsx",
+            "find": "<TableHead>Tipo</TableHead>",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A comparação de fotos volta para o campo nativo, sem a camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "import { Select } from '@/components/ui/field';",
+            "replace": "const Select = (props: object) => <select {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O estado da assinatura deixa de ser etiqueta",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "const BADGE = 'inline-block rounded-full px-2 py-0.5 text-xs font-medium';",
+            "replace": "const BADGE = 'text-xs font-medium';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O vencimento da assinatura vira aviso de erro em vez de atenção",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "<Alert tone=\"attention\" role=\"alert\">",
+            "replace": "<Alert role=\"alert\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O retorno do pagamento confirmado perde o aviso de atenção da camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"attention\">",
+            "replace": "<Alert ref={notice} tabIndex={-1} role=\"status\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O retorno do pagamento cancelado perde o aviso informativo da camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"info\">",
+            "replace": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"attention\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O plano e o estado da assinatura saem do cartão da camada base",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "import { Card } from '@/components/ui/card';",
+            "replace": "const Card = (props: object) => <div {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription"
+            ]
+        }
+    ]
+}

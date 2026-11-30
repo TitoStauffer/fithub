@@ -310,7 +310,6 @@ function MealPlanEditor({
                             <div className="flex flex-wrap items-center gap-2">
                                 <Input
                                     aria-label={`Nome da refeição ${number}`}
-
                                     placeholder="Ex.: Café da manhã"
                                     maxLength={LIMITS.maxMealName}
                                     value={meal.name}

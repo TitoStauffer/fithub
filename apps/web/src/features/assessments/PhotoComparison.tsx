@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Select } from '@/components/ui/field';
 import type { Assessment } from '@/lib/clientApi';
 import { messageOf } from '@/features/clients/messages';
 import { useClientApi } from '@/features/clients/useClientApi';
@@ -40,18 +41,14 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
     const select = (label: string, value: string, onChange: (value: string) => void) => (
         <label className="block space-y-1">
             <span className="text-sm font-medium">{label}</span>
-            <select
-                className="block w-full rounded border px-2 py-1"
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            >
+            <Select className="block w-full" value={value} onChange={(event) => onChange(event.target.value)}>
                 <option value="">Escolha a data</option>
                 {assessments.map((assessment) => (
                     <option key={assessment.id} value={assessment.id}>
                         {dateOf(assessment)}
                     </option>
                 ))}
-            </select>
+            </Select>
         </label>
     );
 
@@ -63,8 +60,8 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
                 {select('Segunda data', second, setSecond)}
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Pose</span>
-                    <select
-                        className="block w-full rounded border px-2 py-1"
+                    <Select
+                        className="block w-full"
                         value={pose}
                         onChange={(event) => setPose(event.target.value as Pose)}
                     >
@@ -73,7 +70,7 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             </div>
             <div className="grid grid-cols-2 gap-3">

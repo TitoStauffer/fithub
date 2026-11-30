@@ -40,7 +40,6 @@ export function FoodPicker({
             <div className="flex gap-2">
                 <Input
                     aria-label={label}
-
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={onKeyDown}

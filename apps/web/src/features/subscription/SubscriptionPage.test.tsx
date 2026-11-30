@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,10 +79,20 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         renderAt('/app/assinatura');
 
         expect(await screen.findByText(/em teste grátis\. Faltam 10 dias/)).toBeInTheDocument();
+        // O estado vai em etiqueta, com a frase ao lado (DEV-0217).
+        expect(screen.getByText('Teste grátis')).toHaveClass('rounded-full');
         expect(
             screen.getByText(/R\$\s?150,00 por mês nos 3 primeiros meses, depois R\$\s?200,00 por mês\./),
         ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
+        // O estado, o plano e o botão de assinar ficam no cartão da camada base (DEV-0217).
+        const card = screen.getByText('Teste grátis').closest('section');
+        expect(card).toHaveClass('rounded-lg', 'border-border', 'bg-card');
+        expect(card).toHaveTextContent(/em teste grátis\. Faltam 10 dias/);
+        expect(card).toHaveTextContent(/Plano mensal:/);
+        expect(
+            within(card as HTMLElement).getByRole('button', { name: 'Assinar com cartão' }),
+        ).toBeInTheDocument();
     });
 
     it('ativa, mostra até quando vale e não oferece outro checkout', async () => {
@@ -97,6 +107,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         renderAt('/app/assinatura');
 
         expect(await screen.findByText(/ativa, até 11\/01\/2027/)).toBeInTheDocument();
+        expect(screen.getByText('Ativa')).toHaveClass('rounded-full');
         expect(screen.queryByRole('button', { name: 'Assinar com cartão' })).not.toBeInTheDocument();
     });
 
@@ -115,6 +126,9 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             /vencida\. Criar, editar e publicar fichas e planos fica bloqueado/,
         );
+        // O vencimento vai no aviso de atenção, e o estado em etiqueta (DEV-0217).
+        expect(screen.getByRole('alert')).toHaveClass('bg-accent');
+        expect(screen.getByText('Vencida')).toHaveClass('rounded-full');
         expect(screen.getByText(/R\$\s?200,00 por mês\./)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
     });
@@ -174,6 +188,8 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
 
         const notice = await screen.findByText(/A confirmação chega do Asaas em instantes/);
         await waitFor(() => expect(notice).toHaveFocus());
+        // O retorno do pagamento vai no aviso da camada base (DEV-0217).
+        expect(notice).toHaveClass('bg-accent');
         await waitFor(() =>
             expect(calls.filter((call) => call === 'GET /').length).toBeGreaterThanOrEqual(1),
         );
@@ -185,6 +201,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
 
         const notice = await screen.findByText('Pagamento cancelado. Nada foi cobrado.');
         await waitFor(() => expect(notice).toHaveFocus());
+        expect(notice).toHaveClass('rounded-md', 'border-border');
     });
 });
 

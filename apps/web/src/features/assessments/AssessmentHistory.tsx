@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
 import { messageOf } from '@/features/clients/messages';
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { useClientApi } from '@/features/clients/useClientApi';
 
 import { ORIGINS } from './assessmentForm';
@@ -24,7 +25,7 @@ export function AssessmentHistory({ clientId }: { clientId: string }) {
         <div className="space-y-3 rounded-lg border border-border bg-card p-6">
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Avaliações</h4>
-                <Link className="underline" to={`/app/clientes/${clientId}/avaliacoes/nova`}>
+                <Link className="font-semibold underline" to={`/app/clientes/${clientId}/avaliacoes/nova`}>
                     Nova avaliação presencial
                 </Link>
             </div>
@@ -33,24 +34,42 @@ export function AssessmentHistory({ clientId }: { clientId: string }) {
             {history.data && history.data.length === 0 ? (
                 <p className="text-muted-foreground">Nenhuma avaliação ainda.</p>
             ) : null}
-            <ul className="space-y-2">
-                {history.data?.map((assessment) => (
-                    <li key={assessment.id} className="rounded border p-2">
-                        <p>
-                            {assessment.measuredOn
-                                ? new Date(`${assessment.measuredOn}T12:00:00`).toLocaleDateString('pt-BR')
-                                : ''}{' '}
-                            · {TYPES[assessment.type ?? ''] ?? ''} · {assessment.weightKg} kg
-                        </p>
-                        {(assessment.bodyFat ?? []).map((estimate) => (
-                            <p key={estimate.origin} className="text-sm">
-                                % de gordura ({ORIGINS[estimate.origin ?? ''] ?? estimate.origin}):{' '}
-                                {estimate.percent}%
-                            </p>
+            {history.data && history.data.length > 0 ? (
+                // O histórico em tabela (DEV-0217): data, tipo, peso e cada % de gordura com a origem.
+                <Table aria-label="Histórico de avaliações">
+                    <thead>
+                        <tr>
+                            <TableHead>Data</TableHead>
+                            <TableHead>Tipo</TableHead>
+                            <TableHead>Peso</TableHead>
+                            <TableHead>% de gordura</TableHead>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {history.data.map((assessment) => (
+                            <TableRow key={assessment.id}>
+                                <TableCell className="whitespace-nowrap">
+                                    {assessment.measuredOn
+                                        ? new Date(`${assessment.measuredOn}T12:00:00`).toLocaleDateString(
+                                              'pt-BR',
+                                          )
+                                        : ''}
+                                </TableCell>
+                                <TableCell>{TYPES[assessment.type ?? ''] ?? ''}</TableCell>
+                                <TableCell className="whitespace-nowrap">{assessment.weightKg} kg</TableCell>
+                                <TableCell>
+                                    {(assessment.bodyFat ?? []).map((estimate) => (
+                                        <p key={estimate.origin}>
+                                            {ORIGINS[estimate.origin ?? ''] ?? estimate.origin}:{' '}
+                                            {estimate.percent}%
+                                        </p>
+                                    ))}
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </li>
-                ))}
-            </ul>
+                    </tbody>
+                </Table>
+            ) : null}
         </div>
     );
 }

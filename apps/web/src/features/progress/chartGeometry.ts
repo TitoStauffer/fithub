@@ -19,3 +19,14 @@ export function chartCoordinates(points: ChartPoint[]): { x: number; y: number }
         y: span === 0 ? HEIGHT / 2 : PAD + ((max - point.value) * (HEIGHT - 2 * PAD)) / span,
     }));
 }
+
+/** Número com uma casa no formato brasileiro, como no app: 72,4. */
+export const decimal = (value: number) => (Math.round(value * 10) / 10).toLocaleString('pt-BR');
+
+/** A variação do primeiro para o último valor, com sinal: "+2,5 kg" ou "−1,8 kg". */
+export function changeText(points: ChartPoint[], unit: string): string | undefined {
+    if (points.length < 2) return undefined;
+    const delta = Math.round(((points[points.length - 1]?.value ?? 0) - (points[0]?.value ?? 0)) * 10) / 10;
+    const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+    return `${sign}${decimal(Math.abs(delta))} ${unit}`;
+}

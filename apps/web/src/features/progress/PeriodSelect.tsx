@@ -1,3 +1,5 @@
+import { Select } from '@/components/ui/field';
+
 import { PERIODS, type PeriodWeeks } from './progressPeriod';
 
 /** A escolha do período da evolução: 4, 8 ou 12 semanas até hoje (DEV-0094). */
@@ -11,8 +13,8 @@ export function PeriodSelect({
     return (
         <label className="flex items-center gap-2 text-sm">
             Período
-            <select
-                className="rounded border px-2 py-1"
+            <Select
+                className="w-auto"
                 value={weeks}
                 onChange={(event) => onChange(Number(event.target.value) as PeriodWeeks)}
             >
@@ -21,7 +23,7 @@ export function PeriodSelect({
                         {option} semanas
                     </option>
                 ))}
-            </select>
+            </Select>
         </label>
     );
 }

@@ -299,7 +299,6 @@ function PlanEditor({
                             <div className="flex flex-wrap items-center gap-2">
                                 <Input
                                     aria-label={`Nome da divisão ${letter}`}
-
                                     placeholder="Ex.: Peito e tríceps"
                                     maxLength={LIMITS.maxDivisionName}
                                     value={division.name}

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
 import { ApiProblemError } from '@/lib/api';
 import { AccessEndedError } from '@/lib/clientApi';
 import { messageOf } from '@/features/clients/messages';
@@ -56,7 +57,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
         return (
             <section className="space-y-3">
                 <p role="alert">{save.error.message}</p>
-                <Link className="underline" to="/app">
+                <Link className="font-semibold underline" to="/app">
                     Voltar para os clientes
                 </Link>
             </section>
@@ -84,10 +85,10 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
     const field = (name: string, label: string, errorKey: string, type = 'text') => (
         <label className="block space-y-1">
             <span className="text-sm font-medium">{label}</span>
-            <input
+            <Input
                 type={type}
                 inputMode={type === 'text' ? 'decimal' : undefined}
-                className="block w-full rounded border px-2 py-1"
+                className="block w-full"
                 value={form[name] ?? ''}
                 onChange={(event) => change(name, event.target.value)}
                 aria-invalid={errors[errorKey] ? true : undefined}
@@ -103,37 +104,40 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
 
     return (
         <section className="max-w-2xl space-y-4">
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o cliente
             </Link>
-            <h3 className="text-base font-semibold">Nova avaliação presencial</h3>
+            <h3 className="text-2xl font-bold">Nova avaliação presencial</h3>
             <form noValidate onSubmit={submit} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                    {field('measuredOn', 'Data da medição', 'measuredOn', 'date')}
-                    {field('weightKg', 'Peso (kg)', 'weightKg')}
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium">Sexo para as fórmulas</span>
-                        <select
-                            className="block w-full rounded border px-2 py-1"
-                            value={form.sexForFormulas}
-                            onChange={(event) => change('sexForFormulas', event.target.value)}
-                        >
-                            <option value="">Não calcular</option>
-                            <option value="FEMALE">Feminino</option>
-                            <option value="MALE">Masculino</option>
-                        </select>
-                    </label>
-                </div>
-                <fieldset className="space-y-2">
-                    <legend className="font-medium">Circunferências (cm)</legend>
+                <fieldset className="space-y-3 rounded-lg border border-border bg-card p-6">
+                    <legend className="font-semibold">Medição</legend>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        {field('measuredOn', 'Data da medição', 'measuredOn', 'date')}
+                        {field('weightKg', 'Peso (kg)', 'weightKg')}
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium">Sexo para as fórmulas</span>
+                            <Select
+                                className="block w-full"
+                                value={form.sexForFormulas}
+                                onChange={(event) => change('sexForFormulas', event.target.value)}
+                            >
+                                <option value="">Não calcular</option>
+                                <option value="FEMALE">Feminino</option>
+                                <option value="MALE">Masculino</option>
+                            </Select>
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset className="space-y-3 rounded-lg border border-border bg-card p-6">
+                    <legend className="font-semibold">Circunferências (cm)</legend>
                     <div className="grid gap-3 sm:grid-cols-3">
                         {CIRCUMFERENCES.map(([key, label]) => (
                             <div key={key}>{field(`c.${key}`, label, `circumferences.${key}`)}</div>
                         ))}
                     </div>
                 </fieldset>
-                <fieldset className="space-y-2">
-                    <legend className="font-medium">Dobras cutâneas (mm)</legend>
+                <fieldset className="space-y-3 rounded-lg border border-border bg-card p-6">
+                    <legend className="font-semibold">Dobras cutâneas (mm)</legend>
                     <div className="grid gap-3 sm:grid-cols-3">
                         {SKINFOLDS.map(([key, label]) => (
                             <div key={key}>
@@ -142,11 +146,14 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                         ))}
                     </div>
                 </fieldset>
-                {field(
-                    'bioimpedance',
-                    '% de gordura da bioimpedância (opcional)',
-                    'bioimpedanceBodyFatPercent',
-                )}
+                <fieldset className="space-y-3 rounded-lg border border-border bg-card p-6">
+                    <legend className="font-semibold">Bioimpedância</legend>
+                    {field(
+                        'bioimpedance',
+                        '% de gordura da bioimpedância (opcional)',
+                        'bioimpedanceBodyFatPercent',
+                    )}
+                </fieldset>
                 {formError ? <p role="alert">{formError}</p> : null}
                 <Button type="submit" disabled={save.isPending}>
                     {save.isPending ? 'Salvando…' : 'Salvar avaliação'}

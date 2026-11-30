@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,6 +75,12 @@ describe('avaliação presencial', () => {
 
         await user.type(screen.getByLabelText('Data da medição'), '2026-11-20');
         await user.type(screen.getByLabelText('Peso (kg)'), '64,5');
+        // Cada grupo de medidas é um cartão, com os campos base (DEV-0217).
+        for (const group of ['Medição', 'Circunferências (cm)', 'Dobras cutâneas (mm)', 'Bioimpedância']) {
+            expect(screen.getByRole('group', { name: group })).toHaveClass('bg-card');
+        }
+        expect(screen.getByLabelText('Peso (kg)')).toHaveClass('border-input');
+        expect(screen.getByLabelText('Sexo para as fórmulas')).toHaveClass('border-input');
         await user.selectOptions(screen.getByLabelText('Sexo para as fórmulas'), 'FEMALE');
         await user.type(screen.getByLabelText('Cintura'), '70.5');
         await user.type(screen.getByLabelText('Dobra tríceps'), '18');
@@ -164,9 +170,23 @@ describe('histórico', () => {
         });
         renderAt(`/app/clientes/${CLIENT}`);
 
-        expect(await screen.findByText('% de gordura (Marinha (online)): 26.1%')).toBeInTheDocument();
-        expect(screen.getByText('% de gordura (Pollock 3 dobras): 24.4%')).toBeInTheDocument();
-        expect(screen.getByText('% de gordura (Bioimpedância): 25%')).toBeInTheDocument();
-        await waitFor(() => expect(screen.getByText(/Presencial · 64.5 kg/)).toBeInTheDocument());
+        // O histórico é uma tabela (DEV-0217), com cada % de gordura e a origem na mesma célula.
+        const table = await screen.findByRole('table', { name: 'Histórico de avaliações' });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Data', 'Tipo', 'Peso', '% de gordura']);
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(
+            within(rows[0] as HTMLElement)
+                .getAllByRole('cell')
+                .map((cell) => cell.textContent),
+        ).toEqual(['22/11/2026', 'Online', '64 kg', 'Marinha (online): 26.1%']);
+        expect(
+            within(rows[1] as HTMLElement)
+                .getAllByRole('cell')
+                .map((cell) => cell.textContent),
+        ).toEqual(['20/11/2026', 'Presencial', '64.5 kg', 'Pollock 3 dobras: 24.4%Bioimpedância: 25%']);
     });
 });

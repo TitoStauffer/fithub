@@ -107,7 +107,6 @@ export function ItemEditor({
                     <span className="block">Técnica</span>
                     <Select
                         aria-label={`Técnica de ${name}`}
-
                         value={item.technique}
                         disabled={readOnly}
                         onChange={(event) => set('technique', event.target.value as ItemForm['technique'])}
