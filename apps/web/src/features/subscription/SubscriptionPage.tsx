@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useApiFetch } from '@/features/auth/useApiFetch';
 import { fetchMySubscription, startSubscriptionCheckout, type Subscription } from '@/lib/api';
 import { config } from '@/lib/config';
-import { Alert } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 
 import { DATE, daysLeft, offerText, subscriptionKey } from './subscription';
 
@@ -47,25 +47,15 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
             </h3>
 
             {back === 'sucesso' ? (
-                <div
-                    ref={notice}
-                    tabIndex={-1}
-                    role="status"
-                    className="rounded-md bg-accent p-4 text-accent-foreground"
-                >
+                <Alert ref={notice} tabIndex={-1} role="status" tone="attention">
                     Pagamento enviado. A confirmação chega do Asaas em instantes; atualize esta página para
                     ver o estado novo.
-                </div>
+                </Alert>
             ) : null}
             {back === 'cancelado' ? (
-                <div
-                    ref={notice}
-                    tabIndex={-1}
-                    role="status"
-                    className="rounded-md bg-accent p-4 text-accent-foreground"
-                >
+                <Alert ref={notice} tabIndex={-1} role="status" tone="info">
                     Pagamento cancelado. Nada foi cobrado.
-                </div>
+                </Alert>
             ) : null}
 
             {subscription.isPending ? <p>Carregando a assinatura…</p> : null}
@@ -80,6 +70,7 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
 
             {subscription.data ? (
                 <Card className="max-w-xl space-y-4">
+                    <StatusBadge status={subscription.data.status} />
                     <SubscriptionStatus subscription={subscription.data} now={now} />
                     {subscription.data.offer ? (
                         <p>
@@ -107,6 +98,17 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
             ) : null}
         </section>
     );
+}
+
+const BADGE = 'inline-block rounded-full px-2 py-0.5 text-xs font-medium';
+
+/** O estado em etiqueta (DEV-0217); a frase completa vem logo abaixo, então nunca fica só na cor. */
+function StatusBadge({ status }: { status: Subscription['status'] }) {
+    if (status === 'TRIAL')
+        return <span className={`${BADGE} bg-accent text-accent-foreground`}>Teste grátis</span>;
+    if (status === 'ACTIVE')
+        return <span className={`${BADGE} bg-accent text-accent-foreground`}>Ativa</span>;
+    return <span className={`${BADGE} border border-destructive/40 bg-card text-destructive`}>Vencida</span>;
 }
 
 /** O estado em texto, nunca só por cor (critério de acessibilidade). */

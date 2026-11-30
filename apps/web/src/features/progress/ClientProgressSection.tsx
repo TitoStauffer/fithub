@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Select } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 
@@ -91,7 +92,8 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                     <>
                         <label className="flex items-center gap-2 text-sm">
                             Exercício
-                            <select
+                            <Select
+                                className="w-auto"
                                 value={exercise.exerciseId}
                                 onChange={(event) => setExerciseId(event.target.value)}
                             >
@@ -100,7 +102,7 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                                         {item.name}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </label>
                         <LineChart
                             title={`Maior carga: ${exercise.name ?? ''}`}

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import type { MealPlan } from '@/lib/nutritionApi';
-import { Alert } from '@/components/ui/alert';
-import { Input, Select } from '@/components/ui/field';
 
 import { FoodPicker } from './FoodPicker';
 import { LIMITS, differenceText, macrosText, unitLabel, type ItemForm } from './mealPlanForm';
@@ -138,7 +138,6 @@ export function MealItemEditor({
                         <span className="block">Medida caseira</span>
                         <Select
                             aria-label={`Medida caseira de ${name}`}
-
                             value={item.measure?.id ?? ''}
                             onChange={(event) => {
                                 const picked = (food.data?.measures ?? []).find(

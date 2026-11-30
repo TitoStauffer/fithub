@@ -172,12 +172,12 @@ export function toInput(form: FoodForm): FoodInput {
     };
 }
 
-/** Valores por 100 no formato da tela: "128 kcal · P 2,5 g · C 28,1 g · G 0,2 g". */
 /** Número com a vírgula decimal, como o resumo por 100 mostra. */
 export function decimalText(value: number | undefined) {
     return String(value ?? 0).replace('.', ',');
 }
 
+/** Valores por 100 no formato da tela: "128 kcal · P 2,5 g · C 28,1 g · G 0,2 g". */
 export function per100Text(values: {
     energyKcal?: number;
     proteinG?: number;

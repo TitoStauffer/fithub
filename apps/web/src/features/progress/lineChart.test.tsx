@@ -16,6 +16,7 @@ describe('gráfico de linha no visual do app (DEV-0217)', () => {
 
         expect(screen.getByText('42,5 kg', { exact: false })).toBeInTheDocument();
         expect(screen.getByText('(+2,5 kg no período)')).toBeInTheDocument();
+        expect(screen.getByTestId('chart-line')).toHaveClass('stroke-primary');
         expect(screen.getByTestId('chart-area')).toHaveClass('fill-accent');
         expect(screen.getByTestId('chart-last')).toHaveClass('fill-primary');
         // A tabela continua com os mesmos valores, para o leitor de tela.

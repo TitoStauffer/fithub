@@ -68,6 +68,8 @@ function renderComparison() {
 async function chooseBoth(user: ReturnType<typeof userEvent.setup>) {
     await user.selectOptions(await screen.findByLabelText('Primeira data'), 'a1');
     await user.selectOptions(screen.getByLabelText('Segunda data'), 'a2');
+    // As escolhas usam o campo base (DEV-0217).
+    expect(screen.getByLabelText('Segunda data')).toHaveClass('border-input');
 }
 
 describe('comparativo de fotos', () => {

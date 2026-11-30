@@ -37,6 +37,7 @@ export function LineChart({ title, unit, points }: { title: string; unit: string
                     />
                 ) : null}
                 <polyline
+                    data-testid="chart-line"
                     fill="none"
                     className="stroke-primary"
                     strokeWidth="2.5"
