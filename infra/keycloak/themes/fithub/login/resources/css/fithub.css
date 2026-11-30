@@ -1,24 +1,45 @@
 /*
- * Identidade visual do FitHub nas telas do Keycloak (DEV-0026).
- * As cores espelham os tokens de apps/web/src/index.css (base neutra do shadcn/ui); ao mudar a
- * identidade na web, atualize as variáveis --fithub-* aqui. Tipografia: fontes do sistema, como a web.
- * Nada é carregado de fora: nenhuma folha importada, nenhuma imagem e nenhuma fonte remota.
+ * Identidade visual do FitHub nas telas do Keycloak (DEV-0026), na paleta do guia de identidade visual desde a
+ * DEV-0218: as mesmas cores de apps/web/src/index.css e do pacote @fithub/design-tokens (o realm.test.mjs confere
+ * cada uma contra o pacote). A fonte Plus Jakarta Sans vem de arquivos do próprio tema (fonts/, licença OFL em
+ * fonts/OFL.txt). Nada é carregado de fora: nenhuma folha importada, nenhuma imagem e nenhuma fonte remota.
  */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url('../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
-    --fithub-background: #ffffff;
-    --fithub-surface: #f7f7f7;
-    --fithub-foreground: #0a0a0a;
-    --fithub-primary: #171717;
-    --fithub-primary-hover: #333333;
-    --fithub-primary-foreground: #fafafa;
-    --fithub-muted-foreground: #737373;
-    --fithub-border: #e5e5e5;
-    /* Anel de foco (DEV-0144): 4,7:1 sobre o cartão branco e 4,4:1 sobre o fundo da página, acima dos 3:1 da WCAG 1.4.11. */
-    --fithub-ring: #737373;
-    --fithub-danger: #b42318;
-    --fithub-radius: 10px;
-    --fithub-font:
-        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --fithub-background: #fffcf8; /* cartão */
+    --fithub-surface: #f4eee6; /* fundo da página (areia) */
+    --fithub-foreground: #2b2420; /* texto */
+    --fithub-primary: #b85a1e; /* destaque (laranja pêssego) */
+    --fithub-primary-hover: #a04e17; /* destaque como texto */
+    --fithub-primary-foreground: #ffffff; /* sobre o destaque */
+    --fithub-muted-foreground: #6e625a; /* apoio */
+    --fithub-border: #e8ded2; /* divisor */
+    /* Anel de foco no destaque (DEV-0144): 4,5:1 sobre o cartão e 4,0:1 sobre a página, acima dos 3:1 da WCAG 1.4.11. */
+    --fithub-ring: #b85a1e;
+    --fithub-danger: #b3261e; /* perigo */
+    --fithub-radius: 14px;
+    --fithub-font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
     /* Variáveis do PatternFly 5 usadas pelo tema pai. */
     --pf-v5-global--FontFamily--text: var(--fithub-font);
@@ -26,8 +47,8 @@
     --pf-v5-global--primary-color--100: var(--fithub-primary);
     --pf-v5-global--primary-color--200: var(--fithub-primary-hover);
     --pf-v5-global--active-color--100: var(--fithub-primary);
-    --pf-v5-global--link--Color: var(--fithub-foreground);
-    --pf-v5-global--link--Color--hover: var(--fithub-primary-hover);
+    --pf-v5-global--link--Color: var(--fithub-primary-hover);
+    --pf-v5-global--link--Color--hover: var(--fithub-foreground);
     --pf-v5-global--BorderColor--100: var(--fithub-border);
     --pf-v5-global--danger-color--100: var(--fithub-danger);
     --pf-v5-global--BorderRadius--sm: var(--fithub-radius);
@@ -70,7 +91,6 @@ body#keycloak-bg,
     background: var(--fithub-background);
     border: 1px solid var(--fithub-border);
     border-radius: var(--fithub-radius);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
 
 #kc-page-title {
@@ -80,7 +100,7 @@ body#keycloak-bg,
 
 .pf-v5-c-button {
     border-radius: var(--fithub-radius);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .pf-v5-c-button.pf-m-primary {
@@ -94,7 +114,7 @@ body#keycloak-bg,
 }
 
 .pf-v5-c-form-control {
-    border-radius: var(--fithub-radius);
+    border-radius: 8px;
 }
 
 /* Foco visível em teclado: o anel --fithub-ring tem pelo menos 3:1 sobre o cartão e sobre a página (realm.test.mjs). */

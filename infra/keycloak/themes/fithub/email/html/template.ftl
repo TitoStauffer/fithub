@@ -4,8 +4,8 @@
 -->
 <#macro emailLayout>
 <html lang="${locale.language}" dir="${(ltr)?then('ltr','rtl')}">
-<body style="margin:0;padding:0;background-color:#f7f7f7;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0a0a0a;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f7f7;padding:24px 12px;">
+<body style="margin:0;padding:0;background-color:#f4eee6;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#2b2420;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4eee6;padding:24px 12px;">
         <tr>
             <td align="center">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
@@ -13,12 +13,12 @@
                         <td style="padding:0 4px 16px 4px;font-size:22px;font-weight:700;letter-spacing:-0.02em;">FitHub</td>
                     </tr>
                     <tr>
-                        <td style="background-color:#ffffff;border:1px solid #e5e5e5;border-radius:10px;padding:24px;font-size:15px;line-height:1.6;">
+                        <td style="background-color:#fffcf8;border:1px solid #e8ded2;border-radius:18px;padding:24px;font-size:15px;line-height:1.6;">
                             <#nested>
                         </td>
                     </tr>
                     <tr>
-                        <td style="padding:16px 4px 0 4px;font-size:12px;line-height:1.5;color:#737373;">
+                        <td style="padding:16px 4px 0 4px;font-size:12px;line-height:1.5;color:#6e625a;">
                             ${msg("fithubEmailFooter")}
                         </td>
                     </tr>
