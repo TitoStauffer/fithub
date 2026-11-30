@@ -5,13 +5,13 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import {
     borderWidth,
-    colors,
+    type ColorRoles,
     disabledOpacity,
     minTouchTarget,
     pressedOpacity,
     radius,
     space,
-    type ColorRoles,
+    useStyles,
 } from './theme';
 
 /**
@@ -39,6 +39,7 @@ export function Button({
     disabled?: boolean;
     variant?: ButtonVariant;
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <Pressable
             accessibilityRole="button"
@@ -81,26 +82,27 @@ export function BackButton({
     );
 }
 
-const styles = StyleSheet.create({
-    base: {
-        minHeight: minTouchTarget,
-        paddingHorizontal: space[5],
-        paddingVertical: space[2],
-        borderRadius: radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        alignSelf: 'stretch',
-    },
-    primary: { backgroundColor: colors.accent },
-    secondary: {
-        backgroundColor: colors.surface,
-        borderWidth: borderWidth.control,
-        borderColor: colors.divider,
-    },
-    destructive: { backgroundColor: colors.danger },
-    quiet: { backgroundColor: 'transparent' },
-    inverse: { backgroundColor: colors.surface },
-    pressed: { opacity: pressedOpacity },
-    disabled: { opacity: disabledOpacity },
-    label: { textAlign: 'center' },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        base: {
+            minHeight: minTouchTarget,
+            paddingHorizontal: space[5],
+            paddingVertical: space[2],
+            borderRadius: radius.md,
+            alignItems: 'center',
+            justifyContent: 'center',
+            alignSelf: 'stretch',
+        },
+        primary: { backgroundColor: colors.accent },
+        secondary: {
+            backgroundColor: colors.surface,
+            borderWidth: borderWidth.control,
+            borderColor: colors.divider,
+        },
+        destructive: { backgroundColor: colors.danger },
+        quiet: { backgroundColor: 'transparent' },
+        inverse: { backgroundColor: colors.surface },
+        pressed: { opacity: pressedOpacity },
+        disabled: { opacity: disabledOpacity },
+        label: { textAlign: 'center' },
+    });

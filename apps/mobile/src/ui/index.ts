@@ -8,4 +8,14 @@ export { Illustration, type IllustrationName } from './Illustration';
 export { LineChart } from './LineChart';
 export { Screen, ScreenFooter } from './Screen';
 export { Alert, Text, type TextProps } from './Text';
-export { colors, iconSize, radius, space } from './theme';
+export {
+    colors,
+    iconSize,
+    radius,
+    space,
+    ThemeProvider,
+    useColors,
+    useStyles,
+    useTheme,
+    type ColorRoles,
+} from './theme';

@@ -3,7 +3,7 @@ import { StyleSheet, View, type DimensionValue } from 'react-native';
 
 import { Button } from './Button';
 import { Text } from './Text';
-import { colors, radius, space, textStyles } from './theme';
+import { type ColorRoles, radius, space, textStyles, useStyles } from './theme';
 
 /** Desenho que o leitor de tela pula, no iOS e no Android. */
 const decorative = {
@@ -26,6 +26,7 @@ export function EmptyState({
     illustration?: ReactNode;
     action?: { label: string; onPress: () => void };
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <View style={styles.empty}>
             {illustration ? (
@@ -62,6 +63,7 @@ export function Skeleton({
     /** Quantas linhas de texto o bloco ocupa (altura do corpo). */
     lines?: number;
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <View
             testID="skeleton"
@@ -71,8 +73,9 @@ export function Skeleton({
     );
 }
 
-const styles = StyleSheet.create({
-    empty: { alignItems: 'center', gap: space[3], paddingVertical: space[8], alignSelf: 'stretch' },
-    center: { textAlign: 'center' },
-    skeleton: { backgroundColor: colors.divider, borderRadius: radius.sm },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        empty: { alignItems: 'center', gap: space[3], paddingVertical: space[8], alignSelf: 'stretch' },
+        center: { textAlign: 'center' },
+        skeleton: { backgroundColor: colors.divider, borderRadius: radius.sm },
+    });

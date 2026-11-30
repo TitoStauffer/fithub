@@ -3,7 +3,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SessionSummary, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, EmptyState, Illustration, radius, Screen, space, Text } from '../../ui';
+import {
+    Alert,
+    Button,
+    type ColorRoles,
+    EmptyState,
+    Illustration,
+    radius,
+    Screen,
+    space,
+    Text,
+    useStyles,
+} from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { FEELING_LABELS } from './sessionForm';
 import { formatKg, type HistoryApi, type SessionApi } from './workoutsApi';
@@ -37,6 +48,7 @@ export function HistoryScreen({
     /** Abre o treino como tela da pilha (abas, DEV-0196); sem ele, o detalhe abre dentro desta tela. */
     onOpenSession?: (sessionId: string) => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [items, setItems] = useState<SessionSummary[]>();
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(0);
@@ -149,6 +161,7 @@ export function SessionDetail({
     sessionId: string;
     onBack: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [session, setSession] = useState<SessionView>();
     const [error, setError] = useState<string>();
 
@@ -207,6 +220,7 @@ export function SessionDetail({
     );
 }
 
-const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+    });

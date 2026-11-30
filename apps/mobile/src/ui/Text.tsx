@@ -1,6 +1,6 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
 
-import { colors, textStyleOf, type ColorRoles, type TextVariant } from './theme';
+import { type ColorRoles, textStyleOf, type TextVariant, useColors } from './theme';
 
 export type TextProps = NativeTextProps & {
     /** Estilo da escala do guia; o padrão é o corpo. */
@@ -13,6 +13,7 @@ export type TextProps = NativeTextProps & {
 
 /** Texto do app na Plus Jakarta Sans, com a escala e as cores do guia. */
 export function Text({ variant = 'body', color = 'text', tabular, style, ...props }: TextProps) {
+    const colors = useColors();
     return (
         <NativeText
             {...props}

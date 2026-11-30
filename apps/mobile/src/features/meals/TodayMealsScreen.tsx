@@ -7,7 +7,7 @@ import {
     Badge,
     Button,
     Card,
-    colors,
+    type ColorRoles,
     EmptyState,
     Illustration,
     radius,
@@ -15,6 +15,7 @@ import {
     Skeleton,
     space,
     Text,
+    useStyles,
 } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
@@ -50,6 +51,7 @@ export function TodayMealsScreen({
     onLog?: (today: MealPlanToday, mealPosition: number) => void;
     onDone: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [today, setToday] = useState<MealPlanToday | null>();
     const [error, setError] = useState<string>();
     const [attempt, setAttempt] = useState(0);
@@ -156,6 +158,7 @@ function ConsumedCard({
     consumed: ReturnType<typeof consumedToday>;
     planned: NutrientAmounts | undefined;
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <Card accessibilityLabel="Consumido hoje">
             <View>
@@ -188,6 +191,7 @@ function ConsumedCard({
 }
 
 function MealCard({ meal, log, onLog }: { meal: Meal; log: MealLog | undefined; onLog?: () => void }) {
+    const styles = useStyles(makeStyles);
     const status = log ? (LOG_STATUS_LABELS[log.status ?? ''] ?? log.status ?? '') : undefined;
     return (
         <Card accessibilityLabel={`Refeição ${meal.name}`}>
@@ -221,6 +225,7 @@ function MealCard({ meal, log, onLog }: { meal: Meal; log: MealLog | undefined; 
 }
 
 function ItemLine({ item }: { item: MealItem }) {
+    const styles = useStyles(makeStyles);
     return (
         <View style={styles.item}>
             <Text variant="bodyStrong">
@@ -239,18 +244,19 @@ function ItemLine({ item }: { item: MealItem }) {
     );
 }
 
-const styles = StyleSheet.create({
-    kcal: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], flexWrap: 'wrap' },
-    macro: { gap: space[1] },
-    track: {
-        height: space[2],
-        borderRadius: radius.full,
-        backgroundColor: colors.divider,
-        overflow: 'hidden',
-    },
-    fill: { height: '100%', borderRadius: radius.full, backgroundColor: colors.accent },
-    planHeader: { gap: space[1] },
-    mealHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
-    mealTitle: { flex: 1, gap: space[1] },
-    item: { gap: space[1] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        kcal: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], flexWrap: 'wrap' },
+        macro: { gap: space[1] },
+        track: {
+            height: space[2],
+            borderRadius: radius.full,
+            backgroundColor: colors.divider,
+            overflow: 'hidden',
+        },
+        fill: { height: '100%', borderRadius: radius.full, backgroundColor: colors.accent },
+        planHeader: { gap: space[1] },
+        mealHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+        mealTitle: { flex: 1, gap: space[1] },
+        item: { gap: space[1] },
+    });

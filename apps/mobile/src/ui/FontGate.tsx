@@ -7,13 +7,14 @@ import { useFonts } from 'expo-font';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, fontFaces } from './theme';
+import { fontFaces, useStyles, type ColorRoles } from './theme';
 
 /**
  * Segura o app no fundo areia até a Plus Jakarta Sans carregar, para nenhum texto aparecer na fonte do sistema e
  * depois pular. Se a fonte não carregar, o app abre com a do sistema: fonte nunca trava a pessoa.
  */
 export function FontGate({ children }: { children: ReactNode }) {
+    const styles = useStyles(makeStyles);
     const [loaded, error] = useFonts({
         [fontFaces[400]]: PlusJakartaSans_400Regular,
         [fontFaces[500]]: PlusJakartaSans_500Medium,
@@ -25,4 +26,5 @@ export function FontGate({ children }: { children: ReactNode }) {
     return children;
 }
 
-const styles = StyleSheet.create({ waiting: { flex: 1, backgroundColor: colors.background } });
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({ waiting: { flex: 1, backgroundColor: colors.background } });

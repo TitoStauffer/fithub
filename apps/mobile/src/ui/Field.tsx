@@ -3,7 +3,17 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from './Text';
-import { borderWidth, colors, iconSize, minTouchTarget, radius, space, textStyleOf } from './theme';
+import {
+    borderWidth,
+    type ColorRoles,
+    iconSize,
+    minTouchTarget,
+    radius,
+    space,
+    textStyleOf,
+    useColors,
+    useStyles,
+} from './theme';
 
 /** Campo de texto com rótulo e a mensagem de erro logo abaixo, ligada para leitores de tela. */
 export function Field({
@@ -14,6 +24,8 @@ export function Field({
     style,
     ...input
 }: { label: string; error?: string } & Omit<TextInputProps, 'accessibilityLabel'>) {
+    const styles = useStyles(makeStyles);
+    const colors = useColors();
     const [focused, setFocused] = useState(false);
     return (
         <View style={styles.field}>
@@ -64,6 +76,7 @@ export function Choices<T extends string>({
     onToggle: (value: T) => void;
     error?: string;
 }) {
+    const styles = useStyles(makeStyles);
     return (
         <View style={styles.field} accessibilityLabel={label}>
             <Text variant="secondary" style={styles.label}>
@@ -103,6 +116,8 @@ export function Choice({
     onPress: () => void;
     role?: 'checkbox' | 'radio';
 }) {
+    const styles = useStyles(makeStyles);
+    const colors = useColors();
     return (
         <Pressable
             accessibilityRole={role}
@@ -128,39 +143,40 @@ export function Choice({
     );
 }
 
-const styles = StyleSheet.create({
-    field: { gap: space[1], alignSelf: 'stretch' },
-    label: { fontFamily: textStyleOf('bodyStrong').fontFamily },
-    input: {
-        ...textStyleOf('body'),
-        color: colors.text,
-        backgroundColor: colors.surface,
-        minHeight: minTouchTarget,
-        borderWidth: borderWidth.control,
-        borderColor: colors.controlBorder,
-        borderRadius: radius.sm,
-        paddingHorizontal: space[3],
-        paddingVertical: space[2],
-    },
-    // O anel de foco engrossa sem mexer no tamanho do campo: a borda cresce para dentro do espaçamento.
-    inputFocused: {
-        borderWidth: borderWidth.focus,
-        borderColor: colors.accent,
-        paddingHorizontal: space[3] - (borderWidth.focus - borderWidth.control),
-        paddingVertical: space[2] - (borderWidth.focus - borderWidth.control),
-    },
-    inputError: { borderColor: colors.danger },
-    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    choice: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[1],
-        minHeight: minTouchTarget,
-        paddingHorizontal: space[4],
-        borderWidth: borderWidth.control,
-        borderColor: colors.controlBorder,
-        borderRadius: radius.full,
-        backgroundColor: colors.surface,
-    },
-    choiceChecked: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        field: { gap: space[1], alignSelf: 'stretch' },
+        label: { fontFamily: textStyleOf('bodyStrong').fontFamily },
+        input: {
+            ...textStyleOf('body'),
+            color: colors.text,
+            backgroundColor: colors.surface,
+            minHeight: minTouchTarget,
+            borderWidth: borderWidth.control,
+            borderColor: colors.controlBorder,
+            borderRadius: radius.sm,
+            paddingHorizontal: space[3],
+            paddingVertical: space[2],
+        },
+        // O anel de foco engrossa sem mexer no tamanho do campo: a borda cresce para dentro do espaçamento.
+        inputFocused: {
+            borderWidth: borderWidth.focus,
+            borderColor: colors.accent,
+            paddingHorizontal: space[3] - (borderWidth.focus - borderWidth.control),
+            paddingVertical: space[2] - (borderWidth.focus - borderWidth.control),
+        },
+        inputError: { borderColor: colors.danger },
+        choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+        choice: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[1],
+            minHeight: minTouchTarget,
+            paddingHorizontal: space[4],
+            borderWidth: borderWidth.control,
+            borderColor: colors.controlBorder,
+            borderRadius: radius.full,
+            backgroundColor: colors.surface,
+        },
+        choiceChecked: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+    });

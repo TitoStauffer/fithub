@@ -1,0 +1,73 @@
+{
+    "issue": "DEV-0219",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "De acordo com o aparelho, o app fica sempre claro",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference",
+            "replace": "preference === 'system' ? 'light' : preference",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um valor desconhecido guardado no aparelho vira o tema",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "PREFERENCES.includes(saved as ThemePreference)",
+            "replace": "saved !== null",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A escolha do tema não fica guardada no aparelho",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "void store.write(next).catch(() => undefined);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Uma tela volta a importar a paleta clara fixa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ProfileHeader.tsx",
+            "find": "import { Card, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "replace": "import { Card, colors, type ColorRoles, radius, space, Text, useStyles } from '../../ui';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        }
+    ]
+}

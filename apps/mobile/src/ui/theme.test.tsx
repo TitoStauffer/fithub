@@ -1,0 +1,137 @@
+import { colors as lightColors, darkColors } from '@fithub/design-tokens';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import * as ReactNative from 'react-native';
+
+import { ThemeChoice } from '../features/profile/ThemeChoice';
+import { Screen } from './Screen';
+import { Text } from './Text';
+import { ThemeProvider, useColors, useTheme, type ThemeStore } from './ThemeProvider';
+
+jest.mock('expo-secure-store', () => ({ __esModule: true }));
+
+/** O esquema do aparelho nos testes: claro por padrão. */
+let systemScheme: 'light' | 'dark' = 'light';
+jest.spyOn(ReactNative, 'useColorScheme').mockImplementation(() => systemScheme);
+
+afterEach(() => {
+    systemScheme = 'light';
+});
+
+function memoryStore(saved: string | null = null): ThemeStore & { written: string[] } {
+    const written: string[] = [];
+    return {
+        written,
+        read: jest.fn(async () => saved),
+        write: jest.fn(async (value) => {
+            written.push(value);
+        }),
+    };
+}
+
+/** Mostra o esquema e o fundo em uso, para o teste conferir. */
+function Probe() {
+    const { scheme } = useTheme();
+    const colors = useColors();
+    return <Text testID="probe">{`${scheme} ${colors.background}`}</Text>;
+}
+
+describe('tema do app (DEV-0219)', () => {
+    it('fora do provedor, vale o claro', async () => {
+        await render(<Probe />);
+        expect(screen.getByTestId('probe')).toHaveTextContent(`light ${lightColors.background}`);
+    });
+
+    it('de acordo com o aparelho (o padrão), segue o esquema do sistema', async () => {
+        systemScheme = 'dark';
+        await render(
+            <ThemeProvider store={memoryStore()}>
+                <Probe />
+            </ThemeProvider>,
+        );
+        expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
+    });
+
+    it('a escolha guardada vale sobre o aparelho', async () => {
+        systemScheme = 'dark';
+        await render(
+            <ThemeProvider store={memoryStore('light')}>
+                <Probe />
+            </ThemeProvider>,
+        );
+        await waitFor(() =>
+            expect(screen.getByTestId('probe')).toHaveTextContent(`light ${lightColors.background}`),
+        );
+    });
+
+    it('valor desconhecido no aparelho é ignorado, e o tema segue o sistema', async () => {
+        systemScheme = 'dark';
+        const store = memoryStore('azul');
+        await render(
+            <ThemeProvider store={store}>
+                <Probe />
+            </ThemeProvider>,
+        );
+        await waitFor(() => expect(store.read).toHaveBeenCalled());
+        expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
+    });
+
+    it('no Perfil, escolher "Escuro" troca as telas na hora e guarda a escolha', async () => {
+        const user = userEvent.setup();
+        const store = memoryStore();
+        await render(
+            <ThemeProvider store={store}>
+                <ThemeChoice />
+                <Probe />
+            </ThemeProvider>,
+        );
+
+        expect(screen.getByRole('radio', { name: 'De acordo com o aparelho' })).toBeChecked();
+        await user.press(screen.getByRole('radio', { name: 'Escuro' }));
+
+        expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
+        expect(screen.getByRole('radio', { name: 'Escuro' })).toBeChecked();
+        expect(store.written).toEqual(['dark']);
+    });
+
+    it('uma tela inteira troca as cores com o tema', async () => {
+        const user = userEvent.setup();
+        await render(
+            <ThemeProvider store={memoryStore()}>
+                <Screen title="Teste">
+                    <ThemeChoice />
+                </Screen>
+            </ThemeProvider>,
+        );
+
+        expect(screen.getByText('Teste')).toHaveStyle({ color: lightColors.text });
+        await user.press(screen.getByRole('radio', { name: 'Escuro' }));
+        expect(screen.getByText('Teste')).toHaveStyle({ color: darkColors.text });
+        await act(async () => undefined);
+    });
+});
+
+// Nenhuma tela usa a paleta clara fixa (DEV-0219): as cores vêm do tema em uso, por useColors ou useStyles.
+const root = join(__dirname, '..');
+const STATIC_PALETTE = /import \{[^}]*\bcolors\b[^}]*\} from '(?:\.\.\/)*(?:ui|\.\/theme|\.\.\/ui)'/;
+
+function sourceFiles(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return sourceFiles(path);
+        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+    });
+}
+
+describe('paleta do tema', () => {
+    it('nenhuma tela ou componente importa a paleta clara fixa', () => {
+        const files = [...sourceFiles(root), join(root, '..', 'App.tsx')].filter(
+            (file) => !/[\\/]ui[\\/](theme|index)\.ts$/.test(file),
+        );
+        const offenders = files
+            .filter((file) => STATIC_PALETTE.test(readFileSync(file, 'utf8')))
+            .map((file) => relative(root, file));
+        expect(offenders).toEqual([]);
+    });
+});

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type WorkoutPlan } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, Field, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, type ColorRoles, Field, radius, Screen, space, Text, useStyles } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import {
     emptyForm,
@@ -43,6 +43,7 @@ export function OwnPlanScreen({
     now?: Date;
     onDone: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const [plan, setPlan] = useState<WorkoutPlan | null>();
     const [form, setForm] = useState<PlanForm>();
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -326,6 +327,7 @@ function DivisionEditor({
     onRemoveItem: (index: number) => void;
     onRemove: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const letter = letterOf(position);
     const path = `divisions[${position}]`;
     const [query, setQuery] = useState('');
@@ -423,8 +425,9 @@ function DivisionEditor({
     );
 }
 
-const styles = StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
-    item: { gap: space[1], paddingVertical: space[1] },
-    confirm: { gap: space[2] },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+        item: { gap: space[1], paddingVertical: space[1] },
+        confirm: { gap: space[2] },
+    });

@@ -16,6 +16,8 @@ export {
 
 export type TextVariant = keyof typeof textStyles;
 
+export { ThemeProvider, useColors, useStyles, useTheme } from './ThemeProvider';
+
 /**
  * Face da Plus Jakarta Sans por peso. Com fonte própria, o React Native não escolhe a face pelo `fontWeight` (no
  * Android ele é ignorado), então cada peso usa o nome com que a face foi carregada pelo `expo-font`.

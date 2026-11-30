@@ -6,7 +6,7 @@ import {
     Alert,
     Button,
     Card,
-    colors,
+    type ColorRoles,
     EmptyState,
     Illustration,
     radius,
@@ -14,6 +14,7 @@ import {
     Skeleton,
     space,
     Text,
+    useStyles,
 } from '../../ui';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import type { MealsApi } from '../meals/mealsApi';
@@ -81,6 +82,7 @@ export function TodayScreen({
     now?: () => Date;
     newId?: () => string;
 }) {
+    const styles = useStyles(makeStyles);
     const [plans, setPlans] = useState<ActivePlan[]>();
     // `null` é "sem plano alimentar"; `undefined`, ainda não carregado.
     const [mealPlan, setMealPlan] = useState<MealPlanToday | null>();
@@ -249,6 +251,7 @@ function WorkoutCard({
     onContinue: () => void;
     onOpenWorkout: () => void;
 }) {
+    const styles = useStyles(makeStyles);
     const { letter, name, exercises } = nextWorkout(plan);
     const label = [letter ? `Treino ${letter}` : 'Próximo treino', name.toLocaleLowerCase('pt-BR')]
         .filter(Boolean)
@@ -289,15 +292,17 @@ function WorkoutCard({
 }
 
 /** Cor da bolinha de cada estado: cheia quando registrada, contorno quando ainda vai acontecer. */
-const DOT: Record<MealState, { fill: string; ring: string }> = {
+const dotColors = (colors: ColorRoles): Record<MealState, { fill: string; ring: string }> => ({
     DONE: { fill: colors.success, ring: colors.success },
     PARTIAL: { fill: colors.surface, ring: colors.success },
     SKIPPED: { fill: colors.controlBorder, ring: colors.controlBorder },
     NEXT: { fill: colors.surface, ring: colors.accent },
     LATER: { fill: colors.surface, ring: colors.controlBorder },
-};
+});
 
 function MealTimeline({ meals, onPress }: { meals: TimelineMeal[]; onPress: (position: number) => void }) {
+    const styles = useStyles(makeStyles);
+    const DOT = useStyles(dotColors);
     return (
         <Card style={styles.timeline}>
             {meals.map((meal, index) => {
@@ -340,6 +345,7 @@ function MealTimeline({ meals, onPress }: { meals: TimelineMeal[]; onPress: (pos
 }
 
 function WeekCard({ days, today, week }: { days: string[]; today: string; week: Week }) {
+    const styles = useStyles(makeStyles);
     const count = week.trained.size;
     const summary = count === 1 ? '1 treino na semana' : `${count} treinos na semana`;
     const trainedNames = days
@@ -398,34 +404,40 @@ function weekOf(monday: string): string[] {
 const DOT_SIZE = space[3];
 const WEEK_DOT = space[6] + space[1];
 
-const styles = StyleSheet.create({
-    greeting: { gap: space[1] },
-    section: { gap: space[2] },
-    workout: {
-        backgroundColor: colors.accent,
-        borderRadius: radius.lg,
-        padding: space[4],
-        gap: space[1],
-    },
-    workoutActions: { marginTop: space[3], gap: space[1] },
-    link: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
-    pressed: { opacity: pressedOpacity },
-    timeline: { gap: 0 },
-    meal: { flexDirection: 'row', gap: space[3], minHeight: minTouchTarget },
-    rail: { alignItems: 'center', width: DOT_SIZE },
-    dot: {
-        width: DOT_SIZE,
-        height: DOT_SIZE,
-        borderRadius: radius.full,
-        borderWidth: borderWidth.focus,
-        marginTop: space[1] + space[1] / 2,
-    },
-    line: { flex: 1, width: borderWidth.focus, backgroundColor: colors.divider, marginVertical: space[1] },
-    mealText: { flex: 1, paddingBottom: space[3] },
-    week: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: space[2] },
-    weekDay: { alignItems: 'center', gap: space[1] },
-    weekDot: { width: WEEK_DOT, height: WEEK_DOT, borderRadius: radius.full },
-    weekDone: { backgroundColor: colors.accent },
-    weekToday: { borderWidth: borderWidth.focus, borderColor: colors.accent },
-    weekRest: { backgroundColor: colors.divider },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        greeting: { gap: space[1] },
+        section: { gap: space[2] },
+        workout: {
+            backgroundColor: colors.accent,
+            borderRadius: radius.lg,
+            padding: space[4],
+            gap: space[1],
+        },
+        workoutActions: { marginTop: space[3], gap: space[1] },
+        link: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+        pressed: { opacity: pressedOpacity },
+        timeline: { gap: 0 },
+        meal: { flexDirection: 'row', gap: space[3], minHeight: minTouchTarget },
+        rail: { alignItems: 'center', width: DOT_SIZE },
+        dot: {
+            width: DOT_SIZE,
+            height: DOT_SIZE,
+            borderRadius: radius.full,
+            borderWidth: borderWidth.focus,
+            marginTop: space[1] + space[1] / 2,
+        },
+        line: {
+            flex: 1,
+            width: borderWidth.focus,
+            backgroundColor: colors.divider,
+            marginVertical: space[1],
+        },
+        mealText: { flex: 1, paddingBottom: space[3] },
+        week: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: space[2] },
+        weekDay: { alignItems: 'center', gap: space[1] },
+        weekDot: { width: WEEK_DOT, height: WEEK_DOT, borderRadius: radius.full },
+        weekDone: { backgroundColor: colors.accent },
+        weekToday: { borderWidth: borderWidth.focus, borderColor: colors.accent },
+        weekRest: { backgroundColor: colors.divider },
+    });

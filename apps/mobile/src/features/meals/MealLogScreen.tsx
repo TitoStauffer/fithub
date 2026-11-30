@@ -2,7 +2,19 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, OfflineError, type MealPlanToday } from '../../lib/api';
-import { Alert, Button, Card, Choice, colors, Field, radius, Screen, space, Text } from '../../ui';
+import {
+    Alert,
+    Button,
+    Card,
+    Choice,
+    type ColorRoles,
+    Field,
+    radius,
+    Screen,
+    space,
+    Text,
+    useStyles,
+} from '../../ui';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
@@ -38,6 +50,7 @@ export function MealLogScreen({
     /** Volta para as refeições de hoje; `saved` diz se o registro foi gravado. */
     onDone: (saved: boolean) => void;
 }) {
+    const styles = useStyles(makeStyles);
     const plan = today.plan;
     const meal = plan?.meals?.find((each) => each.position === mealPosition);
     const existing = today.logs?.find((each) => each.mealPosition === mealPosition);
@@ -246,6 +259,7 @@ export function MealLogScreen({
 
 /** Um estado do seletor em uma linha: cheio no destaque quando escolhido, com o papel de rádio. */
 function Segment({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+    const styles = useStyles(makeStyles);
     return (
         <Pressable
             accessibilityRole="radio"
@@ -270,30 +284,31 @@ function Option({ label, checked, onPress }: { label: string; checked: boolean; 
     return <Choice role="radio" label={label} checked={checked} onPress={onPress} />;
 }
 
-const styles = StyleSheet.create({
-    row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    segmented: {
-        flexDirection: 'row',
-        gap: space[1],
-        padding: space[1],
-        backgroundColor: colors.surface,
-        borderRadius: radius.md,
-        borderWidth: borderWidth.control,
-        borderColor: colors.divider,
-    },
-    segment: {
-        flex: 1,
-        minHeight: minTouchTarget,
-        borderRadius: radius.sm,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    segmentOn: { backgroundColor: colors.accent },
-    items: { gap: 0, paddingVertical: space[1] },
-    food: { paddingVertical: space[2], gap: space[2] },
-    foodDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
-    foodLine: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-    foodName: { flex: 1 },
-    swap: { minHeight: minTouchTarget, paddingHorizontal: space[2], justifyContent: 'center' },
-    pressed: { opacity: pressedOpacity },
-});
+const makeStyles = (colors: ColorRoles) =>
+    StyleSheet.create({
+        row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+        segmented: {
+            flexDirection: 'row',
+            gap: space[1],
+            padding: space[1],
+            backgroundColor: colors.surface,
+            borderRadius: radius.md,
+            borderWidth: borderWidth.control,
+            borderColor: colors.divider,
+        },
+        segment: {
+            flex: 1,
+            minHeight: minTouchTarget,
+            borderRadius: radius.sm,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        segmentOn: { backgroundColor: colors.accent },
+        items: { gap: 0, paddingVertical: space[1] },
+        food: { paddingVertical: space[2], gap: space[2] },
+        foodDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
+        foodLine: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+        foodName: { flex: 1 },
+        swap: { minHeight: minTouchTarget, paddingHorizontal: space[2], justifyContent: 'center' },
+        pressed: { opacity: pressedOpacity },
+    });
