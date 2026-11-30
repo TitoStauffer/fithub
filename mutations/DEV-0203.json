@@ -1,0 +1,47 @@
+{
+    "issue": "DEV-0203",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O texto sobre o destaque no escuro volta a ser branco, com 2,7:1",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "    onAccent: '#1C1714',",
+            "replace": "    onAccent: '#FFFFFF',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O destaque como texto no escuro usa o laranja do claro, com 3,8:1",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "    accentText: '#F0A97A',",
+            "replace": "    accentText: '#B85A1E',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A escolha do esquema escuro devolve a paleta clara",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "return scheme === 'dark' ? darkColors : colors;",
+            "replace": "return colors;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
+        }
+    ]
+}

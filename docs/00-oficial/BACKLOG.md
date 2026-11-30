@@ -288,12 +288,15 @@ prática. A identidade está no [guia de identidade visual](identidade-visual.md
 | DEV-0216 | Web: alimentos e plano alimentar da nutricionista | M | DEV-0213 |
 | DEV-0217 | Web: avaliação, evolução e assinatura | M | DEV-0213 |
 | DEV-0218 | Telas de login (Keycloak) na paleta do guia | P | DEV-0201 |
-| DEV-0203 | Modo escuro no app e na web | M | DEV-0200, DEV-0213 a DEV-0217 |
+| DEV-0203 | Modo escuro: paleta escura nos tokens e no guia | P | DEV-0194 |
+| DEV-0219 | App: modo escuro e a escolha do tema no Perfil | M | DEV-0203 |
+| #416 | Web: modo escuro e a escolha do tema | M | DEV-0203, DEV-0213 a DEV-0217 |
 
 O refinamento da DEV-0202 (29/11/2026) quebrou as telas da web em DEV-0213 a DEV-0217, por área, cada uma de até 2
 dias, e a DEV-0218 traz as telas de login para a mesma paleta. A DEV-0213 (estrutura e menu lateral, escolhido pelo
-Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro já tem as decisões do Tito (fundo espresso, pêssego
-mais claro e a escolha do tema nas configurações), registradas na issue #385.
+Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro tem as decisões do Tito (fundo espresso, pêssego
+mais claro e a escolha do tema nas configurações), registradas na issue #385, e foi quebrado em três partes: a paleta
+nos tokens (DEV-0203), o app (DEV-0219) e a web (#416).
 
 ---
 

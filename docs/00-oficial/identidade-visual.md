@@ -68,8 +68,31 @@ confere estes pares em teste.
 
 ### Modo escuro
 
-Fica para depois do visual claro (DEV-0203). O código já usa os papéis acima, nunca o valor, para o modo escuro
-trocar só os valores.
+Escolhido pelo Tito na DEV-0203, em telas completas lado a lado com o contraste medido: o **fundo espresso quente**,
+que mantém o calor da areia, e o **pêssego mais claro** como destaque, porque o laranja do modo claro dá 3,8:1 como
+texto no escuro. Os papéis são os mesmos, e todo par da tabela de contraste também passa no escuro (o pacote de tokens
+confere os dois). O tema é uma escolha da pessoa, no Perfil do app e no menu lateral da web: claro, escuro ou de acordo
+com o aparelho, que é o padrão (DEV-0219 no app e #416 na web).
+
+| Papel | Valor |
+|---|---|
+| Fundo | `#1C1714` |
+| Cartão | `#2A231F` |
+| Texto | `#F4EEE6` |
+| Apoio | `#B8AA9E` |
+| Destaque | `#E08A4F` |
+| Sobre o destaque | `#1C1714` |
+| Destaque como texto | `#F0A97A` |
+| Destaque suave | `#4A2E1C` |
+| Sobre o destaque suave | `#F9E4D2` |
+| Borda de controle | `#8C7B6E` |
+| Divisor | `#3A312B` |
+| Perigo | `#F2857B` |
+| Sobre o perigo | `#1C1714` |
+| Sucesso | `#6CC08F` |
+
+No escuro, o texto sobre o destaque é o próprio fundo (6,7:1), e não o branco: sobre o pêssego claro, o branco dá
+2,7:1.
 
 ## Tipografia
 

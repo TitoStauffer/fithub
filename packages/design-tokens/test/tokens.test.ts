@@ -5,6 +5,8 @@ import { describe, it } from 'node:test';
 import {
     colors,
     contrastPairs,
+    darkColors,
+    paletteFor,
     contrastRatio,
     fontFamily,
     minContrast,
@@ -42,6 +44,13 @@ function guidePalette(): Map<string, string> {
     return new Map(rows.map(([, name = '', hex = '']) => [name, hex]));
 }
 
+/** Linhas "| Papel | `#RRGGBB` |" da tabela do modo escuro no guia (DEV-0203). */
+function guideDarkPalette(): Map<string, string> {
+    const section = guide.split('### Modo escuro')[1]?.split('\n## ')[0] ?? '';
+    const rows = [...section.matchAll(/^\| ([^|]+?) \| `(#[0-9A-F]{6})` \|/gim)];
+    return new Map(rows.map(([, name = '', hex = '']) => [name, hex]));
+}
+
 describe('tokens de design', () => {
     it('cada par de cor declarado atinge o contraste mínimo da WCAG 2.2 AA', () => {
         const failures = contrastPairs
@@ -52,6 +61,33 @@ describe('tokens de design', () => {
             .filter((pair) => pair.ratio < minContrast[pair.kind])
             .map((pair) => `${pair.foreground} sobre ${pair.background}: ${pair.ratio.toFixed(2)}:1`);
         assert.deepEqual(failures, []);
+    });
+
+    it('cada par de cor declarado também atinge o mínimo na paleta escura (DEV-0203)', () => {
+        const failures = contrastPairs
+            .map((pair) => ({
+                ...pair,
+                ratio: contrastRatio(darkColors[pair.foreground], darkColors[pair.background]),
+            }))
+            .filter((pair) => pair.ratio < minContrast[pair.kind])
+            .map((pair) => `${pair.foreground} sobre ${pair.background}: ${pair.ratio.toFixed(2)}:1`);
+        assert.deepEqual(failures, []);
+    });
+
+    it('a paleta escura tem os mesmos papéis da clara e a escolha do esquema dá a paleta certa', () => {
+        assert.deepEqual(Object.keys(darkColors).sort(), Object.keys(colors).sort());
+        assert.equal(paletteFor('dark'), darkColors);
+        assert.equal(paletteFor('light'), colors);
+    });
+
+    it('a paleta escura é igual à tabela do modo escuro no guia', () => {
+        const fromGuide = guideDarkPalette();
+        assert.deepEqual([...fromGuide.keys()].sort(), Object.keys(guideNames).sort());
+        for (const [name, hex] of fromGuide) {
+            const role = guideNames[name];
+            assert.ok(role, `papel "${name}" fora do mapa`);
+            assert.equal(darkColors[role].toUpperCase(), hex.toUpperCase(), `papel "${name}" no escuro`);
+        }
     });
 
     it('os mínimos são os da WCAG 2.2 AA: 4,5:1 para texto e 3:1 para borda, ícone e foco', () => {
