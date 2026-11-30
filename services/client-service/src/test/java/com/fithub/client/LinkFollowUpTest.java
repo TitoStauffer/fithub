@@ -127,7 +127,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aDuracaoVaiNoConviteEOVinculoNasceComADataDoAceiteMaisADuracao() throws Exception {
+    void theInvitationCarriesTheDurationAndTheLinkStartsWithTheAcceptanceDatePlusIt() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
 
@@ -154,7 +154,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semDuracaoOConviteLeva3MesesEForaDe1A12ERecusado() throws Exception {
+    void withoutDurationTheInvitationGets3MonthsAndOutside1To12IsRejected() throws Exception {
         String personal = personal("Paulo");
 
         invite(personal, "{}")
@@ -169,7 +169,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void peloCodigoPessoalOVinculoNasceCom3Meses() throws Exception {
+    void byThePersonalCodeTheLinkStartsWith3Months() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String code = jdbc.sql("select invite_code from professional where id = :id")
@@ -188,7 +188,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void noDiaDaDataOProfissionalAindaTemAcessoENoDiaSeguintePerdeTudo() throws Exception {
+    void onTheFollowUpDateTheProfessionalStillHasAccessAndTheNextDayLosesAll() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String linkId = link(client, personal);
@@ -223,7 +223,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void asListasMostramADataEOVencidoEADoProfissionalSoTrazOsQueAindaPodemSerRenovados() throws Exception {
+    void theListsShowTheDateAndExpiredAndTheProfessionalOneOnlyHasRenewableLinks() throws Exception {
         String personal = personal("Paulo");
         String ana = client("Ana");
         String bia = client("Bia");
@@ -254,7 +254,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oProfissionalRenovaOVencidoEOAcessoVolta() throws Exception {
+    void theProfessionalRenewsAnExpiredLinkAndTheAccessComesBack() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String linkId = link(client, personal);
@@ -273,7 +273,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aDataNovaVaiDeHojeAte12MesesAFrente() throws Exception {
+    void theNewDateGoesFromTodayUpTo12MonthsAhead() throws Exception {
         String personal = personal("Paulo");
         String linkId = link(client("Ana"), personal);
 
@@ -292,7 +292,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soOProfissionalDoVinculoMudaAData() throws Exception {
+    void onlyTheProfessionalOfTheLinkChangesTheDate() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String linkId = link(client, personal);
@@ -313,7 +313,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void vencidoHaMaisDe30DiasOuEncerradoNaoSeRenova() throws Exception {
+    void expiredForMoreThan30DaysOrEndedIsNotRenewed() throws Exception {
         String personal = personal("Paulo");
         String ana = client("Ana");
         String tooLate = link(ana, personal);
@@ -331,7 +331,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
 
     // Entre a leitura e a gravação o vínculo pode ser encerrado, ou o prazo pode virar: a gravação confere de novo.
     @Test
-    void aGravacaoDaRenovacaoRecusaOQueFoiEncerradoOuSaiuDoPrazoDepoisDaLeitura() throws Exception {
+    void savingTheRenewalRejectsWhatEndedOrLeftTheGracePeriodAfterTheRead() throws Exception {
         String personal = personal("Paulo");
         String ended = link(client("Ana"), personal);
         String tooLate = link(client("Bia"), personal);

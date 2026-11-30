@@ -38,7 +38,7 @@ class FollowUpBackfillMigrationTest extends ServiceIntegrationTest {
     RecordProfessional recordProfessional;
 
     @Test
-    void oVinculoQueJaExistiaGanha3MesesEOEncerradoFicaComODiaDoEncerramento() throws IOException {
+    void anExistingLinkGets3MonthsAndAnEndedOneKeepsTheDayItEnded() throws IOException {
         String backfill = backfill();
         UUID active = UUID.randomUUID();
         UUID ended = UUID.randomUUID();
