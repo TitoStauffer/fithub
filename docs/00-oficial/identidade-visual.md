@@ -72,7 +72,7 @@ Escolhido pelo Tito na DEV-0203, em telas completas lado a lado com o contraste 
 que mantém o calor da areia, e o **pêssego mais claro** como destaque, porque o laranja do modo claro dá 3,8:1 como
 texto no escuro. Os papéis são os mesmos, e todo par da tabela de contraste também passa no escuro (o pacote de tokens
 confere os dois). O tema é uma escolha da pessoa, no Perfil do app e no menu lateral da web: claro, escuro ou de acordo
-com o aparelho, que é o padrão (DEV-0219 no app e #416 na web).
+com o aparelho, que é o padrão (DEV-0219 no app e DEV-0220 na web).
 
 | Papel | Valor |
 |---|---|

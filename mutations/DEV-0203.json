@@ -42,6 +42,34 @@
                 "@fithub/design-tokens",
                 "test"
             ]
+        },
+        {
+            "id": "M4",
+            "description": "A tabela do modo escuro no guia diverge do pacote de tokens",
+            "area": "apps",
+            "file": "docs/00-oficial/identidade-visual.md",
+            "find": "| Destaque | `#E08A4F` |",
+            "replace": "| Destaque | `#E08A4E` |",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A paleta escura perde um papel da clara",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "    onDanger: '#1C1714',\n    success: '#6CC08F',\n",
+            "replace": "    onDanger: '#1C1714',\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
         }
     ]
 }
