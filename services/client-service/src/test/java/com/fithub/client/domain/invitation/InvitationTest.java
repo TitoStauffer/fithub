@@ -24,7 +24,7 @@ class InvitationTest {
     }
 
     @Test
-    void oConviteLevaADuracaoDoAcompanhamento_de1A12Meses_com3PorPadrao() {
+    void oConviteLevaADuracaoDoAcompanhamentoDe1A12MesesCom3PorPadrao() {
         assertThat(invitation(null).followUpMonths()).isEqualTo(3);
         assertThat(invitation(null, 1).followUpMonths()).isEqualTo(1);
         assertThat(invitation(null, 12).followUpMonths()).isEqualTo(12);

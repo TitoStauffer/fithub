@@ -127,7 +127,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aDuracaoVaiNoConvite_eOVinculoNasceComADataDoAceiteMaisADuracao() throws Exception {
+    void aDuracaoVaiNoConviteEOVinculoNasceComADataDoAceiteMaisADuracao() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
 
@@ -154,7 +154,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semDuracaoOConviteLeva3Meses_eForaDe1A12ERecusado() throws Exception {
+    void semDuracaoOConviteLeva3MesesEForaDe1A12ERecusado() throws Exception {
         String personal = personal("Paulo");
 
         invite(personal, "{}")
@@ -188,7 +188,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void noDiaDaDataOProfissionalAindaTemAcesso_eNoDiaSeguintePerdeTudo() throws Exception {
+    void noDiaDaDataOProfissionalAindaTemAcessoENoDiaSeguintePerdeTudo() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String linkId = link(client, personal);
@@ -223,7 +223,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void asListasMostramADataEOVencido_eADoProfissionalSoTrazOsQueAindaPodemSerRenovados() throws Exception {
+    void asListasMostramADataEOVencidoEADoProfissionalSoTrazOsQueAindaPodemSerRenovados() throws Exception {
         String personal = personal("Paulo");
         String ana = client("Ana");
         String bia = client("Bia");
@@ -254,7 +254,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oProfissionalRenovaOVencido_eOAcessoVolta() throws Exception {
+    void oProfissionalRenovaOVencidoEOAcessoVolta() throws Exception {
         String personal = personal("Paulo");
         String client = client("Ana");
         String linkId = link(client, personal);

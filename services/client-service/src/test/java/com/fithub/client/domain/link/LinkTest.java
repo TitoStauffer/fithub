@@ -25,7 +25,7 @@ class LinkTest {
     private static final LocalDate UNTIL = LocalDate.of(2027, 2, 23);
 
     @Test
-    void oVinculoNasceComAData_doAceiteMaisADuracao_noCalendarioDeSaoPaulo() {
+    void oVinculoNasceComADataDoAceiteMaisADuracaoNoCalendarioDeSaoPaulo() {
         assertThat(active().followUpUntil()).isEqualTo(UNTIL);
         // 02h de 24/11 em UTC ainda é 23/11 em São Paulo: a data conta a partir do dia local.
         Link lateNight = Link.start(
@@ -40,7 +40,7 @@ class LinkTest {
     }
 
     @Test
-    void ateADataOVinculoEstaAtivo_eNoDiaSeguinteEstaVencido() {
+    void ateADataOVinculoEstaAtivoENoDiaSeguinteEstaVencido() {
         Link link = active();
 
         assertThat(link.stateOn(TODAY)).isEqualTo(Link.State.ACTIVE);
@@ -52,7 +52,7 @@ class LinkTest {
     }
 
     @Test
-    void oVencidoSeRenovaPorAte30Dias_eOEncerradoNunca() {
+    void oVencidoSeRenovaPorAte30DiasEOEncerradoNunca() {
         Link link = active();
 
         assertThat(link.renewableOn(TODAY)).isTrue();
@@ -62,7 +62,7 @@ class LinkTest {
     }
 
     @Test
-    void renovarTrocaSoAData_eAceitaDeHojeAte12Meses() {
+    void renovarTrocaSoADataEAceitaDeHojeAte12Meses() {
         Link link = active();
         LocalDate day = UNTIL.plusDays(10);
 
@@ -82,7 +82,7 @@ class LinkTest {
     }
 
     @Test
-    void depoisDoPrazoOuEncerrado_aRenovacaoERecusada() {
+    void depoisDoPrazoOuEncerradoARenovacaoERecusada() {
         Link link = active();
         LocalDate late = UNTIL.plusDays(31);
 
