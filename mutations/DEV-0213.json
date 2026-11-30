@@ -1,0 +1,73 @@
+{
+    "issue": "DEV-0213",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O aviso de serviço aparece com o FitHub no ar",
+            "area": "apps",
+            "file": "apps/web/src/features/status/ServiceStatus.tsx",
+            "find": "if (health.isPending || (health.isSuccess && health.data)) return null;",
+            "replace": "if (health.isPending) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/status"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O personal vê os alimentos da nutricionista no menu",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{nutritionist ? <MenuLink to=\"/app/alimentos\">Alimentos</MenuLink> : null}",
+            "replace": "{true ? <MenuLink to=\"/app/alimentos\">Alimentos</MenuLink> : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O item ativo do menu não ganha o destaque suave",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "? 'bg-accent text-accent-foreground'",
+            "replace": "? 'text-muted-foreground'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Dentro da área, o cabeçalho do topo continua, com um segundo \"Sair\"",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{inArea ? null : <Header />}",
+            "replace": "{<Header />}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        }
+    ]
+}

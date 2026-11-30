@@ -205,4 +205,10 @@ fonte carrega pelo pacote `@fontsource-variable/plus-jakarta-sans`, que entra no
 fora (decisão do Tito). Os componentes base ficam em `apps/web/src/components/ui`: botão (principal no destaque,
 contorno no cartão com o rótulo no destaque como texto, discreto e destrutivo no perigo), campo, rótulo, cartão,
 tabela (cabeçalho no apoio, linhas com divisor) e aviso (erro no perigo, atenção no destaque suave). Nenhuma tela usa
-cor fixa do Tailwind. As telas passam para os componentes na DEV-0202.
+cor fixa do Tailwind. As telas passam para os componentes nas DEV-0213 a DEV-0217.
+
+Na DEV-0213, a área do profissional ganhou o **menu lateral**, escolhido pelo Tito em desenho lado a lado: o nome do
+FitHub no alto, os itens conforme o papel (o ativo no destaque suave, os outros no apoio) e, no fim, o nome do
+profissional e "Sair". Em tela estreita, o menu vai para o topo. Fora da área (início, onboarding e página não
+encontrada), fica o cabeçalho no topo, com o conteúdo em cartão. O aviso de serviço fora do ar só aparece quando a
+web não alcança o FitHub, como no app.
