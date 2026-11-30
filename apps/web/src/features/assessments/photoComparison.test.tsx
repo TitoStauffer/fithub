@@ -88,6 +88,8 @@ describe('comparativo de fotos', () => {
 
         await chooseBoth(user);
 
+        // A seção fica num cartão no detalhe do cliente (DEV-0214).
+        expect(screen.getByRole('heading', { name: 'Comparar fotos' }).closest('.bg-card')).not.toBeNull();
         expect(await screen.findByAltText('Foto de frente em 01/10/2026')).toHaveAttribute(
             'src',
             'https://fotos.test/a1-front',

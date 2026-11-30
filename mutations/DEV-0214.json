@@ -1,0 +1,73 @@
+{
+    "issue": "DEV-0214",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A tabela aparece vazia em vez do convite para a aba Convites",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "{visible.length > 0 ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Confirmar o encerramento do vínculo não aparece como ação destrutiva",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientDetailPage.tsx",
+            "find": "variant=\"destructive\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Com um nome só, a inicial sai repetida",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/messages.ts",
+            "find": "parts.length > 1 ?",
+            "replace": "parts.length > 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Dentro da área, a página fica sem título de nível 1",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "                    <h1 className=\"text-xl font-bold\">",
+            "replace": "                    <h1 className=\"text-xl font-bold\" role=\"presentation\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        }
+    ]
+}

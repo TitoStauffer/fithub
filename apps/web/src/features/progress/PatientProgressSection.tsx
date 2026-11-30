@@ -31,7 +31,10 @@ export function PatientProgressSection({ clientId, now = new Date() }: { clientI
     const deviations = progress.data?.deviations ?? [];
 
     return (
-        <section aria-label="Evolução da dieta" className="space-y-3">
+        <section
+            aria-label="Evolução da dieta"
+            className="space-y-4 rounded-lg border border-border bg-card p-6"
+        >
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Evolução</h4>
                 <PeriodSelect weeks={weeks} onChange={setWeeks} />

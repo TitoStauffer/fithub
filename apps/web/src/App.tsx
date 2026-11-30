@@ -89,9 +89,12 @@ function Header() {
     const { status, user, logout } = useAuth();
     return (
         <header className="flex items-center justify-between border-b border-border bg-card px-6 py-4">
-            <Link to="/" className="text-xl font-bold text-foreground no-underline">
-                FitHub
-            </Link>
+            {/* O nome do FitHub é o título de nível 1 de toda página (revisão do PR #413). */}
+            <h1 className="text-xl font-bold">
+                <Link to="/" className="text-foreground no-underline">
+                    FitHub
+                </Link>
+            </h1>
             {status === 'authenticated' && user ? (
                 <div className="flex items-center gap-3">
                     <span className="text-sm text-muted-foreground">{user.name || user.email}</span>
@@ -165,9 +168,11 @@ function ProfessionalArea() {
         <div className="flex min-h-screen flex-col md:flex-row">
             <aside className="flex flex-col gap-6 border-b border-border bg-card px-4 py-6 md:w-60 md:shrink-0 md:border-r md:border-b-0">
                 <div className="px-3">
-                    <Link to="/app" className="text-xl font-bold text-foreground no-underline">
-                        FitHub
-                    </Link>
+                    <h1 className="text-xl font-bold">
+                        <Link to="/app" className="text-foreground no-underline">
+                            FitHub
+                        </Link>
+                    </h1>
                     <h2 className="text-xs font-medium text-muted-foreground">Área do profissional</h2>
                 </div>
                 <nav aria-label="Área do profissional" className="flex flex-col gap-1">

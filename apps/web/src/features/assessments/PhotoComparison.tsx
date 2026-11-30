@@ -56,7 +56,7 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
     );
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-3 rounded-lg border border-border bg-card p-6">
             <h4 className="font-medium">Comparar fotos</h4>
             <div className="grid gap-3 sm:grid-cols-3">
                 {select('Primeira data', first, setFirst)}

@@ -142,6 +142,8 @@ describe('evolução do aluno (DEV-0094)', () => {
         renderSection();
 
         expect(await screen.findByText('5 de 6,5 treinos esperados (76,9%)')).toBeInTheDocument();
+        // A seção fica num cartão no detalhe do cliente (DEV-0214).
+        expect(screen.getByRole('region', { name: 'Evolução' })).toHaveClass('bg-card');
         const weekly = screen.getByRole('table', { name: 'Treinos finalizados por semana' });
         expect(within(weekly).getByRole('row', { name: '29/10/2026 a 04/11/2026 2' })).toBeInTheDocument();
 

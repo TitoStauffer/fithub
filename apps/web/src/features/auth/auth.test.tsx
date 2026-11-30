@@ -271,6 +271,10 @@ describe('menu lateral (DEV-0213)', () => {
         expect(screen.getAllByRole('button', { name: 'Sair' })).toHaveLength(1);
         expect(screen.queryByRole('banner')).not.toBeInTheDocument();
         expect(screen.getByRole('complementary')).toHaveTextContent('Ana Teste');
+        // Um título de nível 1 por página: o nome do FitHub no menu (revisão do PR #413).
+        expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual([
+            'FitHub',
+        ]);
     });
 });
 

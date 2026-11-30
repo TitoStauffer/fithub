@@ -118,6 +118,8 @@ describe('fichas do aluno', () => {
         renderAt(`/app/clientes/${CLIENT}`);
 
         const section = await screen.findByRole('region', { name: 'Fichas de treino' });
+        // A seção fica num cartão no detalhe do cliente (DEV-0214).
+        expect(section).toHaveClass('bg-card');
         expect(await within(section).findByRole('link', { name: 'Pernas' })).toHaveAttribute(
             'href',
             `/app/clientes/${CLIENT}/fichas/${PLAN}`,

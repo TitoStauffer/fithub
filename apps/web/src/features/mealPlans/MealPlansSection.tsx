@@ -17,7 +17,10 @@ export function MealPlansSection({ clientId }: { clientId: string }) {
     });
 
     return (
-        <section aria-label="Planos alimentares" className="space-y-2">
+        <section
+            aria-label="Planos alimentares"
+            className="space-y-3 rounded-lg border border-border bg-card p-6"
+        >
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Planos alimentares</h4>
                 <Button asChild size="sm">

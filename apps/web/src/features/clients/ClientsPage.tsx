@@ -2,6 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
+import { Alert } from '@/components/ui/alert';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Input, Label } from '@/components/ui/field';
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/authContext';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
@@ -77,21 +81,21 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
         : rows;
 
     return (
-        <section className="space-y-3">
-            <h3 className="text-base font-semibold">Clientes</h3>
+        <section className="space-y-4">
+            <h3 className="text-2xl font-bold">Clientes</h3>
             {notice ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     {notice}
                 </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-                <label className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-6 text-sm">
+                <Label className="flex items-center gap-2 font-medium">
                     Inativo depois de (dias)
-                    <input
+                    <Input
                         type="number"
                         min={1}
                         max={MAX_INACTIVE_DAYS}
-                        className="w-20 rounded border px-2 py-1"
+                        className="w-20"
                         value={draft}
                         aria-invalid={parseThreshold(draft) === undefined}
                         onChange={(event) => {
@@ -103,8 +107,8 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
                             setParams(next, { replace: true });
                         }}
                     />
-                </label>
-                <label className="flex items-center gap-2">
+                </Label>
+                <label className="flex items-center gap-2 font-medium">
                     <input
                         type="checkbox"
                         checked={onlyInactive}
@@ -113,44 +117,67 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
                     Só os inativos
                 </label>
             </div>
-            {clients.isPending ? <p role="status">Carregando…</p> : null}
-            {clients.isError ? <p role="alert">{messageOf(clients.error)}</p> : null}
+            {clients.isPending ? (
+                <p role="status" className="text-muted-foreground">
+                    Carregando…
+                </p>
+            ) : null}
+            {clients.isError ? <Alert>{messageOf(clients.error)}</Alert> : null}
             {activityError ? (
-                <p role="alert">Não foi possível ler a última atividade: {messageOf(activityError)}</p>
+                <Alert>Não foi possível ler a última atividade: {messageOf(activityError)}</Alert>
             ) : null}
             {clients.data && clients.data.length === 0 ? (
-                <p className="text-muted-foreground">
-                    Nenhum cliente vinculado ainda. Convide um cliente na aba Convites.
-                </p>
+                <Card className="space-y-1 text-center">
+                    <CardTitle>Nenhum cliente vinculado ainda</CardTitle>
+                    <p className="text-muted-foreground">
+                        Convide um cliente na aba Convites: ele aparece aqui quando aceitar.
+                    </p>
+                </Card>
             ) : null}
             {/* Só com a atividade lida: carregando ou com erro, a tela ainda não sabe se há inativos (DEV-0159). */}
             {activityReady && clients.data && clients.data.length > 0 && visible.length === 0 ? (
                 <p className="text-muted-foreground">Nenhum cliente inativo há mais de {threshold} dias.</p>
             ) : null}
-            <ul className="space-y-2">
-                {visible.map(({ client, activity }) => (
-                    <li key={client.linkId}>
-                        <Link className="underline" to={`/app/clientes/${client.clientId}`}>
-                            {client.clientName}
-                        </Link>
-                        <span className="ml-2 text-sm text-muted-foreground">
-                            desde{' '}
-                            {client.startedAt ? new Date(client.startedAt).toLocaleDateString('pt-BR') : ''}
-                        </span>
-                        {activity ? (
-                            <span
-                                className={
-                                    activity.kind === 'active'
-                                        ? 'ml-2 text-sm text-muted-foreground'
-                                        : 'ml-2 text-sm font-medium text-destructive'
-                                }
-                            >
-                                · {activityText(activity)}
-                            </span>
-                        ) : null}
-                    </li>
-                ))}
-            </ul>
+            {visible.length > 0 ? (
+                <Table aria-label="Clientes vinculados">
+                    <thead>
+                        <tr>
+                            <TableHead>Cliente</TableHead>
+                            <TableHead>Vinculado desde</TableHead>
+                            <TableHead>Última atividade</TableHead>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {visible.map(({ client, activity }) => (
+                            <TableRow key={client.linkId}>
+                                <TableCell>
+                                    <Link className="font-semibold" to={`/app/clientes/${client.clientId}`}>
+                                        {client.clientName}
+                                    </Link>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">
+                                    {client.startedAt
+                                        ? new Date(client.startedAt).toLocaleDateString('pt-BR')
+                                        : ''}
+                                </TableCell>
+                                <TableCell>
+                                    {activity ? (
+                                        <span
+                                            className={
+                                                activity.kind === 'active'
+                                                    ? 'text-muted-foreground'
+                                                    : 'font-semibold text-destructive'
+                                            }
+                                        >
+                                            {activityText(activity)}
+                                        </span>
+                                    ) : null}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </tbody>
+                </Table>
+            ) : null}
         </section>
     );
 }

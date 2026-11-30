@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Input, Label } from '@/components/ui/field';
 import { ApiProblemError } from '@/lib/api';
 import type { CreatedInvitation } from '@/lib/clientApi';
 
@@ -58,21 +61,21 @@ export function InvitationsPage() {
     const pending = invitations.data?.filter((invitation) => invitation.state === 'PENDING') ?? [];
 
     return (
-        <section className="max-w-xl space-y-6">
-            <div className="space-y-3">
-                <h3 className="text-base font-semibold">Convidar cliente</h3>
+        <section className="max-w-2xl space-y-6">
+            <h3 className="text-2xl font-bold">Convites</h3>
+            <Card className="space-y-4">
+                <CardTitle>Convidar cliente</CardTitle>
                 <form noValidate onSubmit={(event) => submit(event, true)} className="space-y-2">
-                    <label className="block space-y-1">
-                        <span className="font-medium">E-mail do cliente</span>
-                        <input
+                    <Label className="block space-y-1">
+                        <span>E-mail do cliente</span>
+                        <Input
                             type="email"
-                            className="block w-full rounded border px-2 py-1"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             aria-invalid={emailError ? true : undefined}
                             aria-describedby={emailError ? 'email-erro' : undefined}
                         />
-                    </label>
+                    </Label>
                     {emailError ? (
                         <p id="email-erro" className="text-sm text-destructive">
                             {emailError}
@@ -92,9 +95,9 @@ export function InvitationsPage() {
                         </Button>
                     </div>
                 </form>
-                {create.isError && !emailError ? <p role="alert">{messageOf(create.error)}</p> : null}
+                {create.isError && !emailError ? <Alert>{messageOf(create.error)}</Alert> : null}
                 {created ? (
-                    <div role="status" className="space-y-1 rounded border p-3">
+                    <div role="status" className="space-y-1 rounded-md bg-accent p-4 text-accent-foreground">
                         {created.email ? (
                             <p>
                                 {created.emailSent
@@ -110,26 +113,29 @@ export function InvitationsPage() {
                         <p>
                             Código: <code>{created.code}</code>
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm">
                             Vale até{' '}
                             {created.expiresAt ? new Date(created.expiresAt).toLocaleDateString('pt-BR') : ''}{' '}
                             e só pode ser usado uma vez. O link e o código não aparecem de novo.
                         </p>
                     </div>
                 ) : null}
-            </div>
+            </Card>
 
-            <div className="space-y-2">
-                <h3 className="text-base font-semibold">Convites pendentes</h3>
-                {invitations.isError ? <p role="alert">{messageOf(invitations.error)}</p> : null}
+            <Card className="space-y-3">
+                <CardTitle>Convites pendentes</CardTitle>
+                {invitations.isError ? <Alert>{messageOf(invitations.error)}</Alert> : null}
                 {invitations.data && pending.length === 0 ? (
-                    <p className="text-muted-foreground">Nenhum convite pendente.</p>
+                    <p className="text-muted-foreground">
+                        Nenhum convite pendente. Convide por e-mail ou gere um link e código acima: os
+                        convites aguardando resposta aparecem aqui.
+                    </p>
                 ) : null}
-                <ul className="space-y-2">
+                <ul className="divide-y divide-border">
                     {pending.map((invitation) => (
-                        <li key={invitation.id} className="flex items-center gap-3">
-                            <span>{invitation.email ?? 'Convite por link ou código'}</span>
-                            <span className="text-sm text-muted-foreground">
+                        <li key={invitation.id} className="flex items-center gap-3 py-2">
+                            <span className="flex-1">{invitation.email ?? 'Convite por link ou código'}</span>
+                            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                                 {INVITATION_STATES[invitation.state ?? ''] ?? ''}
                             </span>
                             <Button
@@ -144,11 +150,11 @@ export function InvitationsPage() {
                         </li>
                     ))}
                 </ul>
-                {cancel.isError ? <p role="alert">{messageOf(cancel.error)}</p> : null}
-            </div>
+                {cancel.isError ? <Alert>{messageOf(cancel.error)}</Alert> : null}
+            </Card>
 
-            <div className="space-y-2">
-                <h3 className="text-base font-semibold">Seu código pessoal</h3>
+            <Card className="space-y-3">
+                <CardTitle>Seu código pessoal</CardTitle>
                 <p className="text-sm text-muted-foreground">
                     O cliente informa este código no app para pedir o vínculo. Ao trocar, o código antigo
                     deixa de valer.
@@ -158,11 +164,11 @@ export function InvitationsPage() {
                         <code aria-label="Código pessoal">{code.data}</code>
                     </p>
                 ) : null}
-                {code.isError ? <p role="alert">{messageOf(code.error)}</p> : null}
+                {code.isError ? <Alert>{messageOf(code.error)}</Alert> : null}
                 <Button variant="outline" disabled={rotate.isPending} onClick={() => rotate.mutate()}>
                     Trocar código
                 </Button>
-            </div>
+            </Card>
         </section>
     );
 }

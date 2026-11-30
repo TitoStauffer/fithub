@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 import { ClientDetailPage } from './ClientDetailPage';
 import { ClientsPage } from './ClientsPage';
 import { InvitationsPage } from './InvitationsPage';
+import { initials } from './messages';
 
 // As seções de fichas e de restrições têm os testes delas (plans.test.tsx e restrictions.test.tsx).
 vi.mock('@/features/plans/PlansSection', () => ({ PlansSection: () => null }));
@@ -177,7 +178,12 @@ describe('convites', () => {
         await user.click(cancelBia);
 
         await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
-        expect(await screen.findByText('Nenhum convite pendente.')).toBeInTheDocument();
+        // Sem convite pendente, a tela diz como convidar e o que vai aparecer aqui (DEV-0214).
+        expect(
+            await screen.findByText(
+                /Nenhum convite pendente\. Convide por e-mail ou gere um link e código acima/,
+            ),
+        ).toBeInTheDocument();
     });
 
     it('mostra e troca o código pessoal', async () => {
@@ -201,6 +207,21 @@ describe('clientes', () => {
             'href',
             `/app/clientes/${CLIENT}`,
         );
+        // Em tabela, com o cabeçalho no apoio (DEV-0214).
+        const table = screen.getByRole('table', { name: 'Clientes vinculados' });
+        expect(
+            within(table)
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent),
+        ).toEqual(['Cliente', 'Vinculado desde', 'Última atividade']);
+    });
+
+    it('sem cliente vinculado, convida pela aba Convites (DEV-0214)', async () => {
+        reply('GET', '/professionals/me/clients', { status: 200, body: [] });
+        renderAt('/app');
+
+        expect(await screen.findByText('Nenhum cliente vinculado ainda')).toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: 'Clientes vinculados' })).not.toBeInTheDocument();
     });
 
     it('a tela do cliente mostra o perfil e a saúde vindos da API', async () => {
@@ -211,10 +232,21 @@ describe('clientes', () => {
 
         expect(await screen.findByText('35 anos')).toBeInTheDocument();
         expect(screen.getByText('Objetivo: Hipertrofia')).toBeInTheDocument();
+        // O cabeçalho mostra desde quando o cliente está vinculado (DEV-0214).
+        expect(await screen.findByText('Vinculado desde 23/11/2026')).toBeInTheDocument();
+        // O cabeçalho do cliente tem as iniciais e o nome em destaque (DEV-0214).
+        expect(screen.getByRole('heading', { name: PROFILE.name })).toBeInTheDocument();
+        expect(screen.getByText(initials(PROFILE.name))).toHaveAttribute('aria-hidden', 'true');
+        expect(initials('Ana Maria Cliente')).toBe('AC');
+        expect(initials('Ana')).toBe('A');
         expect(await screen.findByText('Condições: Hipertensão')).toBeInTheDocument();
         expect(screen.getByText('Observações: joelho')).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'Evolução' })).toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Evolução da dieta' })).not.toBeInTheDocument();
+        // Cada seção fica num cartão (DEV-0214); as seções simuladas aqui conferem o cartão nos testes delas.
+        expect(
+            (await screen.findByRole('heading', { name: 'Avaliações' })).closest('.bg-card'),
+        ).not.toBeNull();
         // As restrições alimentares e os planos alimentares são só da nutricionista (BR-03).
         expect(screen.queryByRole('region', { name: 'Restrições alimentares' })).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Planos alimentares' })).not.toBeInTheDocument();
@@ -228,6 +260,10 @@ describe('clientes', () => {
 
         expect(await screen.findByRole('region', { name: 'Restrições alimentares' })).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'Planos alimentares' })).toBeInTheDocument();
+        // Cada seção da nutricionista fica num cartão (DEV-0214).
+        for (const name of ['Restrições alimentares', 'Planos alimentares']) {
+            expect(await screen.findByRole('region', { name })).toHaveClass('bg-card');
+        }
         expect(screen.queryByRole('region', { name: 'Restrições de mobilidade' })).not.toBeInTheDocument();
         // A evolução do treino é do personal (DEV-0094).
         expect(screen.queryByRole('region', { name: 'Evolução' })).not.toBeInTheDocument();
@@ -275,6 +311,8 @@ describe('clientes', () => {
         expect(calls.some((call) => call.path.endsWith('/end'))).toBe(false);
 
         await user.click(screen.getByRole('button', { name: 'Encerrar vínculo' }));
+        // Encerrar é destrutivo: o botão de confirmar vai no perigo (DEV-0214).
+        expect(screen.getByRole('button', { name: 'Confirmar encerramento' })).toHaveClass('bg-destructive');
         await user.click(screen.getByRole('button', { name: 'Confirmar encerramento' }));
 
         expect(await screen.findByText('Vínculo encerrado.')).toBeInTheDocument();

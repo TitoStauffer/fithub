@@ -98,6 +98,8 @@ describe('evolução do paciente (DEV-0095)', () => {
         renderSection();
 
         expect(await screen.findByText('3 de 8 refeições prescritas (37,5%)')).toBeInTheDocument();
+        // A seção fica num cartão no detalhe do cliente (DEV-0214).
+        expect(screen.getByRole('region', { name: 'Evolução da dieta' })).toHaveClass('bg-card');
         const daily = screen.getByRole('table', { name: 'Refeições feitas por dia' });
         expect(within(daily).getByRole('row', { name: '24/11/2026 1,5' })).toBeInTheDocument();
 

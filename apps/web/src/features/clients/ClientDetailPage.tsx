@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { AssessmentHistory } from '@/features/assessments/AssessmentHistory';
 import { useAuth } from '@/features/auth/authContext';
 import { FoodRestrictionsSection } from '@/features/foodRestrictions/FoodRestrictionsSection';
@@ -14,7 +16,7 @@ import { ClientProgressSection } from '@/features/progress/ClientProgressSection
 import { PatientProgressSection } from '@/features/progress/PatientProgressSection';
 import { AccessEndedError } from '@/lib/clientApi';
 
-import { CONDITIONS, GENDERS, GOALS, messageOf } from './messages';
+import { CONDITIONS, GENDERS, GOALS, initials, messageOf } from './messages';
 import { CLIENTS_KEY, useClientApi } from './useClientApi';
 
 /**
@@ -44,7 +46,8 @@ export function ClientDetailPage() {
         enabled: profile.isSuccess,
     });
     const clients = useQuery({ queryKey: CLIENTS_KEY, queryFn: () => api.listClients() });
-    const linkId = clients.data?.find((client) => client.clientId === clientId)?.linkId;
+    const link = clients.data?.find((client) => client.clientId === clientId);
+    const linkId = link?.linkId;
 
     const end = useMutation({
         mutationFn: () => api.endLink(linkId ?? ''),
@@ -58,35 +61,56 @@ export function ClientDetailPage() {
     if (accessEnded) {
         return (
             <section className="space-y-3">
-                <p role="alert">O acesso a este cliente acabou: o vínculo foi encerrado.</p>
-                <Link className="underline" to="/app">
-                    Voltar para os clientes
-                </Link>
+                <Alert>O acesso a este cliente acabou: o vínculo foi encerrado.</Alert>
+                <Link to="/app">Voltar para os clientes</Link>
             </section>
         );
     }
 
     return (
-        <section className="space-y-4">
-            <Link className="underline" to="/app">
-                Voltar para os clientes
+        <section className="space-y-6">
+            <Link className="text-sm font-semibold" to="/app">
+                ← Voltar para os clientes
             </Link>
-            {profile.isPending ? <p role="status">Carregando…</p> : null}
-            {profile.isError ? <p role="alert">{messageOf(profile.error)}</p> : null}
+            {profile.isPending ? (
+                <p role="status" className="text-muted-foreground">
+                    Carregando…
+                </p>
+            ) : null}
+            {profile.isError ? <Alert>{messageOf(profile.error)}</Alert> : null}
             {profile.data ? (
-                <div className="space-y-1">
-                    <h3 className="text-base font-semibold">{profile.data.name}</h3>
-                    <p>{profile.data.age} anos</p>
-                    <p>Gênero: {GENDERS[profile.data.gender ?? ''] ?? '—'}</p>
-                    <p>Altura: {profile.data.heightCm} cm</p>
-                    <p>Objetivo: {GOALS[profile.data.goal ?? ''] ?? '—'}</p>
-                </div>
+                <Card className="flex flex-wrap items-center gap-5">
+                    <div
+                        aria-hidden="true"
+                        className="flex size-14 items-center justify-center rounded-full bg-accent text-lg font-bold text-accent-foreground"
+                    >
+                        {initials(profile.data.name)}
+                    </div>
+                    <div className="space-y-1">
+                        <h3 className="text-2xl font-bold">{profile.data.name}</h3>
+                        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            <span>{profile.data.age} anos</span>
+                            <span>Gênero: {GENDERS[profile.data.gender ?? ''] ?? '—'}</span>
+                            <span>Altura: {profile.data.heightCm} cm</span>
+                            <span>Objetivo: {GOALS[profile.data.goal ?? ''] ?? '—'}</span>
+                            {link?.startedAt ? (
+                                <span>
+                                    Vinculado desde {new Date(link.startedAt).toLocaleDateString('pt-BR')}
+                                </span>
+                            ) : null}
+                        </p>
+                    </div>
+                </Card>
             ) : null}
             {profile.data ? (
-                <div className="space-y-1">
-                    <h4 className="font-medium">Saúde</h4>
-                    {health.isPending ? <p role="status">Carregando a saúde…</p> : null}
-                    {health.isError ? <p role="alert">{messageOf(health.error)}</p> : null}
+                <Card className="space-y-2">
+                    <CardTitle>Saúde</CardTitle>
+                    {health.isPending ? (
+                        <p role="status" className="text-muted-foreground">
+                            Carregando a saúde…
+                        </p>
+                    ) : null}
+                    {health.isError ? <Alert>{messageOf(health.error)}</Alert> : null}
                     {health.isSuccess && health.data === null ? (
                         <p className="text-muted-foreground">
                             O cliente ainda não informou os dados de saúde.
@@ -105,7 +129,7 @@ export function ClientDetailPage() {
                             {health.data.notes ? <p>Observações: {health.data.notes}</p> : null}
                         </>
                     ) : null}
-                </div>
+                </Card>
             ) : null}
             {profile.data ? <AssessmentHistory clientId={clientId} /> : null}
             {profile.data ? <PhotoComparison clientId={clientId} /> : null}
@@ -116,15 +140,19 @@ export function ClientDetailPage() {
             {profile.data && nutritionist ? <MealPlansSection clientId={clientId} /> : null}
             {profile.data && nutritionist ? <PatientProgressSection clientId={clientId} /> : null}
             {profile.data && linkId ? (
-                <div className="space-y-2">
+                <div className="space-y-2 border-t border-border pt-6">
                     {!confirming ? (
                         <Button variant="outline" onClick={() => setConfirming(true)}>
                             Encerrar vínculo
                         </Button>
                     ) : (
-                        <div role="group" aria-label="Confirmar encerramento" className="space-y-2">
+                        <div role="group" aria-label="Confirmar encerramento" className="space-y-3">
                             <p>Você perde o acesso aos dados deste cliente na hora. Encerrar mesmo?</p>
-                            <Button disabled={end.isPending} onClick={() => end.mutate()}>
+                            <Button
+                                variant="destructive"
+                                disabled={end.isPending}
+                                onClick={() => end.mutate()}
+                            >
                                 Confirmar encerramento
                             </Button>
                             <Button variant="outline" onClick={() => setConfirming(false)}>
@@ -132,7 +160,7 @@ export function ClientDetailPage() {
                             </Button>
                         </div>
                     )}
-                    {end.isError ? <p role="alert">{messageOf(end.error)}</p> : null}
+                    {end.isError ? <Alert>{messageOf(end.error)}</Alert> : null}
                 </div>
             ) : null}
         </section>
