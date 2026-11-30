@@ -85,6 +85,8 @@ describe('restrições de mobilidade', () => {
 
         expect(await screen.findByText('Nenhuma restrição registrada.')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Adicionar restrição' }));
+        // A seção fica num cartão no detalhe do cliente (DEV-0214).
+        expect(screen.getByRole('region', { name: 'Restrições de mobilidade' })).toHaveClass('bg-card');
         await user.click(screen.getByRole('button', { name: 'Salvar restrição' }));
         expect(screen.getByText('Informe a região do corpo.')).toBeInTheDocument();
         expect(screen.getByText('A descrição precisa ter de 1 a 500 caracteres.')).toBeInTheDocument();

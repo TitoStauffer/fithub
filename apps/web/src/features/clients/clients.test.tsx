@@ -243,6 +243,10 @@ describe('clientes', () => {
         expect(screen.getByText('Observações: joelho')).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'Evolução' })).toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Evolução da dieta' })).not.toBeInTheDocument();
+        // Cada seção fica num cartão (DEV-0214); as seções simuladas aqui conferem o cartão nos testes delas.
+        expect(
+            (await screen.findByRole('heading', { name: 'Avaliações' })).closest('.bg-card'),
+        ).not.toBeNull();
         // As restrições alimentares e os planos alimentares são só da nutricionista (BR-03).
         expect(screen.queryByRole('region', { name: 'Restrições alimentares' })).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Planos alimentares' })).not.toBeInTheDocument();
@@ -256,6 +260,10 @@ describe('clientes', () => {
 
         expect(await screen.findByRole('region', { name: 'Restrições alimentares' })).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'Planos alimentares' })).toBeInTheDocument();
+        // Cada seção da nutricionista fica num cartão (DEV-0214).
+        for (const name of ['Restrições alimentares', 'Planos alimentares']) {
+            expect(await screen.findByRole('region', { name })).toHaveClass('bg-card');
+        }
         expect(screen.queryByRole('region', { name: 'Restrições de mobilidade' })).not.toBeInTheDocument();
         // A evolução do treino é do personal (DEV-0094).
         expect(screen.queryByRole('region', { name: 'Evolução' })).not.toBeInTheDocument();

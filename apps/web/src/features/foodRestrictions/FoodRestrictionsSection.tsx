@@ -30,7 +30,10 @@ export function FoodRestrictionsSection({ clientId }: { clientId: string }) {
     const [adding, setAdding] = useState(false);
 
     return (
-        <section aria-label="Restrições alimentares" className="space-y-2">
+        <section
+            aria-label="Restrições alimentares"
+            className="space-y-3 rounded-lg border border-border bg-card p-6"
+        >
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Restrições alimentares</h4>
                 {!adding ? (
