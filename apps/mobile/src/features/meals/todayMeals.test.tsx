@@ -157,6 +157,7 @@ describe('refeições de hoje', () => {
         await render(<TodayMealsScreen api={api({ today: jest.fn(async () => null) })} onDone={jest.fn()} />);
 
         expect(await screen.findByText(/Você ainda não tem plano alimentar/)).toBeOnTheScreen();
+        expect(screen.getByTestId('illustration-meals', { includeHiddenElements: true })).toBeOnTheScreen();
     });
 
     it('sem conexão, avisa e deixa tentar de novo', async () => {

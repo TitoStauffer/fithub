@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import type { Assessment, Photo, PhotoPose } from '../../lib/api';
-import { Alert, Choices, EmptyState, radius, Screen, space, Text } from '../../ui';
+import { Alert, Choices, EmptyState, Illustration, radius, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import type { AssessmentApi } from './assessmentApi';
@@ -62,6 +62,7 @@ export function PhotoComparisonScreen({ api, onDone }: { api: AssessmentApi; onD
         return (
             <Screen title="Comparar fotos">
                 <EmptyState
+                    illustration={<Illustration name="assessment" />}
                     title="Para comparar, você precisa de pelo menos duas avaliações."
                     message="Cada avaliação online com fotos entra aqui."
                 />

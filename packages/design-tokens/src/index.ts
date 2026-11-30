@@ -125,6 +125,8 @@ export const contrastPairs: readonly {
     { foreground: 'accentSoft', background: 'text', kind: 'text' },
     // O ✓ da série feita na sessão (DEV-0198): o ícone em "sobre o destaque" no sucesso.
     { foreground: 'onAccent', background: 'success', kind: 'nonText' },
+    // A barra de macro da dieta (DEV-0199): o preenchimento no destaque sobre o trilho no divisor.
+    { foreground: 'accent', background: 'divider', kind: 'nonText' },
 ];
 
 /** Contraste mínimo de cada tipo de par, pela WCAG 2.2 AA. */

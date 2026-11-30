@@ -124,6 +124,10 @@ describe('ClientArea', () => {
         );
 
         await openTab(user, 'Perfil', 5);
+        // O topo do Perfil tem as iniciais, a idade e o objetivo, e excluir a conta fica no fim, na cor de perigo (DEV-0200).
+        expect(await screen.findByLabelText('Ana Cliente, 35 anos, Saúde')).toBeOnTheScreen();
+        expect(screen.getByText('Excluir minha conta')).toHaveStyle({ color: colors.danger });
+        expect(screen.getByText('Editar perfil')).toHaveStyle({ color: colors.text });
         await user.press(await screen.findByRole('button', { name: 'Editar perfil' }));
 
         expect(await screen.findByLabelText('Nome')).toHaveDisplayValue('Ana Cliente');

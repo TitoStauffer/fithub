@@ -118,5 +118,8 @@ describe('comparativo de fotos no app', () => {
         expect(
             await screen.findByText('Para comparar, você precisa de pelo menos duas avaliações.'),
         ).toBeOnTheScreen();
+        expect(
+            screen.getByTestId('illustration-assessment', { includeHiddenElements: true }),
+        ).toBeOnTheScreen();
     });
 });

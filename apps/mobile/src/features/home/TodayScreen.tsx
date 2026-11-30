@@ -2,7 +2,19 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ActivePlan, ClientProfile, MealPlanToday } from '../../lib/api';
-import { Alert, Button, Card, colors, EmptyState, radius, Screen, Skeleton, space, Text } from '../../ui';
+import {
+    Alert,
+    Button,
+    Card,
+    colors,
+    EmptyState,
+    Illustration,
+    radius,
+    Screen,
+    Skeleton,
+    space,
+    Text,
+} from '../../ui';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import type { MealsApi } from '../meals/mealsApi';
 import { messageOf } from '../profile/profileApi';
@@ -164,6 +176,7 @@ export function TodayScreen({
                 />
             ) : noPlan ? (
                 <EmptyState
+                    illustration={<Illustration name="workout" />}
                     title="Sem ficha ainda."
                     message="Quando seu personal publicar, ela aparece aqui. Você também pode montar a sua."
                     action={{ label: 'Montar minha ficha', onPress: onBuildOwnPlan }}

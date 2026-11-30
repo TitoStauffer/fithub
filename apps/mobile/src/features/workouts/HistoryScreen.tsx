@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SessionSummary, SessionView } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, EmptyState, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, colors, EmptyState, Illustration, radius, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { FEELING_LABELS } from './sessionForm';
 import { formatKg, type HistoryApi, type SessionApi } from './workoutsApi';
@@ -103,6 +103,7 @@ export function HistoryScreen({
             ) : null}
             {items?.length === 0 ? (
                 <EmptyState
+                    illustration={<Illustration name="history" />}
                     title="Você ainda não finalizou nenhum treino."
                     message="Cada treino que você finalizar aparece aqui, do mais novo para o mais antigo."
                 />

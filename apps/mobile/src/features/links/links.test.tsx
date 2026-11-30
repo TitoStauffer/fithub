@@ -199,6 +199,13 @@ describe('vínculos', () => {
         { id: 'l2', professionalName: 'Nina', professionalType: 'NUTRITIONIST', status: 'ENDED' },
     ];
 
+    it('sem vínculo, convida com a ilustração (DEV-0200)', async () => {
+        await render(<LinksScreen api={links()} onDone={jest.fn()} />);
+
+        expect(await screen.findByText('Você ainda não tem vínculos.')).toBeOnTheScreen();
+        expect(screen.getByTestId('illustration-links', { includeHiddenElements: true })).toBeOnTheScreen();
+    });
+
     it('mostra os vínculos ativos e encerrados', async () => {
         await render(<LinksScreen api={links({ list: jest.fn(async () => LINKS) })} onDone={jest.fn()} />);
 

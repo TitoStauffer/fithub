@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { BodySeries, DietProgress, TrainingProgress } from '../../lib/api';
-import { Alert, Button, Card, Choices, Screen, Text } from '../../ui';
+import { Alert, Button, Card, Choices, Illustration, LineChart, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { formatDate, formatKg } from '../workouts/workoutsApi';
@@ -120,6 +121,13 @@ export function MyProgressScreen({
                             selected={[exercise.exerciseId ?? '']}
                             onToggle={setExerciseId}
                         />
+                        <Trend
+                            title="Carga máxima"
+                            unit="kg"
+                            values={(exercise.points ?? []).flatMap((point) =>
+                                point.maxLoadKg === undefined ? [] : [point.maxLoadKg],
+                            )}
+                        />
                         {(exercise.points ?? []).map((point) => (
                             <Text key={point.date}>
                                 {formatDate(point.date)}:{' '}
@@ -160,8 +168,20 @@ export function MyProgressScreen({
                     </Text>
                 ) : null}
                 {summaries?.length === 0 ? (
-                    <Text>Nenhuma avaliação ainda. Faça a avaliação online para acompanhar.</Text>
+                    <View style={styles.empty}>
+                        <View {...decorative}>
+                            <Illustration name="assessment" />
+                        </View>
+                        <Text>Nenhuma avaliação ainda. Faça a avaliação online para acompanhar.</Text>
+                    </View>
                 ) : null}
+                <Trend
+                    title="Peso"
+                    unit="kg"
+                    values={(body.data?.weightKg ?? []).flatMap((point) =>
+                        point.value === undefined ? [] : [point.value],
+                    )}
+                />
                 {summaries?.map((summary) => (
                     <Text key={summary.label}>
                         {summary.label}: {summary.text}
@@ -173,3 +193,44 @@ export function MyProgressScreen({
         </Screen>
     );
 }
+
+/** Desenho que o leitor de tela pula; o texto ao lado já diz o mesmo. */
+const decorative = {
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+} as const;
+
+/**
+ * Tendência de uma medida (DEV-0200): o valor atual e a variação desde o primeiro, escritos, e o gráfico de linha com
+ * área. Com menos de dois valores não há tendência, e o bloco fica de fora.
+ */
+function Trend({ title, unit, values }: { title: string; unit: string; values: number[] }) {
+    if (values.length < 2) return null;
+    const first = values[0] ?? 0;
+    const last = values[values.length - 1] ?? 0;
+    const delta = Math.round((last - first) * 10) / 10;
+    const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+    const change = `${sign}${formatNumber(Math.abs(delta))} ${unit}`;
+    return (
+        <View style={styles.trend}>
+            <Text variant="secondary" color="textSecondary">
+                {title}
+            </Text>
+            <Text variant="title" tabular>
+                {formatNumber(last)} {unit}{' '}
+                <Text variant="secondary" color="textSecondary">
+                    ({change} no período)
+                </Text>
+            </Text>
+            <LineChart
+                values={values}
+                accessibilityLabel={`${title}: de ${formatNumber(first)} para ${formatNumber(last)} ${unit}`}
+            />
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    trend: { gap: space[1] },
+    empty: { alignItems: 'center', gap: space[2] },
+});

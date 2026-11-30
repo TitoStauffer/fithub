@@ -215,6 +215,7 @@ describe('TodayScreen (DEV-0197)', () => {
         const { onBuildOwnPlan, onAcceptInvitation } = await renderToday(apis({ plans: [], meals: null }));
 
         expect(await screen.findByText('Sem ficha ainda.')).toBeOnTheScreen();
+        expect(screen.getByTestId('illustration-workout', { includeHiddenElements: true })).toBeOnTheScreen();
         expect(
             screen.getByText(
                 'Sem plano alimentar ainda. Quando sua nutricionista publicar, ele aparece aqui.',
