@@ -9,6 +9,7 @@ import {
     Card,
     colors,
     EmptyState,
+    Illustration,
     radius,
     Screen,
     Skeleton,
@@ -110,6 +111,7 @@ export function TodayMealsScreen({
             ) : null}
             {!plan || !today ? (
                 <EmptyState
+                    illustration={<Illustration name="meals" />}
                     title="Você ainda não tem plano alimentar."
                     message="Quando a sua nutricionista publicar, ele aparece aqui, com as refeições do dia e as trocas de cada alimento."
                 />

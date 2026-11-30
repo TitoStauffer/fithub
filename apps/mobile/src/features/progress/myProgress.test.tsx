@@ -62,6 +62,30 @@ function renderScreen(api: ProgressApi, onRecords = jest.fn()) {
     return render(<MyProgressScreen api={api} now={NOW} onRecords={onRecords} onDone={jest.fn()} />);
 }
 
+describe('tendências (DEV-0200)', () => {
+    it('a carga e o peso com dois valores ou mais ganham o valor atual, a variação e o gráfico', async () => {
+        await renderScreen(fakeApi());
+
+        expect(await screen.findByText('Carga máxima')).toBeOnTheScreen();
+        expect(screen.getByLabelText('Carga máxima: de 40 para 42,5 kg')).toBeOnTheScreen();
+        expect(screen.getByText('(+2,5 kg no período)')).toBeOnTheScreen();
+        expect(await screen.findByLabelText('Peso: de 72,5 para 71 kg')).toBeOnTheScreen();
+        expect(screen.getByText('(−1,5 kg no período)')).toBeOnTheScreen();
+    });
+
+    it('com um valor só não há tendência', async () => {
+        const user = userEvent.setup();
+        await renderScreen(
+            fakeApi({ body: jest.fn(async () => ({ weightKg: [{ date: '2026-11-01', value: 70 }] })) }),
+        );
+
+        await user.press(await screen.findByRole('checkbox', { name: 'Agachamento' }));
+        expect(screen.queryByText('Carga máxima')).not.toBeOnTheScreen();
+        expect(await screen.findByText('Peso: 70 kg (uma medição)')).toBeOnTheScreen();
+        expect(screen.queryByLabelText(/^Peso: de/)).not.toBeOnTheScreen();
+    });
+});
+
 describe('Minha evolução (DEV-0096)', () => {
     it('mostra o treino, a dieta e o corpo, com o atalho para os recordes', async () => {
         const user = userEvent.setup();
@@ -161,6 +185,9 @@ describe('Minha evolução (DEV-0096)', () => {
         ).toBeOnTheScreen();
         expect(
             await screen.findByText('Nenhuma avaliação ainda. Faça a avaliação online para acompanhar.'),
+        ).toBeOnTheScreen();
+        expect(
+            screen.getByTestId('illustration-assessment', { includeHiddenElements: true }),
         ).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
     });

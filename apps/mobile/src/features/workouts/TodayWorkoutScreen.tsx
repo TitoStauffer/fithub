@@ -3,7 +3,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import type { ActivePlan, ClientExercise, ClientWorkoutItem } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
-import { Alert, Button, colors, EmptyState, radius, Screen, space, Text } from '../../ui';
+import { Alert, Button, colors, EmptyState, Illustration, radius, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import {
     formatDate,
@@ -113,6 +113,7 @@ export function TodayWorkoutScreen({
             {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
             {plans.length === 0 ? (
                 <EmptyState
+                    illustration={<Illustration name="workout" />}
                     title="Você ainda não tem ficha de treino."
                     message="Peça a ficha ao seu personal, ou monte a sua própria."
                     action={

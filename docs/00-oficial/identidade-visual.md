@@ -64,6 +64,7 @@ confere estes pares em teste.
 | Anel de foco (destaque) sobre fundo / cartão (3:1) | 4,0:1 / 4,5:1 |
 | Cartão e destaque suave sobre o texto (barra do descanso) | 14,9:1 / 12,4:1 |
 | Ícone branco sobre o sucesso (✓ da série feita, 3:1) | 5,9:1 |
+| Destaque sobre o divisor (barra de macro, 3:1) | 3,5:1 |
 
 ### Modo escuro
 
@@ -105,8 +106,10 @@ trocar só os valores.
   `react-native-svg`, importando ícone por ícone. O tamanho acompanha a linha do texto ao lado (24 com o corpo, 20
   com o apoio), e a cor é um papel da paleta. O ícone acompanha um rótulo; ícone sozinho tem rótulo de
   acessibilidade.
-- **Ilustração só nos estados vazios** (sem ficha, sem plano, sem histórico, sem avaliação): desenho simples, de
-  traço e formas planas, nas cores da paleta, em SVG próprio. No resto, ícones.
+- **Ilustração só nos estados vazios** (sem ficha, sem plano, sem histórico, sem avaliação, sem vínculo): desenho
+  simples em SVG próprio, nas cores da paleta. No resto, ícones. O estilo, escolhido pelo Tito na DEV-0200, é o traço
+  no destaque sobre um círculo no destaque suave, com um brilho no alto, combinando com os ícones de traço
+  (`apps/mobile/src/ui/Illustration.tsx`).
 - Foto só a do próprio cliente (evolução, refeição), nunca foto de banco de imagens para enfeitar.
 
 ## Tom de voz
@@ -183,6 +186,13 @@ Decisões do Tito na DEV-0199, para a dieta, vistas em telas completas lado a la
 - **Registro da refeição numa tela só**: "Como foi?" num seletor em uma linha (Feita, Parcial e Não feita, cheio no
   destaque quando escolhido), a lista dos alimentos com "Trocar" em cada um que tem alternativa (a linha passa a
   dizer o que foi comido no lugar), o desvio, a foto do prato e "Salvar registro".
+
+Decisões do Tito na DEV-0200, para a evolução e o perfil, vistas em desenho lado a lado:
+
+- **Gráficos da evolução** em linha no destaque, com a área suave no destaque suave embaixo e o último ponto marcado.
+  Em cima, o valor atual e a variação no período, escritos. Com menos de dois valores, não há gráfico.
+- **Topo do Perfil** num cartão com as iniciais num círculo no destaque suave, o nome e a linha "idade · objetivo".
+  "Excluir minha conta" fica no fim, com o título na cor de perigo.
 
 ## Web do profissional
 

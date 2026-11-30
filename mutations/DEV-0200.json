@@ -1,0 +1,100 @@
+{
+    "issue": "DEV-0200",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O gráfico desenha de cabeça para baixo (o maior valor embaixo)",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/LineChart.tsx",
+            "find": "PAD + (1 - (value - min) / range)",
+            "replace": "PAD + (value - min) / range",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/progress",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um valor só já ganha gráfico de tendência",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "if (values.length < 2) return null;",
+            "replace": "if (values.length < 1) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/progress",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A queda aparece sem o sinal de menos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "delta < 0 ? '−' : ''",
+            "replace": "delta < 0 ? '' : ''",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/progress",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Com um nome só, a inicial sai repetida",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ProfileHeader.tsx",
+            "find": "parts.length > 1 ?",
+            "replace": "parts.length > 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/progress",
+                "src/features/profile"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "\"Excluir minha conta\" não aparece como ação destrutiva",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Card.tsx",
+            "find": "color={destructive ? 'danger' : 'text'}",
+            "replace": "color={'text'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui",
+                "src/features/progress",
+                "src/features/profile"
+            ]
+        }
+    ]
+}

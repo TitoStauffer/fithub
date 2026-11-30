@@ -49,6 +49,7 @@ import { WorkoutSessionScreen } from '../workouts/WorkoutSessionScreen';
 import { HealthFormScreen } from './HealthFormScreen';
 import type { ProfileApi } from './profileApi';
 import { fromProfile } from './profileForm';
+import { ProfileHeader } from './ProfileHeader';
 import { ProfileFormScreen } from './ProfileFormScreen';
 
 /** As APIs e fontes de foto que as telas das abas usam, montadas pela área do cliente. */
@@ -525,6 +526,7 @@ function ProfileTab({
             <Profile.Screen name="ProfileMenu" options={{ title: 'Perfil' }}>
                 {({ navigation: stack }) => (
                     <Screen title="Perfil">
+                        <ProfileHeader profile={profile} />
                         <Card style={styles.list}>
                             {(
                                 [
@@ -551,6 +553,7 @@ function ProfileTab({
                             <ListItem
                                 title="Excluir minha conta"
                                 divider
+                                destructive
                                 onPress={() => stack.navigate('DeleteAccount')}
                             />
                         </Card>

@@ -170,6 +170,7 @@ describe('treino de hoje', () => {
         );
 
         expect(await screen.findByText(/Você ainda não tem ficha de treino/)).toBeOnTheScreen();
+        expect(screen.getByTestId('illustration-workout', { includeHiddenElements: true })).toBeOnTheScreen();
     });
 
     it('erro de conexão avisa sem apagar a tela', async () => {

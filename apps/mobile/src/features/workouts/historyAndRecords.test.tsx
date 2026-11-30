@@ -125,6 +125,7 @@ describe('histórico de treinos', () => {
         );
 
         expect(await screen.findByText('Você ainda não finalizou nenhum treino.')).toBeOnTheScreen();
+        expect(screen.getByTestId('illustration-history', { includeHiddenElements: true })).toBeOnTheScreen();
     });
 });
 

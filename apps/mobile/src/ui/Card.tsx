@@ -19,11 +19,14 @@ export function ListItem({
     subtitle,
     onPress,
     divider,
+    destructive,
 }: {
     title: string;
     subtitle?: string;
     onPress: () => void;
     divider?: boolean;
+    /** O que apaga ou encerra (excluir a conta): o título na cor de perigo. */
+    destructive?: boolean;
 }) {
     return (
         <Pressable
@@ -37,7 +40,7 @@ export function ListItem({
             ]}
         >
             <View style={styles.itemText}>
-                <Text>{title}</Text>
+                <Text color={destructive ? 'danger' : 'text'}>{title}</Text>
                 {subtitle ? (
                     <Text variant="secondary" color="textSecondary">
                         {subtitle}

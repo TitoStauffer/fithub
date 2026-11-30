@@ -4,6 +4,8 @@ export { Badge, Card, ListItem, type BadgeTone } from './Card';
 export { EmptyState, Skeleton } from './Feedback';
 export { Choice, Choices, Field } from './Field';
 export { FontGate } from './FontGate';
+export { Illustration, type IllustrationName } from './Illustration';
+export { LineChart } from './LineChart';
 export { Screen, ScreenFooter } from './Screen';
 export { Alert, Text, type TextProps } from './Text';
 export { colors, iconSize, radius, space } from './theme';

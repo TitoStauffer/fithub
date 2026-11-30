@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ClientLink } from '../../lib/api';
-import { Alert, Button, Card, EmptyState, Screen, space, Text } from '../../ui';
+import { Alert, Button, Card, EmptyState, Illustration, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
@@ -72,6 +72,7 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
         <Screen title="Meus vínculos">
             {links.length === 0 ? (
                 <EmptyState
+                    illustration={<Illustration name="links" />}
                     title="Você ainda não tem vínculos."
                     message="Quando você aceitar o convite de um profissional, ele aparece aqui."
                 />
