@@ -44,7 +44,7 @@ export function ExercisesPage() {
     return (
         <section className="space-y-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold">Exercícios</h3>
+                <h3 className="text-2xl font-bold">Exercícios</h3>
                 <Button asChild size="sm">
                     <Link to="/app/exercicios/novo">Novo exercício</Link>
                 </Button>
@@ -53,7 +53,6 @@ export function ExercisesPage() {
                 <label className="space-y-1">
                     <span className="block text-sm font-medium">Nome</span>
                     <input
-                        className="rounded border px-2 py-1"
                         value={draft.name}
                         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     />
@@ -61,7 +60,6 @@ export function ExercisesPage() {
                 <label className="space-y-1">
                     <span className="block text-sm font-medium">Grupo muscular</span>
                     <select
-                        className="rounded border px-2 py-1"
                         value={draft.muscleGroup}
                         onChange={(event) =>
                             setDraft({ ...draft, muscleGroup: event.target.value as MuscleGroup | '' })
@@ -78,7 +76,6 @@ export function ExercisesPage() {
                 <label className="space-y-1">
                     <span className="block text-sm font-medium">Equipamento</span>
                     <select
-                        className="rounded border px-2 py-1"
                         value={draft.equipment}
                         onChange={(event) =>
                             setDraft({ ...draft, equipment: event.target.value as Equipment | '' })
@@ -150,10 +147,12 @@ export function ExercisesPage() {
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
     const own = exercise.kind === 'OWN';
     return (
-        <article aria-label={exercise.name} className="space-y-2 rounded border p-3">
+        <article aria-label={exercise.name} className="space-y-2 rounded-lg border border-border bg-card p-4">
             <header className="flex items-center gap-2">
                 <h4 className="font-medium">{exercise.name}</h4>
-                <span className="rounded bg-muted px-2 text-xs">{own ? 'Próprio' : 'Catálogo'}</span>
+                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                    {own ? 'Próprio' : 'Catálogo'}
+                </span>
             </header>
             <p className="text-sm">
                 {(exercise.muscleGroups ?? []).map(muscleLabel).join(', ')} ·{' '}

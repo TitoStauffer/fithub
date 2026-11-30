@@ -1,0 +1,39 @@
+{
+    "issue": "DEV-0215",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O aviso de região restrita do aluno vira erro e interrompe o leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": " tone=\"attention\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Toda ficha da lista aparece como vencida",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ExpiringPlansPage.tsx",
+            "find": "const expired = (plan.expiresOn ?? '') < today;",
+            "replace": "const expired = true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/restrictions"
+            ]
+        }
+    ]
+}

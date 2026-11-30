@@ -41,7 +41,7 @@ export function ExercisePicker({
             <div className="flex gap-2">
                 <input
                     aria-label={label}
-                    className="rounded border px-2 py-1"
+
                     value={draft}
                     disabled={disabled}
                     onChange={(event) => setDraft(event.target.value)}

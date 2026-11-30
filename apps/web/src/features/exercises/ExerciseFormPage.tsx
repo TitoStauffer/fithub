@@ -35,7 +35,7 @@ export function ExerciseFormPage() {
         return (
             <section className="space-y-3">
                 <p role="alert">{messageOf(existing.error)}</p>
-                <Link className="underline" to="/app/exercicios">
+                <Link className="font-semibold underline" to="/app/exercicios">
                     Voltar para os exercícios
                 </Link>
             </section>
@@ -114,15 +114,15 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
 
     return (
         <section className="max-w-2xl space-y-4">
-            <Link className="underline" to="/app/exercicios">
+            <Link className="font-semibold underline" to="/app/exercicios">
                 Voltar para os exercícios
             </Link>
-            <h3 className="text-base font-semibold">{exercise ? 'Editar exercício' : 'Novo exercício'}</h3>
+            <h3 className="text-2xl font-bold">{exercise ? 'Editar exercício' : 'Novo exercício'}</h3>
             <form noValidate onSubmit={submit} className="space-y-4">
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Nome</span>
                     <input
-                        className="block w-full rounded border px-2 py-1"
+                        className="block w-full"
                         maxLength={LIMITS.maxName}
                         value={form.name}
                         onChange={(event) => change('name', event.target.value)}
@@ -149,7 +149,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Equipamento</span>
                     <select
-                        className="block w-full rounded border px-2 py-1"
+                        className="block w-full"
                         value={form.equipment}
                         onChange={(event) => change('equipment', event.target.value as Equipment | '')}
                         {...describedBy('equipment')}
@@ -166,7 +166,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Instruções (opcional)</span>
                     <textarea
-                        className="block w-full rounded border px-2 py-1"
+                        className="block w-full"
                         rows={5}
                         value={form.instructions}
                         onChange={(event) => change('instructions', event.target.value)}
@@ -178,7 +178,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
                     <span className="text-sm font-medium">Link do vídeo ou da imagem (opcional)</span>
                     <input
                         type="url"
-                        className="block w-full rounded border px-2 py-1"
+                        className="block w-full"
                         placeholder="https://"
                         value={form.mediaUrl}
                         onChange={(event) => change('mediaUrl', event.target.value)}
