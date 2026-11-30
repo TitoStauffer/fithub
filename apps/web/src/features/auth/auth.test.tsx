@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { useEffect } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -147,6 +147,18 @@ describe('sessão', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
         expect(client.calls).toContain(`logout:${window.location.origin}/`);
+    });
+
+    it('o menu lateral tem a escolha do tema, e a escolha guardada vale ao abrir a web (DEV-0220)', async () => {
+        window.localStorage.setItem('fithub.theme', 'dark');
+        const client = fakeAuthClient({ user: userWith('personal') });
+        renderApp(client);
+
+        const sidebar = await screen.findByRole('complementary');
+        expect(within(sidebar).getByRole('combobox', { name: 'Tema' })).toHaveValue('dark');
+        expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+        window.localStorage.clear();
+        document.documentElement.removeAttribute('data-theme');
     });
 
     it('token vencido sem renovação encerra a sessão local e leva ao login', async () => {

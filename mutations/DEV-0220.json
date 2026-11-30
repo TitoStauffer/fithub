@@ -1,0 +1,158 @@
+{
+    "issue": "DEV-0220",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "No escuro do aparelho, o texto sobre o destaque volta ao branco, com 2,7:1",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "        --primary-foreground: #1c1714;",
+            "replace": "        --primary-foreground: #ffffff;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Na escolha \"Escuro\", o destaque como texto usa o laranja do claro, com 3,8:1",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "\n    --accent-text: #f0a97a;",
+            "replace": "\n    --accent-text: #b85a1e;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O escuro do aparelho passa a valer mesmo para quem escolheu \"Claro\"",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": ":root:not([data-theme='light']) {",
+            "replace": ":root {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O escuro deixa de avisar o navegador, e os controles nativos ficam claros",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "\n    color-scheme: dark;",
+            "replace": "\n    color-scheme: light;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "\"De acordo com o aparelho\" marca o <html> como claro e para de seguir o sistema",
+            "area": "apps",
+            "file": "apps/web/src/features/theme/themePreference.ts",
+            "find": "    if (preference === 'system') root.removeAttribute('data-theme');",
+            "replace": "    if (preference === 'system') root.setAttribute('data-theme', 'light');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/theme"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A escolha do tema não fica guardada no navegador",
+            "area": "apps",
+            "file": "apps/web/src/features/theme/themePreference.ts",
+            "find": "        storage?.setItem(THEME_STORAGE_KEY, preference);",
+            "replace": "        void preference;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/theme"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Um valor desconhecido guardado vira o tema",
+            "area": "apps",
+            "file": "apps/web/src/features/theme/themePreference.ts",
+            "find": "        return PREFERENCES.includes(saved as ThemePreference) ? (saved as ThemePreference) : 'system';",
+            "replace": "        return (saved as ThemePreference) ?? 'system';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/theme"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O menu lateral perde a escolha do tema",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "                    <ThemeChoice />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A escolha guardada não vale ao abrir a web",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "    useLayoutEffect(() => applyThemePreference(readThemePreference()), []);",
+            "replace": "    useLayoutEffect(() => undefined, []);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth"
+            ]
+        }
+    ]
+}
