@@ -11,7 +11,7 @@ const headSha = 'a'.repeat(40);
 const baseSha = 'b'.repeat(40);
 
 function encoded(content) {
-  return Buffer.from(content, 'utf8').toString('base64');
+  return (Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8')).toString('base64');
 }
 
 test('replaces encoded review fixtures in diffs with verifiable metadata', () => {
@@ -124,6 +124,60 @@ test('represents encoded review fixtures by hash instead of duplicating their pa
   assert.match(inputs.sourceFiles[0].content, /sourceSha256=[a-f0-9]{64}/);
   assert.doesNotMatch(inputs.sourceFiles[0].content, /diffSectionBytes=/);
   assert.doesNotMatch(inputs.sourceFiles[0].content, new RegExp(content.slice(0, 100)));
+});
+
+// DEV-0222: a fonte woff2 do tema do Keycloak é a única exceção à recusa de binário.
+const THEME_FONT = 'infra/keycloak/themes/fithub/login/resources/fonts/plus-jakarta-sans-latin-wght-normal.woff2';
+const woff2 = (signature = 'wOF2') => Buffer.concat([Buffer.from(signature, 'latin1'), Buffer.from([0, 1, 0, 0, 0, 255, 0, 7])]);
+const loadBinary = (path, content) => loadAgentReviewInputs(createFetch({
+  files: [{ filename: path, status: 'added' }],
+  sources: { [path]: content },
+}), 'owner/repo', 7, { head: { sha: headSha }, base: { sha: baseSha } }, 'token');
+
+test('represents the Keycloak theme woff2 font by size and hash of its bytes', async () => {
+  const font = woff2();
+  const inputs = await loadBinary(THEME_FONT, font);
+
+  assert.deepEqual(inputs.sourceFiles, [{
+    path: THEME_FONT,
+    revision: 'head',
+    content: `[Keycloak theme font (binary woff2) omitted from model context; path=${THEME_FONT}; sourceBytes=${font.length}; sourceSha256=${createHash('sha256').update(font).digest('hex')}]`,
+  }]);
+});
+
+test('still refuses a woff2 outside the Keycloak theme fonts folder', async () => {
+  await assert.rejects(
+    loadBinary('apps/web/public/fonts/plus-jakarta-sans-latin-wght-normal.woff2', woff2()),
+    /binary file that cannot be reviewed as source: apps\/web\/public\/fonts/,
+  );
+});
+
+test('still refuses a binary in the theme fonts folder without the woff2 signature', async () => {
+  await assert.rejects(loadBinary(THEME_FONT, woff2('wOFF')), /binary file that cannot be reviewed as source/);
+});
+
+test('still refuses other binary extensions in the theme fonts folder', async () => {
+  await assert.rejects(
+    loadBinary('infra/keycloak/themes/fithub/login/resources/fonts/plus-jakarta-sans.ttf', woff2()),
+    /binary file that cannot be reviewed as source/,
+  );
+});
+
+test('replaces the Keycloak theme font diff section with verifiable metadata', () => {
+  const diff = [
+    `diff --git a/${THEME_FONT} b/${THEME_FONT}`,
+    'new file mode 100644',
+    'Binary files /dev/null and b/plus-jakarta-sans-latin-wght-normal.woff2 differ',
+    'diff --git a/src/example.ts b/src/example.ts',
+    '@@ -1 +1 @@',
+    '+export const value = 2;',
+  ].join('\n');
+
+  const sanitized = sanitizeAgentDiff(diff);
+
+  assert.match(sanitized, /Keycloak theme font diff section omitted from model context; the source context carries its size and SHA-256; diffSectionBytes=\d+; diffSectionSha256=[a-f0-9]{64}/);
+  assert.doesNotMatch(sanitized, /Binary files/);
+  assert.match(sanitized, /export const value = 2/);
 });
 
 // DEV-152 — npm lockfiles reach the model as a deterministic summary of where packages come from.
