@@ -53,7 +53,7 @@ export function MealItemEditor({
         onChange({ ...item, [field]: value });
     const errorOf = (key: string) =>
         errors[`${path}.${key}`] ? (
-            <p id={`${path}.${key}-erro`} className="text-sm text-red-700">
+            <p id={`${path}.${key}-erro`} className="text-sm text-destructive">
                 {errors[`${path}.${key}`]}
             </p>
         ) : null;
@@ -94,7 +94,7 @@ export function MealItemEditor({
             </header>
             {(saved?.alerts ?? []).map((alert) => (
                 // Alerta, não bloqueio (BR-11): a nutricionista decide manter o alimento.
-                <p key={alert.restrictionId} role="note" className="text-sm text-amber-800">
+                <p key={alert.restrictionId} role="note" className="text-sm text-accent-text">
                     Atenção: o alimento conflita com uma restrição do paciente — {alert.description}
                 </p>
             ))}
@@ -224,7 +224,7 @@ export function MealItemEditor({
                                     </p>
                                 ) : null}
                                 {(savedAlternative?.alerts ?? []).map((alert) => (
-                                    <p key={alert.restrictionId} role="note" className="text-amber-800">
+                                    <p key={alert.restrictionId} role="note" className="text-accent-text">
                                         Atenção: a alternativa conflita com uma restrição do paciente —{' '}
                                         {alert.description}
                                     </p>

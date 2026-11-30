@@ -61,5 +61,6 @@ Depois de rodar o app no iPhone (DEV-0187), o Tito achou a interface feia e pouc
 - **Abas do app** (DEV-0196): o Tito escolheu os ícones clássicos do Lucide (casa, haltere, talheres, linha subindo e
   pessoa) e o cabeçalho de título grande que encolhe ao rolar. Entram o React Navigation 7 (`native`, `bottom-tabs` e
   `native-stack`) e o `react-native-screens`, nas versões do Expo SDK 58.
-- A web carrega a fonte; a forma de carregar (pacote ou arquivo próprio) é decidida na DEV-0201.
+- A web carrega a fonte pelo pacote `@fontsource-variable/plus-jakarta-sans` (licença OFL), escolhido pelo Tito na
+  DEV-0201: a fonte vai no build, em woff2, sem chamar o Google Fonts a cada acesso.
 - O logo, o ícone do app e a tela de abertura ficam fora deste ADR.

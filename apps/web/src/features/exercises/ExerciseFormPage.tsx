@@ -105,7 +105,7 @@ function ExerciseFormView({ exercise }: { exercise?: Exercise }) {
 
     const errorOf = (field: string) =>
         errors[field] ? (
-            <span id={`${field}-erro`} className="text-sm text-red-700">
+            <span id={`${field}-erro`} className="text-sm text-destructive">
                 {errors[field]}
             </span>
         ) : null;

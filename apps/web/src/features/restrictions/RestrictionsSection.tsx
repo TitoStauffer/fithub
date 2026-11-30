@@ -193,7 +193,7 @@ function RestrictionEditor({
                 </select>
             </label>
             {errors.region ? (
-                <p id="region-erro" className="text-sm text-red-700">
+                <p id="region-erro" className="text-sm text-destructive">
                     {errors.region}
                 </p>
             ) : null}
@@ -209,7 +209,7 @@ function RestrictionEditor({
                 />
             </label>
             {errors.description ? (
-                <p id="description-erro" className="text-sm text-red-700">
+                <p id="description-erro" className="text-sm text-destructive">
                     {errors.description}
                 </p>
             ) : null}

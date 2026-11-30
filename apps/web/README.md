@@ -3,15 +3,16 @@
 App web do profissional (personal e nutricionista), DEV-0020. Esqueleto: as telas chegam com as
 histórias do E1 em diante.
 
-| Peça                                  | Versão             | Para quê                                                                         |
-| ------------------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| React + Vite + TypeScript             | 19.3 / 8.3 / 6.0   | App e build                                                                      |
-| TanStack Query                        | 5.107              | Dados do servidor: cache, estados de carregando e erro, nova tentativa           |
-| keycloak-js                           | 26.2               | Login (Authorization Code + PKCE), renovação de token e logout                   |
-| React Router                          | 8.5                | Rotas e rota protegida por papel                                                 |
-| shadcn/ui (Tailwind 4)                | —                  | Componentes copiados para `src/components/ui`, configurados em `components.json` |
-| ESLint + typescript-eslint + Prettier | 10.14 / 8.72 / 3.9 | Lint com tipos, hooks do React e formatação                                      |
-| Vitest + React Testing Library        | 5.1 / 16.3         | Testes de comportamento, em jsdom                                                |
+| Peça                                   | Versão             | Para quê                                                                         |
+| -------------------------------------- | ------------------ | -------------------------------------------------------------------------------- |
+| React + Vite + TypeScript              | 19.3 / 8.3 / 6.0   | App e build                                                                      |
+| TanStack Query                         | 5.107              | Dados do servidor: cache, estados de carregando e erro, nova tentativa           |
+| keycloak-js                            | 26.2               | Login (Authorization Code + PKCE), renovação de token e logout                   |
+| React Router                           | 8.5                | Rotas e rota protegida por papel                                                 |
+| shadcn/ui (Tailwind 4)                 | —                  | Componentes copiados para `src/components/ui`, configurados em `components.json` |
+| @fontsource-variable/plus-jakarta-sans | 5.3                | A fonte do guia no build, sem servidor de fora (DEV-0201)                        |
+| ESLint + typescript-eslint + Prettier  | 10.14 / 8.72 / 3.9 | Lint com tipos, hooks do React e formatação                                      |
+| Vitest + React Testing Library         | 5.1 / 16.3         | Testes de comportamento, em jsdom                                                |
 
 O TypeScript fica na linha 6.0 porque o typescript-eslint 8.72 aceita até `<6.1`.
 

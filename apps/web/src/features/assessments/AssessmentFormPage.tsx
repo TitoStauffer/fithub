@@ -94,7 +94,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                 aria-describedby={errors[errorKey] ? `${name}-erro` : undefined}
             />
             {errors[errorKey] ? (
-                <span id={`${name}-erro`} className="text-sm text-red-700">
+                <span id={`${name}-erro`} className="text-sm text-destructive">
                     {errors[errorKey]}
                 </span>
             ) : null}

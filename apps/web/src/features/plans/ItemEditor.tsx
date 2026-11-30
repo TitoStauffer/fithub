@@ -53,7 +53,7 @@ export function ItemEditor({
     };
     const errorOf = (key: string) =>
         errors[`${path}.${key}`] ? (
-            <p id={`${path}.${key}-erro`} className="text-sm text-red-700">
+            <p id={`${path}.${key}-erro`} className="text-sm text-destructive">
                 {errors[`${path}.${key}`]}
             </p>
         ) : null;
@@ -93,7 +93,7 @@ export function ItemEditor({
                 <p
                     key={`${alert.restrictionId}-${alert.exerciseId}`}
                     role="note"
-                    className="text-sm text-amber-800"
+                    className="text-sm text-accent-text"
                 >
                     Atenção: {alert.alternative ? 'a alternativa' : 'o exercício'} envolve{' '}
                     {regionLabel(alert.region ?? '')}, região restrita do aluno — {alert.description}

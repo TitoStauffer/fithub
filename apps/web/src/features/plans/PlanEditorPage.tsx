@@ -250,7 +250,7 @@ function PlanEditor({
     );
     const errorOf = (key: string) =>
         errors[key] ? (
-            <p id={`${key}-erro`} className="text-sm text-red-700">
+            <p id={`${key}-erro`} className="text-sm text-destructive">
                 {errors[key]}
             </p>
         ) : null;
