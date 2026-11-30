@@ -141,9 +141,13 @@ async function loadChangedSourceFiles(
     if (rawLockfile === null && (payload.encoding !== 'base64' || typeof payload.content !== 'string')) {
       throw new Error(`Could not read the full Pull Request source file: ${path}.`);
     }
-    const content = rawLockfile ?? Buffer.from(String(payload.content).replace(/\s/g, ''), 'base64').toString('utf8');
-    if (content.includes('\0')) throw new Error(`Pull Request includes a binary file that cannot be reviewed as source: ${path}.`);
-    const reviewContent = isEncodedReviewFixture(path)
+    const bytes = rawLockfile === null ? Buffer.from(String(payload.content).replace(/\s/g, ''), 'base64') : null;
+    const content = rawLockfile ?? (bytes as Buffer).toString('utf8');
+    const themeFont = bytes !== null && isThemeFont(path, bytes);
+    if (!themeFont && content.includes('\0')) throw new Error(`Pull Request includes a binary file that cannot be reviewed as source: ${path}.`);
+    const reviewContent = themeFont
+      ? themeFontMarker(path, bytes as Buffer)
+      : isEncodedReviewFixture(path)
       ? encodedFixtureMarker(path, content)
       : isNpmLockfile(path) ? summarizeNpmLockfile(path, content)
         : isPnpmLockfile(path) ? summarizePnpmLockfile(path, content) : content;
@@ -177,6 +181,9 @@ export function sanitizeAgentDiff(diff: string): string {
     if (isEncodedReviewFixture(path)) {
       return `${header}\n[encoded test fixture diff section omitted from model context; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
     }
+    if (THEME_FONT_PATH.test(path)) {
+      return `${header}\n[Keycloak theme font diff section omitted from model context; the source context carries its size and SHA-256; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
+    }
     if (isNpmLockfile(path)) {
       return `${header}\n[npm lockfile diff section omitted from model context; the source context carries its deterministic summary; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
     }
@@ -185,6 +192,21 @@ export function sanitizeAgentDiff(diff: string): string {
     }
     return section;
   }).join('');
+}
+
+// A fonte do tema do Keycloak (DEV-0218) é binária: o Keycloak não tem build, e a fonte tem que vir do
+// próprio tema. Ela é a única exceção à recusa de binário (DEV-0222): só `woff2` da pasta de fontes do
+// tema e só com a assinatura `wOF2` nos primeiros bytes. O modelo recebe o caminho, o tamanho e o SHA-256
+// dos bytes; o realm.test.mjs fixa o hash de cada arquivo, e qualquer outro binário continua recusado.
+const THEME_FONT_PATH = /^infra\/keycloak\/themes\/fithub\/login\/resources\/fonts\/[a-z0-9-]+\.woff2$/;
+const WOFF2_SIGNATURE = Buffer.from('wOF2', 'latin1');
+
+function isThemeFont(path: string, bytes: Buffer): boolean {
+  return THEME_FONT_PATH.test(path) && bytes.subarray(0, 4).equals(WOFF2_SIGNATURE);
+}
+
+function themeFontMarker(path: string, bytes: Buffer): string {
+  return `[Keycloak theme font (binary woff2) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;
 }
 
 function isEncodedReviewFixture(path: string): boolean {

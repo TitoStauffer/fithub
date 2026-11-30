@@ -1,0 +1,80 @@
+{
+    "issue": "DEV-0222",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Qualquer woff2 do repositório passa como fonte do tema, fora da pasta de fontes",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "const THEME_FONT_PATH = /^infra\\/keycloak\\/themes\\/fithub\\/login\\/resources\\/fonts\\/[a-z0-9-]+\\.woff2$/;",
+            "replace": "const THEME_FONT_PATH = /\\.woff2$/;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um binário da pasta de fontes passa sem a assinatura wOF2",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "return THEME_FONT_PATH.test(path) && bytes.subarray(0, 4).equals(WOFF2_SIGNATURE);",
+            "replace": "return THEME_FONT_PATH.test(path);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Outra extensão binária passa na pasta de fontes do tema",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "fonts\\/[a-z0-9-]+\\.woff2$/;",
+            "replace": "fonts\\/[a-z0-9-]+\\.(?:woff2|ttf)$/;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O marcador da fonte deixa de levar o hash dos bytes",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;",
+            "replace": "sourceSha256=${hash(path)}]`;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O diff da fonte do tema chega ao modelo sem o marcador",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "if (THEME_FONT_PATH.test(path)) {",
+            "replace": "if (false) {",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        }
+    ]
+}
