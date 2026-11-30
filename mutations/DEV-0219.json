@@ -68,6 +68,108 @@
                 "--ci",
                 "src/ui/theme.test.tsx"
             ]
+        },
+        {
+            "id": "M5",
+            "description": "De acordo com o aparelho, o app fica no esquema da abertura e não troca com o sistema",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "    const system = useColorScheme();",
+            "replace": "    const [system] = useState(useColorScheme);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A barra de status fica sempre com texto escuro",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/ThemeProvider.tsx",
+            "find": "    return scheme === 'dark' ? 'light' : 'dark';",
+            "replace": "    return 'dark';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O App deixa de passar o tema para a barra de status",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "    return <StatusBar style={statusBarStyleFor(scheme)} />;",
+            "replace": "    return <StatusBar style=\"dark\" />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O cabeçalho das pilhas fica com o fundo claro fixo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/navigationTheme.ts",
+            "find": "    headerStyle: { backgroundColor: colors.background },",
+            "replace": "    headerStyle: { backgroundColor: '#F4EEE6' },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A barra de abas fica com o cartão claro fixo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/navigationTheme.ts",
+            "find": "    tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.divider },",
+            "replace": "    tabBarStyle: { backgroundColor: '#FFFCF8', borderTopColor: colors.divider },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O navegador fica com o cartão claro fixo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/navigationTheme.ts",
+            "find": "        card: colors.surface,",
+            "replace": "        card: '#FFFCF8',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx"
+            ]
         }
     ]
 }

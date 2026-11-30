@@ -4,10 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as ReactNative from 'react-native';
 
+import { navigationTheme, stackOptionsFor, tabBarOptionsFor } from '../features/profile/navigationTheme';
 import { ThemeChoice } from '../features/profile/ThemeChoice';
 import { Screen } from './Screen';
 import { Text } from './Text';
-import { ThemeProvider, useColors, useTheme, type ThemeStore } from './ThemeProvider';
+import { statusBarStyleFor, ThemeProvider, useColors, useTheme, type ThemeStore } from './ThemeProvider';
 
 jest.mock('expo-secure-store', () => ({ __esModule: true }));
 
@@ -50,6 +51,22 @@ describe('tema do app (DEV-0219)', () => {
                 <Probe />
             </ThemeProvider>,
         );
+        expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
+    });
+
+    it('de acordo com o aparelho, troca junto quando o sistema muda com o app aberto', async () => {
+        const store = memoryStore();
+        // Um elemento novo a cada render, como o sistema faz ao avisar a troca: o mesmo elemento o React pularia.
+        const tree = () => (
+            <ThemeProvider store={store}>
+                <Probe />
+            </ThemeProvider>
+        );
+        await render(tree());
+        expect(screen.getByTestId('probe')).toHaveTextContent(`light ${lightColors.background}`);
+
+        systemScheme = 'dark';
+        await screen.rerender(tree());
         expect(screen.getByTestId('probe')).toHaveTextContent(`dark ${darkColors.background}`);
     });
 
@@ -109,6 +126,38 @@ describe('tema do app (DEV-0219)', () => {
         await user.press(screen.getByRole('radio', { name: 'Escuro' }));
         expect(screen.getByText('Teste')).toHaveStyle({ color: darkColors.text });
         await act(async () => undefined);
+    });
+});
+
+// Critério 4 (DEV-0219): a barra de status, o cabeçalho e a barra de abas acompanham o tema, cada um com a sua asserção.
+describe('barra de status, cabeçalho e abas no tema', () => {
+    it('a barra de status tem texto escuro no claro e claro no escuro', () => {
+        expect(statusBarStyleFor('light')).toBe('dark');
+        expect(statusBarStyleFor('dark')).toBe('light');
+    });
+
+    it.each([
+        ['claro', lightColors],
+        ['escuro', darkColors],
+    ])('no tema %s, o cabeçalho e as abas usam as cores do tema', (_, palette) => {
+        const header = stackOptionsFor(palette);
+        expect(header.headerStyle).toEqual({ backgroundColor: palette.background });
+        expect(header.headerTitleStyle).toMatchObject({ color: palette.text });
+        expect(header.contentStyle).toEqual({ backgroundColor: palette.background });
+
+        const tabBar = tabBarOptionsFor(palette);
+        expect(tabBar.tabBarStyle).toEqual({
+            backgroundColor: palette.surface,
+            borderTopColor: palette.divider,
+        });
+        expect(tabBar.tabBarActiveTintColor).toBe(palette.accent);
+
+        const navigation = navigationTheme(palette);
+        expect(navigation.colors).toMatchObject({
+            background: palette.background,
+            card: palette.surface,
+            text: palette.text,
+        });
     });
 });
 

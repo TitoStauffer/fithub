@@ -85,6 +85,11 @@ export function ThemeProvider({
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** O estilo da barra de status no esquema em uso (DEV-0219): texto escuro no claro e claro no escuro. */
+export function statusBarStyleFor(scheme: 'light' | 'dark'): 'light' | 'dark' {
+    return scheme === 'dark' ? 'light' : 'dark';
+}
+
 /** O tema em uso: o esquema, a paleta e a escolha da pessoa. */
 export function useTheme(): ThemeState {
     return useContext(ThemeContext);

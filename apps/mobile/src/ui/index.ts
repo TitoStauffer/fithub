@@ -13,6 +13,7 @@ export {
     iconSize,
     radius,
     space,
+    statusBarStyleFor,
     ThemeProvider,
     useColors,
     useStyles,
