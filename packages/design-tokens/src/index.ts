@@ -54,6 +54,35 @@ export const colors: ColorRoles = {
     success: '#2A7148',
 };
 
+/**
+ * Paleta escura (DEV-0203), com os mesmos papéis da clara: o fundo espresso quente e o pêssego mais claro, escolhidos
+ * pelo Tito em telas completas lado a lado. Todo par de `contrastPairs` também passa nela.
+ */
+export const darkColors: ColorRoles = {
+    background: '#1C1714',
+    surface: '#2A231F',
+    text: '#F4EEE6',
+    textSecondary: '#B8AA9E',
+    accent: '#E08A4F',
+    onAccent: '#1C1714',
+    accentText: '#F0A97A',
+    accentSoft: '#4A2E1C',
+    onAccentSoft: '#F9E4D2',
+    controlBorder: '#8C7B6E',
+    divider: '#3A312B',
+    danger: '#F2857B',
+    onDanger: '#1C1714',
+    success: '#6CC08F',
+};
+
+/** A escolha do tema que a pessoa faz no app e na web; o padrão é seguir o aparelho. */
+export type ThemePreference = 'light' | 'dark' | 'system';
+
+/** A paleta do esquema em uso: a clara ou a escura. */
+export function paletteFor(scheme: 'light' | 'dark'): ColorRoles {
+    return scheme === 'dark' ? darkColors : colors;
+}
+
 /** Espaçamento em múltiplos de 4. A chave é o passo (como no Tailwind), o valor é em pontos (app) ou pixels (web). */
 export const space = {
     1: 4,
