@@ -265,9 +265,15 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   - **Tema `fithub`** (DEV-0026) em `infra/keycloak/themes/fithub`: herda as
     telas do `keycloak.v2` e muda só CSS e textos (login) e a moldura dos
     e-mails. Sem script, sem página de login própria e sem recurso externo.
-    As cores ainda são as da base neutra que a web usava antes da DEV-0201;
-    a DEV-0218 traz as telas de login para a paleta do guia de identidade
-    visual, a mesma do `apps/web/src/index.css`.
+    As cores são as do guia de identidade visual (DEV-0218), as mesmas do
+    `apps/web/src/index.css`: fundo areia, cartão, texto, destaque laranja
+    pêssego e o anel de foco no destaque, com pelo menos 3:1 sobre o cartão
+    e sobre a página. O `realm.test.mjs` confere cada cor do CSS e da
+    moldura do e-mail contra o `@fithub/design-tokens`. A fonte Plus Jakarta
+    Sans vem de arquivos `woff2` do próprio tema (`login/resources/fonts`,
+    com a licença OFL ao lado); o único `url()` permitido é o dessa pasta.
+    A moldura do e-mail usa as cores do guia, mas a fonte do sistema, porque
+    os clientes de e-mail não carregam fonte do tema.
 - Fotos: bucket privado e URL pré-assinada de curta duração. Nunca é pública.
 - Auditoria: acessos de profissionais a dados sensíveis são registrados no
   serviço dono do dado.

@@ -146,6 +146,8 @@ e-mail pelo Mailpit ([ADR-007](../docs/00-oficial/adr/ADR-007-papeis-e-clients-d
   (`login/messages/messages_pt_BR.properties`) e a moldura dos e-mails (`email/html/template.ftl`).
   No `start-dev` o Keycloak não guarda o tema em cache: basta recarregar a página. Não adicione
   script, página `.ftl` de login nem recurso de outro domínio; o teste das guardas recusa.
+  As cores são as do pacote `@fithub/design-tokens` (o `realm.test.mjs` confere cada uma), e a
+  fonte Plus Jakarta Sans fica em `login/resources/fonts`, com a licença OFL ao lado (DEV-0218).
 - **Cadastro:** a tela pede e-mail e nome. Depois de confirmar o e-mail (a mensagem chega no
   Mailpit), a pessoa define a senha.
 - **Client do account-service:** `fithub-account-service`, confidencial, só para atribuir o papel

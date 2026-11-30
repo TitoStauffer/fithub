@@ -36,6 +36,8 @@ const SHARED_JAVA_BUILD = (path) => path === 'pom.xml' || path === '.java-versio
 // Mudança num lado liga a área que lê esse arquivo, para nenhum check exigido ficar verde sem conferir.
 const OPENAPI_CONTRACT = (path) => path.startsWith('packages/api-types/openapi/');
 const SERVICE_DOCKERFILE = (path) => /^services\/[^/]+\/Dockerfile$/.test(path);
+// DEV-0218: o teste do tema do Keycloak (infra/keycloak/realm.test.mjs) confere as cores contra o pacote de tokens.
+const DESIGN_TOKENS = (path) => path.startsWith('packages/design-tokens/');
 
 // Padrão de código (DEV-0129): as regras do Checkstyle valem para o build Java; o .editorconfig e o
 // .prettierrc.json da raiz definem o que o Prettier confere nos workspaces.
@@ -49,7 +51,7 @@ const MATCHERS = {
     || APPS_CODE_STYLE(path)
     || ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc'].includes(path),
   // O workflow de deploy (DEV-0110) é conferido pelas guardas do compose de produção, no job da infra.
-  infra: (path) => path.startsWith('infra/') || path === '.github/workflows/deploy.yml',
+  infra: (path) => path.startsWith('infra/') || path === '.github/workflows/deploy.yml' || DESIGN_TOKENS(path),
 };
 
 function normalize(files) {

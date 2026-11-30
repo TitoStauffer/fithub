@@ -310,6 +310,10 @@ sem conferir, e a quebra só aparece no push da `master`, que roda tudo.
     - O teste do `api-types` lê os `services/*/Dockerfile`, mas mudar só um deles não ligava o `Apps`.
   - **Correção:** `OPENAPI_CONTRACT` no matcher `java` e `SERVICE_DOCKERFILE` no matcher `apps`.
   - **Prevenção:** teste de classificação para cada leitura cruzada, provado por mutação. Ao escrever um teste que lê arquivo fora do próprio módulo, ajuste o detector no mesmo PR.
+- **Revisão:** Code Review do PR #421, no SHA `c06fa20` (MEDIUM: falso verde entre apps e infra) — DEV-0218 (#411) · **PR:** #421
+  - **Impacto:** o `infra/keycloak/realm.test.mjs`, do job `Local Infrastructure`, passou a importar `packages/design-tokens/src/index.ts` para conferir as cores e os cantos do tema. Um PR que mudasse só a paleta ligava o `Apps` e deixava o `Local Infrastructure` verde sem rodar a comparação.
+  - **Correção:** `DESIGN_TOKENS` no matcher `infra` de `ci-changes.mjs`, com o caso no `ci-scripts.test.mjs` e o mutante M8 da DEV-0218.
+  - **Prevenção:** a regra já dizia o que fazer, mas a leitura cruzada entrou por `import()` dentro de um teste, e não por `readFileSync`. Ao revisar um teste próprio, procurar também `import(` e `import ... from` com caminho que sai do módulo (`../`).
 
 ## cache-de-action-nao-serve-em-runner-persistente
 

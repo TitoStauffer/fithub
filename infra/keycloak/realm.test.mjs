@@ -3,6 +3,7 @@
 //
 //   node --test infra/keycloak/realm.test.mjs
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
@@ -233,6 +234,8 @@ test('telas e e-mails em pt-BR', () => {
 // --- tema (DEV-0026) ---
 
 const THEME = new URL('./themes/fithub/', import.meta.url);
+/** Os arquivos da fonte do tema e a licença dela: só em login/resources/fonts. */
+const FONT_FILE = /^\/themes\/fithub\/login\/resources\/fonts\/(?:[a-z0-9-]+\.woff2|OFL\.txt)$/;
 const themeFiles = (directory = THEME) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
   const url = new URL(entry.isDirectory() ? `${entry.name}/` : entry.name, directory);
   return entry.isDirectory() ? themeFiles(url) : [url];
@@ -253,10 +256,19 @@ test('o tema só muda aparência e textos: sem script, sem página de login pró
     assert.doesNotMatch(path, /\.(js|mjs)$/, `script no tema: ${path}`);
     // Sobrescrever uma página do login tiraria as correções das telas do Keycloak; só a moldura do e-mail muda.
     if (path.endsWith('.ftl')) assert.equal(path, '/themes/fithub/email/html/template.ftl', `página sobrescrita: ${path}`);
+    // A fonte (DEV-0218) é binária e vem com a licença OFL, que cita o endereço da licença: as duas ficam fora da busca
+    // por texto, e a regra abaixo diz onde elas podem ficar.
+    if (FONT_FILE.test(path)) continue;
     const content = readFileSync(url, 'utf8');
     assert.doesNotMatch(content, /<script|javascript:|\bon[a-z]+\s*=/i, `script em ${path}`);
     assert.doesNotMatch(content, /https?:\/\/|\/\/[a-z0-9.-]+\.[a-z]{2,}|@import|<img|<link|<iframe/i, `recurso externo em ${path}`);
-    assert.doesNotMatch(content, /url\(/i, `url() em ${path}`);
+    // Só a fonte do próprio tema entra por url(): um arquivo de fonts/, pelo caminho relativo.
+    const urls = content.match(/url\([^)]*\)/gi) ?? [];
+    for (const found of urls) {
+      assert.match(found, /^url\('\.\.\/fonts\/[a-z0-9-]+\.woff2'\)$/, `url() fora da fonte do tema em ${path}: ${found}`);
+      const file = /fonts\/([a-z0-9-]+\.woff2)/.exec(found)?.[1];
+      assert.ok(existsSync(new URL(`login/resources/fonts/${file}`, THEME)), `fonte ausente: ${file}`);
+    }
   }
 });
 
@@ -290,6 +302,67 @@ test('o anel de foco do tema tem contraste de pelo menos 3:1 sobre o cartão e s
   for (const background of ['background', 'surface']) {
     const ratio = contrast(ring, color(background));
     assert.ok(ratio >= 3, `anel ${ring} sobre --fithub-${background}: ${ratio.toFixed(2)}:1`);
+  }
+});
+
+// DEV-0218: as telas de login e a moldura do e-mail usam a paleta do guia, a mesma do pacote de tokens e da web.
+test('as cores do tema e da moldura do e-mail vêm do pacote de tokens', async () => {
+  const { colors } = await import('../../packages/design-tokens/src/index.ts');
+  const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
+  const color = (name) => new RegExp(`--fithub-${name}:\\s*(#[0-9a-f]{6});`, 'i').exec(css)?.[1]?.toUpperCase();
+  const roles = {
+    background: 'surface',
+    surface: 'background',
+    foreground: 'text',
+    primary: 'accent',
+    'primary-hover': 'accentText',
+    'primary-foreground': 'onAccent',
+    'muted-foreground': 'textSecondary',
+    border: 'divider',
+    ring: 'accent',
+    danger: 'danger',
+  };
+  for (const [name, role] of Object.entries(roles)) {
+    assert.equal(color(name), colors[role].toUpperCase(), `--fithub-${name} deveria ser o papel ${role}`);
+  }
+  const mail = readFileSync(new URL('email/html/template.ftl', THEME), 'utf8');
+  const allowed = new Set(['background', 'surface', 'text', 'textSecondary', 'divider'].map((role) => colors[role].toUpperCase()));
+  for (const found of mail.match(/#[0-9a-f]{6}\b/gi) ?? []) {
+    assert.ok(allowed.has(found.toUpperCase()), `cor fora da paleta na moldura do e-mail: ${found}`);
+  }
+});
+
+// Os cantos seguem o guia: 14 no botão e 18 no cartão e no rodapé dele (Code Review do PR #421).
+test('os cantos do tema vêm do pacote de tokens: botão e cartão', async () => {
+  const { radius } = await import('../../packages/design-tokens/src/index.ts');
+  const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
+  assert.match(css, new RegExp(`--fithub-radius:\\s*${radius.md}px;`));
+  assert.match(css, new RegExp(`--fithub-radius-card:\\s*${radius.lg}px;`));
+  assert.match(css, /\.pf-v5-c-login__main \{[^}]*border-radius: var\(--fithub-radius-card\);/);
+  assert.match(css, /\.pf-v5-c-login__main-footer-band \{[^}]*border-radius: 0 0 var\(--fithub-radius-card\) var\(--fithub-radius-card\);/);
+  assert.match(css, /\.pf-v5-c-button \{[^}]*border-radius: var\(--fithub-radius\);/);
+});
+
+test('a fonte Plus Jakarta Sans vem do próprio tema, com a licença OFL ao lado', () => {
+  const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
+  assert.match(css, /--fithub-font:\s*'Plus Jakarta Sans'/);
+  assert.match(css, /@font-face\s*\{[^}]*font-family:\s*'Plus Jakarta Sans'/);
+  assert.match(readFileSync(new URL('login/resources/fonts/OFL.txt', THEME), 'utf8'), /SIL Open Font License, Version 1\.1/);
+});
+
+// O Code Review não lê binário: recebe só o caminho, o tamanho e o SHA-256 de cada woff2 (DEV-0222). Os arquivos são
+// os do pacote @fontsource-variable/plus-jakarta-sans 5.3.0, o mesmo da web; trocar ou acrescentar uma fonte exige
+// mudar este hash, e a mudança fica visível na revisão.
+test('as fontes do tema são exatamente os arquivos fixados por hash', () => {
+  const pinned = {
+    'plus-jakarta-sans-latin-ext-wght-normal.woff2': '38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f',
+    'plus-jakarta-sans-latin-wght-normal.woff2': '153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79',
+  };
+  const fonts = new URL('login/resources/fonts/', THEME);
+  const found = readdirSync(fonts).filter((name) => name !== 'OFL.txt').sort();
+  assert.deepEqual(found, Object.keys(pinned).sort(), 'a pasta de fontes só tem a licença e os arquivos fixados');
+  for (const [name, sha256] of Object.entries(pinned)) {
+    assert.equal(createHash('sha256').update(readFileSync(new URL(name, fonts))).digest('hex'), sha256, `hash de ${name}`);
   }
 });
 

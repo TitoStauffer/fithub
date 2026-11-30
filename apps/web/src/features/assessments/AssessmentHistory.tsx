@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { messageOf } from '@/features/clients/messages';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
+import { messageOf } from '@/features/clients/messages';
 import { useClientApi } from '@/features/clients/useClientApi';
 
 import { ORIGINS } from './assessmentForm';

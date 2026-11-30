@@ -32,6 +32,12 @@ test('contrato OpenAPI liga o Java e Dockerfile de serviço liga os apps', () =>
   assert.deepEqual(classifyChanges(['services/training-service/src/main/java/A.java']), { java: true, apps: false, infra: false });
 });
 
+// Code Review do PR #421 (DEV-0218): o teste do tema do Keycloak, no job da infra, lê o pacote de tokens.
+test('pacote de tokens liga os apps e a infraestrutura', () => {
+  assert.deepEqual(classifyChanges(['packages/design-tokens/src/index.ts']), { java: false, apps: true, infra: true });
+  assert.deepEqual(classifyChanges(['packages/design-tokens/package.json']), { java: false, apps: true, infra: true });
+});
+
 // DEV-0129: a configuração do padrão de código liga a área que ela confere.
 test('regras do Checkstyle ligam o Java e a configuração do Prettier liga os apps', () => {
   assert.deepEqual(classifyChanges(['config/checkstyle/checkstyle.xml']), { java: true, apps: false, infra: false });
