@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
@@ -18,56 +19,79 @@ import { PlanEditorPage } from '@/features/plans/PlanEditorPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { ServiceStatus } from '@/features/status/ServiceStatus';
 import { SubscriptionPage } from '@/features/subscription/SubscriptionPage';
+import { cn } from '@/lib/utils';
 
 /** Papéis que entram na área do profissional (ADR-007). */
 const PROFESSIONAL_ROLES = ['personal', 'nutritionist'] as const;
 
 /**
  * App do profissional: página inicial pública, a área protegida por papel (DEV-0027) e o onboarding de
- * quem ainda não tem cadastro de profissional (DEV-0031).
+ * quem ainda não tem cadastro de profissional (DEV-0031). Dentro da área, o menu lateral (DEV-0213, escolha do Tito)
+ * leva o nome do FitHub, os itens do papel e o "Sair"; fora dela, o cabeçalho no topo.
  */
 export function App() {
+    const { pathname } = useLocation();
+    const inArea = pathname === '/app' || pathname.startsWith('/app/');
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <Header />
-            <main className="space-y-4 px-6 py-8">
-                <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route
-                        path="/app/*"
-                        element={
-                            <ProtectedRoute
-                                roles={PROFESSIONAL_ROLES}
-                                onMissingRole={<Navigate to="/onboarding" replace />}
-                            >
-                                <ProfessionalArea />
-                            </ProtectedRoute>
-                        }
-                    />
-                    <Route
-                        path="/onboarding"
-                        element={
+        <div className="min-h-screen bg-background font-sans text-foreground">
+            {inArea ? null : <Header />}
+            <Routes>
+                <Route
+                    path="/"
+                    element={
+                        <Page>
+                            <HomePage />
+                        </Page>
+                    }
+                />
+                <Route
+                    path="/app/*"
+                    element={
+                        <ProtectedRoute
+                            roles={PROFESSIONAL_ROLES}
+                            onMissingRole={<Navigate to="/onboarding" replace />}
+                        >
+                            <ProfessionalArea />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/onboarding"
+                    element={
+                        <Page>
                             <ProtectedRoute>
                                 <OnboardingPage />
                             </ProtectedRoute>
-                        }
-                    />
-                    {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
-                    <Route path="/assinatura" element={<SubscriptionReturn />} />
-                    <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-            </main>
+                        </Page>
+                    }
+                />
+                {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
+                <Route path="/assinatura" element={<SubscriptionReturn />} />
+                <Route
+                    path="*"
+                    element={
+                        <Page>
+                            <NotFoundPage />
+                        </Page>
+                    }
+                />
+            </Routes>
         </div>
     );
+}
+
+/** Página fora da área: conteúdo centralizado, com a margem do guia. */
+function Page({ children }: { children: ReactNode }) {
+    return <main className="mx-auto max-w-3xl space-y-4 px-6 py-10">{children}</main>;
 }
 
 function Header() {
     const { status, user, logout } = useAuth();
     return (
-        <header className="flex items-center justify-between border-b px-6 py-4">
-            <h1 className="text-xl font-semibold">
-                <Link to="/">FitHub — Profissional</Link>
-            </h1>
+        <header className="flex items-center justify-between border-b border-border bg-card px-6 py-4">
+            <Link to="/" className="text-xl font-bold text-foreground no-underline">
+                FitHub
+            </Link>
             {status === 'authenticated' && user ? (
                 <div className="flex items-center gap-3">
                     <span className="text-sm text-muted-foreground">{user.name || user.email}</span>
@@ -82,18 +106,43 @@ function Header() {
 
 function HomePage() {
     return (
-        <section className="space-y-4">
-            <p className="text-muted-foreground">Área do personal e da nutricionista.</p>
+        <Card className="space-y-4">
+            <CardTitle>Área do personal e da nutricionista</CardTitle>
+            <p className="text-muted-foreground">
+                Acompanhe seus clientes, monte fichas e planos e veja a evolução de cada um.
+            </p>
             <Button asChild>
-                <Link to="/app">Entrar</Link>
+                <Link to="/app" className="no-underline">
+                    Entrar
+                </Link>
             </Button>
-        </section>
+        </Card>
+    );
+}
+
+/** Item do menu lateral: o ativo no destaque suave, os outros no apoio. */
+function MenuLink({ to, end, children }: { to: string; end?: boolean; children: ReactNode }) {
+    return (
+        <NavLink
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+                cn(
+                    'block rounded-sm px-3 py-2 text-sm font-medium no-underline transition-colors',
+                    isActive
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                )
+            }
+        >
+            {children}
+        </NavLink>
     );
 }
 
 /** Área do profissional (DEV-0043): clientes vinculados, detalhe do cliente, convites e, para o personal, exercícios. */
 function ProfessionalArea() {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const personal = user?.roles.includes('personal') ?? false;
     const nutritionist = user?.roles.includes('nutritionist') ?? false;
     const onlyNutritionist = (page: ReactNode) => (
@@ -113,60 +162,65 @@ function ProfessionalArea() {
         </ProtectedRoute>
     );
     return (
-        <section className="space-y-4">
-            <h2 className="text-lg font-semibold">Área do profissional</h2>
-            <nav aria-label="Área do profissional" className="flex gap-4">
-                <NavLink className="underline" to="/app" end>
-                    Clientes
-                </NavLink>
-                <NavLink className="underline" to="/app/convites">
-                    Convites
-                </NavLink>
-                {personal ? (
-                    <NavLink className="underline" to="/app/exercicios">
-                        Exercícios
-                    </NavLink>
-                ) : null}
-                {personal ? (
-                    <NavLink className="underline" to="/app/fichas-vencendo">
-                        Fichas vencendo
-                    </NavLink>
-                ) : null}
-                {nutritionist ? (
-                    <NavLink className="underline" to="/app/alimentos">
-                        Alimentos
-                    </NavLink>
-                ) : null}
-                <NavLink className="underline" to="/app/assinatura">
-                    Assinatura
-                </NavLink>
-            </nav>
-            <Routes>
-                <Route index element={<ClientsPage />} />
-                <Route path="convites" element={<InvitationsPage />} />
-                <Route path="assinatura" element={<SubscriptionPage />} />
-                <Route path="clientes/:clientId" element={<ClientDetailPage />} />
-                <Route path="clientes/:clientId/avaliacoes/nova" element={<AssessmentFormPage />} />
-                <Route path="exercicios" element={onlyPersonal(<ExercisesPage />)} />
-                <Route path="exercicios/novo" element={onlyPersonal(<ExerciseFormPage />)} />
-                <Route path="exercicios/:exerciseId/editar" element={onlyPersonal(<ExerciseFormPage />)} />
-                <Route path="fichas-vencendo" element={onlyPersonal(<ExpiringPlansPage />)} />
-                <Route path="clientes/:clientId/fichas/nova" element={onlyPersonal(<PlanEditorPage />)} />
-                <Route path="clientes/:clientId/fichas/:planId" element={onlyPersonal(<PlanEditorPage />)} />
-                <Route path="alimentos" element={onlyNutritionist(<FoodsPage />)} />
-                <Route
-                    path="clientes/:clientId/planos/novo"
-                    element={onlyNutritionist(<MealPlanEditorPage />)}
-                />
-                <Route
-                    path="clientes/:clientId/planos/:planId"
-                    element={onlyNutritionist(<MealPlanEditorPage />)}
-                />
-                <Route path="alimentos/novo" element={onlyNutritionist(<FoodFormPage />)} />
-                <Route path="alimentos/:foodId/editar" element={onlyNutritionist(<FoodFormPage />)} />
-            </Routes>
-            <ServiceStatus />
-        </section>
+        <div className="flex min-h-screen flex-col md:flex-row">
+            <aside className="flex flex-col gap-6 border-b border-border bg-card px-4 py-6 md:w-60 md:shrink-0 md:border-r md:border-b-0">
+                <div className="px-3">
+                    <Link to="/app" className="text-xl font-bold text-foreground no-underline">
+                        FitHub
+                    </Link>
+                    <h2 className="text-xs font-medium text-muted-foreground">Área do profissional</h2>
+                </div>
+                <nav aria-label="Área do profissional" className="flex flex-col gap-1">
+                    <MenuLink to="/app" end>
+                        Clientes
+                    </MenuLink>
+                    <MenuLink to="/app/convites">Convites</MenuLink>
+                    {personal ? <MenuLink to="/app/exercicios">Exercícios</MenuLink> : null}
+                    {personal ? <MenuLink to="/app/fichas-vencendo">Fichas vencendo</MenuLink> : null}
+                    {nutritionist ? <MenuLink to="/app/alimentos">Alimentos</MenuLink> : null}
+                    <MenuLink to="/app/assinatura">Assinatura</MenuLink>
+                </nav>
+                <div className="mt-auto space-y-2 border-t border-border px-3 pt-4">
+                    <p className="truncate text-sm text-muted-foreground">{user?.name || user?.email}</p>
+                    <Button variant="outline" size="sm" onClick={() => void logout()}>
+                        Sair
+                    </Button>
+                </div>
+            </aside>
+            <main className="min-w-0 flex-1 space-y-4 px-6 py-8 md:px-10">
+                <ServiceStatus />
+                <Routes>
+                    <Route index element={<ClientsPage />} />
+                    <Route path="convites" element={<InvitationsPage />} />
+                    <Route path="assinatura" element={<SubscriptionPage />} />
+                    <Route path="clientes/:clientId" element={<ClientDetailPage />} />
+                    <Route path="clientes/:clientId/avaliacoes/nova" element={<AssessmentFormPage />} />
+                    <Route path="exercicios" element={onlyPersonal(<ExercisesPage />)} />
+                    <Route path="exercicios/novo" element={onlyPersonal(<ExerciseFormPage />)} />
+                    <Route
+                        path="exercicios/:exerciseId/editar"
+                        element={onlyPersonal(<ExerciseFormPage />)}
+                    />
+                    <Route path="fichas-vencendo" element={onlyPersonal(<ExpiringPlansPage />)} />
+                    <Route path="clientes/:clientId/fichas/nova" element={onlyPersonal(<PlanEditorPage />)} />
+                    <Route
+                        path="clientes/:clientId/fichas/:planId"
+                        element={onlyPersonal(<PlanEditorPage />)}
+                    />
+                    <Route path="alimentos" element={onlyNutritionist(<FoodsPage />)} />
+                    <Route
+                        path="clientes/:clientId/planos/novo"
+                        element={onlyNutritionist(<MealPlanEditorPage />)}
+                    />
+                    <Route
+                        path="clientes/:clientId/planos/:planId"
+                        element={onlyNutritionist(<MealPlanEditorPage />)}
+                    />
+                    <Route path="alimentos/novo" element={onlyNutritionist(<FoodFormPage />)} />
+                    <Route path="alimentos/:foodId/editar" element={onlyNutritionist(<FoodFormPage />)} />
+                </Routes>
+            </main>
+        </div>
     );
 }
 
@@ -178,11 +232,10 @@ function SubscriptionReturn() {
 
 function NotFoundPage() {
     return (
-        <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Página não encontrada</h2>
-            <Link className="underline" to="/">
-                Voltar para o início
-            </Link>
-        </section>
+        <Card className="space-y-3">
+            <CardTitle>Página não encontrada</CardTitle>
+            <p className="text-muted-foreground">O endereço não existe ou mudou.</p>
+            <Link to="/">Voltar para o início</Link>
+        </Card>
     );
 }

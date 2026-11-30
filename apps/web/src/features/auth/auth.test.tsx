@@ -238,6 +238,42 @@ describe('papéis do token', () => {
     });
 });
 
+describe('menu lateral (DEV-0213)', () => {
+    const items = () =>
+        Array.from(
+            screen.getByRole('navigation', { name: 'Área do profissional' }).querySelectorAll('a'),
+            (link) => link.textContent,
+        );
+
+    it('o personal vê os itens dele, com o ativo no destaque suave', async () => {
+        renderApp(fakeAuthClient({ user: userWith('personal') }), '/app/convites');
+
+        await screen.findByText('Área do profissional');
+        expect(items()).toEqual(['Clientes', 'Convites', 'Exercícios', 'Fichas vencendo', 'Assinatura']);
+        expect(screen.getByRole('link', { name: 'Convites' })).toHaveClass(
+            'bg-accent',
+            'text-accent-foreground',
+        );
+        expect(screen.getByRole('link', { name: 'Clientes' })).not.toHaveClass('bg-accent');
+    });
+
+    it('a nutricionista vê os alimentos, sem os itens do personal', async () => {
+        renderApp(fakeAuthClient({ user: userWith('nutritionist') }));
+
+        await screen.findByText('Área do profissional');
+        expect(items()).toEqual(['Clientes', 'Convites', 'Alimentos', 'Assinatura']);
+    });
+
+    it('dentro da área, o nome e o "Sair" ficam no fim do menu, sem o cabeçalho do topo', async () => {
+        renderApp(fakeAuthClient({ user: userWith('personal') }));
+
+        await screen.findByText('Área do profissional');
+        expect(screen.getAllByRole('button', { name: 'Sair' })).toHaveLength(1);
+        expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+        expect(screen.getByRole('complementary')).toHaveTextContent('Ana Teste');
+    });
+});
+
 describe('catálogo de exercícios', () => {
     it('é do personal: o link aparece e a página abre', async () => {
         renderApp(fakeAuthClient({ user: userWith('personal') }), '/app/exercicios');

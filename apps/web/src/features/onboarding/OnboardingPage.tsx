@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { SessionUnavailableError, useAuth } from '@/features/auth/authContext';
 import { useApiFetch } from '@/features/auth/useApiFetch';
 import { ApiProblemError, fetchMyProfessional, registerProfessional } from '@/lib/api';
@@ -90,7 +91,7 @@ export function OnboardingPage() {
     if (mine.data) {
         // Cadastro feito, mas o token ainda não traz o papel (atribuição pendente no Keycloak).
         return (
-            <section className="max-w-lg space-y-3">
+            <Card className="max-w-lg space-y-3">
                 <h2 className="text-lg font-semibold">Cadastro recebido</h2>
                 <p className="text-muted-foreground">
                     Seu cadastro como profissional ({mine.data.registration?.display}) está pronto. Estamos
@@ -102,7 +103,7 @@ export function OnboardingPage() {
                     </p>
                 )}
                 <Button onClick={() => void enterArea()}>Entrar na área do profissional</Button>
-            </section>
+            </Card>
         );
     }
 
@@ -136,7 +137,7 @@ export function OnboardingPage() {
         ) : null;
 
     return (
-        <section className="max-w-lg space-y-4">
+        <Card className="max-w-lg space-y-4">
             <h2 className="text-lg font-semibold">Complete seu cadastro de profissional</h2>
             <p className="text-muted-foreground">
                 Informe seu registro no conselho. No momento, o registro é declarado por você e não é
@@ -232,6 +233,6 @@ export function OnboardingPage() {
                     {register.isPending ? 'Enviando…' : 'Concluir cadastro'}
                 </Button>
             </form>
-        </section>
+        </Card>
     );
 }
