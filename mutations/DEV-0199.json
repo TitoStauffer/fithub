@@ -1,0 +1,107 @@
+{
+    "issue": "DEV-0199",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A refeição parcial conta inteira no consumido",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/mealsApi.ts",
+            "find": "DONE: 1, PARTIAL: 0.5, SKIPPED: 0",
+            "replace": "DONE: 1, PARTIAL: 1, SKIPPED: 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A refeição não feita conta no consumido",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/mealsApi.ts",
+            "find": "DONE: 1, PARTIAL: 0.5, SKIPPED: 0",
+            "replace": "DONE: 1, PARTIAL: 0.5, SKIPPED: 1",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O alimento trocado conta pelos macros do principal",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/mealsApi.ts",
+            "find": "total[key] += share * ((meal.total?.[key] ?? 0) + swaps);",
+            "replace": "total[key] += share * (meal.total?.[key] ?? 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A refeição não feita continua oferecendo as trocas",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/MealLogScreen.tsx",
+            "find": "{status && status !== 'SKIPPED' ? (",
+            "replace": "{status ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O estado escolhido no seletor não é anunciado como marcado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/MealLogScreen.tsx",
+            "find": "accessibilityState={{ checked }}",
+            "replace": "accessibilityState={{ checked: false }}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O vídeo que não abre não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "openUrl(url).catch(() => setError('Não deu para abrir o vídeo neste aparelho.'))",
+            "replace": "openUrl(url).catch(() => undefined)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        }
+    ]
+}

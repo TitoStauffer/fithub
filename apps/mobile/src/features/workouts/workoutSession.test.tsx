@@ -328,6 +328,20 @@ describe('um exercício por vez (DEV-0198)', () => {
         expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
     });
 
+    it('se o aparelho não abre o vídeo, a tela avisa (revisão do PR #402)', async () => {
+        const user = userEvent.setup();
+        const openUrl = jest.fn(async () => {
+            throw new Error('sem app');
+        });
+        await renderScreen(api({}, firstItem()), { openUrl });
+
+        await user.press(await screen.findByRole('button', { name: 'Ver vídeo' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Não deu para abrir o vídeo neste aparelho.',
+        );
+    });
+
     it('abre no primeiro exercício com série por fazer', async () => {
         const done = [1, 2, 3].map((setNumber) => ({ id: `s${setNumber}`, setNumber, loadKg: 40, reps: 10 }));
         await renderScreen(api({}, withSecond(view({}, { recorded: done }))));

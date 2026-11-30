@@ -90,7 +90,10 @@ describe('registro da refeição', () => {
         );
 
         await user.press(screen.getByRole('radio', { name: 'Parcial' }));
+        await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
         await user.press(screen.getByRole('radio', { name: 'Batata, inglesa, cozida (150 g)' }));
+        // A linha do alimento mostra a troca.
+        expect(screen.getByText('150 g, no lugar de Arroz, tipo 1, cozido')).toBeOnTheScreen();
         await user.type(screen.getByLabelText('Desvio (opcional)'), 'Comi só metade');
         await user.press(screen.getByRole('button', { name: 'Tirar foto' }));
         expect(
@@ -132,9 +135,10 @@ describe('registro da refeição', () => {
         );
 
         await user.press(screen.getByRole('radio', { name: 'Feita' }));
+        await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
         await user.press(screen.getByRole('radio', { name: 'Macarrão, trigo, cozido (80 g)' }));
         await user.press(screen.getByRole('radio', { name: 'Não feita' }));
-        expect(screen.queryByText('O que você comeu no lugar de Arroz, tipo 1, cozido?')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' })).toBeNull();
         await user.press(screen.getByRole('button', { name: 'Escolher da galeria' }));
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
 
@@ -171,6 +175,8 @@ describe('registro da refeição', () => {
 
         expect(screen.getByText('Corrigir registro: Almoço')).toBeOnTheScreen();
         expect(screen.getByRole('radio', { name: 'Feita' })).toBeChecked();
+        expect(screen.getByText('80 g, no lugar de Arroz, tipo 1, cozido')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
         expect(screen.getByRole('radio', { name: 'Macarrão, trigo, cozido (80 g)' })).toBeChecked();
         expect(screen.getByLabelText('Desvio (opcional)')).toHaveDisplayValue('Sem sal');
         expect(screen.getByText('Foto do prato já enviada. Escolha outra para trocar.')).toBeOnTheScreen();

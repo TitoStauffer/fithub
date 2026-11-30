@@ -1,16 +1,43 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { Meal, MealItem, MealLog, MealPlanToday } from '../../lib/api';
-import { Alert, Button, Card, EmptyState, Screen, Skeleton, space, Text } from '../../ui';
+import type { Meal, MealItem, MealLog, MealPlanToday, NutrientAmounts } from '../../lib/api';
+import {
+    Alert,
+    Badge,
+    Button,
+    Card,
+    colors,
+    EmptyState,
+    radius,
+    Screen,
+    Skeleton,
+    space,
+    Text,
+} from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
-import { LOG_STATUS_LABELS, amountText, differenceText, macrosText, type MealsApi } from './mealsApi';
+import { formatNumber } from '../progress/progressApi';
+import {
+    LOG_STATUS_LABELS,
+    amountText,
+    consumedToday,
+    differenceText,
+    macrosText,
+    type MealsApi,
+} from './mealsApi';
+
+/** Desenho que o leitor de tela pula; o texto ao lado já diz o mesmo. */
+const decorative = {
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+} as const;
 
 /**
- * Refeições de hoje (DEV-0089, FR-50): o plano alimentar publicado, com cada refeição na ordem (horário e observação),
- * os alimentos com a quantidade (ou a medida caseira), as alternativas com a diferença de macros, os macros da
- * refeição e do dia e o registro de hoje de cada refeição.
+ * Refeições de hoje (DEV-0089, FR-50), no visual da DEV-0199: o consumido estimado do dia em destaque, com as calorias
+ * e uma barra por macro contra o plano (escolha do Tito); depois o plano alimentar publicado, com cada refeição na
+ * ordem (horário e observação), os alimentos com a quantidade (ou a medida caseira), as alternativas com a diferença
+ * de macros, os macros da refeição e o registro de hoje de cada refeição.
  */
 export function TodayMealsScreen({
     api,
@@ -56,7 +83,14 @@ export function TodayMealsScreen({
                         <Text accessibilityLiveRegion="polite" color="textSecondary">
                             Carregando suas refeições…
                         </Text>
-                        <Skeleton lines={4} />
+                        <Card>
+                            <Skeleton width="50%" lines={2} />
+                            <Skeleton lines={3} />
+                        </Card>
+                        <Card>
+                            <Skeleton width="60%" />
+                            <Skeleton lines={2} />
+                        </Card>
                     </>
                 )}
                 <BackButton onPress={onDone} />
@@ -74,24 +108,26 @@ export function TodayMealsScreen({
                     <Button onPress={load}>Tentar de novo</Button>
                 </>
             ) : null}
-            {!plan ? (
+            {!plan || !today ? (
                 <EmptyState
                     title="Você ainda não tem plano alimentar."
-                    message="Quando a sua nutricionista publicar, ele aparece aqui."
+                    message="Quando a sua nutricionista publicar, ele aparece aqui, com as refeições do dia e as trocas de cada alimento."
                 />
             ) : (
                 <>
-                    <Text variant="subtitle">{plan.name}</Text>
-                    {plan.note ? <Text color="textSecondary">{plan.note}</Text> : null}
+                    <ConsumedCard consumed={consumedToday(today)} planned={plan.day} />
+                    <View style={styles.planHeader}>
+                        <Text variant="subtitle">{plan.name}</Text>
+                        {plan.note ? <Text color="textSecondary">{plan.note}</Text> : null}
+                    </View>
                     {(plan.meals ?? []).map((meal) => (
                         <MealCard
                             key={meal.position}
                             meal={meal}
                             log={logs.find((each) => each.mealPosition === meal.position)}
-                            onLog={onLog && today ? () => onLog(today, meal.position ?? 0) : undefined}
+                            onLog={onLog ? () => onLog(today, meal.position ?? 0) : undefined}
                         />
                     ))}
-                    <Text variant="bodyStrong">Total do dia: {macrosText(plan.day)}</Text>
                 </>
             )}
             <BackButton onPress={onDone} />
@@ -99,26 +135,79 @@ export function TodayMealsScreen({
     );
 }
 
+/** Número inteiro com ponto de milhar, sem Intl (nem todo motor do aparelho traz pt-BR): 2100 vira "2.100". */
+function thousands(value: number): string {
+    return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+const MACROS = [
+    { key: 'proteinG', label: 'Proteína' },
+    { key: 'carbsG', label: 'Carboidrato' },
+    { key: 'fatG', label: 'Gordura' },
+] as const;
+
+/** O consumido estimado do dia em destaque, com as calorias e uma barra por macro contra o plano. */
+function ConsumedCard({
+    consumed,
+    planned,
+}: {
+    consumed: ReturnType<typeof consumedToday>;
+    planned: NutrientAmounts | undefined;
+}) {
+    return (
+        <Card accessibilityLabel="Consumido hoje">
+            <View>
+                <View style={styles.kcal}>
+                    <Text variant="display" color="accentText" tabular>
+                        {thousands(consumed.energyKcal)}
+                    </Text>
+                    <Text color="textSecondary">de {thousands(planned?.energyKcal ?? 0)} kcal</Text>
+                </View>
+                <Text variant="secondary" color="textSecondary">
+                    Estimado pelo que você marcou hoje
+                </Text>
+            </View>
+            {MACROS.map(({ key, label }) => {
+                const goal = planned?.[key] ?? 0;
+                const share = goal > 0 ? Math.min(consumed[key] / goal, 1) : 0;
+                return (
+                    <View key={key} style={styles.macro}>
+                        <Text variant="secondary" color="textSecondary" tabular>
+                            {label} {formatNumber(consumed[key])} / {formatNumber(goal)} g
+                        </Text>
+                        <View style={styles.track} testID={`bar-${key}`} {...decorative}>
+                            <View style={[styles.fill, { width: `${Math.round(share * 100)}%` }]} />
+                        </View>
+                    </View>
+                );
+            })}
+        </Card>
+    );
+}
+
 function MealCard({ meal, log, onLog }: { meal: Meal; log: MealLog | undefined; onLog?: () => void }) {
+    const status = log ? (LOG_STATUS_LABELS[log.status ?? ''] ?? log.status ?? '') : undefined;
     return (
         <Card accessibilityLabel={`Refeição ${meal.name}`}>
-            <Text variant="subtitle">
-                {meal.suggestedTime ? `${meal.suggestedTime} · ` : ''}
-                {meal.name}
-            </Text>
-            {meal.note ? <Text color="textSecondary">{meal.note}</Text> : null}
+            <View style={styles.mealHeader}>
+                <View style={styles.mealTitle}>
+                    <Text variant="subtitle">
+                        {meal.suggestedTime ? `${meal.suggestedTime} · ` : ''}
+                        {meal.name}
+                    </Text>
+                    {meal.note ? <Text color="textSecondary">{meal.note}</Text> : null}
+                </View>
+                <View accessibilityLiveRegion="polite">
+                    <Badge tone={log ? 'accent' : 'neutral'}>
+                        {status ? `Registrada hoje: ${status}` : 'Ainda não registrada'}
+                    </Badge>
+                </View>
+            </View>
             {(meal.items ?? []).map((item, index) => (
                 <ItemLine key={`${item.foodId}-${index}`} item={item} />
             ))}
-            <Text variant="secondary">Total da refeição: {macrosText(meal.total)}</Text>
-            <Text
-                accessibilityLiveRegion="polite"
-                variant="secondary"
-                color={log ? 'success' : 'textSecondary'}
-            >
-                {log
-                    ? `Registrada hoje: ${LOG_STATUS_LABELS[log.status ?? ''] ?? log.status}`
-                    : 'Ainda não registrada'}
+            <Text variant="secondary" color="textSecondary">
+                Total da refeição: {macrosText(meal.total)}
             </Text>
             {onLog ? (
                 <Button variant={log ? 'secondary' : 'primary'} onPress={onLog}>
@@ -132,7 +221,7 @@ function MealCard({ meal, log, onLog }: { meal: Meal; log: MealLog | undefined; 
 function ItemLine({ item }: { item: MealItem }) {
     return (
         <View style={styles.item}>
-            <Text>
+            <Text variant="bodyStrong">
                 {item.foodName} — {amountText(item)}
             </Text>
             <Text variant="secondary" color="textSecondary">
@@ -148,4 +237,18 @@ function ItemLine({ item }: { item: MealItem }) {
     );
 }
 
-const styles = StyleSheet.create({ item: { gap: space[1] } });
+const styles = StyleSheet.create({
+    kcal: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], flexWrap: 'wrap' },
+    macro: { gap: space[1] },
+    track: {
+        height: space[2],
+        borderRadius: radius.full,
+        backgroundColor: colors.divider,
+        overflow: 'hidden',
+    },
+    fill: { height: '100%', borderRadius: radius.full, backgroundColor: colors.accent },
+    planHeader: { gap: space[1] },
+    mealHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+    mealTitle: { flex: 1, gap: space[1] },
+    item: { gap: space[1] },
+});

@@ -2,7 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { OfflineError, type MealPlanToday } from '../../lib/api';
 import { TodayMealsScreen } from './TodayMealsScreen';
-import { amountText, differenceText, macrosText, type MealsApi } from './mealsApi';
+import { amountText, consumedToday, differenceText, macrosText, type MealsApi } from './mealsApi';
 
 // Telas inteiras no Jest: com os testes em paralelo, o primeiro render passa dos 5 s padrão.
 jest.setTimeout(20_000);
@@ -93,6 +93,35 @@ function api(overrides: Partial<MealsApi> = {}): MealsApi {
     };
 }
 
+describe('consumido estimado (DEV-0199)', () => {
+    const meal = today.plan!.meals![0]!;
+
+    it('feita conta inteira, parcial pela metade, não feita e sem registro não contam', () => {
+        const at = (logs: MealPlanToday['logs']) => consumedToday({ ...today, logs });
+        expect(at([{ mealPosition: 0, status: 'DONE' }]).energyKcal).toBe(166);
+        expect(at([{ mealPosition: 0, status: 'PARTIAL' }]).energyKcal).toBe(83);
+        expect(at([{ mealPosition: 0, status: 'SKIPPED' }]).energyKcal).toBe(0);
+        expect(at([]).energyKcal).toBe(0);
+        expect(at([{ mealPosition: 9, status: 'DONE' }]).energyKcal).toBe(0);
+        expect(
+            at([
+                { mealPosition: 0, status: 'DONE' },
+                { mealPosition: 1, status: 'DONE' },
+            ]).energyKcal,
+        ).toBe(288);
+    });
+
+    it('o alimento trocado conta pelos macros da alternativa', () => {
+        const swapped = consumedToday({
+            ...today,
+            logs: [{ mealPosition: 0, status: 'DONE', substitutions: [{ itemPosition: 0, alternative: 0 }] }],
+        });
+        expect(swapped.energyKcal).toBeCloseTo(166 - 46.4);
+        expect(swapped.carbsG).toBeCloseTo(34.9 - 12.2);
+        expect(meal.items).toHaveLength(2);
+    });
+});
+
 describe('refeições de hoje', () => {
     it('mostra as refeições com horário, alimentos, alternativas, macros e o registro de hoje', async () => {
         await render(<TodayMealsScreen api={api()} onDone={jest.fn()} />);
@@ -112,7 +141,14 @@ describe('refeições de hoje', () => {
         expect(
             screen.getByText('Total da refeição: 166 kcal · P 4,9 g · C 34,9 g · G 0,5 g'),
         ).toBeOnTheScreen();
-        expect(screen.getByText('Total do dia: 288 kcal · P 11,3 g · C 44,1 g · G 7,1 g')).toBeOnTheScreen();
+        // O café da manhã parcial conta pela metade no consumido estimado (DEV-0199).
+        expect(screen.getByText('83')).toBeOnTheScreen();
+        expect(screen.getByText('de 288 kcal')).toBeOnTheScreen();
+        expect(screen.getByText('Estimado pelo que você marcou hoje')).toBeOnTheScreen();
+        expect(screen.getByText('Proteína 2,5 / 11,3 g')).toBeOnTheScreen();
+        expect(screen.getByTestId('bar-proteinG', { includeHiddenElements: true }).children[0]).toHaveStyle({
+            width: '22%',
+        });
         expect(screen.getByText('Registrada hoje: parcial')).toBeOnTheScreen();
         expect(screen.getByText('Ainda não registrada')).toBeOnTheScreen();
     });
