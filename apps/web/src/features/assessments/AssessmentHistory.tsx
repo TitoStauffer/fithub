@@ -24,7 +24,7 @@ export function AssessmentHistory({ clientId }: { clientId: string }) {
         <div className="space-y-3 rounded-lg border border-border bg-card p-6">
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Avaliações</h4>
-                <Link className="underline" to={`/app/clientes/${clientId}/avaliacoes/nova`}>
+                <Link className="font-semibold underline" to={`/app/clientes/${clientId}/avaliacoes/nova`}>
                     Nova avaliação presencial
                 </Link>
             </div>
@@ -35,7 +35,7 @@ export function AssessmentHistory({ clientId }: { clientId: string }) {
             ) : null}
             <ul className="space-y-2">
                 {history.data?.map((assessment) => (
-                    <li key={assessment.id} className="rounded border p-2">
+                    <li key={assessment.id} className="rounded-lg border border-border bg-card p-4">
                         <p>
                             {assessment.measuredOn
                                 ? new Date(`${assessment.measuredOn}T12:00:00`).toLocaleDateString('pt-BR')

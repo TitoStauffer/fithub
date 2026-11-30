@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useApiFetch } from '@/features/auth/useApiFetch';
 import { fetchMySubscription, startSubscriptionCheckout, type Subscription } from '@/lib/api';
 import { config } from '@/lib/config';
+import { Alert } from '@/components/ui/alert';
+import { Card } from '@/components/ui/card';
 
 import { DATE, daysLeft, offerText, subscriptionKey } from './subscription';
 
@@ -40,18 +42,28 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
 
     return (
         <section className="space-y-4" aria-labelledby="assinatura-titulo">
-            <h3 id="assinatura-titulo" className="text-base font-semibold">
+            <h3 id="assinatura-titulo" className="text-2xl font-bold">
                 Plano e assinatura
             </h3>
 
             {back === 'sucesso' ? (
-                <div ref={notice} tabIndex={-1} role="status" className="rounded-md border p-3">
+                <div
+                    ref={notice}
+                    tabIndex={-1}
+                    role="status"
+                    className="rounded-md bg-accent p-4 text-accent-foreground"
+                >
                     Pagamento enviado. A confirmação chega do Asaas em instantes; atualize esta página para
                     ver o estado novo.
                 </div>
             ) : null}
             {back === 'cancelado' ? (
-                <div ref={notice} tabIndex={-1} role="status" className="rounded-md border p-3">
+                <div
+                    ref={notice}
+                    tabIndex={-1}
+                    role="status"
+                    className="rounded-md bg-accent p-4 text-accent-foreground"
+                >
                     Pagamento cancelado. Nada foi cobrado.
                 </div>
             ) : null}
@@ -67,7 +79,7 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
             ) : null}
 
             {subscription.data ? (
-                <>
+                <Card className="max-w-xl space-y-4">
                     <SubscriptionStatus subscription={subscription.data} now={now} />
                     {subscription.data.offer ? (
                         <p>
@@ -91,7 +103,7 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
                     >
                         Atualizar o estado
                     </Button>
-                </>
+                </Card>
             ) : null}
         </section>
     );
@@ -118,9 +130,9 @@ function SubscriptionStatus({ subscription, now }: { subscription: Subscription;
         );
     }
     return (
-        <p role="alert">
+        <Alert tone="attention" role="alert">
             <span className="font-medium">Estado:</span> vencida. Criar, editar e publicar fichas e planos
             fica bloqueado até você assinar; o que já foi entregue continua com os clientes.
-        </p>
+        </Alert>
     );
 }

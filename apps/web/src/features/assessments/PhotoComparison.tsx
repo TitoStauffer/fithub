@@ -40,11 +40,7 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
     const select = (label: string, value: string, onChange: (value: string) => void) => (
         <label className="block space-y-1">
             <span className="text-sm font-medium">{label}</span>
-            <select
-                className="block w-full rounded border px-2 py-1"
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            >
+            <select className="block w-full" value={value} onChange={(event) => onChange(event.target.value)}>
                 <option value="">Escolha a data</option>
                 {assessments.map((assessment) => (
                     <option key={assessment.id} value={assessment.id}>
@@ -64,7 +60,7 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
                 <label className="block space-y-1">
                     <span className="text-sm font-medium">Pose</span>
                     <select
-                        className="block w-full rounded border px-2 py-1"
+                        className="block w-full"
                         value={pose}
                         onChange={(event) => setPose(event.target.value as Pose)}
                     >

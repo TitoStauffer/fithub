@@ -1,0 +1,39 @@
+{
+    "issue": "DEV-0217",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A queda aparece sem o sinal de menos",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/chartGeometry.ts",
+            "find": "delta < 0 ? '−' : ''",
+            "replace": "delta < 0 ? '' : ''",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com um ponto só, o gráfico desenha uma área",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/LineChart.tsx",
+            "find": "coordinates.length > 1 ?",
+            "replace": "coordinates.length > 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress"
+            ]
+        }
+    ]
+}

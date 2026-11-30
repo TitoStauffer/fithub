@@ -83,11 +83,7 @@ export function BodyEvolution({ clientId }: { clientId: string }) {
                 <>
                     <label className="flex items-center gap-2 text-sm">
                         Medida
-                        <select
-                            className="rounded border px-2 py-1"
-                            value={metric.key}
-                            onChange={(event) => setMetricKey(event.target.value)}
-                        >
+                        <select value={metric.key} onChange={(event) => setMetricKey(event.target.value)}>
                             {metrics.map((item) => (
                                 <option key={item.key} value={item.key}>
                                     {item.label}

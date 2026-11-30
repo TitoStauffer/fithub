@@ -92,7 +92,6 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                         <label className="flex items-center gap-2 text-sm">
                             Exercício
                             <select
-                                className="rounded border px-2 py-1"
                                 value={exercise.exerciseId}
                                 onChange={(event) => setExerciseId(event.target.value)}
                             >

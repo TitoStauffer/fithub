@@ -56,7 +56,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
         return (
             <section className="space-y-3">
                 <p role="alert">{save.error.message}</p>
-                <Link className="underline" to="/app">
+                <Link className="font-semibold underline" to="/app">
                     Voltar para os clientes
                 </Link>
             </section>
@@ -87,7 +87,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
             <input
                 type={type}
                 inputMode={type === 'text' ? 'decimal' : undefined}
-                className="block w-full rounded border px-2 py-1"
+                className="block w-full"
                 value={form[name] ?? ''}
                 onChange={(event) => change(name, event.target.value)}
                 aria-invalid={errors[errorKey] ? true : undefined}
@@ -103,10 +103,10 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
 
     return (
         <section className="max-w-2xl space-y-4">
-            <Link className="underline" to={`/app/clientes/${clientId}`}>
+            <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o cliente
             </Link>
-            <h3 className="text-base font-semibold">Nova avaliação presencial</h3>
+            <h3 className="text-2xl font-bold">Nova avaliação presencial</h3>
             <form noValidate onSubmit={submit} className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3">
                     {field('measuredOn', 'Data da medição', 'measuredOn', 'date')}
@@ -114,7 +114,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                     <label className="block space-y-1">
                         <span className="text-sm font-medium">Sexo para as fórmulas</span>
                         <select
-                            className="block w-full rounded border px-2 py-1"
+                            className="block w-full"
                             value={form.sexForFormulas}
                             onChange={(event) => change('sexForFormulas', event.target.value)}
                         >

@@ -11,11 +11,7 @@ export function PeriodSelect({
     return (
         <label className="flex items-center gap-2 text-sm">
             Período
-            <select
-                className="rounded border px-2 py-1"
-                value={weeks}
-                onChange={(event) => onChange(Number(event.target.value) as PeriodWeeks)}
-            >
+            <select value={weeks} onChange={(event) => onChange(Number(event.target.value) as PeriodWeeks)}>
                 {PERIODS.map((option) => (
                     <option key={option} value={option}>
                         {option} semanas

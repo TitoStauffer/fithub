@@ -91,14 +91,17 @@ export function PatientProgressSection({ clientId, now = new Date() }: { clientI
                     ) : (
                         <ul aria-label="Desvios" className="space-y-2">
                             {deviations.map((deviation) => (
-                                <li key={deviation.logId} className="rounded border p-2 text-sm">
+                                <li
+                                    key={deviation.logId}
+                                    className="rounded-lg border border-border bg-card p-4 text-sm"
+                                >
                                     <p className="font-medium">
                                         {formatDay(deviation.day)} · {deviation.mealName}
                                     </p>
                                     {deviation.deviation ? <p>{deviation.deviation}</p> : null}
                                     {deviation.photoUrl ? (
                                         <a
-                                            className="underline"
+                                            className="font-semibold underline"
                                             href={deviation.photoUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
