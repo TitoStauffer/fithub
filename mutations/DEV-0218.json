@@ -1,0 +1,96 @@
+{
+    "issue": "DEV-0218",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O destaque do tema volta ao preto da base neutra, fora da paleta do guia",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "--fithub-primary: #b85a1e;",
+            "replace": "--fithub-primary: #171717;",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O fundo da página do tema volta ao cinza da base neutra",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "--fithub-surface: #f4eee6;",
+            "replace": "--fithub-surface: #f7f7f7;",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O anel de foco do tema vai para o divisor, abaixo de 3:1",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "--fithub-ring: #b85a1e;",
+            "replace": "--fithub-ring: #e8ded2;",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O tema deixa de usar a Plus Jakarta Sans",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "--fithub-font: 'Plus Jakarta Sans',",
+            "replace": "--fithub-font:",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A fonte do tema aponta para um arquivo que não existe em fonts/",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2')",
+            "replace": "src: url('../fonts/plus-jakarta-sans-latin-wght-italic.woff2')",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O tema carrega um arquivo por url() fora da pasta de fontes",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "src: url('../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2')",
+            "replace": "src: url('../img/plus-jakarta-sans-latin-ext-wght-normal.woff2')",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O cartão do e-mail volta ao branco da base neutra",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/email/html/template.ftl",
+            "find": "background-color:#fffcf8;",
+            "replace": "background-color:#ffffff;",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        }
+    ]
+}
