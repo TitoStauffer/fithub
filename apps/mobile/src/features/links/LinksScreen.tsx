@@ -5,13 +5,15 @@ import type { ClientLink } from '../../lib/api';
 import { Alert, Button, Card, EmptyState, Illustration, Screen, space, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
+import { followUpNotice, formatDay, isoDay, type FollowUpNotice } from './followUp';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
 
 /**
  * Vínculos do cliente (DEV-0042, FR-12): ativos e encerrados. Encerrar pede confirmação na própria tela e corta o
- * acesso do profissional na hora (BR-05).
+ * acesso do profissional na hora (BR-05). Cada vínculo ativo mostra até quando vai o acompanhamento (DEV-0226), avisa
+ * de 7 dias antes até a data e explica o vencido: o profissional não vê mais os dados e ainda pode renovar por 30 dias.
  */
-export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void }) {
+export function LinksScreen({ api, onDone, now }: { api: LinksApi; onDone: () => void; now?: Date }) {
     const [links, setLinks] = useState<ClientLink[]>();
     const [error, setError] = useState<string>();
     const [confirming, setConfirming] = useState<string>();
@@ -19,6 +21,7 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
     const inFlight = useRef(false);
 
     const [version, setVersion] = useState(0);
+    const today = isoDay(now ?? new Date());
 
     useEffect(() => {
         let active = true;
@@ -82,8 +85,15 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
                     <Text variant="subtitle">{link.professionalName}</Text>
                     <Text color="textSecondary">
                         {PROFESSIONAL_LABELS[link.professionalType ?? ''] ?? ''} ·{' '}
-                        {link.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}
+                        {link.status !== 'ACTIVE' ? 'Encerrado' : link.expired ? 'Vencido' : 'Ativo'}
                     </Text>
+                    {link.status === 'ACTIVE' && link.followUpUntil ? (
+                        <FollowUp
+                            name={link.professionalName ?? 'O profissional'}
+                            until={link.followUpUntil}
+                            notice={followUpNotice(link.followUpUntil, link.expired ?? false, today)}
+                        />
+                    ) : null}
                     {link.status === 'ACTIVE' && confirming !== link.id ? (
                         <Button onPress={() => setConfirming(link.id)}>
                             Encerrar vínculo com {link.professionalName}
@@ -113,6 +123,32 @@ export function LinksScreen({ api, onDone }: { api: LinksApi; onDone: () => void
             <BackButton onPress={onDone} />
         </Screen>
     );
+}
+
+function FollowUp({ name, until, notice }: { name: string; until: string; notice: FollowUpNotice }) {
+    if (notice.kind === 'expired') {
+        return (
+            <Alert>
+                {`O acompanhamento com ${name} venceu em ${formatDay(until)}. ${name} não vê mais os seus dados. `}
+                {`Ainda dá para renovar até ${formatDay(notice.lastRenewalDay)}: combine com ${name}. `}
+                Depois disso, o vínculo se encerra.
+            </Alert>
+        );
+    }
+    if (notice.kind === 'ending') {
+        const when =
+            notice.days === 0
+                ? 'termina hoje'
+                : notice.days === 1
+                  ? 'termina amanhã'
+                  : `termina em ${notice.days} dias`;
+        return (
+            <Text variant="bodyStrong" color="accentText">
+                {`O acompanhamento com ${name} ${when} (${formatDay(until)}). Para continuar, combine a renovação com ${name}.`}
+            </Text>
+        );
+    }
+    return <Text color="textSecondary">Acompanhamento até {formatDay(until)}</Text>;
 }
 
 const styles = StyleSheet.create({ confirm: { gap: space[2] } });

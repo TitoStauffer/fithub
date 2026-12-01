@@ -1,0 +1,124 @@
+{
+    "issue": "DEV-0226",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O vínculo a 7 dias da data fica sem aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/followUp.ts",
+            "find": "    if (days <= WARNING_DAYS) return",
+            "replace": "    if (days < WARNING_DAYS) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O vencido da API aparece como acabando hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/followUp.ts",
+            "find": "    if (expired) return { kind: 'expired', lastRenewalDay: plusDays(until, GRACE_DAYS) };\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O prazo de renovação mostrado passa de 30 para 31 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/followUp.ts",
+            "find": "export const GRACE_DAYS = 30;",
+            "replace": "export const GRACE_DAYS = 31;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O vínculo encerrado mostra a data e o aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/LinksScreen.tsx",
+            "find": "{link.status === 'ACTIVE' && link.followUpUntil ? (",
+            "replace": "{link.followUpUntil ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O aceite não mostra a duração do acompanhamento",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "{preview.followUpMonths ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A web mostra \"Vence em 1 dias\" quando falta um dia",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "return status.days === 1 ? 'Vence amanhã' : `Vence em ${status.days} dias`;",
+            "replace": "return `Vence em ${status.days} dias`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O app mostra \"termina em 1 dias\" quando falta um dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/LinksScreen.tsx",
+            "find": "                : notice.days === 1\n                  ? 'termina amanhã'\n                  : `termina em ${notice.days} dias`;",
+            "replace": "                : `termina em ${notice.days} dias`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        }
+    ]
+}
