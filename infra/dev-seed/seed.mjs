@@ -145,6 +145,27 @@ async function configureClients(token) {
   }
 }
 
+/** O SMTP do realm local (DEV-0267): o import do realm só vale na primeira subida, e o compose/.env pode mudar. */
+async function configureSmtp(token) {
+  const env = process.env;
+  const host = env.FITHUB_DEV_SMTP_HOST ?? 'mailpit';
+  const realm = await admin('GET', '/admin/realms/fithub', token, [200]);
+  await admin('PUT', '/admin/realms/fithub', token, [204], {
+    ...realm.json,
+    smtpServer: {
+      ...realm.json.smtpServer,
+      host,
+      port: env.FITHUB_DEV_SMTP_PORT ?? '1025',
+      from: env.FITHUB_DEV_SMTP_FROM ?? 'no-reply@fithub.local',
+      starttls: env.FITHUB_DEV_SMTP_STARTTLS ?? 'false',
+      auth: env.FITHUB_DEV_SMTP_AUTH ?? 'false',
+      user: env.FITHUB_DEV_SMTP_USERNAME ?? '',
+      password: env.FITHUB_DEV_SMTP_PASSWORD ?? '',
+    },
+  });
+  log(`SMTP do realm: ${host === 'mailpit' ? 'Mailpit' : host}`);
+}
+
 async function ensureAccount(token, { email, firstName, lastName }) {
   const search = await admin('GET', `/admin/realms/fithub/users?email=${encodeURIComponent(email)}&exact=true`, token, [200]);
   let id = search.json?.[0]?.id;
@@ -291,6 +312,7 @@ async function publishMealPlan(nutritionist, clientId) {
 
 const adminAccess = await adminToken();
 await configureClients(adminAccess);
+await configureSmtp(adminAccess);
 const accountIds = {};
 for (const [key, account] of Object.entries(ACCOUNTS)) accountIds[key] = await ensureAccount(adminAccess, account);
 await grantAdmin(adminAccess, accountIds.admin);

@@ -11,6 +11,8 @@ Pelo admin do Keycloak:
 
 - um client só local, `fithub-dev-seed`, para pedir o token das contas de teste por senha;
 - o retorno do Expo Go (`exp://*`) no client `fithub-mobile` e o endereço da borda no client `fithub-web`;
+- o SMTP do realm, o Mailpit ou o SMTP real do `compose/.env` (`FITHUB_DEV_SMTP_*`, DEV-0267), porque o import do
+  realm só vale na primeira subida;
 - quatro contas de teste, com e-mail verificado e a senha de `FITHUB_SEED_PASSWORD` (`compose/.env.example`):
   `personal@fithub.test`, `nutri@fithub.test`, `cliente@fithub.test` e `admin@fithub.test`, esta com o papel
   `admin` do realm (DEV-0231).
@@ -29,6 +31,13 @@ Os alimentos da TACO (591) e o catálogo provisório de exercícios do wger não
 importam na subida (`FITHUB_FOODS_IMPORT_ENABLED` e `FITHUB_EXERCISES_IMPORT_ENABLED` no
 `docker-compose.app.yml`, DEV-0257). O wger precisa de internet e leva alguns minutos; a TACO vem de um CSV
 versionado, sem rede.
+
+## E-mail de verdade (DEV-0267)
+
+Por padrão, todo e-mail do ambiente local (convite, recuperação de senha do Keycloak) fica no Mailpit, em
+`http://localhost:8025`, e não sai do PC. Para mandar de verdade, descomente as linhas `FITHUB_DEV_SMTP_*` e
+`FITHUB_DEV_MAIL_FROM` no seu `infra/compose/.env` (o modelo está no `.env.example`), com a caixa de envio e a senha,
+e suba de novo. O convite passa a chegar no e-mail convidado; use só endereços seus ou de quem sabe do teste.
 
 ## Rodar de novo
 
