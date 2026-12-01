@@ -362,7 +362,7 @@ class PlanController {
                 @ApiResponse(
                         responseCode = "403",
                         description =
-                                "A conta não é personal, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título \"Assinatura vencida\").",
+                                "A conta não é personal; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título \"Limite do plano\", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título \"Assinatura vencida\"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -481,7 +481,7 @@ class PlanController {
                 @ApiResponse(
                         responseCode = "403",
                         description =
-                                "A conta não é personal, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título \"Assinatura vencida\").",
+                                "A conta não é personal; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título \"Limite do plano\", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título \"Assinatura vencida\"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -521,7 +521,7 @@ class PlanController {
                 @ApiResponse(
                         responseCode = "403",
                         description =
-                                "A conta não é personal, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título \"Assinatura vencida\").",
+                                "A conta não é personal; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título \"Limite do plano\", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título \"Assinatura vencida\"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,

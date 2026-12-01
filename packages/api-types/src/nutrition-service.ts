@@ -1234,7 +1234,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é nutricionista, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título "Assinatura vencida"). */
+            /** @description A conta não é nutricionista; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título "Limite do plano", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título "Assinatura vencida"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2175,7 +2175,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é nutricionista, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título "Assinatura vencida"). */
+            /** @description A conta não é nutricionista; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título "Limite do plano", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título "Assinatura vencida"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2233,7 +2233,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é nutricionista, ou a assinatura venceu: sem assinatura válida, nada se cria, edita ou publica (BR-14, título "Assinatura vencida"). */
+            /** @description A conta não é nutricionista; ou o profissional tem mais clientes ativos que o plano permite (DEV-0246, título "Limite do plano", com a conta no detail); ou, com evento antigo, a assinatura venceu (BR-14, título "Assinatura vencida"). Nos dois últimos, nada se cria, edita ou publica, e a leitura continua. */
             403: {
                 headers: {
                     [name: string]: unknown;
