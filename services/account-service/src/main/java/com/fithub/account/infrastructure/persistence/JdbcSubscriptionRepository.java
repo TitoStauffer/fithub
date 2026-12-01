@@ -76,7 +76,7 @@ class JdbcSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> all() {
-        return jdbc.sql("select " + COLUMNS + " from subscription order by created_at")
+        return jdbc.sql("select " + COLUMNS + " from subscription order by created_at for update")
                 .query(JdbcSubscriptionRepository::map)
                 .list();
     }

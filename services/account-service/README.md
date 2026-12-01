@@ -48,7 +48,9 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   acaba, sem rotina agendada aqui; o bloqueio pela contagem de clientes é a DEV-0246.
 - Ao subir, se os limites do catálogo não são os já publicados (`plan_catalog_state`), o serviço republica o evento de
   todos os profissionais, na transação que registra os limites novos: uma vez por mudança, mesmo com duas instâncias.
-  Mudar só o preço não republica nada.
+  Mudar só o preço não republica nada. A republicação trava as linhas das assinaturas (`for update`): um pagamento
+  ou estorno em andamento termina antes e é lido por ela; o que chega depois espera, e o evento dele leva o instante de
+  depois do `update`, mais novo que o da republicação (DEV-0247).
 - O período pago só muda pelo pagamento (DEV-0100), que estende e nunca encurta.
 
 ## Pagamento pelo Asaas (DEV-0100)
@@ -88,7 +90,7 @@ guarda nenhum deles.
   - `fithub.payment.asaas.base-url` (padrão o sandbox);
   - `api-key` e `webhook-token`, só do ambiente (`ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`);
   - `success-url` e `cancel-url`, a volta para a tela de assinatura da web.
-- **Métricas:** `fithub.professionals.trial.ended` e `converted` (conversão do teste para pago), e
+- **Métricas:** `fithub.professionals.registered` e `converted` (conversão do Início para pago, DEV-0247), e
   `fithub.professionals.paid.last.month` e `retained` (retenção mensal), só agregadas por tipo (DEV-0113).
 
 ## Login de quem excluiu a conta (DEV-0161)

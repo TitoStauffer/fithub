@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 
-/** Profissionais por tipo e estado da assinatura (DEV-0113), só a contagem. */
+/** Profissionais por tipo e plano em vigor (DEV-0113, DEV-0247), só a contagem. */
 @TestPropertySource(properties = "fithub.professional.role-retry.enabled=false")
 class SubscriptionMetricsTest extends ServiceIntegrationTest {
 
@@ -31,40 +31,39 @@ class SubscriptionMetricsTest extends ServiceIntegrationTest {
     MeterRegistry registry;
 
     @Test
-    void countsProfessionalsByTypeAndSubscriptionState() {
+    void countsProfessionalsByTypeAndPlanInForce() {
         // Confere o acréscimo sobre o banco, que é compartilhado com as outras classes de teste.
         gauges.refresh();
         Map<String, Double> before = values();
         Instant now = Instant.now();
-        // Em teste, com 1 minuto de teste ainda.
-        professional("PERSONAL", now.plus(Duration.ofMinutes(1)), null);
-        // Teste vencido há 1 minuto, sem pagamento: expirado.
-        professional("PERSONAL", now.minus(Duration.ofMinutes(1)), null);
-        // Pago até amanhã, teste já vencido: ativo (pagante).
-        professional("NUTRITIONIST", now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(1)));
-        // Pagamento vencido, teste vencido: expirado.
-        professional("NUTRITIONIST", now.minus(Duration.ofDays(30)), now.minus(Duration.ofMinutes(1)));
-        // Pago e ainda em teste: conta como ativo, não em teste.
-        professional("NUTRITIONIST", now.plus(Duration.ofDays(3)), now.plus(Duration.ofDays(30)));
+        // Nunca pagou: Início.
+        professional("PERSONAL", "START", null);
+        // Pagou o Profissional e o período acabou há 1 minuto: Início.
+        professional("PERSONAL", "PROFESSIONAL", now.minus(Duration.ofMinutes(1)));
+        // Profissional pago até amanhã.
+        professional("NUTRITIONIST", "PROFESSIONAL", now.plus(Duration.ofDays(1)));
+        // Ilimitado pago por mais 30 dias, e outro com o período vencido (Início).
+        professional("NUTRITIONIST", "UNLIMITED", now.plus(Duration.ofDays(30)));
+        professional("NUTRITIONIST", "UNLIMITED", now.minus(Duration.ofDays(1)));
 
         gauges.refresh();
         Map<String, Double> after = values();
         after.replaceAll((key, value) -> value - before.get(key));
 
         assertThat(after)
-                .containsEntry("PERSONAL TRIAL", 1.0)
-                .containsEntry("PERSONAL EXPIRED", 1.0)
-                .containsEntry("PERSONAL ACTIVE", 0.0)
-                .containsEntry("NUTRITIONIST ACTIVE", 2.0)
-                .containsEntry("NUTRITIONIST EXPIRED", 1.0)
-                .containsEntry("NUTRITIONIST TRIAL", 0.0);
+                .containsEntry("PERSONAL START", 2.0)
+                .containsEntry("PERSONAL PROFESSIONAL", 0.0)
+                .containsEntry("PERSONAL UNLIMITED", 0.0)
+                .containsEntry("NUTRITIONIST START", 1.0)
+                .containsEntry("NUTRITIONIST PROFESSIONAL", 1.0)
+                .containsEntry("NUTRITIONIST UNLIMITED", 1.0);
     }
 
     private Map<String, Double> values() {
         Map<String, Double> values = new HashMap<>();
         for (String type : new String[] {"PERSONAL", "NUTRITIONIST"}) {
-            for (String status : new String[] {"TRIAL", "ACTIVE", "EXPIRED"}) {
-                values.put(type + " " + status, value(type, status));
+            for (String plan : new String[] {"START", "PROFESSIONAL", "UNLIMITED"}) {
+                values.put(type + " " + plan, value(type, plan));
             }
         }
         return values;
@@ -80,15 +79,15 @@ class SubscriptionMetricsTest extends ServiceIntegrationTest {
         assertThat(registry.find(SubscriptionMetrics.PROFESSIONALS).meters()).hasSize(6);
     }
 
-    private double value(String type, String status) {
+    private double value(String type, String plan) {
         return registry.get(SubscriptionMetrics.PROFESSIONALS)
                 .tag("type", type)
-                .tag("status", status)
+                .tag("status", plan)
                 .gauge()
                 .value();
     }
 
-    private void professional(String type, Instant trialEndsAt, Instant paidUntil) {
+    private void professional(String type, String plan, Instant paidUntil) {
         UUID organization = UUID.randomUUID();
         UUID id = UUID.randomUUID();
         jdbc.sql("insert into organization (id, owner_account_id, created_at) values (?, ?, now())")
@@ -101,9 +100,9 @@ class SubscriptionMetricsTest extends ServiceIntegrationTest {
                         + " 'Profissional de teste')")
                 .params(id, id.toString(), type, personal ? "CREF" : "CRN", personal ? "G" : null, organization)
                 .update();
-        jdbc.sql("insert into subscription (professional_id, plan, trial_ends_at, paid_until, created_at)"
-                        + " values (?, 'START', ?, ?, now() - interval '60 days')")
-                .params(id, Timestamp.from(trialEndsAt), paidUntil == null ? null : Timestamp.from(paidUntil))
+        jdbc.sql("insert into subscription (professional_id, plan, paid_until, created_at)"
+                        + " values (?, ?, ?, now() - interval '60 days')")
+                .params(id, plan, paidUntil == null ? null : Timestamp.from(paidUntil))
                 .update();
     }
 }

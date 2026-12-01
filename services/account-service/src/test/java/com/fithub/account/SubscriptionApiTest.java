@@ -21,6 +21,11 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +40,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * A assinatura do profissional ponta a ponta (DEV-0099, DEV-0230): nasce no Início no cadastro, o plano em vigor sai das
@@ -100,6 +106,9 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
     RepublishPlanLimits republishPlanLimits;
+
+    @Autowired
+    TransactionOperations transaction;
 
     private void setPaid(String account, String plan, Instant paidUntil) {
         jdbc.sql("update subscription set plan = :plan, paid_until = :paid where professional_id = :id")
@@ -246,6 +255,55 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("published_at");
+    }
+
+    // DEV-0247: um pagamento que travou a linha antes termina primeiro, e a republicação lê o estado dele.
+    @Test
+    void theRepublicationWaitsForAPaymentInProgressAndPublishesItsState() throws Exception {
+        String account = registered();
+        UUID professional = UUID.fromString(account);
+        jdbc.sql("update plan_catalog_state set fingerprint = 'limites antigos'")
+                .update();
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> payment = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                jdbc.sql("update subscription set plan = 'PROFESSIONAL', paid_until = now() + interval '30 days'"
+                                + " where professional_id = :id")
+                        .param("id", professional)
+                        .update();
+                locked.countDown();
+                await(release);
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<Integer> republication = pool.submit(() -> republishPlanLimits.republishIfChanged());
+            // A republicação fica parada na linha travada pelo pagamento.
+            Thread.sleep(500);
+            assertThat(republication.isDone()).isFalse();
+
+            release.countDown();
+            payment.get(10, TimeUnit.SECONDS);
+            assertThat(republication.get(10, TimeUnit.SECONDS)).isPositive();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+
+        String republished = subscriptionEvents(account).getLast();
+        assertThat((Integer) JsonPath.read(republished, "$.maxActiveClients")).isEqualTo(15);
+        assertThat((String) JsonPath.read(republished, "$.paidUntil")).isNotNull();
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("O teste não liberou a transação.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

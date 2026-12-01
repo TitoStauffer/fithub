@@ -8,33 +8,33 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Métricas de sucesso do PRD da assinatura (DEV-0113): profissionais por tipo e por estado da assinatura, só a
- * contagem. O estado segue {@code Subscription.status()}: ativo enquanto o período pago vale, em teste enquanto o
- * teste grátis vale, expirado depois. "Pagantes" são os ativos; ficam em zero até o pagamento existir (DEV-0100).
+ * Métricas de sucesso do PRD da assinatura (DEV-0113, DEV-0247): profissionais por tipo e pelo plano em vigor, só a
+ * contagem, com o plano no rótulo `status` (o AggregateGauges só aceita `type` e `status`). O plano segue {@code Subscription.planAt()}: o pago (Profissional ou Ilimitado) enquanto o período pago
+ * vale, o Início depois. "Pagantes" são os do Profissional e do Ilimitado.
  */
 @Component
 class SubscriptionMetrics {
 
     static final String PROFESSIONALS = "fithub.professionals";
 
-    private static final String ACTIVE = "s.paid_until > :now";
-    private static final String TRIAL = "not coalesce(s.paid_until > :now, false) and s.trial_ends_at > :now";
-    private static final String EXPIRED = "not coalesce(s.paid_until > :now, false) and s.trial_ends_at <= :now";
+    private static final String START = "not coalesce(s.paid_until > :now, false)";
+    private static final String PROFESSIONAL = "s.paid_until > :now and s.plan = 'PROFESSIONAL'";
+    private static final String UNLIMITED = "s.paid_until > :now and s.plan = 'UNLIMITED'";
 
     SubscriptionMetrics(AggregateGauges gauges, JdbcClient jdbc, Clock clock) {
         for (String type : new String[] {"PERSONAL", "NUTRITIONIST"}) {
-            register(gauges, jdbc, clock, type, "ACTIVE", ACTIVE);
-            register(gauges, jdbc, clock, type, "TRIAL", TRIAL);
-            register(gauges, jdbc, clock, type, "EXPIRED", EXPIRED);
+            register(gauges, jdbc, clock, type, "START", START);
+            register(gauges, jdbc, clock, type, "PROFESSIONAL", PROFESSIONAL);
+            register(gauges, jdbc, clock, type, "UNLIMITED", UNLIMITED);
         }
     }
 
     private static void register(
-            AggregateGauges gauges, JdbcClient jdbc, Clock clock, String type, String status, String condition) {
+            AggregateGauges gauges, JdbcClient jdbc, Clock clock, String type, String plan, String condition) {
         gauges.register(
                 PROFESSIONALS,
-                "Profissionais por tipo e estado da assinatura",
-                Tags.of("type", type, "status", status),
+                "Profissionais por tipo e plano em vigor",
+                Tags.of("type", type, "status", plan),
                 () -> jdbc.sql("select count(*) from subscription s join professional p on p.id = s.professional_id"
                                 + " where p.type = :type and " + condition)
                         .param("type", type)

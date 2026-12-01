@@ -19,7 +19,11 @@ public interface SubscriptionRepository {
      */
     Optional<Subscription> extendPaidUntil(UUID professionalId, Instant until, Subscription.Plan plan);
 
-    /** Todas as assinaturas, para republicar o evento quando o catálogo dos planos muda (DEV-0230). */
+    /**
+     * Todas as assinaturas, travadas até o fim da transação, para republicar o evento quando o catálogo dos planos muda
+     * (DEV-0230). Um pagamento que já mudou a assinatura é lido depois do commit dele; um que chega depois espera a
+     * republicação (DEV-0247).
+     */
     List<Subscription> all();
 
     /**
