@@ -11,7 +11,10 @@
     "clientId": { "type": "string", "format": "uuid" },
     "professionalId": { "type": "string", "format": "uuid" },
     "professionalType": { "enum": ["personal_trainer", "nutritionist"] },
-    "endedBy": { "enum": ["client", "professional"], "description": "Quem encerrou (FR-12)." },
+    "endedBy": {
+      "enum": ["client", "professional", "system"],
+      "description": "Quem encerrou (FR-12). system: o vínculo venceu e não foi renovado em 30 dias (DEV-0241, FR-64); os consumidores não decidem nada por este campo."
+    },
     "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o vínculo foi encerrado, em UTC (ISO-8601)." }
   },
   "examples": [

@@ -212,6 +212,13 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   projeção (`follow_up_until`, com o instante do evento que a definiu: vale a
   do evento mais novo) e recusam o vencido pelo relógio do banco no calendário
   de São Paulo; projeção sem data, de antes da DEV-0240, vale sem ela.
+- **Encerramento automático** (DEV-0241, FR-64): uma rotina do client-service
+  (a cada hora por padrão, `fithub.links.expiry-interval`) encerra o vínculo
+  ativo vencido há mais de 30 dias (`follow_up_until` anterior a hoje menos 30
+  dias, calendário de São Paulo), com `ended_by = SYSTEM` e o
+  `VinculoEncerrado` (`endedBy: "system"`) no outbox da mesma transação. A
+  gravação é condicional ao estado e à data, então duas instâncias publicam uma
+  vez só, e o vínculo renovado no meio da rodada não é encerrado.
 - **Eventos de vínculo** (DEV-0038): `VinculoAtivado` no aceite e
   `VinculoEncerrado` no encerramento, no outbox da mesma transação; só o
   encerramento que o banco gravou publica (repetir não publica de novo).

@@ -126,6 +126,30 @@ class JdbcLinkRepository implements LinkRepository {
                 == 1;
     }
 
+    @Override
+    public List<Link> findEndingAutomatically(LocalDate today, int limit) {
+        return jdbc.sql("select " + COLUMNS
+                        + " from client_link where status = 'ACTIVE' and follow_up_until < :lastRenewable"
+                        + " order by follow_up_until, id limit :limit")
+                .param("lastRenewable", today.minusDays(FollowUp.GRACE_DAYS))
+                .param("limit", limit)
+                .query(JdbcLinkRepository::map)
+                .list();
+    }
+
+    @Override
+    public boolean endAutomatically(Link ended, LocalDate today) {
+        return jdbc.sql("""
+                                update client_link set status = 'ENDED', ended_at = :endedAt, ended_by = 'SYSTEM'
+                                 where id = :id and status = 'ACTIVE' and follow_up_until < :lastRenewable
+                                """)
+                        .param("endedAt", Timestamp.from(ended.endedAt()))
+                        .param("id", ended.id())
+                        .param("lastRenewable", today.minusDays(FollowUp.GRACE_DAYS))
+                        .update()
+                == 1;
+    }
+
     private static String prefixed(String alias) {
         return java.util.Arrays.stream(COLUMNS.split(", "))
                 .map(column -> alias + "." + column)

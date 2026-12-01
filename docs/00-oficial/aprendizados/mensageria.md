@@ -104,3 +104,20 @@ do mesmo relógio (o do produtor dos eventos), e o teste cobre o evento posterio
   - **Correção:** só os convites com `created_at <= deleted_at`, os dois do relógio do client-service.
   - **Prevenção:** a regra vale para qualquer lista de bloqueio, não só para eventos: o que a lista apaga ou descarta é
     comparado com o instante da entrada. Teste do convite posterior e mutante M6 de `mutations/DEV-0174.json`.
+
+## valor-novo-de-enum-conferido-contra-a-regra-de-versao
+
+**Regra:** antes de mexer num schema de evento, leia a seção "Versionamento" do README dos contratos. Valor novo em
+`enum` é mudança incompatível: versão nova, ou a exceção do README (campo que nenhum consumidor lê), que exige em cada
+consumidor um teste que consome o evento com o valor novo e confere o efeito, com mutante. "Os consumidores não leem
+o campo" só vale com esse teste.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #453, no SHA `a260a0a` (MEDIUM) — DEV-0241 (#446) · **PR:** #453
+  - **Impacto:** o `endedBy` do `VinculoEncerrado` v1 ganhou `system` sem versão nova e sem prova do lado dos
+    consumidores. Se training ou nutrition validassem o campo, o encerramento pelo sistema iria para a `.dlq` e o
+    profissional manteria o acesso (BR-05).
+  - **Correção:** a exceção registrada no README e `anEndingByTheSystemEndsTheProjectionAndCutsTheAccess` nos dois
+    consumidores, com os mutantes M10 e M11 de `mutations/DEV-0241.json` (consumidor que recusa o valor novo).
+  - **Prevenção:** esta regra.

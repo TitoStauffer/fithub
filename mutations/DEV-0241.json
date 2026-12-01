@@ -1,0 +1,225 @@
+{
+    "issue": "DEV-0241",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A consulta da rotina traz o vínculo no último dia em que ainda podia renovar",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "+ \" from client_link where status = 'ACTIVE' and follow_up_until < :lastRenewable\"",
+            "replace": "+ \" from client_link where status = 'ACTIVE' and follow_up_until <= :lastRenewable\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A consulta da rotina traz vínculo já encerrado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "+ \" from client_link where status = 'ACTIVE' and follow_up_until < :lastRenewable\"",
+            "replace": "+ \" from client_link where follow_up_until < :lastRenewable\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A gravação encerra o vínculo renovado depois da leitura",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                 where id = :id and status = 'ACTIVE' and follow_up_until < :lastRenewable\n",
+            "replace": "                                 where id = :id and status = 'ACTIVE'\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A gravação encerra de novo o vínculo já encerrado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                                 where id = :id and status = 'ACTIVE' and follow_up_until < :lastRenewable\n",
+            "replace": "                                 where id = :id and follow_up_until < :lastRenewable\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O encerramento pelo sistema não publica o VinculoEncerrado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EndExpiredLinks.java",
+            "find": "                events.ended(closed);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O VinculoEncerrado diz que foi o profissional quem encerrou",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "            case SYSTEM -> \"system\";",
+            "replace": "            case SYSTEM -> \"professional\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O banco recusa o encerramento pelo sistema",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V20__encerramento_pelo_sistema.sql",
+            "find": "check (ended_by in ('CLIENT', 'PROFESSIONAL', 'SYSTEM'));",
+            "replace": "check (ended_by in ('CLIENT', 'PROFESSIONAL'));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O banco aceita qualquer valor em quem encerrou",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V20__encerramento_pelo_sistema.sql",
+            "find": "alter table client_link\n    add constraint ck_client_link_ended_by check (ended_by in ('CLIENT', 'PROFESSIONAL', 'SYSTEM'));\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O contrato do VinculoEncerrado recusa o encerramento pelo sistema",
+            "area": "java",
+            "file": "libs/event-contracts/src/main/resources/fithub/event-contracts/client.link-ended.v1.schema.json",
+            "find": "\"enum\": [\"client\", \"professional\", \"system\"],",
+            "replace": "\"enum\": [\"client\", \"professional\"],",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ExpiredLinkEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "training: o consumidor recusa o VinculoEncerrado pelo sistema e o profissional mantém o acesso",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                || event.occurredAt() == null) {\n            throw new AmqpRejectAndDontRequeueException(\"Evento de vínculo fora do contrato.\");",
+            "replace": "                || event.occurredAt() == null\n                || new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains(\"\\\"system\\\"\")) {\n            throw new AmqpRejectAndDontRequeueException(\"Evento de vínculo fora do contrato.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "nutrition: o consumidor recusa o VinculoEncerrado pelo sistema e o profissional mantém o acesso",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                || event.occurredAt() == null) {\n            throw new AmqpRejectAndDontRequeueException(\"Evento de vínculo fora do contrato.\");",
+            "replace": "                || event.occurredAt() == null\n                || new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains(\"\\\"system\\\"\")) {\n            throw new AmqpRejectAndDontRequeueException(\"Evento de vínculo fora do contrato.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

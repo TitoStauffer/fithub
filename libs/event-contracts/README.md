@@ -23,7 +23,7 @@ identificador (AGENTS.md). A exchange é a `topic` do serviço de origem, `fithu
 | Evento (ENGENHARIA.md §3) | Routing key | Campos | Consumidores |
 |---|---|---|---|
 | VinculoAtivado | `client.link-activated.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `consentScope`, `followUpUntil` (opcional, desde a DEV-0240), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
-| VinculoEncerrado | `client.link-ended.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `endedBy`, `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
+| VinculoEncerrado | `client.link-ended.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `endedBy` (`client`, `professional` ou, desde a DEV-0241, `system`), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
 | VinculoRenovado | `client.link-renewed.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `followUpUntil`, `occurredAt` | training, nutrition (publicado pelo client-service e consumido desde a DEV-0240) |
 | ClienteAtualizado | `client.client-updated.v1` | `clientId`, `name`, `birthDate` (ou `null`), `gender` (ou `null`), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0034) |
 | ContaExcluida | `client.account-deleted.v1` | `clientId`, `occurredAt` | todos (publicado pelo client-service desde a DEV-0105; consumido pelo account-service desde a DEV-0161, pelo training desde a DEV-0162 e pelo nutrition desde a DEV-0163) |
@@ -75,7 +75,10 @@ desligado), para que uma mudança compatível não derrube quem ainda não atual
 - Remover ou renomear campo.
 - Mudar tipo ou formato.
 - Tornar um campo obrigatório.
-- Acrescentar valor a um `enum`, porque o consumidor que trata cada valor pode não saber o novo.
+- Acrescentar valor a um `enum`, porque o consumidor que trata cada valor pode não saber o novo. **Exceção:** o
+  campo que nenhum consumidor lê nem valida pode ganhar valor na mesma versão, desde que cada consumidor tenha um
+  teste que consome o evento com o valor novo e confere o efeito, com mutante. Foi o caso do `system` no `endedBy`
+  do `VinculoEncerrado` (DEV-0241): training e nutrition decidem o encerramento pelo evento, não por quem encerrou.
 - Mudar o significado de um campo.
 
 Passo a passo de uma versão nova (`v2`):
