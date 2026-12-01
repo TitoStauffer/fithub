@@ -66,7 +66,13 @@ class LinkController {
             Boolean consent,
 
             @Schema(description = "Versão do termo que a tela mostrou.", example = ConsentTerms.CURRENT_VERSION)
-            String termsVersion) {}
+            String termsVersion,
+
+            @Schema(
+                    nullable = true,
+                    description = "Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo"
+                            + " tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName.")
+            Boolean replaceCurrent) {}
 
     @Schema(name = "Link")
     record LinkResponse(
@@ -112,11 +118,13 @@ class LinkController {
                 @ApiResponse(
                         responseCode = "409",
                         description =
-                                "Já há vínculo ativo do mesmo tipo, vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado.",
+                                "Já há vínculo ativo do mesmo tipo (sem replaceCurrent, com currentProfessionalName; com o"
+                                        + " mesmo profissional, sempre), vínculo consigo mesmo, termo desatualizado ou perfil"
+                                        + " ainda não criado.",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                        schema = @Schema(implementation = ApiProblem.class))),
+                                        schema = @Schema(implementation = CurrentLinkProblem.class))),
                 @ApiResponse(
                         responseCode = "410",
                         description = "Convite vencido, já usado ou cancelado.",
@@ -127,7 +135,12 @@ class LinkController {
             })
     ResponseEntity<LinkResponse> accept(@AuthenticationPrincipal Jwt jwt, @RequestBody AcceptRequest request) {
         var result = acceptInvitation.accept(new AcceptInvitation.Command(
-                jwt.getSubject(), request.token(), request.code(), request.consent(), request.termsVersion()));
+                jwt.getSubject(),
+                request.token(),
+                request.code(),
+                request.consent(),
+                request.termsVersion(),
+                Boolean.TRUE.equals(request.replaceCurrent())));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new LinkResponse(
                         result.link().id(),
@@ -392,6 +405,15 @@ class LinkController {
     @ExceptionHandler(ManageInvitations.GoneException.class)
     ProblemDetail gone(ManageInvitations.GoneException exception) {
         return InvitationController.problem(HttpStatus.GONE, "Convite sem validade", exception.getMessage());
+    }
+
+    @ExceptionHandler(AcceptInvitation.CurrentLinkException.class)
+    ProblemDetail currentLink(AcceptInvitation.CurrentLinkException exception) {
+        ProblemDetail problem =
+                InvitationController.problem(HttpStatus.CONFLICT, "Vínculo não permitido", exception.getMessage());
+        // Só o nome, para a tela oferecer a troca (DEV-0227); nada do vínculo nem do cliente.
+        problem.setProperty("currentProfessionalName", exception.currentProfessionalName());
+        return problem;
     }
 
     @ExceptionHandler(LinkRuleException.class)

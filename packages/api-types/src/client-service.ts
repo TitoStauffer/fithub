@@ -466,6 +466,8 @@ export interface components {
             code?: string | null;
             /** @description Consentimento explícito; precisa ser true. */
             consent?: boolean;
+            /** @description Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName. */
+            replaceCurrent?: boolean | null;
             /**
              * @description Versão do termo que a tela mostrou.
              * @example v3
@@ -695,6 +697,22 @@ export interface components {
             id?: string;
             /** @description Link do convite; só aparece nesta resposta. */
             link?: string;
+        };
+        /** @description Erro do aceite no formato Problem Details (RFC 9457). */
+        CurrentLinkProblem: {
+            /** @description Nome do profissional atual do mesmo tipo; presente só quando a troca pode ser confirmada com replaceCurrent. */
+            currentProfessionalName?: string | null;
+            /** @description Mensagem para a pessoa, em português. */
+            detail?: string;
+            instance?: string | null;
+            /** Format: int32 */
+            status?: number;
+            title?: string;
+            /**
+             * @description URI do tipo do erro.
+             * @example about:blank
+             */
+            type?: string;
         };
         /** @description Data nova do acompanhamento. */
         FollowUpRequest: {
@@ -1839,13 +1857,13 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Já há vínculo ativo do mesmo tipo, vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado. */
+            /** @description Já há vínculo ativo do mesmo tipo (sem replaceCurrent, com currentProfessionalName; com o mesmo profissional, sempre), vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["CurrentLinkProblem"];
                 };
             };
             /** @description Convite vencido, já usado ou cancelado. */

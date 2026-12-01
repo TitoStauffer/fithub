@@ -61,8 +61,17 @@ public class AcceptInvitation {
         this.clock = clock;
     }
 
-    /** O que o cliente enviou. {@code clientAccount} vem sempre do token. */
-    public record Command(String clientAccount, String token, String code, Boolean consent, String termsVersion) {}
+    /**
+     * O que o cliente enviou. {@code clientAccount} vem sempre do token. {@code replaceCurrent} confirma a troca: o
+     * vínculo atual do mesmo tipo é encerrado no mesmo passo (DEV-0227).
+     */
+    public record Command(
+            String clientAccount,
+            String token,
+            String code,
+            Boolean consent,
+            String termsVersion,
+            boolean replaceCurrent) {}
 
     public record Result(Link link, Professional professional) {}
 
@@ -71,6 +80,24 @@ public class AcceptInvitation {
 
         public TermsOutdatedException() {
             super("O termo de consentimento mudou. Leia a versão atual antes de aceitar.");
+        }
+    }
+
+    /**
+     * O cliente já tem outro profissional do mesmo tipo e não confirmou a troca (DEV-0227). Leva só o nome do
+     * profissional atual, para a tela oferecer a troca.
+     */
+    public static final class CurrentLinkException extends RuntimeException {
+
+        private final String currentProfessionalName;
+
+        public CurrentLinkException(String message, String currentProfessionalName) {
+            super(message);
+            this.currentProfessionalName = currentProfessionalName;
+        }
+
+        public String currentProfessionalName() {
+            return currentProfessionalName;
         }
     }
 
@@ -99,7 +126,23 @@ public class AcceptInvitation {
 
         transaction.executeWithoutResult(status -> {
             links.findActive(clientId, professional.type()).ifPresent(active -> {
-                throw activeLinkRule(active.professionalId().equals(professional.id()), professional.type());
+                if (active.professionalId().equals(professional.id())) {
+                    throw activeLinkRule(true, professional.type());
+                }
+                if (!command.replaceCurrent()) {
+                    throw new CurrentLinkException(
+                            activeLinkRule(false, professional.type()).getMessage(),
+                            professionals
+                                    .findById(active.professionalId())
+                                    .map(Professional::name)
+                                    .orElse(null));
+                }
+                // Troca em um passo (DEV-0227): o cliente encerra o vínculo atual, com o VinculoEncerrado antes do
+                // VinculoAtivado no outbox. Se outro pedido já o encerrou, vale aquele encerramento.
+                Link ended = active.end(Link.Party.CLIENT, now);
+                if (links.end(ended)) {
+                    events.ended(ended);
+                }
             });
             // Uso único: o convite só vira aceito se ainda estiver pendente e válido neste instante.
             if (target.invitation().isPresent()

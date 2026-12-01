@@ -12,6 +12,10 @@
             "description" : "Consentimento explícito; precisa ser true.",
             "type" : "boolean"
           },
+          "replaceCurrent" : {
+            "description" : "Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName.",
+            "type" : [ "boolean", "null" ]
+          },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
             "example" : "v3",
@@ -515,6 +519,35 @@
           },
           "link" : {
             "description" : "Link do convite; só aparece nesta resposta.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CurrentLinkProblem" : {
+        "description" : "Erro do aceite no formato Problem Details (RFC 9457).",
+        "properties" : {
+          "currentProfessionalName" : {
+            "description" : "Nome do profissional atual do mesmo tipo; presente só quando a troca pode ser confirmada com replaceCurrent.",
+            "type" : [ "string", "null" ]
+          },
+          "detail" : {
+            "description" : "Mensagem para a pessoa, em português.",
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "URI do tipo do erro.",
+            "example" : "about:blank",
             "type" : "string"
           }
         },
@@ -2045,11 +2078,11 @@
             "content" : {
               "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
+                  "$ref" : "#/components/schemas/CurrentLinkProblem"
                 }
               }
             },
-            "description" : "Já há vínculo ativo do mesmo tipo, vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado."
+            "description" : "Já há vínculo ativo do mesmo tipo (sem replaceCurrent, com currentProfessionalName; com o mesmo profissional, sempre), vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado."
           },
           "410" : {
             "content" : {

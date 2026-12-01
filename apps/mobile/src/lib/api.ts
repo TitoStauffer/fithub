@@ -61,12 +61,20 @@ export type HealthConsentTerms = Schemas['HealthConsentTerms'];
 export class ApiProblemError extends Error {
     readonly status: number;
     readonly fieldErrors: Record<string, string>;
+    /** Propriedades extras do Problem Details, como o `currentProfessionalName` do aceite (DEV-0227). */
+    readonly properties: Record<string, unknown>;
 
-    constructor(status: number, detail: string, fieldErrors: Record<string, string>) {
+    constructor(
+        status: number,
+        detail: string,
+        fieldErrors: Record<string, string>,
+        properties: Record<string, unknown> = {},
+    ) {
         super(detail);
         this.name = 'ApiProblemError';
         this.status = status;
         this.fieldErrors = fieldErrors;
+        this.properties = properties;
     }
 }
 
@@ -101,7 +109,7 @@ async function problem(response: Response): Promise<ApiProblemError> {
     }
     const detail =
         typeof body.detail === 'string' ? body.detail : 'Não foi possível concluir. Tente de novo.';
-    return new ApiProblemError(response.status, detail, fieldErrors);
+    return new ApiProblemError(response.status, detail, fieldErrors, body as Record<string, unknown>);
 }
 
 async function read<T>(apiFetch: ApiFetch, url: string): Promise<T | null> {

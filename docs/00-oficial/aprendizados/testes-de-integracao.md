@@ -174,3 +174,22 @@ extração não depende de detalhe que não é contrato, como a ordem dos atribu
   - **Prevenção:** prova manual no PR (o rótulo da `.dlq` e a rota do webhook trocados derrubaram o teste, e o arquivo
     foi restaurado). Para uma regra que só fala quando algo dá errado, "rodou sem erro" não é sucesso: a checagem
     provoca o erro e confere o aviso.
+
+## falha-no-meio-acontece-dentro-da-transacao
+
+**Regra:** o teste que prova "falha no meio não deixa estado pela metade" provoca a falha depois do primeiro efeito
+da transação, não numa checagem que roda antes dela. Uma recusa antecipada (convite já usado, recusado na leitura)
+nunca chega ao efeito que o rollback deveria desfazer, e o teste passa igual sem a transação. Para chegar ao meio, o
+teste monta o caso de uso com os beans reais e troca só a dependência que deve falhar (um `Proxy` da interface do
+repositório basta). O mutante que tira o efeito da transação (`TransactionOperations.withoutTransaction()`) prova o
+teste.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #456, no SHA `766124c` (MEDIUM) — DEV-0227 (#429) · **PR:** #456
+  - **Impacto:** o critério "falha no meio da troca não deixa o cliente sem vínculo nem com dois" citava um teste em
+    que o convite já usado era recusado antes de a transação abrir; o encerramento do vínculo atual nunca rodava.
+  - **Correção:** o teste usa um convite válido e um repositório cujo `markAccepted` recusa, depois do encerramento;
+    confere o vínculo atual ativo e nenhum `VinculoEncerrado` no outbox. Mutante M8 de `mutations/DEV-0227.json`.
+  - **Prevenção:** antes de citar um teste de rollback como evidência, conferir em que linha ele falha e se algum
+    efeito da transação já rodou ali.

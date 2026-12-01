@@ -79,3 +79,19 @@ verdade. A simulação prova o código; só a configuração prova o comportamen
     plataforma que vença a geral, com o mutante M14.
   - **Prevenção:** ao simular um gancho do sistema (`useColorScheme`, permissões), procurar no `app.json` a chave que o
     controla e cobri-la com teste no mesmo PR.
+
+## acao-que-envia-consentimento-depende-da-caixa
+
+**Regra:** todo botão que envia `consent: true` fica desabilitado com a caixa de consentimento desmarcada, inclusive
+os que aparecem depois do primeiro envio (uma confirmação, uma segunda oferta). O estado da caixa pode mudar entre o
+primeiro toque e o segundo; o aceite explícito (FR-11, LGPD) é o que está na tela no momento do envio.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #456, no SHA `766124c` (MEDIUM) — DEV-0227 (#429) · **PR:** #456
+  - **Impacto:** depois do 409, a pessoa podia desmarcar o consentimento e tocar em "Trocar de personal": o app
+    mandava `consent: true` sem a confirmação visível.
+  - **Correção:** o botão de troca usa `disabled={!agreed || busy}`, como o "Aceitar"; o teste desmarca a caixa e
+    confere que a troca não sai. Mutante M9 de `mutations/DEV-0227.json`.
+  - **Prevenção:** ao acrescentar um botão que reenvia um pedido com consentimento, copiar a condição do botão
+    original e testar com a caixa desmarcada.
