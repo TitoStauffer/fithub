@@ -109,7 +109,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
 
         expect(
             await screen.findByText(
-                /plano Ilimitado ativo, até 11\/01\/2027, com sem limite de clientes ativos/,
+                /plano Ilimitado ativo, até 11\/01\/2027, sem limite de clientes ativos\./,
             ),
         ).toBeInTheDocument();
         expect(screen.getByText('Ilimitado')).toHaveClass('rounded-full');
@@ -127,9 +127,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         });
         renderAt('/app/assinatura');
 
-        expect(
-            await screen.findByText(/plano Início, grátis, com nenhum cliente ativo\./),
-        ).toBeInTheDocument();
+        expect(await screen.findByText(/plano Início, grátis, sem clientes ativos\./)).toBeInTheDocument();
         expect(screen.getByText(/R\$\s?200,00 por mês\./)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
     });

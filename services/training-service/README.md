@@ -217,14 +217,21 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - Tudo é calculado na leitura, sem tabela derivada. A nutricionista não tem rota (BR-03).
 
 
-## Assinatura do profissional (DEV-0101)
+## Assinatura e limite do plano (DEV-0101, DEV-0246)
 
 - Consome o `AssinaturaAlterada` (`account.subscription-changed.v1`, fila `training.account-events`, com fila de
-  mensagens mortas) e guarda em `professional_subscription` o `active` e o `validUntil` de cada profissional. O evento
-  mais novo por `occurredAt` vence, inclusive fora de ordem.
-- Sem assinatura válida (`validUntil` no passado ou, sem ele, `active` falso), criar, editar e publicar ficha
-  respondem 403 ("Sua assinatura venceu. Renove para criar ou editar prescrições."). Ler o que já existe continua,
-  para o profissional e para o cliente (FR-06, BR-14).
+  mensagens mortas) e guarda em `professional_subscription` o `active`, o `validUntil` e, desde a DEV-0230, o
+  `paidUntil` e os limites de clientes ativos (`maxActiveClients` do plano pago, `freeMaxActiveClients` do Início).
+  O evento mais novo por `occurredAt` vence, inclusive fora de ordem.
+- **Limite do plano** (DEV-0246, FR-05): até o `paidUntil` vale o `maxActiveClients`; depois, o
+  `freeMaxActiveClients`. Limite nulo é sem limite, e zero é aceito. Com mais clientes ativos (vínculo ativo dentro do
+  acompanhamento) que o limite, criar, editar e publicar ficha respondem 403 com o título "Limite do plano" e a conta
+  ("Você tem N clientes ativos, e o seu plano permite até M..."). A contagem é feita a cada pedido: um vínculo
+  encerrado ou vencido libera de novo, sem outro evento.
+- **Evento antigo** (com `validUntil`, anterior à DEV-0230): sem assinatura válida (`validUntil` no passado ou, sem
+  ele, `active` falso), as mesmas ações respondem 403 com o título "Assinatura vencida" ("Sua assinatura venceu. Renove
+  para criar ou editar prescrições."). Ler o que já existe continua, para o profissional e para o cliente (FR-06,
+  BR-14).
 - Profissional de quem nenhum evento chegou não é bloqueado. Isso vale para quem se cadastrou antes desta entrega,
   porque o account-service só publica o evento no cadastro.
 

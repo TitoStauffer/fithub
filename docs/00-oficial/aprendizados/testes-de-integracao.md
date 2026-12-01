@@ -116,6 +116,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
       publicaram" do treino, que o `count(distinct)` de um id nulo já exclui.
   - **Prevenção:** a varredura é da consulta inteira, não do achado. Faça uma tabela condição, caso de teste e mutante
     antes de pedir revisão.
+- **Revisão:** Code Review do PR #461, no SHA `0da99f3` (MEDIUM) — DEV-0246 (#458) · **PR:** #461
+  - **Impacto:** a CHECK `max_active_clients >= 0 and free_max_active_clients >= 0` e o ternário
+    `paidUntil != null && now.isBefore(paidUntil) ? ... : ...` tinham mutante só para a guarda inteira (apagar a CHECK,
+    trocar o ternário). Tirar um termo só não estava provado, embora os testes o derrubassem.
+  - **Correção:** mutantes M18 a M23 de `mutations/DEV-0246.json`, nos dois serviços: um por termo da CHECK e um sem o
+    `paidUntil != null`.
+  - **Prevenção:** guarda composta (`and`, `&&`, `||`, CHECK com mais de uma coluna) tem um mutante que apaga a guarda
+    inteira e um mutante por termo.
 - **Revisão:** Code Review do PR #452, no SHA `d74c3eb` (MEDIUM) — DEV-0240 (#445) · **PR:** #452
   - **Impacto:** no upsert da renovação na projeção de vínculos (training e nutrition), o `where` tinha duas condições
     (`follow_up_at is null` ou evento mais novo) e o mutante apagava o `where` inteiro, que a renovação mais antiga

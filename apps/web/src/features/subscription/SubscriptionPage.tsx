@@ -116,8 +116,8 @@ function StatusBadge({ plan }: { plan: Subscription['plan'] }) {
 /** Quantos clientes ativos o plano permite, em texto. */
 function limitText(max: Subscription['maxActiveClients']): string {
     if (max == null) return 'sem limite de clientes ativos';
-    if (max === 0) return 'nenhum cliente ativo';
-    return max === 1 ? 'até 1 cliente ativo' : `até ${max} clientes ativos`;
+    if (max === 0) return 'sem clientes ativos';
+    return max === 1 ? 'com até 1 cliente ativo' : `com até ${max} clientes ativos`;
 }
 
 /** O estado em texto, nunca só por cor (critério de acessibilidade). */
@@ -126,14 +126,13 @@ function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
         return (
             <p>
                 <span className="font-medium">Estado:</span> plano {PLAN_NAMES[subscription.plan]} ativo, até{' '}
-                {DATE.format(new Date(subscription.paidUntil))}, com{' '}
-                {limitText(subscription.maxActiveClients)}.
+                {DATE.format(new Date(subscription.paidUntil))}, {limitText(subscription.maxActiveClients)}.
             </p>
         );
     }
     return (
         <p>
-            <span className="font-medium">Estado:</span> plano Início, grátis, com{' '}
+            <span className="font-medium">Estado:</span> plano Início, grátis,{' '}
             {limitText(subscription.maxActiveClients)}.
         </p>
     );

@@ -3,6 +3,7 @@ package com.fithub.training.infrastructure.messaging;
 import com.fithub.commons.messaging.FithubMessagingProperties;
 import com.fithub.commons.messaging.ProcessedEvents;
 import com.fithub.training.application.PrescriptionAccess;
+import com.fithub.training.domain.access.SubscriptionState;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -41,8 +42,15 @@ class AccountEventsListener {
         this.jsonMapper = jsonMapper;
     }
 
-    /** AssinaturaAlterada v1, com o {@code validUntil} opcional. */
-    record SubscriptionChanged(UUID professionalId, Boolean active, Instant occurredAt, Instant validUntil) {}
+    /** AssinaturaAlterada v1, com o {@code validUntil} e os limites de clientes ativos (DEV-0230) opcionais. */
+    record SubscriptionChanged(
+            UUID professionalId,
+            Boolean active,
+            Instant occurredAt,
+            Instant validUntil,
+            Instant paidUntil,
+            Integer maxActiveClients,
+            Integer freeMaxActiveClients) {}
 
     @Bean
     Declarables accountEventsTopology(FithubMessagingProperties messaging) {
@@ -68,7 +76,14 @@ class AccountEventsListener {
                 QUEUE,
                 message,
                 () -> prescriptionAccess.subscriptionChanged(
-                        event.professionalId(), event.active(), event.validUntil(), event.occurredAt()));
+                        event.professionalId(),
+                        new SubscriptionState(
+                                event.active(),
+                                event.validUntil(),
+                                event.paidUntil(),
+                                event.maxActiveClients(),
+                                event.freeMaxActiveClients()),
+                        event.occurredAt()));
     }
 
     private SubscriptionChanged parse(Message message) {

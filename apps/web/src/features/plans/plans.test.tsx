@@ -299,22 +299,26 @@ describe('editor de ficha', () => {
         expect(screen.getByText(/salvar cria a versão 3/)).toBeInTheDocument();
     });
 
-    // DEV-0102: o 403 do editor é da assinatura vencida (a rota já exige o papel de personal).
-    it('assinatura vencida ao salvar mostra o aviso de renovação com o caminho para a assinatura', async () => {
+    // DEV-0102, DEV-0246: o 403 do editor é da assinatura (a rota já exige o papel de personal), com a mensagem da API.
+    it('acima do limite do plano, salvar mostra a mensagem da API com o caminho para a assinatura', async () => {
         const user = userEvent.setup();
         replies.set(`GET /plans/${PLAN}`, { status: 200, body: plan() });
         replies.set(`PUT /plans/${PLAN}`, {
             status: 403,
-            body: { title: 'Assinatura vencida', detail: 'Sem assinatura.' },
+            body: {
+                title: 'Limite do plano',
+                detail: 'Você tem 4 clientes ativos, e o seu plano permite até 3. Assine um plano maior para criar ou editar prescrições.',
+            },
         });
         renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
 
         await user.type(await screen.findByLabelText('Nome da ficha'), ' B');
         await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
 
-        const notice = await screen.findByText(/assinatura venceu/);
+        const notice = await screen.findByText(/Você tem 4 clientes ativos, e o seu plano permite até 3\./);
         expect(notice).toHaveAttribute('role', 'alert');
-        expect(screen.getByRole('link', { name: 'Renovar a assinatura' })).toHaveAttribute(
+        expect(notice).toHaveTextContent(/O que já foi entregue continua com o cliente\./);
+        expect(screen.getByRole('link', { name: 'Ver o plano e a assinatura' })).toHaveAttribute(
             'href',
             '/app/assinatura',
         );
