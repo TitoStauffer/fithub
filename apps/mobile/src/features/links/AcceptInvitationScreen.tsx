@@ -37,6 +37,8 @@ export function AcceptInvitationScreen({
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
+    // O cliente já tem outro profissional do mesmo tipo: a tela oferece a troca (DEV-0227).
+    const [current, setCurrent] = useState<string>();
 
     useEffect(() => {
         if (!target) return;
@@ -54,15 +56,28 @@ export function AcceptInvitationScreen({
         };
     }, [api, target]);
 
-    const accept = async () => {
+    const accept = async (replaceCurrent = false) => {
         if (!preview || !target || inFlight.current) return;
         inFlight.current = true;
         setBusy(true);
         setError(undefined);
         try {
-            await api.accept({ ...target, consent: true, termsVersion: preview.termsVersion });
+            await api.accept({
+                ...target,
+                consent: true,
+                termsVersion: preview.termsVersion,
+                ...(replaceCurrent ? { replaceCurrent: true } : {}),
+            });
             onDone(true);
         } catch (failure) {
+            const name =
+                failure instanceof ApiProblemError && failure.status === 409
+                    ? failure.properties.currentProfessionalName
+                    : undefined;
+            if (typeof name === 'string' && !replaceCurrent) {
+                setCurrent(name);
+                return;
+            }
             // 409 (vínculo do mesmo tipo, termo mudou) e 410 (convite sem validade) trazem a orientação da API.
             setError(messageOf(failure));
         } finally {
@@ -128,6 +143,27 @@ export function AcceptInvitationScreen({
                 selected={agreed ? ['agree'] : []}
                 onToggle={() => setAgreed((current) => !current)}
             />
+            {current ? (
+                <Card>
+                    <Text variant="bodyStrong">
+                        Você já tem{' '}
+                        {preview.professionalType === 'NUTRITIONIST' ? 'um nutricionista' : 'um personal'}{' '}
+                        ativo: {current}.
+                    </Text>
+                    <Text>
+                        Ao trocar, {current} perde o acesso aos seus dados na hora e o vínculo com {current}{' '}
+                        se encerra. Você continua com todo o seu histórico.
+                    </Text>
+                    <Button variant="primary" disabled={busy} onPress={() => void accept(true)}>
+                        {preview.professionalType === 'NUTRITIONIST'
+                            ? 'Trocar de nutricionista'
+                            : 'Trocar de personal'}
+                    </Button>
+                    <Button variant="quiet" disabled={busy} onPress={() => setCurrent(undefined)}>
+                        Manter {current}
+                    </Button>
+                </Card>
+            ) : null}
             {error ? <Alert>{error}</Alert> : null}
             <Button variant="primary" disabled={!agreed || busy} onPress={() => void accept()}>
                 {busy ? 'Aceitando…' : 'Aceitar'}

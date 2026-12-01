@@ -12,6 +12,10 @@
             "description" : "Consentimento explícito; precisa ser true.",
             "type" : "boolean"
           },
+          "replaceCurrent" : {
+            "description" : "Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName.",
+            "type" : [ "boolean", "null" ]
+          },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
             "example" : "v3",
@@ -2049,7 +2053,7 @@
                 }
               }
             },
-            "description" : "Já há vínculo ativo do mesmo tipo, vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado."
+            "description" : "Já há vínculo ativo do mesmo tipo (sem replaceCurrent, com currentProfessionalName; com o mesmo profissional, sempre), vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado."
           },
           "410" : {
             "content" : {

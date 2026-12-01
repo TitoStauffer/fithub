@@ -466,6 +466,8 @@ export interface components {
             code?: string | null;
             /** @description Consentimento explícito; precisa ser true. */
             consent?: boolean;
+            /** @description Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName. */
+            replaceCurrent?: boolean | null;
             /**
              * @description Versão do termo que a tela mostrou.
              * @example v3
@@ -1839,7 +1841,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Já há vínculo ativo do mesmo tipo, vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado. */
+            /** @description Já há vínculo ativo do mesmo tipo (sem replaceCurrent, com currentProfessionalName; com o mesmo profissional, sempre), vínculo consigo mesmo, termo desatualizado ou perfil ainda não criado. */
             409: {
                 headers: {
                     [name: string]: unknown;

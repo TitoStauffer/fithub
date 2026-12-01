@@ -208,6 +208,51 @@ describe('aceite do convite', () => {
         );
         await expectHeader('Paula Personal quer acompanhar você');
     });
+
+    it('com outro personal ativo, a tela oferece a troca e só troca depois da confirmação (DEV-0227)', async () => {
+        const user = userEvent.setup();
+        const accept = jest.fn(async (body: { replaceCurrent?: boolean }) => {
+            if (body.replaceCurrent) return { id: 'link-2' };
+            throw new ApiProblemError(
+                409,
+                'Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro.',
+                {},
+                { currentProfessionalName: 'Rui' },
+            );
+        });
+        await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links({ accept: accept as LinksApi['accept'] })}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+
+        await user.press(
+            await screen.findByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }),
+        );
+        await user.press(screen.getByRole('button', { name: 'Aceitar' }));
+
+        expect(await screen.findByText('Você já tem um personal ativo: Rui.')).toBeOnTheScreen();
+        expect(
+            screen.getByText(
+                'Ao trocar, Rui perde o acesso aos seus dados na hora e o vínculo com Rui se encerra. Você continua com todo o seu histórico.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+        expect(accept).toHaveBeenCalledTimes(1);
+        expect(accept.mock.calls[0]?.[0]).not.toHaveProperty('replaceCurrent');
+
+        // Manter fecha a oferta sem trocar.
+        await user.press(screen.getByRole('button', { name: 'Manter Rui' }));
+        expect(screen.queryByText('Você já tem um personal ativo: Rui.')).not.toBeOnTheScreen();
+        expect(accept).toHaveBeenCalledTimes(1);
+
+        await user.press(screen.getByRole('button', { name: 'Aceitar' }));
+        await user.press(await screen.findByRole('button', { name: 'Trocar de personal' }));
+        await waitFor(() => expect(accept).toHaveBeenCalledTimes(3));
+        expect(accept.mock.calls[2]?.[0]).toMatchObject({ replaceCurrent: true, consent: true });
+    });
 });
 
 describe('vínculos', () => {
