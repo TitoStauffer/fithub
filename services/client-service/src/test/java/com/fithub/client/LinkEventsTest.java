@@ -48,6 +48,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
 
     private static final String ACTIVATED = "client.link-activated.v1";
     private static final String ENDED = "client.link-ended.v1";
+    private static final String RENEWED = "client.link-renewed.v1";
 
     @Autowired
     MockMvc mvc;
@@ -99,6 +100,12 @@ class LinkEventsTest extends ServiceIntegrationTest {
         @Override
         public void ended(Link link) {
             outbox.ended(link);
+            failIfAsked();
+        }
+
+        @Override
+        public void renewed(Link link, Instant at) {
+            outbox.renewed(link, at);
             failIfAsked();
         }
 
@@ -186,8 +193,56 @@ class LinkEventsTest extends ServiceIntegrationTest {
                 .contains("\"professionalId\": \"%s\"".formatted(nutri))
                 .contains("\"professionalType\": \"nutritionist\"")
                 .contains("\"profile\"", "\"health_profile\"", "\"body_assessments\"", "\"photos\"")
+                // Pelo código pessoal, 3 meses a partir do aceite de 23/11/2026 (DEV-0240).
+                .contains("\"followUpUntil\": \"2027-02-23\"")
                 .doesNotContain("Ana")
                 .doesNotContain("Nina");
+    }
+
+    private ResultActions renew(String professional, String linkId, String date) throws Exception {
+        return mvc.perform(put("/links/" + linkId + "/follow-up")
+                .header("Authorization", "Bearer nutri-" + professional)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"followUpUntil\": \"%s\"}".formatted(date)));
+    }
+
+    @Test
+    void renewingWritesTheRenewedLinkEventByTheContractWithTheNewDate() throws Exception {
+        String client = client();
+        String nutri = professional();
+        String linkId = linkOf(client, nutri);
+
+        renew(nutri, linkId, "2027-05-31").andExpect(status().isOk());
+
+        List<String> payloads = outbox(RENEWED, client);
+        assertThat(payloads).hasSize(1);
+        assertThat(EventContracts.validate(EventContract.LINK_RENEWED_V1, payloads.getFirst()))
+                .isEmpty();
+        assertThat(payloads.getFirst())
+                .contains("\"linkId\": \"%s\"".formatted(linkId))
+                .contains("\"professionalType\": \"nutritionist\"")
+                .contains("\"followUpUntil\": \"2027-05-31\"")
+                .contains("\"occurredAt\": \"2026-11-23T12:00:00Z\"")
+                .doesNotContain("Ana")
+                .doesNotContain("Nina");
+    }
+
+    // A data e o evento entram juntos: falha depois de gravar o evento desfaz também a data nova.
+    @Test
+    void aFailureAfterWritingTheRenewedEventKeepsTheOldDate() throws Exception {
+        String client = client();
+        String nutri = professional();
+        String linkId = linkOf(client, nutri);
+        events.failAfterWriting.set(true);
+
+        renew(nutri, linkId, "2027-05-31").andExpect(status().isInternalServerError());
+
+        assertThat(outbox(RENEWED, client)).isEmpty();
+        assertThat(jdbc.sql("select follow_up_until::text from client_link where id = :id")
+                        .param("id", UUID.fromString(linkId))
+                        .query(String.class)
+                        .single())
+                .isEqualTo("2027-02-23");
     }
 
     @Test

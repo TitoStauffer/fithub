@@ -1,0 +1,685 @@
+{
+    "issue": "DEV-0240",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A renovação deixa de gravar o VinculoRenovado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "            events.renewed(renewed, now);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A renovação grava a data e o evento fora da mesma transação",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageLinks.java",
+            "find": "        return transaction.execute(status -> {\n            // O vínculo pode ter sido encerrado",
+            "replace": "        return org.springframework.transaction.support.TransactionOperations.withoutTransaction().execute(status -> {\n            // O vínculo pode ter sido encerrado",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O VinculoAtivado sai sem a data do acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "                        link.followUpUntil(),\n                        link.startedAt()));",
+            "replace": "                        null,\n                        link.startedAt()));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O VinculoRenovado sai com a data antiga",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "                        link.followUpUntil(),\n                        at));",
+            "replace": "                        java.time.LocalDate.of(2027, 2, 23),\n                        at));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "training: o profissional de vínculo vencido mantém o acesso",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "            \" and (follow_up_until is null or follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "replace": "            \"\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "training: no próprio dia da data o profissional já perde o acesso",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "replace": "follow_up_until > (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "training: vínculo sem data (de antes da DEV-0240) perde o acesso",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and (follow_up_until is null or follow_up_until >=",
+            "replace": "\" and (follow_up_until >=",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "training: a leitura do profissional ignora a data",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and client_id = :clientId and status = 'ACTIVE'\" + WITHIN_FOLLOW_UP + \")\";",
+            "replace": "\" and client_id = :clientId and status = 'ACTIVE'\" + \")\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "training: a lista de progresso traz o vencido",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and status = 'ACTIVE'\" + WITHIN_FOLLOW_UP + \" order by activated_at nulls last\";",
+            "replace": "\" and status = 'ACTIVE'\" + \" order by activated_at nulls last\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "training: a ativação atrasada volta para trás a data de uma renovação mais nova",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "(client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "replace": "(client_link.follow_up_at is null or excluded.follow_up_at is not null)\n                                then excluded.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "training: a ativação com data não completa o vínculo projetado sem data",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "(client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "replace": "(excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "training: uma renovação mais antiga sobrescreve a mais nova",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "training: a renovação reativa um vínculo encerrado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                            follow_up_at = excluded.follow_up_at\n                        where",
+            "replace": "                            follow_up_at = excluded.follow_up_at, status = 'ACTIVE', ended_at = null\n                        where",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "training: o consumidor descarta a data do VinculoAtivado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                        event.occurredAt(),\n                        event.followUpUntil());",
+            "replace": "                        event.occurredAt(),\n                        null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "training: a fila deixa de receber o VinculoRenovado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                renewed,\n                updated,",
+            "replace": "                updated,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "training: VinculoRenovado sem data chega ao consumo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                if (event.followUpUntil() == null) {\n                    throw new AmqpRejectAndDontRequeueException(\"VinculoRenovado sem a data do acompanhamento.\");\n                }\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "training: renovação de vínculo do outro tipo de profissional é projetada",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ProjectClientEvents.java",
+            "find": "        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "replace": "        if (true) {\n            links.renew(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "training: renovação de quem excluiu a conta volta a gravar o cliente",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ProjectClientEvents.java",
+            "find": "        if (erasure.deletedAtOrAfter(clientId, occurredAt)) {\n            return;\n        }\n        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "replace": "        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "training: o banco aceita data sem o instante do evento",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V20__data_do_acompanhamento.sql",
+            "find": "alter table client_link\n    add constraint ck_client_link_follow_up check ((follow_up_until is null) = (follow_up_at is null));\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "nutrition: o profissional de vínculo vencido mantém o acesso",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "            \" and (follow_up_until is null or follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "replace": "            \"\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "nutrition: no próprio dia da data o profissional já perde o acesso",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "replace": "follow_up_until > (now() at time zone 'America/Sao_Paulo')::date)\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "nutrition: vínculo sem data (de antes da DEV-0240) perde o acesso",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and (follow_up_until is null or follow_up_until >=",
+            "replace": "\" and (follow_up_until >=",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "nutrition: a leitura do profissional ignora a data",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and client_id = :clientId and status = 'ACTIVE'\" + WITHIN_FOLLOW_UP + \")\";",
+            "replace": "\" and client_id = :clientId and status = 'ACTIVE'\" + \")\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "nutrition: a lista de progresso traz o vencido",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\" and status = 'ACTIVE'\" + WITHIN_FOLLOW_UP + \" order by activated_at nulls last\";",
+            "replace": "\" and status = 'ACTIVE'\" + \" order by activated_at nulls last\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "nutrition: a ativação atrasada volta para trás a data de uma renovação mais nova",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "(client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "replace": "(client_link.follow_up_at is null or excluded.follow_up_at is not null)\n                                then excluded.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "nutrition: a ativação com data não completa o vínculo projetado sem data",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "(client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "replace": "(excluded.follow_up_at > client_link.follow_up_at)\n                                then excluded.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "nutrition: uma renovação mais antiga sobrescreve a mais nova",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "nutrition: a renovação reativa um vínculo encerrado",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                            follow_up_at = excluded.follow_up_at\n                        where",
+            "replace": "                            follow_up_at = excluded.follow_up_at, status = 'ACTIVE', ended_at = null\n                        where",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "nutrition: o consumidor descarta a data do VinculoAtivado",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                        event.occurredAt(),\n                        event.followUpUntil());",
+            "replace": "                        event.occurredAt(),\n                        null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "nutrition: a fila deixa de receber o VinculoRenovado",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                renewed,\n                updated,",
+            "replace": "                updated,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "nutrition: VinculoRenovado sem data chega ao consumo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/messaging/ClientEventsListener.java",
+            "find": "                if (event.followUpUntil() == null) {\n                    throw new AmqpRejectAndDontRequeueException(\"VinculoRenovado sem a data do acompanhamento.\");\n                }\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "nutrition: renovação de vínculo do outro tipo de profissional é projetada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/ProjectClientEvents.java",
+            "find": "        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "replace": "        if (true) {\n            links.renew(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "nutrition: renovação de quem excluiu a conta volta a gravar o cliente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/ProjectClientEvents.java",
+            "find": "        if (erasure.deletedAtOrAfter(clientId, occurredAt)) {\n            return;\n        }\n        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "replace": "        if (LINK_TYPE.equals(type)) {\n            links.renew(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "nutrition: o banco aceita data sem o instante do evento",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V17__data_do_acompanhamento.sql",
+            "find": "alter table client_link\n    add constraint ck_client_link_follow_up check ((follow_up_until is null) = (follow_up_at is null));\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

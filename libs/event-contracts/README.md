@@ -22,8 +22,9 @@ identificador (AGENTS.md). A exchange é a `topic` do serviço de origem, `fithu
 
 | Evento (ENGENHARIA.md §3) | Routing key | Campos | Consumidores |
 |---|---|---|---|
-| VinculoAtivado | `client.link-activated.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `consentScope`, `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
+| VinculoAtivado | `client.link-activated.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `consentScope`, `followUpUntil` (opcional, desde a DEV-0240), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
 | VinculoEncerrado | `client.link-ended.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `endedBy`, `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
+| VinculoRenovado | `client.link-renewed.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `followUpUntil`, `occurredAt` | training, nutrition (publicado pelo client-service e consumido desde a DEV-0240) |
 | ClienteAtualizado | `client.client-updated.v1` | `clientId`, `name`, `birthDate` (ou `null`), `gender` (ou `null`), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0034) |
 | ContaExcluida | `client.account-deleted.v1` | `clientId`, `occurredAt` | todos (publicado pelo client-service desde a DEV-0105; consumido pelo account-service desde a DEV-0161, pelo training desde a DEV-0162 e pelo nutrition desde a DEV-0163) |
 | ProfissionalCadastrado | `account.professional-registered.v1` | `professionalId`, `professionalType`, `name`, `occurredAt` | training, nutrition, client (publicado pelo account-service desde a DEV-0030; consumido pelo client-service desde a DEV-0035) |

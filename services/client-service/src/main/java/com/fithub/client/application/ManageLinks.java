@@ -7,6 +7,7 @@ import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkEvents;
 import com.fithub.client.domain.link.LinkRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -68,13 +69,18 @@ public class ManageLinks {
         if (until == null) {
             throw new Link.InvalidFollowUpException();
         }
-        LocalDate today = FollowUp.today(clock.instant());
+        Instant now = clock.instant();
+        LocalDate today = FollowUp.today(now);
         Link renewed = link.renew(until, today);
-        // O vínculo pode ter sido encerrado, ou o prazo pode ter virado, entre a leitura e a gravação.
-        if (!links.renew(renewed, today)) {
-            throw new Link.RenewalClosedException();
-        }
-        return renewed;
+        return transaction.execute(status -> {
+            // O vínculo pode ter sido encerrado, ou o prazo pode ter virado, entre a leitura e a gravação.
+            if (!links.renew(renewed, today)) {
+                throw new Link.RenewalClosedException();
+            }
+            // Training e nutrition guardam a data na projeção (DEV-0240), pelo outbox da mesma transação.
+            events.renewed(renewed, now);
+            return renewed;
+        });
     }
 
     /**

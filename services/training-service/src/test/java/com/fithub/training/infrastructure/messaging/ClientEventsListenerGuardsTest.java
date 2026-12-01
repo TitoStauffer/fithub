@@ -21,9 +21,13 @@ class ClientEventsListenerGuardsTest {
             new ClientEventsListener(null, null, null, JsonMapper.builder().build());
 
     private static Message message(String payload) {
+        return message(ClientEventsListener.ACCOUNT_DELETED, payload);
+    }
+
+    private static Message message(String routingKey, String payload) {
         MessageProperties properties = new MessageProperties();
         properties.setMessageId(UUID.randomUUID().toString());
-        properties.setReceivedRoutingKey(ClientEventsListener.ACCOUNT_DELETED);
+        properties.setReceivedRoutingKey(routingKey);
         return new Message(payload.getBytes(StandardCharsets.UTF_8), properties);
     }
 
@@ -37,5 +41,16 @@ class ClientEventsListenerGuardsTest {
         assertRejected("{\"occurredAt\": \"2026-11-25T12:00:00Z\"}");
         assertRejected("{\"clientId\": \"" + UUID.randomUUID() + "\"}");
         assertRejected("não é JSON");
+    }
+
+    // VinculoRenovado sem a data não tem o que guardar (DEV-0240): vai direto para a fila de mensagens mortas.
+    @Test
+    void renewedLinkWithoutTheFollowUpDateIsRejectedWithoutRedelivery() {
+        String withoutDate = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "personal_trainer",
+                 "occurredAt": "2027-02-20T12:00:00Z"}
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        assertThatThrownBy(() -> listener.onMessage(message(ClientEventsListener.LINK_RENEWED, withoutDate)))
+                .isInstanceOf(AmqpRejectAndDontRequeueException.class);
     }
 }

@@ -150,7 +150,9 @@ class LinkController {
             @Schema(nullable = true) Instant endedAt,
             @Schema(nullable = true) Link.Party endedBy,
 
-            @Schema(description = "Versão do último termo de consentimento aceito no vínculo.", example = "v3")
+            @Schema(
+                    description = "Versão do último termo de consentimento aceito no vínculo.",
+                    example = ConsentTerms.CURRENT_VERSION)
             String consentVersion,
 
             @Schema(

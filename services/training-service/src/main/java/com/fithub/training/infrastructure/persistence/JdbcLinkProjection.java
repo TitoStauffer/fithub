@@ -3,6 +3,7 @@ package com.fithub.training.infrastructure.persistence;
 import com.fithub.training.domain.access.LinkProjection;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,17 +19,55 @@ class JdbcLinkProjection implements LinkProjection {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Vínculo dentro da data do acompanhamento (DEV-0240): até o dia da data, inclusive, no calendário de São Paulo. Sem
+     * data (vínculo de antes da DEV-0240), vale.
+     */
+    static final String WITHIN_FOLLOW_UP =
+            " and (follow_up_until is null or follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)";
+
     @Override
-    public void activate(UUID linkId, UUID clientId, UUID professionalId, Instant occurredAt) {
-        // Se o vínculo já existe (ativado antes, ou encerrado antes de a ativação chegar), nada muda.
+    public void activate(UUID linkId, UUID clientId, UUID professionalId, Instant occurredAt, LocalDate followUpUntil) {
+        // Se o vínculo já existe (ativado antes, encerrado antes de a ativação chegar, ou criado por uma renovação que
+        // chegou antes), o estado não muda. A data só entra se for de um evento mais novo que o da data guardada.
         jdbc.sql("""
-                        insert into client_link (link_id, client_id, professional_id, status, activated_at)
-                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :at)
-                        on conflict (link_id) do nothing
+                        insert into client_link (link_id, client_id, professional_id, status, activated_at,
+                            follow_up_until, follow_up_at)
+                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :at, :until, :followUpAt)
+                        on conflict (link_id) do update set
+                            activated_at = coalesce(client_link.activated_at, excluded.activated_at),
+                            follow_up_until = case when excluded.follow_up_at is not null
+                                    and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)
+                                then excluded.follow_up_until else client_link.follow_up_until end,
+                            follow_up_at = case when excluded.follow_up_at is not null
+                                    and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)
+                                then excluded.follow_up_at else client_link.follow_up_at end
                         """)
                 .param("linkId", linkId)
                 .param("clientId", clientId)
                 .param("professionalId", professionalId)
+                .param("at", Timestamp.from(occurredAt))
+                .param("until", followUpUntil)
+                .param("followUpAt", followUpUntil == null ? null : Timestamp.from(occurredAt))
+                .update();
+    }
+
+    @Override
+    public void renew(UUID linkId, UUID clientId, UUID professionalId, LocalDate followUpUntil, Instant occurredAt) {
+        // Renovação que chega antes da ativação cria o vínculo ativo; a ativação depois só completa o activated_at. O
+        // status nunca muda aqui: encerrado continua encerrado.
+        jdbc.sql("""
+                        insert into client_link (link_id, client_id, professional_id, status, follow_up_until, follow_up_at)
+                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :until, :at)
+                        on conflict (link_id) do update set
+                            follow_up_until = excluded.follow_up_until,
+                            follow_up_at = excluded.follow_up_at
+                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at
+                        """)
+                .param("linkId", linkId)
+                .param("clientId", clientId)
+                .param("professionalId", professionalId)
+                .param("until", followUpUntil)
                 .param("at", Timestamp.from(occurredAt))
                 .update();
     }
@@ -59,11 +98,9 @@ class JdbcLinkProjection implements LinkProjection {
 
     @Override
     public boolean hasActiveLink(UUID professionalId, UUID clientId) {
-        return jdbc.sql("""
-                        select exists (select 1 from client_link
-                                        where professional_id = :professionalId and client_id = :clientId
-                                          and status = 'ACTIVE')
-                        """)
+        String activeWithinDate = "select exists (select 1 from client_link where professional_id = :professionalId"
+                + " and client_id = :clientId and status = 'ACTIVE'" + WITHIN_FOLLOW_UP + ")";
+        return jdbc.sql(activeWithinDate)
                 .param("professionalId", professionalId)
                 .param("clientId", clientId)
                 .query(Boolean.class)
@@ -72,11 +109,9 @@ class JdbcLinkProjection implements LinkProjection {
 
     @Override
     public List<UUID> activeClients(UUID professionalId) {
-        return jdbc.sql("""
-                        select client_id from client_link
-                        where professional_id = :professionalId and status = 'ACTIVE'
-                        order by activated_at
-                        """)
+        String clientsWithinDate = "select client_id from client_link where professional_id = :professionalId"
+                + " and status = 'ACTIVE'" + WITHIN_FOLLOW_UP + " order by activated_at nulls last";
+        return jdbc.sql(clientsWithinDate)
                 .param("professionalId", professionalId)
                 .query(UUID.class)
                 .list();

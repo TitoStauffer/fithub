@@ -7,11 +7,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
+import com.fithub.nutrition.domain.access.LinkProjection;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +51,9 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    LinkProjection links;
 
     @TestConfiguration
     static class Tokens {
@@ -164,6 +169,64 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         await(() -> processed(eventId), "evento processado");
     }
 
+    // --- Data do acompanhamento (DEV-0240) ---
+
+    /** O dia de hoje no calendário de São Paulo, pelo relógio do banco, o mesmo que decide o acesso. */
+    private LocalDate today() {
+        return jdbc.sql("select (now() at time zone 'America/Sao_Paulo')::date")
+                .query(LocalDate.class)
+                .single();
+    }
+
+    private String activateUntil(UUID linkId, UUID client, UUID professional, LocalDate until, String occurredAt) {
+        String payload = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "nutritionist",
+                 "consentScope": ["profile"], "followUpUntil": "%s", "occurredAt": "%s"}
+                """.formatted(linkId, client, professional, until, occurredAt);
+        assertThat(EventContracts.validate(EventContract.LINK_ACTIVATED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+        publish("client.link-activated.v1", eventId, payload);
+        return eventId;
+    }
+
+    private String renew(UUID linkId, UUID client, UUID professional, LocalDate until, String occurredAt) {
+        String payload = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "nutritionist",
+                 "followUpUntil": "%s", "occurredAt": "%s"}
+                """.formatted(linkId, client, professional, until, occurredAt);
+        assertThat(EventContracts.validate(EventContract.LINK_RENEWED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+        publish("client.link-renewed.v1", eventId, payload);
+        return eventId;
+    }
+
+    private LocalDate storedUntil(UUID linkId) {
+        return jdbc.sql("select follow_up_until from client_link where link_id = :id")
+                .param("id", linkId)
+                .query(LocalDate.class)
+                .optional()
+                .orElse(null);
+    }
+
+    /** Põe a data guardada em outro dia, como se o tempo tivesse passado. */
+    private void storeUntil(UUID linkId, LocalDate until) {
+        jdbc.sql("update client_link set follow_up_until = :until where link_id = :id")
+                .param("until", until)
+                .param("id", linkId)
+                .update();
+    }
+
+    /** Vínculo ativo com a data e a cópia do cliente projetada; devolve o id do vínculo. */
+    private UUID linkedUntil(UUID client, UUID professional, LocalDate until) throws InterruptedException {
+        UUID link = UUID.randomUUID();
+        awaitProcessed(activateUntil(link, client, professional, until, "2026-11-23T12:00:00Z"));
+        String updated = clientUpdated(client, "Ana", "2026-11-23T12:00:01Z");
+        awaitProcessed(updated);
+        return link;
+    }
+
     @Test
     void vinculoAtivoDaAcessoAosDadosBasicosDoClienteEOEncerramentoCorta() throws Exception {
         UUID link = UUID.randomUUID();
@@ -196,6 +259,155 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         awaitProcessed(ending);
 
         assertThat(view(nutri, client)).isEqualTo(404);
+    }
+
+    @Test
+    void untilTheFollowUpDateTheProfessionalSeesTheClientAndTheDayAfterNoLonger() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID link = linkedUntil(client, professional, today());
+
+        // No próprio dia da data ainda vale, na leitura e na lista do profissional.
+        assertThat(view(professional, client)).isEqualTo(200);
+        assertThat(links.activeClients(professional)).containsExactly(client);
+
+        storeUntil(link, today().minusDays(1));
+
+        assertThat(view(professional, client)).isEqualTo(404);
+        assertThat(links.hasActiveLink(professional, client)).isFalse();
+        assertThat(links.activeClients(professional)).isEmpty();
+        // A cópia dos dados básicos fica enquanto o vínculo pode ser renovado.
+        assertThat(copies(client)).isEqualTo(1);
+    }
+
+    @Test
+    void aRenewalBringsTheAccessBack() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID link = linkedUntil(client, professional, today());
+        storeUntil(link, today().minusDays(10));
+        assertThat(view(professional, client)).isEqualTo(404);
+
+        awaitProcessed(renew(link, client, professional, today().plusMonths(2), "2026-11-24T12:00:00Z"));
+
+        assertThat(storedUntil(link)).isEqualTo(today().plusMonths(2));
+        assertThat(view(professional, client)).isEqualTo(200);
+        assertThat(links.activeClients(professional)).containsExactly(client);
+    }
+
+    // Fora de ordem: a renovação chega antes da ativação, e a ativação atrasada (mais antiga) não volta a data.
+    @Test
+    void anOlderActivationNeverMovesBackTheDateOfANewerRenewal() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        LocalDate renewed = today().plusMonths(3);
+
+        awaitProcessed(renew(link, client, professional, renewed, "2026-11-25T12:00:00Z"));
+        awaitProcessed(activateUntil(link, client, professional, today().minusDays(5), "2026-11-23T12:00:00Z"));
+        // Uma renovação mais antiga que chega depois também não vale.
+        awaitProcessed(renew(link, client, professional, today().minusDays(1), "2026-11-24T12:00:00Z"));
+
+        assertThat(storedUntil(link)).isEqualTo(renewed);
+        assertThat(links.hasActiveLink(professional, client)).isTrue();
+        assertThat(jdbc.sql("select activated_at is not null from client_link where link_id = :id")
+                        .param("id", link)
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+    }
+
+    // Ativação com data chega depois de uma ativação sem data (reentrega do evento antigo): a data entra.
+    @Test
+    void anActivationWithTheDateFillsTheDateOfALinkProjectedWithoutIt() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        String legacy = UUID.randomUUID().toString();
+        activate(link, client, professional, "nutritionist", legacy);
+        awaitProcessed(legacy);
+        assertThat(storedUntil(link)).isNull();
+
+        awaitProcessed(activateUntil(link, client, professional, today().minusDays(1), "2026-11-23T12:00:00Z"));
+
+        assertThat(storedUntil(link)).isEqualTo(today().minusDays(1));
+        assertThat(links.hasActiveLink(professional, client)).isFalse();
+    }
+
+    @Test
+    void aRenewalNeverReactivatesAnEndedLink() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID link = linkedUntil(client, professional, today());
+        String ending = UUID.randomUUID().toString();
+        end(link, client, professional, "nutritionist", ending);
+        awaitProcessed(ending);
+
+        awaitProcessed(renew(link, client, professional, today().plusMonths(1), "2026-12-01T12:00:00Z"));
+
+        assertThat(jdbc.sql("select status from client_link where link_id = :id")
+                        .param("id", link)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("ENDED");
+        assertThat(view(professional, client)).isEqualTo(404);
+    }
+
+    // Vínculo de antes da DEV-0240, sem data, continua valendo até chegar um evento com a data.
+    @Test
+    void aLinkProjectedWithoutTheDateKeepsTheAccess() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        String legacy = UUID.randomUUID().toString();
+        activate(link, client, professional, "nutritionist", legacy);
+        awaitProcessed(legacy);
+
+        assertThat(storedUntil(link)).isNull();
+        assertThat(links.hasActiveLink(professional, client)).isTrue();
+        assertThat(links.activeClients(professional)).containsExactly(client);
+    }
+
+    // Renovação de vínculo do outro tipo de profissional não cria vínculo aqui (BR-03), e a de quem já excluiu a conta
+    // não volta a gravar o id do cliente (ADR-012).
+    @Test
+    void aRenewalOfTheOtherProfessionalTypeOrOfADeletedAccountIsNotProjected() throws Exception {
+        UUID otherType = UUID.randomUUID();
+        String payload = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "personal_trainer",
+                 "followUpUntil": "2027-03-01", "occurredAt": "2026-11-24T12:00:00Z"}
+                """.formatted(otherType, UUID.randomUUID(), UUID.randomUUID());
+        assertThat(EventContracts.validate(EventContract.LINK_RENEWED_V1, payload))
+                .isEmpty();
+        String otherTypeEvent = UUID.randomUUID().toString();
+        publish("client.link-renewed.v1", otherTypeEvent, payload);
+
+        UUID deleted = UUID.randomUUID();
+        jdbc.sql("insert into deleted_account (client_id, deleted_at) values (:c, now())")
+                .param("c", deleted)
+                .update();
+        UUID deletedLink = UUID.randomUUID();
+        awaitProcessed(renew(deletedLink, deleted, UUID.randomUUID(), today().plusMonths(1), "2026-11-24T12:00:00Z"));
+        awaitProcessed(otherTypeEvent);
+
+        assertThat(count("client_link", "link_id", otherType)).isZero();
+        assertThat(count("client_link", "client_id", deleted)).isZero();
+    }
+
+    @Test
+    void theDatabaseRejectsADateWithoutTheInstantOfItsEvent() {
+        UUID link = UUID.randomUUID();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("""
+                                insert into client_link (link_id, client_id, professional_id, status, activated_at,
+                                    follow_up_until, follow_up_at)
+                                values (:id, :client, :professional, 'ACTIVE', now(), current_date, null)
+                                """)
+                        .param("id", link)
+                        .param("client", UUID.randomUUID())
+                        .param("professional", UUID.randomUUID())
+                        .update())
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_client_link_follow_up");
     }
 
     @Test
