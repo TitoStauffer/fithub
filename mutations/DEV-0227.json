@@ -134,6 +134,43 @@
                 "--ci",
                 "src/features/links/links.test.tsx"
             ]
+        },
+        {
+            "id": "M8",
+            "description": "O encerramento do vínculo atual sai da transação da troca",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AcceptInvitation.java",
+            "find": "        transaction.executeWithoutResult(status -> {",
+            "replace": "        TransactionOperations.withoutTransaction().executeWithoutResult(status -> {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkSwitchTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O botão de troca ignora o consentimento desmarcado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "<Button variant=\"primary\" disabled={!agreed || busy} onPress={() => void accept(true)}>",
+            "replace": "<Button variant=\"primary\" disabled={busy} onPress={() => void accept(true)}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
         }
     ]
 }

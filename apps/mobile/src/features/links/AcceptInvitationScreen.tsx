@@ -154,7 +154,7 @@ export function AcceptInvitationScreen({
                         Ao trocar, {current} perde o acesso aos seus dados na hora e o vínculo com {current}{' '}
                         se encerra. Você continua com todo o seu histórico.
                     </Text>
-                    <Button variant="primary" disabled={busy} onPress={() => void accept(true)}>
+                    <Button variant="primary" disabled={!agreed || busy} onPress={() => void accept(true)}>
                         {preview.professionalType === 'NUTRITIONIST'
                             ? 'Trocar de nutricionista'
                             : 'Trocar de personal'}

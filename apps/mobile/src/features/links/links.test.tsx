@@ -249,7 +249,16 @@ describe('aceite do convite', () => {
         expect(accept).toHaveBeenCalledTimes(1);
 
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
-        await user.press(await screen.findByRole('button', { name: 'Trocar de personal' }));
+        // Com o consentimento desmarcado, a troca não sai (FR-11).
+        const consent = screen.getByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' });
+        await user.press(consent);
+        const swap = await screen.findByRole('button', { name: 'Trocar de personal' });
+        expect(swap).toBeDisabled();
+        await user.press(swap);
+        expect(accept).toHaveBeenCalledTimes(2);
+
+        await user.press(consent);
+        await user.press(screen.getByRole('button', { name: 'Trocar de personal' }));
         await waitFor(() => expect(accept).toHaveBeenCalledTimes(3));
         expect(accept.mock.calls[2]?.[0]).toMatchObject({ replaceCurrent: true, consent: true });
     });

@@ -1,17 +1,31 @@
 package com.fithub.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.client.application.AcceptInvitation;
+import com.fithub.client.application.ManageInvitations;
 import com.fithub.client.application.RecordProfessional;
+import com.fithub.client.domain.invitation.InvitationRepository;
+import com.fithub.client.domain.link.ConsentTerms;
+import com.fithub.client.domain.link.LinkEvents;
+import com.fithub.client.domain.link.LinkRepository;
+import com.fithub.client.domain.professional.ProfessionalDirectory;
 import com.fithub.client.domain.professional.ProfessionalType;
+import com.fithub.client.domain.profile.ClientEvents;
+import com.fithub.client.domain.profile.ClientProfileRepository;
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +39,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -45,6 +60,30 @@ class LinkSwitchTest extends ServiceIntegrationTest {
 
     @Autowired
     RecordProfessional recordProfessional;
+
+    @Autowired
+    InvitationRepository invitations;
+
+    @Autowired
+    ProfessionalDirectory professionals;
+
+    @Autowired
+    ClientProfileRepository profiles;
+
+    @Autowired
+    LinkRepository links;
+
+    @Autowired
+    LinkEvents events;
+
+    @Autowired
+    ClientEvents clientEvents;
+
+    @Autowired
+    TransactionOperations transaction;
+
+    @Autowired
+    Clock clock;
 
     private String client() throws Exception {
         String account = UUID.randomUUID().toString();
@@ -203,7 +242,9 @@ class LinkSwitchTest extends ServiceIntegrationTest {
         assertThat(linkEvents(client)).hasSize(1);
     }
 
-    // Convite já usado na troca: a transação inteira volta, e o cliente continua com o vínculo atual.
+    // O convite é válido na leitura, mas outro aceite o usa entre a leitura e a gravação: o markAccepted recusa
+    // depois de o vínculo atual já ter sido encerrado na transação. Tudo volta, inclusive o encerramento e o
+    // VinculoEncerrado, e o cliente continua com o vínculo atual.
     @Test
     void aFailureInTheMiddleKeepsTheCurrentLink() throws Exception {
         String client = client();
@@ -219,14 +260,29 @@ class LinkSwitchTest extends ServiceIntegrationTest {
                         .getContentAsString())
                 .get("code")
                 .asString();
-        // Outro cliente usa o convite antes.
-        accept(client(), "\"code\": \"%s\"".formatted(invitation), false).andExpect(status().isCreated());
+        InvitationRepository usedInTheMeantime = (InvitationRepository) Proxy.newProxyInstance(
+                InvitationRepository.class.getClassLoader(),
+                new Class<?>[] {InvitationRepository.class},
+                (proxy, method, args) ->
+                        method.getName().equals("markAccepted") ? Boolean.FALSE : invoke(method, invitations, args));
+        AcceptInvitation acceptInvitation = new AcceptInvitation(
+                usedInTheMeantime, professionals, profiles, links, events, clientEvents, transaction, clock);
 
-        accept(client, "\"code\": \"%s\"".formatted(invitation), true).andExpect(status().isGone());
+        assertThatThrownBy(() -> acceptInvitation.accept(new AcceptInvitation.Command(
+                        client, null, invitation, true, ConsentTerms.CURRENT_VERSION, true)))
+                .isInstanceOf(ManageInvitations.GoneException.class);
 
         assertThat(state(current)).isEqualTo("ACTIVE|");
         assertThat(activeLinks(client)).isEqualTo(1);
         assertThat(linkEvents(client)).hasSize(1);
+    }
+
+    private static Object invoke(Method method, Object target, Object[] args) throws Throwable {
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
     }
 
     @Test

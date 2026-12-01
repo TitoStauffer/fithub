@@ -61,7 +61,6 @@ public class AcceptInvitation {
         this.clock = clock;
     }
 
-    /** O que o cliente enviou. {@code clientAccount} vem sempre do token. */
     /**
      * O que o cliente enviou. {@code clientAccount} vem sempre do token. {@code replaceCurrent} confirma a troca: o
      * vínculo atual do mesmo tipo é encerrado no mesmo passo (DEV-0227).

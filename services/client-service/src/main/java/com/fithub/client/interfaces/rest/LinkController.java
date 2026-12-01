@@ -124,7 +124,7 @@ class LinkController {
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                        schema = @Schema(implementation = ApiProblem.class))),
+                                        schema = @Schema(implementation = CurrentLinkProblem.class))),
                 @ApiResponse(
                         responseCode = "410",
                         description = "Convite vencido, já usado ou cancelado.",

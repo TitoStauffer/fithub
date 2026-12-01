@@ -698,6 +698,22 @@ export interface components {
             /** @description Link do convite; só aparece nesta resposta. */
             link?: string;
         };
+        /** @description Erro do aceite no formato Problem Details (RFC 9457). */
+        CurrentLinkProblem: {
+            /** @description Nome do profissional atual do mesmo tipo; presente só quando a troca pode ser confirmada com replaceCurrent. */
+            currentProfessionalName?: string | null;
+            /** @description Mensagem para a pessoa, em português. */
+            detail?: string;
+            instance?: string | null;
+            /** Format: int32 */
+            status?: number;
+            title?: string;
+            /**
+             * @description URI do tipo do erro.
+             * @example about:blank
+             */
+            type?: string;
+        };
         /** @description Data nova do acompanhamento. */
         FollowUpRequest: {
             /**
@@ -1847,7 +1863,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["CurrentLinkProblem"];
                 };
             };
             /** @description Convite vencido, já usado ou cancelado. */
