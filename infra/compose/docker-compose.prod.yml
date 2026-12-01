@@ -298,6 +298,9 @@ services:
       S3_ACCESS_KEY: ${NUTRITION_S3_ACCESS_KEY:?defina NUTRITION_S3_ACCESS_KEY no .env}
       S3_SECRET_KEY: ${NUTRITION_S3_SECRET_KEY:?defina NUTRITION_S3_SECRET_KEY no .env}
       LOGGING_FILE_NAME: /logs/nutrition-service.log
+      # A TACO (591 alimentos do CSV versionado) entra a cada subida, sem duplicar nem apagar (DEV-0257, ADR-011).
+      # O catálogo do wger fica desligado na produção até o Tito decidir (licença e o pacote do E16).
+      FITHUB_FOODS_IMPORT_ENABLED: "true"
 
   # Web do profissional (DEV-0176): estáticos num nginx sem privilégio, em / pelo Traefik.
   web:
