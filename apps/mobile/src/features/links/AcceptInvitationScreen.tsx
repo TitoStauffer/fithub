@@ -3,6 +3,7 @@ import { ApiProblemError, type InvitationPreview } from '../../lib/api';
 import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
+import { monthsLabel } from './followUp';
 import { PROFESSIONAL_LABELS, SHARED_DATA_LABELS, type LinksApi } from './linksApi';
 
 type Target = { token: string } | { code: string };
@@ -111,6 +112,12 @@ export function AcceptInvitationScreen({
                     <Text key={item}>• {SHARED_DATA_LABELS[item] ?? item}</Text>
                 ))}
             </Card>
+            {preview.followUpMonths ? (
+                <Text variant="bodyStrong">
+                    Acompanhamento de {monthsLabel(preview.followUpMonths)} a partir de hoje. Depois disso, o
+                    profissional deixa de ver os seus dados, a menos que renove.
+                </Text>
+            ) : null}
             <Text>{preview.termsText}</Text>
             <Text variant="secondary" color="textSecondary">
                 Termo de consentimento, versão {preview.termsVersion}

@@ -48,6 +48,7 @@ const PREVIEW: InvitationPreview = {
     expiresAt: '2026-11-30T12:00:00Z',
     termsVersion: 'v1',
     termsText: 'Ao aceitar, você autoriza este profissional a ver seus dados.',
+    followUpMonths: 2,
 };
 
 const profileApi: ProfileApi = {
@@ -87,6 +88,22 @@ describe('aceite do convite', () => {
         expect(await screen.findByText('• Seu perfil de saúde')).toBeOnTheScreen();
         expect(screen.getByText('• Suas fotos de evolução')).toBeOnTheScreen();
         expect(screen.getByText('Termo de consentimento, versão v1')).toBeOnTheScreen();
+    });
+
+    it('a tela de aceite mostra por quanto tempo vai o acompanhamento (DEV-0226)', async () => {
+        await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links()}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+
+        expect(
+            await screen.findByText(
+                'Acompanhamento de 2 meses a partir de hoje. Depois disso, o profissional deixa de ver os seus dados, a menos que renove.',
+            ),
+        ).toBeOnTheScreen();
     });
 
     it('só aceita com a confirmação explícita, e envia o consentimento com a versão mostrada', async () => {
@@ -212,6 +229,65 @@ describe('vínculos', () => {
         expect(await screen.findByText('Personal trainer · Ativo')).toBeOnTheScreen();
         expect(screen.getByText('Nutricionista · Encerrado')).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Encerrar vínculo com Nina' })).not.toBeOnTheScreen();
+    });
+
+    const NOW = new Date(2026, 10, 23, 10, 0);
+
+    it('o vínculo ativo mostra até quando vai o acompanhamento (DEV-0226)', async () => {
+        const list = jest.fn(async () => [{ ...LINKS[0], followUpUntil: '2027-02-23', expired: false }]);
+        await render(<LinksScreen api={links({ list })} onDone={jest.fn()} now={NOW} />);
+
+        expect(await screen.findByText('Acompanhamento até 23/02/2027')).toBeOnTheScreen();
+        expect(screen.getByText('Personal trainer · Ativo')).toBeOnTheScreen();
+    });
+
+    it('de 7 dias antes até a data, o app avisa que o acompanhamento está acabando', async () => {
+        const list = jest.fn(async () => [
+            { ...LINKS[0], followUpUntil: '2026-11-30', expired: false },
+            { ...LINKS[0], id: 'l3', professionalName: 'Nina', followUpUntil: '2026-11-23', expired: false },
+            { ...LINKS[0], id: 'l4', professionalName: 'Rui', followUpUntil: '2026-12-01', expired: false },
+            { ...LINKS[0], id: 'l5', professionalName: 'Lia', followUpUntil: '2026-11-24', expired: false },
+        ]);
+        await render(<LinksScreen api={links({ list })} onDone={jest.fn()} now={NOW} />);
+
+        expect(
+            await screen.findByText(
+                'O acompanhamento com Paula termina em 7 dias (30/11/2026). Para continuar, combine a renovação com Paula.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.getByText(/O acompanhamento com Nina termina hoje \(23\/11\/2026\)/)).toBeOnTheScreen();
+        expect(
+            screen.getByText(/O acompanhamento com Lia termina amanhã \(24\/11\/2026\)/),
+        ).toBeOnTheScreen();
+        // A 8 dias, ainda sem aviso.
+        expect(screen.getByText('Acompanhamento até 01/12/2026')).toBeOnTheScreen();
+    });
+
+    it('vencido, o app explica que o profissional não vê mais os dados e até quando ele renova', async () => {
+        const user = userEvent.setup();
+        const api = links({
+            list: jest.fn(async () => [{ ...LINKS[0], followUpUntil: '2026-11-20', expired: true }]),
+        });
+        await render(<LinksScreen api={api} onDone={jest.fn()} now={NOW} />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'O acompanhamento com Paula venceu em 20/11/2026. Paula não vê mais os seus dados. Ainda dá para renovar até 20/12/2026: combine com Paula. Depois disso, o vínculo se encerra.',
+        );
+        expect(screen.getByText('Personal trainer · Vencido')).toBeOnTheScreen();
+        // O cliente continua podendo encerrar.
+        await user.press(screen.getByRole('button', { name: 'Encerrar vínculo com Paula' }));
+        await user.press(screen.getByRole('button', { name: 'Confirmar encerramento' }));
+        expect(api.end).toHaveBeenCalledWith('l1');
+    });
+
+    it('o vínculo encerrado pelo sistema aparece como encerrado, sem aviso de data', async () => {
+        const list = jest.fn(async () => [
+            { ...LINKS[1], endedBy: 'SYSTEM' as never, followUpUntil: '2026-10-01', expired: false },
+        ]);
+        await render(<LinksScreen api={links({ list })} onDone={jest.fn()} now={NOW} />);
+
+        expect(await screen.findByText('Nutricionista · Encerrado')).toBeOnTheScreen();
+        expect(screen.queryByText(/Acompanhamento até|venceu|termina/)).not.toBeOnTheScreen();
     });
 
     it('encerrar pede confirmação; cancelar não encerra', async () => {

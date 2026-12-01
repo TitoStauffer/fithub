@@ -249,6 +249,9 @@ describe('clientes', () => {
 
     it('mostra até quando vai o acompanhamento, quem vence em 7 dias e quem está vencido (DEV-0225)', async () => {
         const today = isoDay(new Date());
+        const next = new Date();
+        next.setDate(next.getDate() + 1);
+        const tomorrow = isoDay(next);
         reply('GET', '/professionals/me/clients', {
             status: 200,
             body: [
@@ -267,16 +270,19 @@ describe('clientes', () => {
                     followUpUntil: '2026-01-10',
                     expired: true,
                 },
+                { ...CLIENTS[0], linkId: 'l4', clientName: 'Duda', followUpUntil: tomorrow, expired: false },
             ],
         });
         renderAt('/app');
 
         const table = await screen.findByRole('table', { name: 'Clientes vinculados' });
-        const [ana, bia, caio] = within(table).getAllByRole('row').slice(1);
+        const [ana, bia, caio, duda] = within(table).getAllByRole('row').slice(1);
         expect(ana).toHaveTextContent(formatDay(plusMonths(today, 2)));
         expect(ana).not.toHaveTextContent(/Vence|Vencido/);
         expect(bia).toHaveTextContent('Vence hoje');
         expect(caio).toHaveTextContent('Vencido');
+        // Singular: falta um dia (LOW do Code Review do #454).
+        expect(duda).toHaveTextContent('Vence amanhã');
     });
 
     it('renova a data pelo atalho e a lista mostra a data nova', async () => {

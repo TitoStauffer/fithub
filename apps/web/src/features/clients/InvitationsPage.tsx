@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Label } from '@/components/ui/field';
+import { Input, Label, Select } from '@/components/ui/field';
 import { ApiProblemError } from '@/lib/api';
 import type { CreatedInvitation } from '@/lib/clientApi';
 
@@ -85,8 +85,8 @@ export function InvitationsPage() {
                     ) : null}
                     <Label className="block space-y-1">
                         <span>Duração do acompanhamento</span>
-                        <select
-                            className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                        <Select
+                            className="block w-full"
                             value={months}
                             onChange={(event) => setMonths(Number(event.target.value))}
                         >
@@ -95,7 +95,7 @@ export function InvitationsPage() {
                                     {monthsLabel(option)}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                         <span className="block text-xs text-muted-foreground">
                             Conta a partir do aceite. Depois da data, você deixa de ver os dados do cliente
                             até renovar.

@@ -31,7 +31,10 @@ function activityText(activity: Activity): string {
 
 function followUpText(status: FollowUpStatus): string | undefined {
     if (status.kind === 'expired') return 'Vencido';
-    if (status.kind === 'ending') return status.days === 0 ? 'Vence hoje' : `Vence em ${status.days} dias`;
+    if (status.kind === 'ending') {
+        if (status.days === 0) return 'Vence hoje';
+        return status.days === 1 ? 'Vence amanhã' : `Vence em ${status.days} dias`;
+    }
     return undefined;
 }
 
