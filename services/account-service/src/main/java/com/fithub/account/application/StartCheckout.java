@@ -95,8 +95,8 @@ public class StartCheckout {
                     new Pricing.Offer(open.get().value(), open.get().launch()));
         }
         LocalDate today = LocalDate.ofInstant(now, ZONE);
-        LocalDate trialEnd = LocalDate.ofInstant(subscription.trialEndsAt(), ZONE);
-        LocalDate firstDueDate = trialEnd.isAfter(today) ? trialEnd : today;
+        // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
+        LocalDate firstDueDate = today;
         Pricing.Offer offer = pricing.offerOn(today);
         PaymentGateway.Checkout checkout = gateway.createCheckout(professionalId, offer.value(), firstDueDate);
         records.addCheckout(checkout.id(), checkout.link(), professionalId, offer.launch(), offer.value(), now);

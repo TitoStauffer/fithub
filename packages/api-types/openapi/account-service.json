@@ -125,6 +125,12 @@
       },
       "Subscription" : {
         "properties" : {
+          "maxActiveClients" : {
+            "description" : "Limite de clientes ativos do plano em vigor; nulo é sem limite.",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
           "offer" : {
             "$ref" : "#/components/schemas/SubscriptionOffer",
             "description" : "A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço."
@@ -135,21 +141,13 @@
             "type" : [ "string", "null" ]
           },
           "plan" : {
-            "enum" : [ "PROFESSIONAL_MONTHLY" ],
+            "description" : "O plano em vigor agora (DEV-0230): o pago enquanto o período pago vale, o START depois.",
+            "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
             "type" : "string"
           },
           "status" : {
-            "description" : "TRIAL no teste grátis, ACTIVE com período pago, EXPIRED sem nenhum dos dois.",
-            "enum" : [ "TRIAL", "ACTIVE", "EXPIRED" ],
-            "type" : "string"
-          },
-          "trialEndsAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "validUntil" : {
-            "description" : "Até quando o profissional pode prescrever: o maior entre o teste e o pago.",
-            "format" : "date-time",
+            "description" : "ACTIVE com período pago valendo; FREE no plano Início.",
+            "enum" : [ "ACTIVE", "FREE" ],
             "type" : "string"
           }
         },

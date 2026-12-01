@@ -9,13 +9,13 @@ import { useApiFetch } from '@/features/auth/useApiFetch';
 import { fetchMySubscription, startSubscriptionCheckout, type Subscription } from '@/lib/api';
 import { config } from '@/lib/config';
 
-import { DATE, daysLeft, offerText, subscriptionKey } from './subscription';
+import { DATE, offerText, subscriptionKey } from './subscription';
 
 /**
  * Plano e assinatura do profissional (DEV-0102, PRD seção 9.2): o estado, o preço da oferta e o checkout do Asaas.
  * Na volta do checkout, o aviso só diz o que aconteceu: quem confirma o pagamento é o webhook do Asaas, não a volta.
  */
-export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
+export function SubscriptionPage() {
     const apiFetch = useApiFetch();
     const queryClient = useQueryClient();
     const [search] = useSearchParams();
@@ -70,8 +70,8 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
 
             {subscription.data ? (
                 <Card className="max-w-xl space-y-4">
-                    <StatusBadge status={subscription.data.status} />
-                    <SubscriptionStatus subscription={subscription.data} now={now} />
+                    <StatusBadge plan={subscription.data.plan} />
+                    <SubscriptionStatus subscription={subscription.data} />
                     {subscription.data.offer ? (
                         <p>
                             <span className="font-medium">Plano mensal:</span>{' '}
@@ -102,39 +102,40 @@ export function SubscriptionPage({ now = new Date() }: { now?: Date }) {
 
 const BADGE = 'inline-block rounded-full px-2 py-0.5 text-xs font-medium';
 
-/** O estado em etiqueta (DEV-0217); a frase completa vem logo abaixo, então nunca fica só na cor. */
-function StatusBadge({ status }: { status: Subscription['status'] }) {
-    if (status === 'TRIAL')
-        return <span className={`${BADGE} bg-accent text-accent-foreground`}>Teste grátis</span>;
-    if (status === 'ACTIVE')
-        return <span className={`${BADGE} bg-accent text-accent-foreground`}>Ativa</span>;
-    return <span className={`${BADGE} border border-destructive/40 bg-card text-destructive`}>Vencida</span>;
+const PLAN_NAMES: Record<Subscription['plan'], string> = {
+    START: 'Início',
+    PROFESSIONAL: 'Profissional',
+    UNLIMITED: 'Ilimitado',
+};
+
+/** O plano em vigor em etiqueta (DEV-0217, DEV-0230); a frase completa vem logo abaixo, então nunca fica só na cor. */
+function StatusBadge({ plan }: { plan: Subscription['plan'] }) {
+    return <span className={`${BADGE} bg-accent text-accent-foreground`}>{PLAN_NAMES[plan]}</span>;
+}
+
+/** Quantos clientes ativos o plano permite, em texto. */
+function limitText(max: Subscription['maxActiveClients']): string {
+    if (max == null) return 'sem limite de clientes ativos';
+    if (max === 0) return 'nenhum cliente ativo';
+    return max === 1 ? 'até 1 cliente ativo' : `até ${max} clientes ativos`;
 }
 
 /** O estado em texto, nunca só por cor (critério de acessibilidade). */
-function SubscriptionStatus({ subscription, now }: { subscription: Subscription; now: Date }) {
-    if (subscription.status === 'TRIAL') {
-        const days = daysLeft(subscription.trialEndsAt, now);
+function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
+    if (subscription.status === 'ACTIVE' && subscription.paidUntil) {
         return (
             <p>
-                <span className="font-medium">Estado:</span> em teste grátis.{' '}
-                {days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`} (até{' '}
-                {DATE.format(new Date(subscription.trialEndsAt))}).
-            </p>
-        );
-    }
-    if (subscription.status === 'ACTIVE') {
-        return (
-            <p>
-                <span className="font-medium">Estado:</span> ativa, até{' '}
-                {DATE.format(new Date(subscription.validUntil))}.
+                <span className="font-medium">Estado:</span> plano {PLAN_NAMES[subscription.plan]} ativo, até{' '}
+                {DATE.format(new Date(subscription.paidUntil))}, com{' '}
+                {limitText(subscription.maxActiveClients)}.
             </p>
         );
     }
     return (
-        <Alert tone="attention" role="alert">
-            <span className="font-medium">Estado:</span> vencida. Criar, editar e publicar fichas e planos
-            fica bloqueado até você assinar; o que já foi entregue continua com os clientes.
-        </Alert>
+        <p>
+            <span className="font-medium">Estado:</span> plano Início, grátis, com{' '}
+            {limitText(subscription.maxActiveClients)}. Acima disso, criar e editar fichas e planos fica
+            bloqueado até você assinar; o que já foi entregue continua com os clientes.
+        </p>
     );
 }

@@ -1,6 +1,7 @@
 package com.fithub.account.domain.subscription;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,10 +14,19 @@ public interface SubscriptionRepository {
     Optional<Subscription> findByProfessional(UUID professionalId);
 
     /**
-     * Estende o período pago até {@code until} (DEV-0100); um pagamento mais antigo que chega depois nunca encurta.
-     * Devolve a assinatura como ficou, ou vazio se o profissional não tem assinatura.
+     * Estende o período pago até {@code until} no plano {@code plan} (DEV-0100, DEV-0230); um pagamento mais antigo que
+     * chega depois nunca encurta. Devolve a assinatura como ficou, ou vazio se o profissional não tem assinatura.
      */
-    Optional<Subscription> extendPaidUntil(UUID professionalId, Instant until);
+    Optional<Subscription> extendPaidUntil(UUID professionalId, Instant until, Subscription.Plan plan);
+
+    /** Todas as assinaturas, para republicar o evento quando o catálogo dos planos muda (DEV-0230). */
+    List<Subscription> all();
+
+    /**
+     * Registra {@code fingerprint} como os limites já publicados. Devolve verdadeiro só para quem trocou a impressão
+     * digital: com duas instâncias subindo juntas, uma só republica.
+     */
+    boolean claimCatalog(String fingerprint, Instant now);
 
     /**
      * Encerra o período pago em {@code at} (estorno ou chargeback, DEV-0182), nunca depois do que já estava. Devolve a

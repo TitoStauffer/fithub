@@ -27,21 +27,29 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   cada `fithub.professional.role-retry.interval` (30 s) e desliga com
   `fithub.professional.role-retry.enabled=false`.
 
-## Assinatura (DEV-0099)
+## Assinatura e planos (DEV-0099, DEV-0230)
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /professionals/me/subscription` | profissional | Plano, estado (`TRIAL`, `ACTIVE`, `EXPIRED`), fim do teste, período pago, `validUntil` e a oferta para quem assina hoje (`offer`: valor, se é de lançamento, por quantos meses e o preço cheio, DEV-0102); 404 sem cadastro |
+| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e a oferta para quem assina hoje (`offer`, DEV-0102); 404 sem cadastro |
 
-- Todo profissional novo nasce em teste grátis, na mesma transação do cadastro. A duração vem de
-  `fithub.subscription.trial-days` (padrão 14). Os cadastros anteriores à V5 ganharam 14 dias a partir da migration.
-- O estado não é guardado: sai das datas na leitura. Período pago no futuro é `ACTIVE`; senão, teste no futuro é
-  `TRIAL`; senão, `EXPIRED`. `validUntil` é a maior das duas datas.
-- O cadastro grava o `AssinaturaAlterada` (`account.subscription-changed.v1`) no outbox, na mesma transação, com
-  `active` e o `validUntil` do teste (DEV-0101). Com a data, training e nutrition bloqueiam sozinhos quando ela passa,
-  sem rotina agendada aqui.
-- Um plano no MVP (`PROFESSIONAL_MONTHLY`). O período pago só muda pelo pagamento (DEV-0100), que estende e nunca
-  encurta.
+- **Catálogo dos planos** em `fithub.plans.*` (`application.yml`): preço mensal e limite de clientes ativos do
+  Início, do Profissional e do Ilimitado, cada um sobrescrito por variável de ambiente
+  (`FITHUB_PLAN_START_MAX_CLIENTS`, `FITHUB_PLAN_PROFESSIONAL_PRICE` etc.). Limite vazio é sem limite, e zero é
+  aceito. Catálogo incoerente (Início pago, plano pago grátis, plano mais caro com limite menor) impede o serviço de
+  subir. O painel de admin para esses números é a DEV-0245.
+- Todo profissional novo nasce no Início, sem prazo, na mesma transação do cadastro: o teste de 14 dias saiu. A V9 levou
+  quem estava no teste para o Início e quem pagou o plano antigo para o Ilimitado, até o fim do período pago.
+- O plano em vigor não é guardado: sai das datas na leitura. Período pago no futuro vale o plano pago; senão, o Início.
+  Até a DEV-0232 (cobrança por plano), o pagamento confirmado vale como o Ilimitado.
+- O cadastro e cada mudança do período pago gravam o `AssinaturaAlterada` (`account.subscription-changed.v1`) no
+  outbox, na mesma transação, com `active: true`, sem `validUntil`, e os limites: o do plano pago até o `paidUntil`
+  e o do Início (`freeMaxActiveClients`) depois. Training e nutrition trocam de limite sozinhos quando o período pago
+  acaba, sem rotina agendada aqui; o bloqueio pela contagem de clientes é a DEV-0246.
+- Ao subir, se os limites do catálogo não são os já publicados (`plan_catalog_state`), o serviço republica o evento de
+  todos os profissionais, na transação que registra os limites novos: uma vez por mudança, mesmo com duas instâncias.
+  Mudar só o preço não republica nada.
+- O período pago só muda pelo pagamento (DEV-0100), que estende e nunca encurta.
 
 ## Pagamento pelo Asaas (DEV-0100)
 

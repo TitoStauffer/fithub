@@ -66,6 +66,19 @@ fithub:
       launch: ${FITHUB_SUBSCRIPTION_LAUNCH_PRICE:150.00}
       launch-months: ${FITHUB_SUBSCRIPTION_LAUNCH_MONTHS:3}
       launch-until: ${FITHUB_SUBSCRIPTION_LAUNCH_UNTIL:2027-06-30}
+  plans:
+    # Planos do profissional por faixa de clientes ativos (DEV-0230, PRD seção 9.2). Mudar um número é trocar a
+    # variável e reiniciar o serviço; a mudança de limite republica o evento de todos os profissionais. Limite vazio é
+    # sem limite, e zero é aceito (nenhum cliente sem assinar).
+    start:
+      price: ${FITHUB_PLAN_START_PRICE:0.00}
+      max-active-clients: ${FITHUB_PLAN_START_MAX_CLIENTS:3}
+    professional:
+      price: ${FITHUB_PLAN_PROFESSIONAL_PRICE:49.90}
+      max-active-clients: ${FITHUB_PLAN_PROFESSIONAL_MAX_CLIENTS:15}
+    unlimited:
+      price: ${FITHUB_PLAN_UNLIMITED_PRICE:99.90}
+      max-active-clients: ${FITHUB_PLAN_UNLIMITED_MAX_CLIENTS:}
   payment:
     # Asaas (DEV-0100): sandbox por padrão. A chave e o token do webhook vêm só do ambiente; sem eles, o checkout falha
     # e o webhook recusa tudo.

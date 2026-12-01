@@ -1,5 +1,7 @@
 package com.fithub.account.infrastructure.messaging;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.commons.messaging.OutboxWriter;
@@ -8,9 +10,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Grava o {@code AssinaturaAlterada} no outbox (DEV-0101): routing key {@code account.subscription-changed.v1}. O
- * {@code validUntil} deixa cada serviço bloquear sozinho quando o teste ou o período pago acaba, sem rotina agendada
- * aqui para avisar.
+ * Grava o {@code AssinaturaAlterada} no outbox (DEV-0101, DEV-0230): routing key
+ * {@code account.subscription-changed.v1}. Com os planos por faixa, a assinatura nunca bloqueia por si: o evento leva
+ * os limites de clientes ativos, o do plano pago até o {@code paidUntil} e o do Início depois, e cada serviço troca de
+ * limite sozinho quando o período pago acaba, sem rotina agendada aqui para avisar.
  */
 @Component
 class OutboxSubscriptionEvents implements SubscriptionEvents {
@@ -18,22 +21,43 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
     static final String CHANGED = "account.subscription-changed.v1";
 
     private final OutboxWriter outbox;
+    private final PlanCatalog catalog;
 
-    OutboxSubscriptionEvents(OutboxWriter outbox) {
+    OutboxSubscriptionEvents(OutboxWriter outbox, PlanCatalog catalog) {
         this.outbox = outbox;
+        this.catalog = catalog;
     }
 
-    /** Payload v1, com o {@code validUntil} opcional acrescentado de forma compatível. */
-    record Changed(UUID professionalId, boolean active, Instant occurredAt, Instant validUntil) {}
+    /**
+     * Payload v1. Sem {@code validUntil}, o consumidor anterior à DEV-0246 segue o {@code active} e não bloqueia; os
+     * limites são campos opcionais acrescentados de forma compatível. Campo nulo não sai no JSON: limite ausente é sem
+     * limite.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Changed(
+            UUID professionalId,
+            boolean active,
+            Instant occurredAt,
+            Instant paidUntil,
+            Integer maxActiveClients,
+            Integer freeMaxActiveClients) {}
 
     @Override
     public void changed(Subscription subscription, Instant now) {
+        boolean paid = subscription.status(now) == Subscription.Status.ACTIVE;
         outbox.append(
                 CHANGED,
                 new Changed(
                         subscription.professionalId(),
-                        subscription.status(now) != Subscription.Status.EXPIRED,
+                        true,
                         now,
-                        subscription.validUntil()));
+                        paid ? subscription.paidUntil() : null,
+                        paid ? limitOf(subscription.plan()) : null,
+                        limitOf(Subscription.Plan.START)));
+    }
+
+    private Integer limitOf(Subscription.Plan plan) {
+        var max = catalog.of(plan).maxActiveClients();
+        return max.isPresent() ? max.getAsInt() : null;
     }
 }

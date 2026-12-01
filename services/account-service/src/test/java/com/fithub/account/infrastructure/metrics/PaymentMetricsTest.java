@@ -144,7 +144,7 @@ class PaymentMetricsTest extends ServiceIntegrationTest {
                 .params(id, id.toString(), type, personal ? "CREF" : "CRN", personal ? "G" : null, organization)
                 .update();
         jdbc.sql("insert into subscription (professional_id, plan, trial_ends_at, paid_until, created_at)"
-                        + " values (?, 'PROFESSIONAL_MONTHLY', ?, null, now() - interval '90 days')")
+                        + " values (?, 'START', ?, null, now() - interval '90 days')")
                 .params(id, Timestamp.from(trialEndsAt))
                 .update();
         if (dueDates.length == 0) {

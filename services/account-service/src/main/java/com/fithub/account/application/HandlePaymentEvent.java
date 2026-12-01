@@ -3,6 +3,7 @@ package com.fithub.account.application;
 import com.fithub.account.domain.payment.PaymentGateway;
 import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.payment.Pricing;
+import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -149,7 +150,8 @@ public class HandlePaymentEvent {
         Instant paidUntil =
                 payment.dueDate().plusMonths(1).plusDays(1).atStartOfDay(ZONE).toInstant();
         subscriptions
-                .extendPaidUntil(subscription.get().professionalId(), paidUntil)
+                // Até a DEV-0232 (cobrança por plano), o checkout vende um plano só, e ele vale como o Ilimitado.
+                .extendPaidUntil(subscription.get().professionalId(), paidUntil, Subscription.Plan.UNLIMITED)
                 .ifPresent(changed -> events.changed(changed, now));
         endLaunchAfterLastMonth(subscription.get(), now);
     }

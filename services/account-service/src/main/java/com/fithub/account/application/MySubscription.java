@@ -2,6 +2,7 @@ package com.fithub.account.application;
 
 import com.fithub.account.domain.payment.Pricing;
 import com.fithub.account.domain.professional.ProfessionalRepository;
+import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -24,19 +25,27 @@ public class MySubscription {
     private final ProfessionalRepository professionals;
     private final SubscriptionRepository subscriptions;
     private final Pricing pricing;
+    private final PlanCatalog catalog;
     private final Clock clock;
 
     public MySubscription(
-            ProfessionalRepository professionals, SubscriptionRepository subscriptions, Pricing pricing, Clock clock) {
+            ProfessionalRepository professionals,
+            SubscriptionRepository subscriptions,
+            Pricing pricing,
+            PlanCatalog catalog,
+            Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
         this.pricing = pricing;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
     /**
      * A assinatura, o estado agora e a oferta para quem assina hoje.
      *
+     * @param plan o plano em vigor agora (DEV-0230)
+     * @param terms o preço e o limite de clientes ativos do plano em vigor
      * @param offer o valor da primeira cobrança e se ele é o de lançamento
      * @param launchMonths quantos meses pagos o preço de lançamento vale
      * @param regular o preço cheio, depois do lançamento
@@ -44,6 +53,8 @@ public class MySubscription {
     public record View(
             Subscription subscription,
             Subscription.Status status,
+            Subscription.Plan plan,
+            PlanCatalog.Terms terms,
             Pricing.Offer offer,
             int launchMonths,
             BigDecimal regular) {}
@@ -56,8 +67,15 @@ public class MySubscription {
                 .flatMap(professional -> subscriptions.findByProfessional(professional.id()))
                 .map(subscription -> {
                     Pricing.Offer offer = pricing.offerOn(LocalDate.ofInstant(now, ZONE));
+                    Subscription.Plan plan = subscription.planAt(now);
                     return new View(
-                            subscription, subscription.status(now), offer, pricing.launchMonths(), pricing.monthly());
+                            subscription,
+                            subscription.status(now),
+                            plan,
+                            catalog.of(plan),
+                            offer,
+                            pricing.launchMonths(),
+                            pricing.monthly());
                 });
     }
 }
