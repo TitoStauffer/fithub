@@ -119,6 +119,11 @@ export interface components {
             type: "PERSONAL" | "NUTRITIONIST";
         };
         Subscription: {
+            /**
+             * Format: int32
+             * @description Limite de clientes ativos do plano em vigor; nulo é sem limite.
+             */
+            maxActiveClients?: number | null;
             /** @description A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço. */
             offer?: components["schemas"]["SubscriptionOffer"];
             /**
@@ -126,20 +131,16 @@ export interface components {
              * @description Até quando o período pago vale; nulo enquanto nada foi pago.
              */
             paidUntil?: string | null;
-            /** @enum {string} */
-            plan?: "PROFESSIONAL_MONTHLY";
             /**
-             * @description TRIAL no teste grátis, ACTIVE com período pago, EXPIRED sem nenhum dos dois.
+             * @description O plano em vigor agora (DEV-0230): o pago enquanto o período pago vale, o START depois.
              * @enum {string}
              */
-            status?: "TRIAL" | "ACTIVE" | "EXPIRED";
-            /** Format: date-time */
-            trialEndsAt?: string;
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
             /**
-             * Format: date-time
-             * @description Até quando o profissional pode prescrever: o maior entre o teste e o pago.
+             * @description ACTIVE com período pago valendo; FREE no plano Início.
+             * @enum {string}
              */
-            validUntil?: string;
+            status?: "ACTIVE" | "FREE";
         };
         SubscriptionCheckout: {
             /** @description Página de pagamento do Asaas, só com cartão de crédito. */

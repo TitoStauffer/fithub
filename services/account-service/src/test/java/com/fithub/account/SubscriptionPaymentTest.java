@@ -141,7 +141,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     // --- Checkout ---
 
     @Test
-    void checkoutIsCreatedWithTheLaunchPriceAndTheFirstChargeAtTheEndOfTheTrial() throws Exception {
+    void checkoutIsCreatedWithTheLaunchPriceAndTheFirstChargeToday() throws Exception {
         String account = registered();
 
         checkout(account)
@@ -154,27 +154,13 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         Map<String, Object> created = asaas.checkouts.getFirst();
         assertThat(created.get("professional")).isEqualTo(UUID.fromString(account));
         assertThat((BigDecimal) created.get("value")).isEqualByComparingTo("150.00");
-        LocalDate trialEnd = LocalDate.ofInstant(trialEndsAt(account), ZONE);
-        assertThat(created.get("due")).isEqualTo(trialEnd);
+        // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
+        assertThat(created.get("due")).isEqualTo(LocalDate.now(ZONE));
         assertThat(jdbc.sql("select launch from payment_checkout where id = ?")
                         .param(created.get("id"))
                         .query(Boolean.class)
                         .single())
                 .isTrue();
-    }
-
-    @Test
-    void afterTheTrialTheFirstChargeIsToday() throws Exception {
-        String account = registered();
-        jdbc.sql(
-                        "update subscription set trial_ends_at = now() - interval '1 day', created_at = now() - interval '20 days'"
-                                + " where professional_id = ?")
-                .param(UUID.fromString(account))
-                .update();
-
-        checkout(account).andExpect(status().isCreated());
-
-        assertThat(asaas.checkouts.getFirst().get("due")).isEqualTo(LocalDate.now(ZONE));
     }
 
     @Test
@@ -237,6 +223,12 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         // Paga o ciclo de 10/12 até o vencimento seguinte, 10/01, com 1 dia de folga para a próxima cobrança.
         Instant expected = LocalDate.of(2027, 1, 11).atStartOfDay(ZONE).toInstant();
         assertThat(paidUntil(account)).isEqualTo(expected);
+        // Até a DEV-0232, o plano vendido vale como o Ilimitado (DEV-0230).
+        assertThat(jdbc.sql("select plan from subscription where professional_id = ?")
+                        .param(UUID.fromString(account))
+                        .query(String.class)
+                        .single())
+                .isEqualTo("UNLIMITED");
         assertThat(subscriptionEvents(account) - eventsBefore).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from subscription_payment where subscription_id = ?")
                         .param(subscription)
@@ -523,7 +515,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     // --- Um checkout por vez (Code Review do PR #328) ---
 
     @Test
-    void aSecondCheckoutDuringTheTrialReusesTheOpenOne() throws Exception {
+    void aSecondCheckoutReusesTheOpenOne() throws Exception {
         String account = registered();
 
         String first = checkoutUrl(account);
@@ -850,14 +842,6 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                 .list()
                 .getFirst();
         return paid == null ? null : paid.toInstant().truncatedTo(ChronoUnit.SECONDS);
-    }
-
-    private Instant trialEndsAt(String account) {
-        return jdbc.sql("select trial_ends_at from subscription where professional_id = ?")
-                .param(UUID.fromString(account))
-                .query(Timestamp.class)
-                .single()
-                .toInstant();
     }
 
     private long subscriptionEvents(String account) {

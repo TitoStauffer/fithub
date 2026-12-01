@@ -18,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Checkout da assinatura mensal no Asaas para o profissional da conta autenticada (DEV-0100). O valor é o da oferta do
- * dia (preço de lançamento até a data de corte); a primeira cobrança vence no fim do teste grátis, ou hoje se ele já
- * acabou.
+ * dia (preço de lançamento até a data de corte); a primeira cobrança vence hoje, porque o teste grátis saiu
+ * (DEV-0230).
  * <ul>
  * <li>Com período pago valendo, ou com uma assinatura do Asaas viva, não há checkout novo: duas assinaturas cobrariam o
  * cartão todo mês (Code Review do PR #328).</li>
@@ -95,8 +95,8 @@ public class StartCheckout {
                     new Pricing.Offer(open.get().value(), open.get().launch()));
         }
         LocalDate today = LocalDate.ofInstant(now, ZONE);
-        LocalDate trialEnd = LocalDate.ofInstant(subscription.trialEndsAt(), ZONE);
-        LocalDate firstDueDate = trialEnd.isAfter(today) ? trialEnd : today;
+        // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
+        LocalDate firstDueDate = today;
         Pricing.Offer offer = pricing.offerOn(today);
         PaymentGateway.Checkout checkout = gateway.createCheckout(professionalId, offer.value(), firstDueDate);
         records.addCheckout(checkout.id(), checkout.link(), professionalId, offer.launch(), offer.value(), now);

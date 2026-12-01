@@ -86,6 +86,15 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `mutations/DEV-0153.json`.
   - **Prevenção:** migration de dados (`delete`, `update` em massa) é guarda também: cada condição do `where` entra na
     tabela de mutantes, com teste que lê o SQL do arquivo e roda numa transação desfeita.
+- **Revisão:** Code Review do PR #460, no SHA `9407db8` (MEDIUM) — DEV-0230 (#432) · **PR:** #460
+  - **Impacto:** a V9 criou a `plan_catalog_state` (PK, CHECK de linha única e `not null`) sem teste de escrita
+    direta nem mutante, e a nova lista do `ck_subscription_plan` e o `update` do fim do teste tinham teste mas não
+    mutante. No mesmo PR, guardas fora da migration (plano faltando e Ilimitado contra Profissional no catálogo,
+    plano sem preço na configuração, período pago vencido e campos nulos fora do evento) também ficaram sem mutante.
+  - **Correção:** testes de escrita direta para a `plan_catalog_state`, o `PaymentSettingsTest` e o teste do
+    período pago vencido no evento; mutantes M14 a M27 de `mutations/DEV-0230.json`.
+  - **Prevenção:** antes do PR, percorrer a migration inteira linha a linha (cada constraint, cada `update`) e cada
+    `if` novo do domínio e da configuração, e conferir um mutante para cada um, não só para os que já têm teste.
 - **Revisão:** Code Review do PR #448, no SHA `30e6bc8` (MEDIUM) — DEV-0224 (#426) · **PR:** #448
   - **Impacto:** a V19 do client-service criou a CHECK `ck_invitation_follow_up_months` (1 a 12) e o `NOT NULL` de
     `client_link.follow_up_until` sem teste de escrita direta nem mutante. O manifesto tinha 28 mutantes, mas da

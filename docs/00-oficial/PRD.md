@@ -291,9 +291,13 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   (taxa de 15% a 30%) para assinatura vendida no app.
 - **Fim do vínculo:** quando o vínculo vence ou é encerrado, o cliente ganha 30 dias de Plus. Valer uma vez por
   fim de vínculo é decisão do Agent, para revisão do Tito.
-- **Teste e preço de lançamento (decisão do Agent, para revisão do Tito):** o teste de 14 dias e o preço de
-  lançamento da DEV-0098 saem, porque o plano Início cumpre o papel do teste sem prazo. Quem estiver no teste
-  na virada tem a transição definida na tarefa dos planos do profissional.
+- **Teste e preço de lançamento:** o teste de 14 dias e o preço de lançamento da DEV-0098 saem, porque o plano
+  Início cumpre o papel do teste sem prazo. Na virada (decisão do Tito em 01/12/2026, DEV-0230), quem estava no
+  teste vai para o Início, e quem pagou o plano antigo fica no Ilimitado até o fim do período pago. Até a
+  conferência do registro (DEV-0231), o Início vale sem ela.
+- **Números em configuração (decisão do Tito em 01/12/2026):** preços e limites de clientes ativos de cada plano
+  mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. Um painel de admin para
+  esses números fica para depois do MVP (DEV-0245).
 
 **O que é grátis e o que é pago para o cliente:**
 

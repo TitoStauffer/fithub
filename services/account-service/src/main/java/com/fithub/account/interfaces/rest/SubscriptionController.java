@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.OptionalInt;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -31,30 +32,34 @@ class SubscriptionController {
 
     @Schema(name = "Subscription")
     record SubscriptionResponse(
+            @Schema(
+                    description =
+                            "O plano em vigor agora (DEV-0230): o pago enquanto o período pago vale, o START depois.")
             Subscription.Plan plan,
 
-            @Schema(description = "TRIAL no teste grátis, ACTIVE com período pago, EXPIRED sem nenhum dos dois.")
+            @Schema(description = "ACTIVE com período pago valendo; FREE no plano Início.")
             Subscription.Status status,
-
-            Instant trialEndsAt,
 
             @Schema(description = "Até quando o período pago vale; nulo enquanto nada foi pago.", nullable = true)
             Instant paidUntil,
 
-            @Schema(description = "Até quando o profissional pode prescrever: o maior entre o teste e o pago.")
-            Instant validUntil,
+            @Schema(
+                    description = "Limite de clientes ativos do plano em vigor; nulo é sem limite.",
+                    nullable = true,
+                    minimum = "0")
+            Integer maxActiveClients,
 
             @Schema(description = "A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço.")
             OfferResponse offer) {
 
         static SubscriptionResponse of(MySubscription.View view) {
             Subscription subscription = view.subscription();
+            OptionalInt max = view.terms().maxActiveClients();
             return new SubscriptionResponse(
-                    subscription.plan(),
+                    view.plan(),
                     view.status(),
-                    subscription.trialEndsAt(),
                     subscription.paidUntil(),
-                    subscription.validUntil(),
+                    max.isPresent() ? max.getAsInt() : null,
                     new OfferResponse(
                             view.offer().value(), view.offer().launch(), view.launchMonths(), view.regular()));
         }

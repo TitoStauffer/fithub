@@ -2,12 +2,12 @@ package com.fithub.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.account.application.RepublishPlanLimits;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
 import com.fithub.eventcontracts.EventContract;
@@ -17,7 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,13 +36,17 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** A assinatura do profissional ponta a ponta (DEV-0099): nasce em teste no cadastro e o estado sai das datas. */
+/**
+ * A assinatura do profissional ponta a ponta (DEV-0099, DEV-0230): nasce no Início no cadastro, o plano em vigor sai das
+ * datas, e o evento leva os limites do catálogo. Aqui o Início permite zero clientes, para provar que zero é aceito e
+ * chega ao evento como zero, não como "sem limite".
+ */
 // A data de corte do lançamento fica longe: a padrão (2027-06-30) viraria o resultado do teste com o tempo.
 @TestPropertySource(
         properties = {
             "fithub.professional.role-retry.enabled=false",
-            "fithub.subscription.trial-days=10",
-            "fithub.subscription.price.launch-until=2999-12-31"
+            "fithub.subscription.price.launch-until=2999-12-31",
+            "fithub.plans.start.max-active-clients=0"
         })
 class SubscriptionApiTest extends ServiceIntegrationTest {
 
@@ -94,121 +98,173 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
         return account;
     }
 
-    private void setDates(String account, Instant trialEndsAt, Instant paidUntil) {
-        jdbc.sql("""
-                        update subscription
-                           set trial_ends_at = :trial, paid_until = :paid, created_at = :trial - interval '20 days'
-                         where professional_id = :id
-                        """)
-                .param("trial", OffsetDateTime.ofInstant(trialEndsAt, java.time.ZoneOffset.UTC))
-                .param("paid", paidUntil == null ? null : OffsetDateTime.ofInstant(paidUntil, java.time.ZoneOffset.UTC))
+    @Autowired
+    RepublishPlanLimits republishPlanLimits;
+
+    private void setPaid(String account, String plan, Instant paidUntil) {
+        jdbc.sql("update subscription set plan = :plan, paid_until = :paid where professional_id = :id")
+                .param("plan", plan)
+                .param("paid", paidUntil == null ? null : OffsetDateTime.ofInstant(paidUntil, ZoneOffset.UTC))
                 .param("id", UUID.fromString(account))
                 .update();
     }
 
-    @Test
-    void cadastroNasceEmTesteComOsDiasConfigurados() throws Exception {
-        String account = registered();
-        Instant createdAt = jdbc.sql("select created_at from professional where account_id = :a")
-                .param("a", account)
-                .query(java.sql.Timestamp.class)
-                .single()
-                .toInstant();
+    private List<String> subscriptionEvents(String account) {
+        return jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = :id
+                         order by sequence
+                        """).param("id", account).query(String.class).list();
+    }
 
-        String body = mvc.perform(
-                        get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
+    @Test
+    void aNewProfessionalStartsOnTheStartPlanWithoutATrial() throws Exception {
+        String account = registered();
+
+        mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.plan").value("PROFESSIONAL_MONTHLY"))
-                .andExpect(jsonPath("$.status").value("TRIAL"))
+                .andExpect(jsonPath("$.plan").value("START"))
+                .andExpect(jsonPath("$.status").value("FREE"))
+                .andExpect(jsonPath("$.maxActiveClients").value(0))
                 // Nulo, não ausente: o campo vem no corpo (Code Review do PR #285).
                 .andExpect(jsonPath("$.paidUntil").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.trialEndsAt").doesNotExist())
+                .andExpect(jsonPath("$.validUntil").doesNotExist())
                 // A oferta para quem assina hoje (DEV-0102): lançamento, R$ 150 por 3 meses, R$ 200 depois.
                 .andExpect(jsonPath("$.offer.value").value(150.00))
                 .andExpect(jsonPath("$.offer.launchPrice").value(true))
                 .andExpect(jsonPath("$.offer.launchMonths").value(3))
-                .andExpect(jsonPath("$.offer.regularValue").value(200.00))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        Instant trialEndsAt = Instant.parse(JsonPath.read(body, "$.trialEndsAt"));
-        assertThat(Duration.between(createdAt, trialEndsAt)).isEqualTo(Duration.ofDays(10));
-        assertThat(Instant.parse(JsonPath.read(body, "$.validUntil"))).isEqualTo(trialEndsAt);
+                .andExpect(jsonPath("$.offer.regularValue").value(200.00));
     }
 
     @Test
-    void cadastroGravaAAssinaturaAlteradaNoOutboxPeloContrato() throws Exception {
+    void registeringWritesTheSubscriptionChangedWithTheStartLimitByTheContract() throws Exception {
         String account = registered();
-        List<String> payloads =
-                jdbc.sql("""
-                        select payload::text from fithub_outbox_event
-                         where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = :id
-                        """).param("id", account).query(String.class).list();
+
+        List<String> payloads = subscriptionEvents(account);
         assertThat(payloads).hasSize(1);
         String payload = payloads.getFirst();
         assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, payload))
                 .isEmpty();
-        Instant trialEndsAt = jdbc.sql("select trial_ends_at from subscription where professional_id = :id")
-                .param("id", UUID.fromString(account))
-                .query(java.sql.Timestamp.class)
-                .single()
-                .toInstant();
+        // Sem validUntil, o consumidor anterior à DEV-0246 segue o active e não bloqueia.
         assertThat(payload).contains("\"active\": true");
-        // O banco arredonda para microssegundos; o evento leva o instante inteiro.
-        assertThat(Instant.parse(JsonPath.read(payload, "$.validUntil")))
-                .isCloseTo(trialEndsAt, within(1, ChronoUnit.MICROS));
+        assertThat(payload).doesNotContain("validUntil", "paidUntil", "\"maxActiveClients\"");
+        assertThat((Integer) JsonPath.read(payload, "$.freeMaxActiveClients")).isZero();
     }
 
     @Test
-    void oEstadoSegueAsDatas() throws Exception {
+    void thePlanInForceFollowsThePaidPeriod() throws Exception {
         String account = registered();
         Instant now = Instant.now();
 
-        setDates(account, now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(20)));
+        setPaid(account, "PROFESSIONAL", now.plus(Duration.ofDays(20)));
         mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+                .andExpect(jsonPath("$.plan").value("PROFESSIONAL"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.maxActiveClients").value(15));
 
-        setDates(account, now.minus(Duration.ofDays(1)), now.minus(Duration.ofHours(1)));
+        setPaid(account, "UNLIMITED", now.plus(Duration.ofDays(20)));
         mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("EXPIRED"));
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.maxActiveClients").value(Matchers.nullValue()));
 
-        setDates(account, now.plus(Duration.ofDays(3)), now.minus(Duration.ofDays(1)));
+        // O período pago acabou: vale o Início, sem mudar a linha.
+        setPaid(account, "UNLIMITED", now.minus(Duration.ofHours(1)));
         mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("TRIAL"));
+                .andExpect(jsonPath("$.plan").value("START"))
+                .andExpect(jsonPath("$.status").value("FREE"))
+                .andExpect(jsonPath("$.maxActiveClients").value(0));
+    }
+
+    // Trocar um limite e reiniciar republica o evento de todos, uma vez; a impressão digital guardada é a do catálogo.
+    @Test
+    void aChangeInThePlanLimitsRepublishesTheEventOnce() throws Exception {
+        String account = registered();
+        setPaid(account, "PROFESSIONAL", Instant.now().plus(Duration.ofDays(20)));
+        // A subida já registrou os limites: sem mudança, nada é republicado.
+        assertThat(republishPlanLimits.republishIfChanged()).isZero();
+        jdbc.sql("update plan_catalog_state set fingerprint = 'limites antigos'")
+                .update();
+
+        assertThat(republishPlanLimits.republishIfChanged()).isPositive();
+        assertThat(republishPlanLimits.republishIfChanged()).isZero();
+
+        List<String> payloads = subscriptionEvents(account);
+        assertThat(payloads).hasSize(2);
+        String republished = payloads.getLast();
+        assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, republished))
+                .isEmpty();
+        assertThat((Integer) JsonPath.read(republished, "$.maxActiveClients")).isEqualTo(15);
+        assertThat((Integer) JsonPath.read(republished, "$.freeMaxActiveClients"))
+                .isZero();
+        assertThat((String) JsonPath.read(republished, "$.paidUntil")).isNotNull();
+        assertThat(jdbc.sql("select fingerprint from plan_catalog_state")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("START=0;PROFESSIONAL=15;UNLIMITED=unlimited;");
+    }
+
+    // Pago e vencido: o evento é o do Início, sem o paidUntil nem o limite do plano pago.
+    @Test
+    void anExpiredPaidPeriodIsSentAsTheStartPlan() throws Exception {
+        String account = registered();
+        setPaid(account, "UNLIMITED", Instant.now().minus(Duration.ofDays(1)));
+        jdbc.sql("update plan_catalog_state set fingerprint = 'limites antigos'")
+                .update();
+
+        assertThat(republishPlanLimits.republishIfChanged()).isPositive();
+
+        String republished = subscriptionEvents(account).getLast();
+        assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, republished))
+                .isEmpty();
+        assertThat(republished).doesNotContain("paidUntil", "\"maxActiveClients\"");
+        assertThat((Integer) JsonPath.read(republished, "$.freeMaxActiveClients"))
+                .isZero();
+    }
+
+    // Uma linha só, sempre com a impressão digital e a data: escrita direta fora disso é recusada.
+    @Test
+    void theDatabaseKeepsASingleCompletePlanCatalogState() {
+        assertThatThrownBy(() -> jdbc.sql(
+                                "insert into plan_catalog_state (id, fingerprint, published_at) values (2, 'x', now())")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_plan_catalog_state_single");
+        assertThatThrownBy(() -> jdbc.sql(
+                                "insert into plan_catalog_state (id, fingerprint, published_at) values (1, 'x', now())")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("plan_catalog_state_pkey");
+        assertThatThrownBy(() -> jdbc.sql("update plan_catalog_state set fingerprint = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fingerprint");
+        assertThatThrownBy(() -> jdbc.sql("update plan_catalog_state set published_at = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("published_at");
     }
 
     @Test
-    void bancoRecusaPlanoForaDaListaETesteQueNaoPassaDoCadastroMesmoPorEscritaDireta() throws Exception {
+    void theDatabaseRefusesAPlanOutsideTheListEvenByADirectWrite() throws Exception {
         UUID professional = UUID.fromString(registered());
         jdbc.sql("delete from subscription where professional_id = :id")
                 .param("id", professional)
                 .update();
         String insert = """
-                insert into subscription (professional_id, plan, trial_ends_at, paid_until, created_at)
-                values (:id, :plan, now() + make_interval(days => :days), null, now())
+                insert into subscription (professional_id, plan, paid_until, created_at)
+                values (:id, :plan, null, now())
                 """;
         assertThatThrownBy(() -> jdbc.sql(insert)
                         .param("id", professional)
-                        .param("plan", "PROFESSIONAL_YEARLY")
-                        .param("days", 14)
+                        .param("plan", "PROFESSIONAL_MONTHLY")
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_subscription_plan");
-        // O fim do teste precisa ser depois do cadastro: no mesmo instante, recusa.
-        assertThatThrownBy(() -> jdbc.sql(insert)
-                        .param("id", professional)
-                        .param("plan", "PROFESSIONAL_MONTHLY")
-                        .param("days", 0)
-                        .update())
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("ck_subscription_trial");
-        jdbc.sql(insert)
-                .param("id", professional)
-                .param("plan", "PROFESSIONAL_MONTHLY")
-                .param("days", 1)
-                .update();
+        jdbc.sql(insert).param("id", professional).param("plan", "START").update();
     }
 
     @Test

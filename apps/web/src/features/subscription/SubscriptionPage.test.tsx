@@ -7,20 +7,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 
-import { daysLeft, offerText } from './subscription';
+import { offerText } from './subscription';
 import { SubscriptionPage } from './SubscriptionPage';
 
 const BASE = 'http://localhost:8081/professionals/me/subscription';
-const NOW = new Date('2026-11-28T15:00:00Z');
 const LAUNCH_OFFER = { value: 150, launchPrice: true, launchMonths: 3, regularValue: 200 };
 
 function subscription(overrides: Record<string, unknown> = {}) {
     return {
-        plan: 'PROFESSIONAL_MONTHLY',
-        status: 'TRIAL',
-        trialEndsAt: '2026-12-08T15:00:00Z',
+        plan: 'START',
+        status: 'FREE',
         paidUntil: null,
-        validUntil: '2026-12-08T15:00:00Z',
+        maxActiveClients: 3,
         offer: LAUNCH_OFFER,
         ...overrides,
     };
@@ -65,7 +63,7 @@ function renderAt(path: string) {
             <AuthProvider client={fakeAuthClient({ user: userWith('personal') })}>
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
-                        <Route path="/app/assinatura" element={<SubscriptionPage now={NOW} />} />
+                        <Route path="/app/assinatura" element={<SubscriptionPage />} />
                     </Routes>
                 </MemoryRouter>
             </AuthProvider>
@@ -74,61 +72,64 @@ function renderAt(path: string) {
 }
 
 describe('tela de plano e assinatura (DEV-0102)', () => {
-    it('em teste, mostra os dias que faltam, o preço de lançamento e o botão de assinar', async () => {
+    it('no Início, mostra o limite de clientes, o preço de lançamento e o botão de assinar (DEV-0230)', async () => {
         replies.set('GET /', { status: 200, body: subscription() });
         renderAt('/app/assinatura');
 
-        expect(await screen.findByText(/em teste grátis\. Faltam 10 dias/)).toBeInTheDocument();
-        // O estado vai em etiqueta, com a frase ao lado (DEV-0217).
-        expect(screen.getByText('Teste grátis')).toHaveClass('rounded-full');
+        expect(
+            await screen.findByText(/plano Início, grátis, com até 3 clientes ativos\./),
+        ).toBeInTheDocument();
+        // O plano vai em etiqueta, com a frase ao lado (DEV-0217).
+        expect(screen.getByText('Início')).toHaveClass('rounded-full');
         expect(
             screen.getByText(/R\$\s?150,00 por mês nos 3 primeiros meses, depois R\$\s?200,00 por mês\./),
         ).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
         // O estado, o plano e o botão de assinar ficam no cartão da camada base (DEV-0217).
-        const card = screen.getByText('Teste grátis').closest('section');
+        const card = screen.getByText('Início').closest('section');
         expect(card).toHaveClass('rounded-lg', 'border-border', 'bg-card');
-        expect(card).toHaveTextContent(/em teste grátis\. Faltam 10 dias/);
+        expect(card).toHaveTextContent(/plano Início, grátis/);
         expect(card).toHaveTextContent(/Plano mensal:/);
         expect(
             within(card as HTMLElement).getByRole('button', { name: 'Assinar com cartão' }),
         ).toBeInTheDocument();
     });
 
-    it('ativa, mostra até quando vale e não oferece outro checkout', async () => {
+    it('ativa, mostra o plano, até quando vale e o limite, sem oferecer outro checkout', async () => {
         replies.set('GET /', {
             status: 200,
             body: subscription({
+                plan: 'UNLIMITED',
                 status: 'ACTIVE',
                 paidUntil: '2027-01-11T03:00:00Z',
-                validUntil: '2027-01-11T03:00:00Z',
+                maxActiveClients: null,
             }),
         });
         renderAt('/app/assinatura');
 
-        expect(await screen.findByText(/ativa, até 11\/01\/2027/)).toBeInTheDocument();
-        expect(screen.getByText('Ativa')).toHaveClass('rounded-full');
+        expect(
+            await screen.findByText(
+                /plano Ilimitado ativo, até 11\/01\/2027, com sem limite de clientes ativos/,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Ilimitado')).toHaveClass('rounded-full');
         expect(screen.queryByRole('button', { name: 'Assinar com cartão' })).not.toBeInTheDocument();
     });
 
-    it('vencida, avisa em texto que as prescrições ficam bloqueadas e mostra o preço cheio fora do lançamento', async () => {
+    // O Início pode ficar sem nenhum cliente (decisão do Tito em 01/12/2026): a frase não diz "até 0".
+    it('no Início sem clientes, diz que nenhum cliente ativo cabe e mostra o preço cheio fora do lançamento', async () => {
         replies.set('GET /', {
             status: 200,
             body: subscription({
-                status: 'EXPIRED',
-                trialEndsAt: '2026-11-01T00:00:00Z',
-                validUntil: '2026-11-01T00:00:00Z',
+                maxActiveClients: 0,
                 offer: { value: 200, launchPrice: false, launchMonths: 3, regularValue: 200 },
             }),
         });
         renderAt('/app/assinatura');
 
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-            /vencida\. Criar, editar e publicar fichas e planos fica bloqueado/,
-        );
-        // O vencimento vai no aviso de atenção, e o estado em etiqueta (DEV-0217).
-        expect(screen.getByRole('alert')).toHaveClass('bg-accent');
-        expect(screen.getByText('Vencida')).toHaveClass('rounded-full');
+        expect(
+            await screen.findByText(/plano Início, grátis, com nenhum cliente ativo\./),
+        ).toBeInTheDocument();
         expect(screen.getByText(/R\$\s?200,00 por mês\./)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
     });
@@ -179,7 +180,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         expect(await screen.findByText(/Não foi possível carregar a assinatura/)).toBeInTheDocument();
         replies.set('GET /', { status: 200, body: subscription() });
         await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-        expect(await screen.findByText(/em teste grátis/)).toBeInTheDocument();
+        expect(await screen.findByText(/plano Início, grátis/)).toBeInTheDocument();
     });
 
     it('na volta com sucesso, avisa que a confirmação vem do Asaas, põe o foco no aviso e lê o estado de novo', async () => {
@@ -206,12 +207,6 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
 });
 
 describe('regras de texto da assinatura', () => {
-    it('conta os dias que faltam, com o dia em curso como um dia inteiro e nunca negativo', () => {
-        expect(daysLeft('2026-11-29T00:00:00Z', NOW)).toBe(1);
-        expect(daysLeft('2026-11-28T15:00:00Z', NOW)).toBe(0);
-        expect(daysLeft('2026-11-01T00:00:00Z', NOW)).toBe(0);
-    });
-
     it('o preço de lançamento de 1 mês vira o 1º mês', () => {
         expect(offerText({ value: 150, launchPrice: true, launchMonths: 1, regularValue: 200 })).toMatch(
             /nos 1º mês/,

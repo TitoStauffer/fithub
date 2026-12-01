@@ -11,12 +11,10 @@ import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import com.fithub.commons.ids.UuidV7;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -38,7 +36,6 @@ public class RegisterProfessional {
     private final Clock clock;
     private final SubscriptionRepository subscriptions;
     private final SubscriptionEvents subscriptionEvents;
-    private final Duration trial;
 
     public RegisterProfessional(
             ProfessionalRepository repository,
@@ -47,8 +44,7 @@ public class RegisterProfessional {
             TransactionOperations transaction,
             Clock clock,
             SubscriptionRepository subscriptions,
-            SubscriptionEvents subscriptionEvents,
-            @Value("${fithub.subscription.trial-days:14}") int trialDays) {
+            SubscriptionEvents subscriptionEvents) {
         this.repository = repository;
         this.roles = roles;
         this.events = events;
@@ -56,11 +52,6 @@ public class RegisterProfessional {
         this.clock = clock;
         this.subscriptions = subscriptions;
         this.subscriptionEvents = subscriptionEvents;
-        // Configuração errada falha na subida, não como 500 em cada cadastro (Code Review do PR #285).
-        if (trialDays < 1) {
-            throw new IllegalArgumentException("fithub.subscription.trial-days precisa ser de pelo menos 1 dia.");
-        }
-        this.trial = Duration.ofDays(trialDays);
     }
 
     /** O que a pessoa pediu. {@code accountId} vem sempre do token, nunca do corpo da requisição. */
@@ -90,10 +81,10 @@ public class RegisterProfessional {
             // O evento vai para o outbox na mesma transação do cadastro (DEV-0030, ADR-003).
             transaction.executeWithoutResult(status -> {
                 repository.saveNew(professional, organization);
-                // Todo profissional novo nasce em teste grátis (DEV-0099).
-                Subscription subscription = Subscription.startTrial(professional.id(), now, trial);
+                // Todo profissional novo nasce no Início, sem prazo (DEV-0230; o teste de 14 dias saiu).
+                Subscription subscription = Subscription.start(professional.id(), now);
                 subscriptions.add(subscription);
-                // Training e nutrition passam a saber até quando o profissional prescreve (DEV-0101).
+                // Training e nutrition passam a saber o limite de clientes ativos do profissional (DEV-0230).
                 subscriptionEvents.changed(subscription, now);
                 events.registered(professional);
             });

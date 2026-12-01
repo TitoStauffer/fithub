@@ -102,7 +102,7 @@ class SubscriptionMetricsTest extends ServiceIntegrationTest {
                 .params(id, id.toString(), type, personal ? "CREF" : "CRN", personal ? "G" : null, organization)
                 .update();
         jdbc.sql("insert into subscription (professional_id, plan, trial_ends_at, paid_until, created_at)"
-                        + " values (?, 'PROFESSIONAL_MONTHLY', ?, ?, now() - interval '60 days')")
+                        + " values (?, 'START', ?, ?, now() - interval '60 days')")
                 .params(id, Timestamp.from(trialEndsAt), paidUntil == null ? null : Timestamp.from(paidUntil))
                 .update();
     }
