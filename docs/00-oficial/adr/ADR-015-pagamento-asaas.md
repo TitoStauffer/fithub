@@ -61,8 +61,9 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
    - no 3º pagamento confirmado, o account-service troca o valor para R$ 200 no Asaas (`PUT /v3/subscriptions/{id}`,
      com `updatePendingPayments`, porque o Asaas gera a cobrança com antecedência);
    - preço, preço de lançamento, número de meses e data de corte ficam em configuração.
-6. **Histórico das cobranças confirmadas:** alimenta as métricas de conversão do teste para pago e de retenção mensal
-   (DEV-0113, PRD seção 19), só agregadas.
+6. **Histórico das cobranças confirmadas:** alimenta as métricas de conversão para pago e de retenção mensal
+   (DEV-0113, PRD seção 19), só agregadas. Desde a DEV-0247, sem o teste grátis, a conversão é do Início para pago
+   (profissionais cadastrados com ao menos uma cobrança confirmada); a definição que vale é a da seção 19 do PRD.
 
 ## Alternativas consideradas
 

@@ -116,6 +116,11 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
       publicaram" do treino, que o `count(distinct)` de um id nulo já exclui.
   - **Prevenção:** a varredura é da consulta inteira, não do achado. Faça uma tabela condição, caso de teste e mutante
     antes de pedir revisão.
+- **Revisão:** Code Review do PR #482, no SHA `818edcd` (MEDIUM) — DEV-0247 (#459) · **PR:** #482
+  - **Impacto:** a condição do Início na métrica, `not coalesce(s.paid_until > :now, false)`, tinha só o mutante que
+    troca a condição inteira; tirar só o `coalesce` (o termo que conta quem nunca pagou) não estava provado.
+  - **Correção:** mutante M10 de `mutations/DEV-0247.json`.
+  - **Prevenção:** `coalesce`, `is null` e `is distinct from` também são termos: um mutante para cada um.
 - **Revisão:** Code Review do PR #461, no SHA `0da99f3` (MEDIUM) — DEV-0246 (#458) · **PR:** #461
   - **Impacto:** a CHECK `max_active_clients >= 0 and free_max_active_clients >= 0` e o ternário
     `paidUntil != null && now.isBefore(paidUntil) ? ... : ...` tinham mutante só para a guarda inteira (apagar a CHECK,

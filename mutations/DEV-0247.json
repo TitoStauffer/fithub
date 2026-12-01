@@ -180,6 +180,26 @@
                 "-Dtest=SubscriptionPaymentTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M10",
+            "description": "Início não conta quem nunca pagou",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "START = \"not coalesce(s.paid_until > :now, false)\"",
+            "replace": "START = \"not (s.paid_until > :now)\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
