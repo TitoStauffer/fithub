@@ -18,6 +18,8 @@ import {
     parseThreshold,
     type Activity,
 } from './inactivity';
+import { FollowUpActions } from './FollowUpActions';
+import { formatDay, followUpStatus, isoDay, type FollowUpStatus } from './followUp';
 import { messageOf } from './messages';
 import { CLIENTS_KEY, useClientApi } from './useClientApi';
 
@@ -27,10 +29,17 @@ function activityText(activity: Activity): string {
     return `Última atividade em ${new Date(activity.lastActivityAt).toLocaleDateString('pt-BR')}`;
 }
 
+function followUpText(status: FollowUpStatus): string | undefined {
+    if (status.kind === 'expired') return 'Vencido';
+    if (status.kind === 'ending') return status.days === 0 ? 'Vence hoje' : `Vence em ${status.days} dias`;
+    return undefined;
+}
+
 /**
  * Clientes com vínculo ativo do profissional (DEV-0043). A lista vem da API, que só devolve os vinculados. Cada
  * cliente traz a última atividade (DEV-0097, FR-59): treino finalizado para o personal, refeição registrada para a
- * nutricionista. Quem passa do limite de dias (na URL, `?inativos=`) aparece sinalizado.
+ * nutricionista. Quem passa do limite de dias (na URL, `?inativos=`) aparece sinalizado. A data do acompanhamento
+ * (DEV-0225) mostra quem vence em até 7 dias e quem está vencido, com renovar e encerrar na própria linha.
  */
 export function ClientsPage({ now = new Date() }: { now?: Date }) {
     const api = useClientApi();
@@ -53,6 +62,7 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
         setDraft(String(threshold));
     }
     const [onlyInactive, setOnlyInactive] = useState(false);
+    const today = isoDay(now);
 
     const clients = useQuery({ queryKey: CLIENTS_KEY, queryFn: () => api.listClients() });
     const trainingActivity = useQuery({
@@ -145,6 +155,8 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
                             <TableHead>Cliente</TableHead>
                             <TableHead>Vinculado desde</TableHead>
                             <TableHead>Última atividade</TableHead>
+                            <TableHead>Acompanhamento até</TableHead>
+                            <TableHead>Ações</TableHead>
                         </tr>
                     </thead>
                     <tbody>
@@ -173,11 +185,48 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
                                         </span>
                                     ) : null}
                                 </TableCell>
+                                <TableCell>
+                                    {client.followUpUntil ? (
+                                        <FollowUpCell
+                                            until={client.followUpUntil}
+                                            status={followUpStatus(
+                                                client.followUpUntil,
+                                                client.expired ?? false,
+                                                today,
+                                            )}
+                                        />
+                                    ) : null}
+                                </TableCell>
+                                <TableCell>
+                                    <FollowUpActions client={client} today={today} />
+                                </TableCell>
                             </TableRow>
                         ))}
                     </tbody>
                 </Table>
             ) : null}
         </section>
+    );
+}
+
+function FollowUpCell({ until, status }: { until: string; status: FollowUpStatus }) {
+    const flag = followUpText(status);
+    return (
+        <span className="flex flex-col">
+            <span className={status.kind === 'expired' ? 'text-muted-foreground line-through' : undefined}>
+                {formatDay(until)}
+            </span>
+            {flag ? (
+                <span
+                    className={
+                        status.kind === 'expired'
+                            ? 'font-semibold text-destructive'
+                            : 'font-semibold text-accent-text'
+                    }
+                >
+                    {flag}
+                </span>
+            ) : null}
+        </span>
     );
 }

@@ -1,0 +1,192 @@
+{
+    "issue": "DEV-0225",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O cliente a 7 dias da data deixa de aparecer como vencendo",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/followUp.ts",
+            "find": "    if (days <= WARNING_DAYS) return",
+            "replace": "    if (days < WARNING_DAYS) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O vencido da API aparece como \"vence hoje\"",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/followUp.ts",
+            "find": "    if (expired) return { kind: 'expired' };\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O atalho passa do máximo de 12 meses",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/followUp.ts",
+            "find": "    return daysUntil(date, plusMonths(today, MAX_MONTHS)) > 0 ? undefined : date;",
+            "replace": "    return date;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O atalho do vencido conta a partir da data vencida",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/followUp.ts",
+            "find": "    const base = daysUntil(until, today) >= 0 ? until : today;",
+            "replace": "    const base = until;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O atalho de quem ainda não venceu conta a partir de hoje e encurta o acompanhamento",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/followUp.ts",
+            "find": "    const base = daysUntil(until, today) >= 0 ? until : today;",
+            "replace": "    const base = today;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/followUp.test.ts"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O convite por link sai sem a duração escolhida",
+            "area": "apps",
+            "file": "apps/web/src/lib/clientApi.ts",
+            "find": ": { followUpMonths };",
+            "replace": ": {};",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A renovação manda a data atual em vez da escolhida",
+            "area": "apps",
+            "file": "apps/web/src/lib/clientApi.ts",
+            "find": "                body: JSON.stringify({ followUpUntil } satisfies FollowUpRequest),",
+            "replace": "                body: JSON.stringify({}),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Encerrar chama a API direto, sem a confirmação",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/FollowUpActions.tsx",
+            "find": "                    onClick={() => setPanel(panel === 'end' ? undefined : 'end')}",
+            "replace": "                    onClick={() => end.mutate()}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O atalho que passaria de 12 meses fica habilitado na tela",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/FollowUpActions.tsx",
+            "find": "                                    disabled={target === undefined}",
+            "replace": "                                    disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O convite por e-mail sai sem a duração escolhida",
+            "area": "apps",
+            "file": "apps/web/src/lib/clientApi.ts",
+            "find": "? { email: email.trim(), followUpMonths }",
+            "replace": "? { email: email.trim() }",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Sem atalho possível, a sugestão encurta o acompanhamento para hoje",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/FollowUpActions.tsx",
+            "find": "?? (daysUntil(until, today) >= 0 ? until : today),",
+            "replace": "?? today,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        }
+    ]
+}

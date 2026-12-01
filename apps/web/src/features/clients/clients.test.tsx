@@ -10,6 +10,7 @@ import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 import { ClientDetailPage } from './ClientDetailPage';
 import { ClientsPage } from './ClientsPage';
 import { InvitationsPage } from './InvitationsPage';
+import { formatDay, isoDay, plusMonths } from './followUp';
 import { initials } from './messages';
 
 // As seções de fichas e de restrições têm os testes delas (plans.test.tsx e restrictions.test.tsx).
@@ -126,7 +127,11 @@ describe('convites', () => {
 
         expect(await screen.findByText('Convite enviado para ana@exemplo.com.')).toBeInTheDocument();
         expect(screen.getByText('WXYZ6789')).toBeInTheDocument();
-        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ email: 'ana@exemplo.com' });
+        // A duração do acompanhamento vai junto, com 3 meses já marcados (DEV-0225).
+        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+            email: 'ana@exemplo.com',
+            followUpMonths: 3,
+        });
     });
 
     it('gera link e código para compartilhar, sem e-mail', async () => {
@@ -141,7 +146,31 @@ describe('convites', () => {
 
         expect(await screen.findByText('Compartilhe o link ou o código com o cliente.')).toBeInTheDocument();
         expect(screen.getByText('fithub://convite/t2')).toBeInTheDocument();
-        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({});
+        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ followUpMonths: 3 });
+    });
+
+    it('o profissional escolhe a duração do acompanhamento do convite', async () => {
+        const user = userEvent.setup();
+        reply('POST', '/invitations', {
+            status: 201,
+            body: {
+                id: 'i3',
+                link: 'fithub://convite/t3',
+                code: 'MNOP2345',
+                emailSent: false,
+                followUpMonths: 6,
+            },
+        });
+        renderAt('/app/convites');
+
+        const duration = await screen.findByLabelText(/Duração do acompanhamento/);
+        expect(duration).toHaveValue('3');
+        expect(within(duration).getAllByRole('option')).toHaveLength(12);
+        await user.selectOptions(duration, '6');
+        await user.click(screen.getByRole('button', { name: 'Gerar link e código' }));
+
+        expect(await screen.findByText('Acompanhamento de 6 meses a partir do aceite.')).toBeInTheDocument();
+        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ followUpMonths: 6 });
     });
 
     it('e-mail inválido não é enviado', async () => {
@@ -163,7 +192,7 @@ describe('convites', () => {
             {
                 status: 200,
                 body: [
-                    { id: 'i9', email: 'bia@exemplo.com', state: 'PENDING' },
+                    { id: 'i9', email: 'bia@exemplo.com', state: 'PENDING', followUpMonths: 1 },
                     { id: 'i8', state: 'CANCELLED' },
                 ],
             },
@@ -173,6 +202,8 @@ describe('convites', () => {
         renderAt('/app/convites');
 
         const cancelBia = await screen.findByRole('button', { name: 'Cancelar convite bia@exemplo.com' });
+        // A duração de cada convite aparece na lista (DEV-0225).
+        expect(within(screen.getByRole('list')).getByText('1 mês')).toBeInTheDocument();
         // Só os pendentes aparecem: o cancelado não tem botão.
         expect(screen.getAllByRole('button', { name: /Cancelar convite/ })).toHaveLength(1);
         await user.click(cancelBia);
@@ -213,7 +244,141 @@ describe('clientes', () => {
             within(table)
                 .getAllByRole('columnheader')
                 .map((cell) => cell.textContent),
-        ).toEqual(['Cliente', 'Vinculado desde', 'Última atividade']);
+        ).toEqual(['Cliente', 'Vinculado desde', 'Última atividade', 'Acompanhamento até', 'Ações']);
+    });
+
+    it('mostra até quando vai o acompanhamento, quem vence em 7 dias e quem está vencido (DEV-0225)', async () => {
+        const today = isoDay(new Date());
+        reply('GET', '/professionals/me/clients', {
+            status: 200,
+            body: [
+                {
+                    ...CLIENTS[0],
+                    linkId: 'l1',
+                    clientName: 'Ana',
+                    followUpUntil: plusMonths(today, 2),
+                    expired: false,
+                },
+                { ...CLIENTS[0], linkId: 'l2', clientName: 'Bia', followUpUntil: today, expired: false },
+                {
+                    ...CLIENTS[0],
+                    linkId: 'l3',
+                    clientName: 'Caio',
+                    followUpUntil: '2026-01-10',
+                    expired: true,
+                },
+            ],
+        });
+        renderAt('/app');
+
+        const table = await screen.findByRole('table', { name: 'Clientes vinculados' });
+        const [ana, bia, caio] = within(table).getAllByRole('row').slice(1);
+        expect(ana).toHaveTextContent(formatDay(plusMonths(today, 2)));
+        expect(ana).not.toHaveTextContent(/Vence|Vencido/);
+        expect(bia).toHaveTextContent('Vence hoje');
+        expect(caio).toHaveTextContent('Vencido');
+    });
+
+    it('renova a data pelo atalho e a lista mostra a data nova', async () => {
+        const user = userEvent.setup();
+        const today = isoDay(new Date());
+        const current = plusMonths(today, 1);
+        const renewed = plusMonths(current, 2);
+        reply(
+            'GET',
+            '/professionals/me/clients',
+            { status: 200, body: [{ ...CLIENTS[0], followUpUntil: current, expired: false }] },
+            { status: 200, body: [{ ...CLIENTS[0], followUpUntil: renewed, expired: false }] },
+        );
+        reply('PUT', `/links/${LINK}/follow-up`, { status: 200, body: { id: LINK, followUpUntil: renewed } });
+        renderAt('/app');
+
+        await user.click(
+            await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana Cliente' }),
+        );
+        await user.click(screen.getByRole('button', { name: '+2 meses' }));
+        expect(screen.getByLabelText('Acompanhamento até')).toHaveValue(renewed);
+        await user.click(screen.getByRole('button', { name: 'Salvar data' }));
+
+        await waitFor(() =>
+            expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ followUpUntil: renewed }),
+        );
+        expect(await screen.findByText(formatDay(renewed))).toBeInTheDocument();
+    });
+
+    it('o vencido renova a partir de hoje, e o erro da API aparece', async () => {
+        const user = userEvent.setup();
+        const today = isoDay(new Date());
+        reply('GET', '/professionals/me/clients', {
+            status: 200,
+            body: [{ ...CLIENTS[0], followUpUntil: '2026-01-10', expired: true }],
+        });
+        reply('PUT', `/links/${LINK}/follow-up`, {
+            status: 409,
+            body: { title: 'Vínculo sem renovação', detail: 'Este vínculo não pode mais ser renovado.' },
+        });
+        renderAt('/app');
+
+        await user.click(
+            await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana Cliente' }),
+        );
+        await user.click(screen.getByRole('button', { name: '+1 mês' }));
+        expect(screen.getByLabelText('Acompanhamento até')).toHaveValue(plusMonths(today, 1));
+        await user.click(screen.getByRole('button', { name: 'Salvar data' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Este vínculo não pode mais ser renovado.',
+        );
+    });
+
+    // Com a data atual a mais de 11 meses, só o +1 mês cabe; sem atalho, a sugestão é a própria data (não encurta).
+    it('os atalhos que passariam de 12 meses ficam desabilitados, e a sugestão não encurta o acompanhamento', async () => {
+        const user = userEvent.setup();
+        const today = isoDay(new Date());
+        const farAhead = plusMonths(today, 11);
+        const almostMax = plusMonths(today, 12);
+        reply('GET', '/professionals/me/clients', {
+            status: 200,
+            body: [
+                { ...CLIENTS[0], linkId: 'l1', clientName: 'Ana', followUpUntil: farAhead, expired: false },
+                { ...CLIENTS[0], linkId: 'l2', clientName: 'Bia', followUpUntil: almostMax, expired: false },
+            ],
+        });
+        renderAt('/app');
+
+        await user.click(await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana' }));
+        const ana = screen.getByRole('form', { name: 'Nova data do acompanhamento de Ana' });
+        expect(within(ana).getByRole('button', { name: '+1 mês' })).toBeEnabled();
+        expect(within(ana).getByRole('button', { name: '+2 meses' })).toBeDisabled();
+        expect(within(ana).getByRole('button', { name: '+3 meses' })).toBeDisabled();
+
+        await user.click(screen.getByRole('button', { name: 'Renovar acompanhamento de Bia' }));
+        const bia = screen.getByRole('form', { name: 'Nova data do acompanhamento de Bia' });
+        expect(within(bia).getByRole('button', { name: '+1 mês' })).toBeDisabled();
+        expect(within(bia).getByLabelText('Acompanhamento até')).toHaveValue(almostMax);
+    });
+
+    it('encerrar pela lista pede confirmação e tira o cliente da lista', async () => {
+        const user = userEvent.setup();
+        reply(
+            'GET',
+            '/professionals/me/clients',
+            { status: 200, body: [{ ...CLIENTS[0], followUpUntil: '2026-01-10', expired: true }] },
+            { status: 200, body: [] },
+        );
+        reply('POST', `/links/${LINK}/end`, { status: 200, body: { id: LINK, status: 'ENDED' } });
+        renderAt('/app');
+
+        await user.click(await screen.findByRole('button', { name: 'Encerrar vínculo com Ana Cliente' }));
+        await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+        expect(calls.some((call) => call.path.endsWith('/end'))).toBe(false);
+
+        await user.click(screen.getByRole('button', { name: 'Encerrar vínculo com Ana Cliente' }));
+        expect(screen.getByRole('button', { name: 'Confirmar encerramento' })).toHaveClass('bg-destructive');
+        await user.click(screen.getByRole('button', { name: 'Confirmar encerramento' }));
+
+        expect(await screen.findByText('Nenhum cliente vinculado ainda')).toBeInTheDocument();
+        expect(calls.some((call) => call.method === 'POST' && call.path === `/links/${LINK}/end`)).toBe(true);
     });
 
     it('sem cliente vinculado, convida pela aba Convites (DEV-0214)', async () => {
@@ -294,7 +459,9 @@ describe('clientes', () => {
         });
         renderAt(`/app/clientes/${CLIENT}`);
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('O acesso a este cliente acabou');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+        );
     });
 
     it('encerrar o vínculo pede confirmação', async () => {

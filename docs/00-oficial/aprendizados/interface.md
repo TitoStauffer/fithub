@@ -38,6 +38,15 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     um item (campo, tabela, cartão, aviso, etiqueta), com a sua asserção e o seu mutante. Antes do PR, cruzar os imports
     de `@/components/ui` que o diff acrescentou com as asserções do teste.
 
+- **Revisão:** Code Review do PR #454, no SHA `715ff80` (MEDIUM) — DEV-0225 (#427) · **PR:** #454
+  - **Impacto:** três guardas da tela tinham teste, mas nenhum mutante: a confirmação antes de encerrar o vínculo, o
+    atalho de renovação desabilitado na tela (só a função pura tinha mutante) e a duração no convite por e-mail (o
+    mutante cobria só o ramo do link). Pela regra, o manifesto é a prova do critério.
+  - **Correção:** mutantes M8 a M11 de `mutations/DEV-0225.json`, com o teste novo do atalho desabilitado e da data
+    sugerida que não encurta o acompanhamento.
+  - **Prevenção:** cada guarda da tela tem mutante na própria tela, não só na função que ela chama; com dois ramos
+    (e-mail e link), um mutante por ramo.
+
 ## leitura-assincrona-nao-vence-a-escolha
 
 **Regra:** valor lido de forma assíncrona na abertura (armazenamento do aparelho, API) só preenche o estado se a pessoa
