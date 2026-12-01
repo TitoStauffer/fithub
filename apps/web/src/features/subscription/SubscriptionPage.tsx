@@ -134,8 +134,7 @@ function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
     return (
         <p>
             <span className="font-medium">Estado:</span> plano Início, grátis, com{' '}
-            {limitText(subscription.maxActiveClients)}. Acima disso, criar e editar fichas e planos fica
-            bloqueado até você assinar; o que já foi entregue continua com os clientes.
+            {limitText(subscription.maxActiveClients)}.
         </p>
     );
 }

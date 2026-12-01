@@ -207,6 +207,47 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
                 .isEqualTo("START=0;PROFESSIONAL=15;UNLIMITED=unlimited;");
     }
 
+    // Pago e vencido: o evento é o do Início, sem o paidUntil nem o limite do plano pago.
+    @Test
+    void anExpiredPaidPeriodIsSentAsTheStartPlan() throws Exception {
+        String account = registered();
+        setPaid(account, "UNLIMITED", Instant.now().minus(Duration.ofDays(1)));
+        jdbc.sql("update plan_catalog_state set fingerprint = 'limites antigos'")
+                .update();
+
+        assertThat(republishPlanLimits.republishIfChanged()).isPositive();
+
+        String republished = subscriptionEvents(account).getLast();
+        assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, republished))
+                .isEmpty();
+        assertThat(republished).doesNotContain("paidUntil", "\"maxActiveClients\"");
+        assertThat((Integer) JsonPath.read(republished, "$.freeMaxActiveClients"))
+                .isZero();
+    }
+
+    // Uma linha só, sempre com a impressão digital e a data: escrita direta fora disso é recusada.
+    @Test
+    void theDatabaseKeepsASingleCompletePlanCatalogState() {
+        assertThatThrownBy(() -> jdbc.sql(
+                                "insert into plan_catalog_state (id, fingerprint, published_at) values (2, 'x', now())")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_plan_catalog_state_single");
+        assertThatThrownBy(() -> jdbc.sql(
+                                "insert into plan_catalog_state (id, fingerprint, published_at) values (1, 'x', now())")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("plan_catalog_state_pkey");
+        assertThatThrownBy(() -> jdbc.sql("update plan_catalog_state set fingerprint = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fingerprint");
+        assertThatThrownBy(() -> jdbc.sql("update plan_catalog_state set published_at = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("published_at");
+    }
+
     @Test
     void theDatabaseRefusesAPlanOutsideTheListEvenByADirectWrite() throws Exception {
         UUID professional = UUID.fromString(registered());

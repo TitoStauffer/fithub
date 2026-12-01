@@ -128,9 +128,7 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         renderAt('/app/assinatura');
 
         expect(
-            await screen.findByText(
-                /plano Início, grátis, com nenhum cliente ativo\. Acima disso, criar e editar/,
-            ),
+            await screen.findByText(/plano Início, grátis, com nenhum cliente ativo\./),
         ).toBeInTheDocument();
         expect(screen.getByText(/R\$\s?200,00 por mês\./)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();

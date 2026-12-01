@@ -62,7 +62,7 @@ guarda nenhum deles.
 | `POST /professionals/me/subscription/checkout` | profissional | 201 com o link do checkout, o valor e se é o preço de lançamento; 404 sem cadastro; 409 com período pago valendo ou com assinatura viva no Asaas. O checkout aberto de até 23 h é reaproveitado |
 | `POST /webhooks/asaas` | o Asaas | 200; 401 sem o token certo no header `asaas-access-token`; 400 sem o tipo do evento. Fora do JWT e do OpenAPI |
 
-- **Primeira cobrança:** vence no fim do teste grátis, ou hoje se ele já acabou.
+- **Primeira cobrança:** vence hoje (o teste grátis saiu na DEV-0230).
 - **Valor:** o preço de lançamento (`fithub.subscription.price.launch`, padrão R$ 150) vale para quem assina até
   `launch-until` (padrão provisório 30/06/2027, o fim do beta; dia de São Paulo). Depois da data, vale o preço cheio
   (`monthly`, R$ 200).

@@ -257,6 +257,286 @@
                 "run",
                 "src/features/subscription/SubscriptionPage.test.tsx"
             ]
+        },
+        {
+            "id": "M14",
+            "description": "Catálogo com plano faltando é aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "            if (value == null) {",
+            "replace": "            if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O Ilimitado pode permitir menos clientes que o Profissional",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "        requireNotBelow(copy, Subscription.Plan.UNLIMITED, Subscription.Plan.PROFESSIONAL);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Plano anterior sem limite não conta contra o plano limitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "(low.isEmpty() || high.getAsInt() < low.getAsInt())",
+            "replace": "(low.isPresent() && high.getAsInt() < low.getAsInt())",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Preço negativo é aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "            if (price.signum() < 0) {",
+            "replace": "            if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Limite negativo é aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "            if (maxActiveClients.isPresent() && maxActiveClients.getAsInt() < 0) {",
+            "replace": "            if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Plano sem preço na configuração passa sem a mensagem",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/PaymentSettings.java",
+            "find": "        if (value == null || value.price() == null) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PaymentSettingsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O evento leva o paidUntil vencido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/messaging/OutboxSubscriptionEvents.java",
+            "find": "paid ? subscription.paidUntil() : null,",
+            "replace": "subscription.paidUntil(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Campo nulo sai no JSON do evento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/messaging/OutboxSubscriptionEvents.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A lista de planos do banco aceita o plano antigo",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": "check (plan in ('START', 'PROFESSIONAL', 'UNLIMITED'))",
+            "replace": "check (plan in ('START', 'PROFESSIONAL', 'UNLIMITED', 'PROFESSIONAL_MONTHLY'))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A V9 mantém o fim do teste",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": "update subscription set trial_ends_at = null;\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A tabela do catálogo aceita mais de uma linha",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": ",\n    constraint ck_plan_catalog_state_single check (id = 1)\n",
+            "replace": "\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A tabela do catálogo aceita impressão digital nula",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": "    fingerprint varchar(512) not null,",
+            "replace": "    fingerprint varchar(512),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A tabela do catálogo aceita data nula",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": "    published_at timestamptz not null,",
+            "replace": "    published_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A tabela do catálogo fica sem chave",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V9__planos_do_profissional.sql",
+            "find": "    id smallint primary key,",
+            "replace": "    id smallint,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
