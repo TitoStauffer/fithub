@@ -557,7 +557,7 @@ class PlanController {
     @ExceptionHandler(SubscriptionRequiredException.class)
     ProblemDetail subscriptionRequired(SubscriptionRequiredException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Assinatura vencida");
+        problem.setTitle(exception.title());
         return problem;
     }
 

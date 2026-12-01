@@ -1,0 +1,336 @@
+{
+    "issue": "DEV-0246",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "training: o limite exato bloqueia",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/PrescriptionAccess.java",
+            "find": "if (activeClients > max) {",
+            "replace": "if (activeClients >= max) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "training: o limite nunca é conferido",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/PrescriptionAccess.java",
+            "find": "if (max == null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "training: o limite do plano pago vale depois do paidUntil",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionState.java",
+            "find": "return paidUntil != null && now.isBefore(paidUntil) ? maxActiveClients : freeMaxActiveClients;",
+            "replace": "return maxActiveClients;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "training: a projeção não guarda o limite do plano pago",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSubscriptionProjection.java",
+            "find": ".param(\"max\", state.maxActiveClients())",
+            "replace": ".param(\"max\", (Integer) null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "training: o 403 do limite sai com o título da assinatura vencida",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "problem.setTitle(exception.title());",
+            "replace": "problem.setTitle(\"Assinatura vencida\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "training: o Início sem clientes diz \"permite até 0\"",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionRequiredException.java",
+            "find": "String message = maxActiveClients == 0",
+            "replace": "String message = false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "training: o banco aceita limite negativo",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V21__limite_de_clientes_do_plano.sql",
+            "find": ",\n    add constraint ck_professional_subscription_limits\n        check (max_active_clients >= 0 and free_max_active_clients >= 0);",
+            "replace": ";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "nutrition: o limite exato bloqueia",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/PrescriptionAccess.java",
+            "find": "if (activeClients > max) {",
+            "replace": "if (activeClients >= max) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "nutrition: o limite nunca é conferido",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/PrescriptionAccess.java",
+            "find": "if (max == null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "nutrition: o limite do plano pago vale depois do paidUntil",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionState.java",
+            "find": "return paidUntil != null && now.isBefore(paidUntil) ? maxActiveClients : freeMaxActiveClients;",
+            "replace": "return maxActiveClients;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "nutrition: a projeção não guarda o limite do plano pago",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcSubscriptionProjection.java",
+            "find": ".param(\"max\", state.maxActiveClients())",
+            "replace": ".param(\"max\", (Integer) null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "nutrition: o 403 do limite sai com o título da assinatura vencida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MealPlanController.java",
+            "find": "problem.setTitle(exception.title());",
+            "replace": "problem.setTitle(\"Assinatura vencida\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "nutrition: o Início sem clientes diz \"permite até 0\"",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionRequiredException.java",
+            "find": "String message = maxActiveClients == 0",
+            "replace": "String message = false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "nutrition: o banco aceita limite negativo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V18__limite_de_clientes_do_plano.sql",
+            "find": ",\n    add constraint ck_professional_subscription_limits\n        check (max_active_clients >= 0 and free_max_active_clients >= 0);",
+            "replace": ";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "web: o aviso do editor ignora a mensagem da API",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionExpiredNotice.tsx",
+            "find": "{message} O que já foi entregue",
+            "replace": "Sua assinatura venceu. O que já foi entregue",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "web: o editor de ficha guarda uma mensagem fixa",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setBlocked(error.message);",
+            "replace": "setBlocked('Sua assinatura venceu.');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "web: o editor de plano alimentar guarda uma mensagem fixa",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "setBlocked(error.message);",
+            "replace": "setBlocked('Sem assinatura.');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        }
+    ]
+}

@@ -116,7 +116,7 @@ function MealPlanEditor({
     const [dirty, setDirty] = useState(false);
     const [confirmingPublish, setConfirmingPublish] = useState(false);
     const [accessEnded, setAccessEnded] = useState<unknown>();
-    const [expired, setExpired] = useState(false);
+    const [blocked, setBlocked] = useState<string>();
 
     const published = current?.status === 'PUBLISHED';
     const readOnly = current?.status === 'REPLACED';
@@ -126,7 +126,7 @@ function MealPlanEditor({
     const handleError = async (error: unknown) => {
         // DEV-0102: sem assinatura válida, nada se cria, edita ou publica (BR-14).
         if (isSubscriptionExpired(error)) {
-            setExpired(true);
+            setBlocked(error.message);
             return;
         }
         if (error instanceof ApiProblemError && error.status === 404) {
@@ -256,7 +256,7 @@ function MealPlanEditor({
             {readOnly ? (
                 <p className="text-sm">Este plano foi substituído por outro e não muda mais.</p>
             ) : null}
-            {expired ? <SubscriptionExpiredNotice /> : null}
+            {blocked ? <SubscriptionExpiredNotice message={blocked} /> : null}
             {notice ? <p role="status">{notice}</p> : null}
             <form noValidate onSubmit={submit} className="space-y-4">
                 <div className="flex flex-wrap gap-3">

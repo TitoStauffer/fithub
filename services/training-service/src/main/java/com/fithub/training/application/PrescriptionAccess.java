@@ -1,42 +1,61 @@
 package com.fithub.training.application;
 
+import com.fithub.training.domain.access.LinkProjection;
 import com.fithub.training.domain.access.SubscriptionProjection;
 import com.fithub.training.domain.access.SubscriptionRequiredException;
 import com.fithub.training.domain.access.SubscriptionState;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Quem pode criar e editar prescrições (DEV-0101, FR-06): o profissional com assinatura válida. Sem evento recebido
- * do profissional, não bloqueia (só cadastros de desenvolvimento anteriores à assinatura ficam assim).
+ * Quem pode criar e editar prescrições (DEV-0101, DEV-0246, FR-05, FR-06): o profissional com assinatura válida e,
+ * desde os planos por faixa, com no máximo tantos clientes ativos quanto o plano em vigor permite. Cliente ativo é
+ * vínculo ativo dentro do acompanhamento. Sem evento recebido do profissional, não bloqueia (só cadastros de
+ * desenvolvimento anteriores à assinatura ficam assim).
  */
 @Service
 public class PrescriptionAccess {
 
     private final SubscriptionProjection subscriptions;
+    private final LinkProjection links;
     private final Clock clock;
 
-    public PrescriptionAccess(SubscriptionProjection subscriptions, Clock clock) {
+    public PrescriptionAccess(SubscriptionProjection subscriptions, LinkProjection links, Clock clock) {
         this.subscriptions = subscriptions;
+        this.links = links;
         this.clock = clock;
     }
 
-    /** Lança {@link SubscriptionRequiredException} se a assinatura do profissional venceu. */
+    /**
+     * Lança {@link SubscriptionRequiredException} se a assinatura do profissional venceu ou se ele tem mais clientes
+     * ativos que o plano em vigor permite.
+     */
     public void requireSubscription(String professionalAccount) {
+        UUID professionalId = UUID.fromString(professionalAccount);
+        Optional<SubscriptionState> found = subscriptions.find(professionalId);
+        if (found.isEmpty()) {
+            return;
+        }
         Instant now = clock.instant();
-        boolean allowed = subscriptions
-                .find(UUID.fromString(professionalAccount))
-                .map(state -> state.allowsPrescribingAt(now))
-                .orElse(true);
-        if (!allowed) {
-            throw new SubscriptionRequiredException();
+        SubscriptionState state = found.get();
+        if (!state.allowsPrescribingAt(now)) {
+            throw SubscriptionRequiredException.expired();
+        }
+        Integer max = state.maxActiveClientsAt(now);
+        if (max == null) {
+            return;
+        }
+        int activeClients = links.activeClients(professionalId).size();
+        if (activeClients > max) {
+            throw SubscriptionRequiredException.limitReached(activeClients, max);
         }
     }
 
     /** Projeta o {@code AssinaturaAlterada}. */
-    public void subscriptionChanged(UUID professionalId, boolean active, Instant validUntil, Instant occurredAt) {
-        subscriptions.update(professionalId, new SubscriptionState(active, validUntil), occurredAt);
+    public void subscriptionChanged(UUID professionalId, SubscriptionState state, Instant occurredAt) {
+        subscriptions.update(professionalId, state, occurredAt);
     }
 }

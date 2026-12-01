@@ -125,7 +125,7 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 | `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition | Cortar acesso |
 | `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
 | `ClienteAtualizado` (nome, nascimento, gênero) | `client.client-updated.v1` | client | training, nutrition | Exibir dados básicos sem chamada síncrona. Também é gravado logo depois de cada `VinculoAtivado`, e os consumidores só guardam a cópia com vínculo ativo (DEV-0153) |
-| `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições sem assinatura |
+| `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições acima do limite de clientes ativos do plano (DEV-0246) |
 | `ContaExcluida` | `client.account-deleted.v1` | client | todos | Exclusão e anonimização (LGPD) |
 
 ---

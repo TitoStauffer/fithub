@@ -1,6 +1,7 @@
 package com.fithub.nutrition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -27,6 +28,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.BadJwtException;
@@ -241,7 +243,8 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
         createPlan()
                 .andExpect(status().isForbidden())
                 .andExpect(
-                        jsonPath("$.detail").value("Sua assinatura venceu. Renove para criar ou editar prescrições."));
+                        jsonPath("$.detail").value("Sua assinatura venceu. Renove para criar ou editar prescrições."))
+                .andExpect(jsonPath("$.title").value("Assinatura vencida"));
         mvc.perform(put(planPath)
                         .header("Authorization", "Bearer nutri-" + professional)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -255,6 +258,137 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
         // Renovada (validUntil no futuro), volta a prescrever, mesmo com active falso de um evento anterior.
         project(professional, false, Instant.now().plus(Duration.ofDays(30)));
         createPlan().andExpect(status().isCreated());
+    }
+
+    private void projectLimits(UUID professional, Instant paidUntil, Integer max, Integer freeMax) {
+        jdbc.sql("""
+                        insert into professional_subscription (professional_id, active, valid_until, paid_until,
+                                                              max_active_clients, free_max_active_clients, occurred_at)
+                        values (:id, true, null, :paidUntil, :max, :freeMax, now())
+                        on conflict (professional_id) do update
+                           set active = true, valid_until = null, paid_until = excluded.paid_until,
+                               max_active_clients = excluded.max_active_clients,
+                               free_max_active_clients = excluded.free_max_active_clients,
+                               occurred_at = excluded.occurred_at
+                        """)
+                .param("id", professional)
+                .param("paidUntil", paidUntil == null ? null : java.sql.Timestamp.from(paidUntil))
+                .param("max", max)
+                .param("freeMax", freeMax)
+                .update();
+    }
+
+    /** Mais um vínculo do profissional, com o status e o fim do acompanhamento dados. */
+    private UUID link(String status, java.time.LocalDate followUpUntil) {
+        UUID link = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into client_link (link_id, client_id, professional_id, status, activated_at, ended_at,
+                                                 follow_up_until, follow_up_at)
+                        values (:id, :client, :professional, :status, now(),
+                                case when :status = 'ENDED' then now() end, :until,
+                                case when cast(:until as date) is null then null else now() end)
+                        """)
+                .param("id", link)
+                .param("client", UUID.randomUUID())
+                .param("professional", professional)
+                .param("status", status)
+                .param("until", followUpUntil)
+                .update();
+        return link;
+    }
+
+    // Limite negativo não existe, nem por escrita direta; nulo é sem limite.
+    @Test
+    void theDatabaseRefusesANegativeLimitEvenByADirectWrite() {
+        UUID professional = UUID.randomUUID();
+        projectLimits(professional, null, null, null);
+        for (String column : List.of("max_active_clients", "free_max_active_clients")) {
+            assertThatThrownBy(() -> jdbc.sql("update professional_subscription set " + column
+                                    + " = -1 where professional_id = :id")
+                            .param("id", professional)
+                            .update())
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ck_professional_subscription_limits");
+        }
+        jdbc.sql("update professional_subscription set max_active_clients = 0, free_max_active_clients = 0"
+                        + " where professional_id = :id")
+                .param("id", professional)
+                .update();
+    }
+
+    // O evento com os limites (DEV-0230) chega pelo contrato e é projetado inteiro.
+    @Test
+    void theEventWithThePlanLimitsIsProjectedByTheContract() throws Exception {
+        UUID professional = UUID.randomUUID();
+        String payload = """
+                {"professionalId": "%s", "active": true, "occurredAt": "2026-12-01T12:00:00Z",
+                 "paidUntil": "2027-01-01T12:00:00Z", "maxActiveClients": 15, "freeMaxActiveClients": 3}
+                """.formatted(professional);
+        assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+
+        publishEvent(eventId, payload);
+        awaitProcessed(eventId);
+
+        assertThat(jdbc.sql("""
+                        select extract(epoch from paid_until)::bigint || '|' || max_active_clients || '|' || free_max_active_clients || '|'
+                               || coalesce(valid_until::text, '')
+                          from professional_subscription where professional_id = :id
+                        """).param("id", professional).query(String.class).single())
+                .isEqualTo(Instant.parse("2027-01-01T12:00:00Z").getEpochSecond() + "|15|3|");
+    }
+
+    // FR-05/FR-06: acima do limite do plano, não cria nem edita; o que já entregou continua visível.
+    @Test
+    void aboveThePlanLimitItDoesNotPrescribeButKeepsReading() throws Exception {
+        String planPath = created();
+        projectLimits(professional, null, null, 1);
+        // Vínculo encerrado e acompanhamento vencido não contam.
+        link("ENDED", null);
+        link(
+                "ACTIVE",
+                java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"))
+                        .minusDays(1));
+        createPlan().andExpect(status().isCreated());
+
+        UUID second = link("ACTIVE", null);
+        createPlan()
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Limite do plano"))
+                .andExpect(jsonPath("$.detail")
+                        .value("Você tem 2 clientes ativos, e o seu plano permite até 1. Assine um plano maior para"
+                                + " criar ou editar prescrições."));
+        mvc.perform(put(planPath)
+                        .header("Authorization", "Bearer nutri-" + professional)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(planPath).header("Authorization", "Bearer nutri-" + professional))
+                .andExpect(status().isOk());
+
+        // Um vínculo encerrado libera de novo, sem outro evento.
+        jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where link_id = :id")
+                .param("id", second)
+                .update();
+        createPlan().andExpect(status().isCreated());
+    }
+
+    // O limite do plano pago vale até o paidUntil; depois, o do Início, que pode ser zero.
+    @Test
+    void thePaidLimitHoldsUntilThePaidPeriodEndsAndThenTheStartLimit() throws Exception {
+        projectLimits(professional, Instant.now().plus(Duration.ofDays(30)), 1, 0);
+        createPlan().andExpect(status().isCreated());
+        // Plano pago sem limite.
+        projectLimits(professional, Instant.now().plus(Duration.ofDays(30)), null, 0);
+        createPlan().andExpect(status().isCreated());
+
+        projectLimits(professional, Instant.now().minus(Duration.ofMinutes(1)), null, 0);
+        createPlan()
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail")
+                        .value("O seu plano não permite clientes ativos. Assine um plano para criar ou editar"
+                                + " prescrições."));
     }
 
     @Test

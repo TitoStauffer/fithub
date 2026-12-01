@@ -455,21 +455,26 @@ describe('planos alimentares do paciente', () => {
         expect(body.meals[0]?.items[1]?.alternatives).toEqual([]);
     });
 
-    // DEV-0102: o 403 do editor é da assinatura vencida (a rota já exige o papel de nutricionista).
+    // DEV-0102, DEV-0246: o 403 do editor é da assinatura, com a mensagem da API (a rota já exige o papel de nutricionista).
     it('assinatura vencida ao salvar mostra o aviso de renovação com o caminho para a assinatura', async () => {
         const user = userEvent.setup();
         replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan() });
         replies.set(`PUT /meal-plans/${PLAN}`, {
             status: 403,
-            body: { title: 'Assinatura vencida', detail: 'Sem assinatura.' },
+            body: {
+                title: 'Assinatura vencida',
+                detail: 'Sua assinatura venceu. Renove para criar ou editar prescrições.',
+            },
         });
         renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
 
         await user.type(await screen.findByLabelText('Nome do plano'), ' B');
         await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
 
-        expect(await screen.findByText(/assinatura venceu/)).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Renovar a assinatura' })).toHaveAttribute(
+        expect(
+            await screen.findByText(/Sua assinatura venceu\. Renove para criar ou editar prescrições\./),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver o plano e a assinatura' })).toHaveAttribute(
             'href',
             '/app/assinatura',
         );

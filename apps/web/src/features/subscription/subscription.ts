@@ -18,6 +18,6 @@ export function offerText(offer: SubscriptionOffer): string {
  * O 403 de criar, editar ou publicar ficha e plano alimentar: nos editores, a rota já exige o papel, então a recusa é
  * da assinatura (BR-14, Code Review do PR #286); desde a DEV-0230, do limite de clientes do plano.
  */
-export function isSubscriptionExpired(error: unknown): boolean {
+export function isSubscriptionExpired(error: unknown): error is ApiProblemError {
     return error instanceof ApiProblemError && error.status === 403;
 }
