@@ -99,7 +99,11 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     private void end(UUID linkId, UUID client, UUID professional, String type, String eventId) {
-        String payload = linkEvent(linkId, client, professional, type, "\"endedBy\": \"client\"");
+        end(linkId, client, professional, type, eventId, "client");
+    }
+
+    private void end(UUID linkId, UUID client, UUID professional, String type, String eventId, String endedBy) {
+        String payload = linkEvent(linkId, client, professional, type, "\"endedBy\": \"%s\"".formatted(endedBy));
         assertThat(EventContracts.validate(EventContract.LINK_ENDED_V1, payload))
                 .isEmpty();
         publish("client.link-ended.v1", eventId, payload);
@@ -368,6 +372,30 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
 
         assertThat(storedUntil(link)).isEqualTo(today().minusDays(1));
         assertThat(links.hasActiveLink(professional, client)).isFalse();
+    }
+
+    // O encerramento pelo sistema (DEV-0241, vínculo vencido e não renovado em 30 dias) corta o acesso como qualquer
+    // outro: o consumidor não decide pelo endedBy, então o valor novo do enum não pode mandar o evento para a .dlq.
+    @Test
+    void anEndingByTheSystemEndsTheProjectionAndCutsTheAccess() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID link = UUID.randomUUID();
+        String activation = UUID.randomUUID().toString();
+        activate(link, client, professional, "nutritionist", activation);
+        awaitProcessed(activation);
+        assertThat(links.hasActiveLink(professional, client)).isTrue();
+
+        String ending = UUID.randomUUID().toString();
+        end(link, client, professional, "nutritionist", ending, "system");
+        awaitProcessed(ending);
+
+        assertThat(links.hasActiveLink(professional, client)).isFalse();
+        assertThat(jdbc.sql("select status from client_link where link_id = :id")
+                        .param("id", link)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("ENDED");
     }
 
     // Vínculo de antes da DEV-0240, sem data, continua valendo até chegar um evento com a data.

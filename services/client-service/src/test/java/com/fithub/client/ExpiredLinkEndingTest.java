@@ -43,6 +43,12 @@ class ExpiredLinkEndingTest extends ServiceIntegrationTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 23);
 
+    /**
+     * Vencido bem antes de qualquer vínculo de outras classes no banco compartilhado: a rodada encerra os mais antigos
+     * primeiro, no máximo {@code EndExpiredLinks.BATCH}, então o vínculo do teste entra sempre na primeira rodada.
+     */
+    private static final LocalDate LONG_AGO = TODAY.minusYears(10);
+
     @Autowired
     MockMvc mvc;
 
@@ -129,7 +135,7 @@ class ExpiredLinkEndingTest extends ServiceIntegrationTest {
     void aLinkExpiredForMoreThanThirtyDaysIsEndedByTheSystemWithTheEvent() throws Exception {
         String client = client();
         String personal = personal();
-        String linkId = linkUntil(client, personal, TODAY.minusDays(31));
+        String linkId = linkUntil(client, personal, LONG_AGO);
 
         assertThat(endExpiredLinks.run()).isPositive();
 
@@ -202,7 +208,7 @@ class ExpiredLinkEndingTest extends ServiceIntegrationTest {
 
     @Test
     void runningAgainOrInParallelPublishesTheEndingOnce() throws Exception {
-        String linkId = linkUntil(client(), personal(), TODAY.minusDays(40));
+        String linkId = linkUntil(client(), personal(), LONG_AGO.minusDays(1));
 
         ExecutorService pool = Executors.newFixedThreadPool(4);
         try {
@@ -221,10 +227,13 @@ class ExpiredLinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void theDatabaseAcceptsOnlyTheKnownEndingParties() {
-        String update = "update client_link set status = 'ENDED', ended_at = now(), ended_by = :by"
-                + " where id = (select id from client_link where status = 'ACTIVE' limit 1)";
-        assertThatThrownBy(() -> jdbc.sql(update).param("by", "ROBOT").update())
+    void theDatabaseAcceptsOnlyTheKnownEndingParties() throws Exception {
+        String linkId = linkUntil(client(), personal(), TODAY.plusDays(10));
+        String update = "update client_link set status = 'ENDED', ended_at = now(), ended_by = :by where id = :id";
+        assertThatThrownBy(() -> jdbc.sql(update)
+                        .param("by", "ROBOT")
+                        .param("id", UUID.fromString(linkId))
+                        .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_client_link_ended_by");
     }

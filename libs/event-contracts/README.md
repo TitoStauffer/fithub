@@ -75,7 +75,10 @@ desligado), para que uma mudança compatível não derrube quem ainda não atual
 - Remover ou renomear campo.
 - Mudar tipo ou formato.
 - Tornar um campo obrigatório.
-- Acrescentar valor a um `enum`, porque o consumidor que trata cada valor pode não saber o novo.
+- Acrescentar valor a um `enum`, porque o consumidor que trata cada valor pode não saber o novo. **Exceção:** o
+  campo que nenhum consumidor lê nem valida pode ganhar valor na mesma versão, desde que cada consumidor tenha um
+  teste que consome o evento com o valor novo e confere o efeito, com mutante. Foi o caso do `system` no `endedBy`
+  do `VinculoEncerrado` (DEV-0241): training e nutrition decidem o encerramento pelo evento, não por quem encerrou.
 - Mudar o significado de um campo.
 
 Passo a passo de uma versão nova (`v2`):
