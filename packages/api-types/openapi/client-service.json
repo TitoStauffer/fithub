@@ -341,7 +341,7 @@
             "type" : "string"
           },
           "endedBy" : {
-            "enum" : [ "CLIENT", "PROFESSIONAL" ],
+            "enum" : [ "CLIENT", "PROFESSIONAL", "SYSTEM" ],
             "type" : "string"
           },
           "followUpUntil" : {
@@ -392,7 +392,7 @@
             "type" : [ "string", "null" ]
           },
           "endedBy" : {
-            "enum" : [ "CLIENT", "PROFESSIONAL" ],
+            "enum" : [ "CLIENT", "PROFESSIONAL", "SYSTEM" ],
             "type" : [ "string", "null" ]
           },
           "expired" : {
@@ -796,7 +796,7 @@
             "type" : [ "string", "null" ]
           },
           "endedBy" : {
-            "enum" : [ "CLIENT", "PROFESSIONAL" ],
+            "enum" : [ "CLIENT", "PROFESSIONAL", "SYSTEM" ],
             "type" : [ "string", "null" ]
           },
           "id" : {

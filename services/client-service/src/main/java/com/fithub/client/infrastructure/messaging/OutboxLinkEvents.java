@@ -80,7 +80,7 @@ class OutboxLinkEvents implements LinkEvents {
                         link.clientId(),
                         link.professionalId(),
                         link.type().contractValue(),
-                        link.endedBy() == Link.Party.CLIENT ? "client" : "professional",
+                        endedByOf(link.endedBy()),
                         link.endedAt()));
     }
 
@@ -95,6 +95,15 @@ class OutboxLinkEvents implements LinkEvents {
                         link.type().contractValue(),
                         link.followUpUntil(),
                         at));
+    }
+
+    /** Valores do contrato v1 para quem encerrou; {@code system} desde a DEV-0241. */
+    static String endedByOf(Link.Party party) {
+        return switch (party) {
+            case CLIENT -> "client";
+            case PROFESSIONAL -> "professional";
+            case SYSTEM -> "system";
+        };
     }
 
     /** Valores do contrato v1 para o escopo do consentimento. */

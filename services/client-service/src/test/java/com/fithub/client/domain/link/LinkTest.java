@@ -62,6 +62,17 @@ class LinkTest {
     }
 
     @Test
+    void aLinkEndedByTheSystemIsEndedAndCannotBeRenewed() {
+        Link link = active();
+
+        Link ended = link.end(Link.Party.SYSTEM, NOW);
+
+        assertThat(ended.endedBy()).isEqualTo(Link.Party.SYSTEM);
+        assertThat(ended.stateOn(UNTIL.plusDays(31))).isEqualTo(Link.State.ENDED);
+        assertThat(ended.renewableOn(TODAY)).isFalse();
+    }
+
+    @Test
     void renewingChangesOnlyTheDateAndAcceptsFromTodayUpTo12Months() {
         Link link = active();
         LocalDate day = UNTIL.plusDays(10);

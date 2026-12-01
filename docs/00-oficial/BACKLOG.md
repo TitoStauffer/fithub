@@ -315,8 +315,9 @@ deste épico, porque o lançamento já cobra pelos planos novos.
 | DEV-0223 | **Decisão:** planos de cliente e profissional e vínculo com data de renovação (PRD e backlog) | P | — |
 | DEV-0224 | client-service: vínculo com data de renovação (ativo, vencido e encerrado) | M | DEV-0036 |
 | DEV-0240 | Eventos do vínculo com a data: `validUntil` no `VinculoAtivado`, `client.link-renewed.v1` e as projeções do training e do nutrition | M | DEV-0224 |
-| DEV-0241 | Encerramento automático 30 dias depois do vencimento e os avisos por e-mail (7 dias antes e no vencimento) | M | DEV-0224, DEV-0240 |
+| DEV-0241 | client-service: encerramento automático do vínculo vencido há mais de 30 dias | P | DEV-0224, DEV-0240 |
 | DEV-0242 | client-service: termo de consentimento v3 com a data do acompanhamento | P | DEV-0224 |
+| DEV-0244 | Aviso por e-mail 7 dias antes da data do acompanhamento (origem do e-mail a decidir pelo Tito) | M | DEV-0241 |
 | DEV-0225 | Web: data de renovação no aceite e na tela do cliente, com o aviso de vencimento | M | DEV-0224 |
 | DEV-0226 | App: vínculo vencendo e vencido, com o aviso ao cliente | P | DEV-0224 |
 | DEV-0227 | Troca de profissional em um passo | M | DEV-0036 |
@@ -336,7 +337,8 @@ As issues nascem em Backlog e passam pela Definition of Ready antes de começar.
 
 A DEV-0224 foi dividida no refinamento, para caber em PRs de uma tarefa só: ela entrega a data no client-service (convite,
 vínculo, acesso e renovação); a DEV-0240 leva a data aos eventos e às projeções do training e do nutrition; a DEV-0241
-faz o encerramento automático e os e-mails; a DEV-0242 publica a versão nova do termo de consentimento, que diz a data
+faz o encerramento automático; a DEV-0244 manda os avisos por e-mail, que saíram da DEV-0241 porque o client-service não
+conhece o e-mail das contas e a origem dele é decisão do Tito; a DEV-0242 publica a versão nova do termo de consentimento, que diz a data
 e a renovação. Até a DEV-0240, o training e o nutrition seguem autorizando pelo vínculo sem a data.
 
 ---

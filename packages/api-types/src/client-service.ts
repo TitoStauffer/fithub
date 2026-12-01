@@ -601,7 +601,7 @@ export interface components {
             /** Format: date-time */
             endedAt?: string;
             /** @enum {string} */
-            endedBy?: "CLIENT" | "PROFESSIONAL";
+            endedBy?: "CLIENT" | "PROFESSIONAL" | "SYSTEM";
             /**
              * Format: date
              * @description Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.
@@ -631,7 +631,7 @@ export interface components {
             /** Format: date-time */
             endedAt?: string | null;
             /** @enum {string|null} */
-            endedBy?: "CLIENT" | "PROFESSIONAL" | null;
+            endedBy?: "CLIENT" | "PROFESSIONAL" | "SYSTEM" | null;
             /** @description Vínculo ativo com a data do acompanhamento vencida: o profissional está sem acesso até renovar. */
             expired?: boolean;
             /**
@@ -830,7 +830,7 @@ export interface components {
             /** Format: date-time */
             endedAt?: string | null;
             /** @enum {string|null} */
-            endedBy?: "CLIENT" | "PROFESSIONAL" | null;
+            endedBy?: "CLIENT" | "PROFESSIONAL" | "SYSTEM" | null;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */

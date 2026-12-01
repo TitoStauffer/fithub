@@ -57,6 +57,18 @@ public interface LinkRepository {
      */
     boolean end(Link ended);
 
+    /**
+     * Vínculos ativos que o sistema encerra neste dia (DEV-0241): vencidos há mais de {@link FollowUp#GRACE_DAYS} dias,
+     * os mais antigos primeiro, no máximo {@code limit}.
+     */
+    List<Link> findEndingAutomatically(LocalDate today, int limit);
+
+    /**
+     * Grava o encerramento pelo sistema se o vínculo ainda estiver ativo e vencido além do prazo, numa instrução só.
+     * Devolve {@code false} se ele foi encerrado ou renovado enquanto a rotina rodava.
+     */
+    boolean endAutomatically(Link ended, LocalDate today);
+
     /** Vínculo ativo do cliente com profissionais deste tipo, se houver. */
     Optional<Link> findActive(UUID clientId, ProfessionalType type);
 

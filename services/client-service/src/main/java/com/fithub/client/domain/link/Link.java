@@ -51,7 +51,9 @@ public record Link(
     /** As partes do vínculo. */
     public enum Party {
         CLIENT,
-        PROFESSIONAL
+        PROFESSIONAL,
+        /** O próprio sistema, quando o vínculo venceu e não foi renovado no prazo (DEV-0241). */
+        SYSTEM
     }
 
     public Link {
