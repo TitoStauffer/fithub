@@ -352,3 +352,22 @@ um build sem rede.
   - **Correção:** com o repositório do job, os Dockerfiles rodam o Maven com `-o` e ignoram o `_remote.repositories`.
   - **Prevenção:** esta regra, o teste dos Dockerfiles (mutantes M1 e M4 de `mutations/DEV-0186.json`) e a prova
     local com as chaves do 3.10 e `--network=none`.
+
+## tamanho-do-pr-conta-o-arquivo-inteiro
+
+**Regra:** além do limite de 32 arquivos, o Code Review lê cada arquivo alterado **inteiro** e só aceita até 500 KB
+no total (`MAX_SOURCE_BYTES` em `tools/github-reviewer/src/agent-review-inputs.ts`); acima disso, falha fechado
+com "Pull Request source files exceed the supported review context size". Um arquivo gerado grande conta inteiro,
+mesmo com uma linha mudada: o OpenAPI e os tipos gerados de um serviço passam de 100 KB cada. Antes do push, somar o
+tamanho dos arquivos alterados fora do vault; regravar o OpenAPI de dois serviços num PR que já é grande vai para um
+PR à parte.
+
+### Ocorrências
+
+- **Origem:** Agent Code Review da rodada 2 do PR #461 (DEV-0246, #458), em 01/12/2026 · **PR:** #461
+  - **Impacto:** a correção de um LOW (descrição do 403) regravou o OpenAPI e os tipos do training e do nutrition,
+    cerca de 390 KB, e o PR foi de cerca de 400 KB para 790 KB; o Code Review não rodou e o Merge Readiness ficou
+    bloqueado.
+  - **Correção:** a descrição do 403 e os arquivos gerados saíram do PR e foram para a DEV-0266.
+  - **Prevenção:** antes do push, `git diff --name-only origin/master | grep -v docs/00-oficial` e somar `wc -c`
+    dos que existem; perto de 500 KB, dividir.
