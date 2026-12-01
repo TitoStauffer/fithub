@@ -680,6 +680,126 @@
                 "-Dtest=ClientEventsConsumerTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M35",
+            "description": "training: a renovação não dá a data a um vínculo projetado sem data",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "                        where excluded.follow_up_at > client_link.follow_up_at\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "training: a renovação mais antiga sobrescreve a data de uma mais nova",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "                        where client_link.follow_up_at is null or excluded.follow_up_at is not null\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "training: a ativação atrasada não completa o activated_at do vínculo criado pela renovação",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                            activated_at = coalesce(client_link.activated_at, excluded.activated_at),",
+            "replace": "                            activated_at = client_link.activated_at,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "nutrition: a renovação não dá a data a um vínculo projetado sem data",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "                        where excluded.follow_up_at > client_link.follow_up_at\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "nutrition: a renovação mais antiga sobrescreve a data de uma mais nova",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                        where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at\n",
+            "replace": "                        where client_link.follow_up_at is null or excluded.follow_up_at is not null\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "nutrition: a ativação atrasada não completa o activated_at do vínculo criado pela renovação",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "                            activated_at = coalesce(client_link.activated_at, excluded.activated_at),",
+            "replace": "                            activated_at = client_link.activated_at,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

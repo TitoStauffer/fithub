@@ -353,6 +353,23 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         assertThat(view(professional, client)).isEqualTo(404);
     }
 
+    // A renovação de um vínculo projetado sem data (de antes da DEV-0240) passa a valer: o acesso ganha o prazo.
+    @Test
+    void aRenewalGivesTheDateToALinkProjectedWithoutIt() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        String legacy = UUID.randomUUID().toString();
+        activate(link, client, professional, "personal_trainer", legacy);
+        awaitProcessed(legacy);
+        assertThat(storedUntil(link)).isNull();
+
+        awaitProcessed(renew(link, client, professional, today().minusDays(1), "2026-11-24T12:00:00Z"));
+
+        assertThat(storedUntil(link)).isEqualTo(today().minusDays(1));
+        assertThat(links.hasActiveLink(professional, client)).isFalse();
+    }
+
     // Vínculo de antes da DEV-0240, sem data, continua valendo até chegar um evento com a data.
     @Test
     void aLinkProjectedWithoutTheDateKeepsTheAccess() throws Exception {
