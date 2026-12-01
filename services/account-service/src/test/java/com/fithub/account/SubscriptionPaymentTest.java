@@ -23,6 +23,11 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +42,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Pagamento da assinatura pelo checkout do Asaas (DEV-0100), ponta a ponta com o Asaas simulado: o checkout com o
@@ -61,6 +67,9 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
 
     @Autowired
     FakeAsaas asaas;
+
+    @Autowired
+    TransactionOperations transaction;
 
     @TestConfiguration
     static class Fakes {
@@ -383,6 +392,69 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     // --- Estorno e chargeback (DEV-0182): o período pago termina no momento do evento ---
     // O estorno compara com o relógio de verdade, então os vencimentos são relativos a hoje: com uma data fixa, o
     // período pago já teria terminado um dia, e o estorno não teria o que encerrar (Code Review do PR #360).
+
+    // DEV-0247: com a linha travada por outra transação (como a republicação dos limites), o pagamento e o estorno
+    // esperam, e o evento deles sai com o instante de depois da espera: mais novo que o da republicação.
+    @Test
+    void aPaymentAndARefundThatWaitForTheRowWriteANewerEvent() throws Exception {
+        String account = registered();
+        String subscription = paidCheckout(account);
+        String payment = "pay_" + UUID.randomUUID();
+        String due = LocalDate.now(ZONE).plusDays(10).toString();
+
+        Instant afterConfirmedWait = afterWaitingForTheRow(
+                account, paymentEvent("evt_" + UUID.randomUUID(), "PAYMENT_CONFIRMED", payment, subscription, due));
+        assertThat(lastEventAt(account)).isAfter(afterConfirmedWait);
+
+        Instant afterRefundWait = afterWaitingForTheRow(
+                account, paymentEvent("evt_" + UUID.randomUUID(), "PAYMENT_REFUNDED", payment, subscription, due));
+        assertThat(lastEventAt(account)).isAfter(afterRefundWait);
+    }
+
+    /** Trava a linha da assinatura, manda o webhook, espera, e devolve o instante em que a trava saiu. */
+    private Instant afterWaitingForTheRow(String account, String body) throws Exception {
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> lock = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                jdbc.sql("select 1 from subscription where professional_id = ? for update")
+                        .param(UUID.fromString(account))
+                        .query(Integer.class)
+                        .single();
+                locked.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<?> webhook = pool.submit(() -> {
+                webhook(body).andExpect(status().isOk());
+                return null;
+            });
+            Thread.sleep(500);
+            assertThat(webhook.isDone()).isFalse();
+            Instant released = Instant.now();
+            release.countDown();
+            lock.get(10, TimeUnit.SECONDS);
+            webhook.get(10, TimeUnit.SECONDS);
+            return released;
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    private Instant lastEventAt(String account) {
+        return Instant.parse(jdbc.sql("select payload ->> 'occurredAt' from fithub_outbox_event"
+                        + " where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = ?"
+                        + " order by sequence desc limit 1")
+                .param(account)
+                .query(String.class)
+                .single());
+    }
 
     @Test
     void aRefundEndsThePaidPeriodNowOnlyOnceEvenWithAChargebackOfTheSamePaymentAfterIt() throws Exception {

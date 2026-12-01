@@ -18,8 +18,8 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Profissionais por estado da assinatura",
-      "description": "Ativo = período pago valendo (pagante, depois da DEV-0100); em teste = teste grátis valendo; expirado = nenhum dos dois.",
+      "title": "Profissionais por plano em vigor",
+      "description": "Plano em vigor no rótulo status. START = Início (grátis, sem período pago valendo); PROFESSIONAL e UNLIMITED = período pago valendo (pagantes). DEV-0247.",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -144,8 +144,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Conversão do teste para pago (%)",
-      "description": "Profissionais com o teste grátis já terminado que têm ao menos uma cobrança confirmada (DEV-0100).",
+      "title": "Conversão do Início para pago (%)",
+      "description": "Profissionais cadastrados que têm ao menos uma cobrança confirmada (DEV-0100, DEV-0247). Sem o teste grátis, todo profissional começa no Início.",
       "gridPos": {
         "x": 12,
         "y": 16,
@@ -165,7 +165,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (type) (fithub_professionals_converted) / sum by (type) (fithub_professionals_trial_ended)",
+          "expr": "100 * sum by (type) (fithub_professionals_converted) / sum by (type) (fithub_professionals_registered)",
           "legendFormat": "{{type}}"
         }
       ]

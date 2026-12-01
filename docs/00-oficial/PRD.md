@@ -715,9 +715,8 @@ serviço recalcula os seus a cada 5 minutos, e eles aparecem no painel "FitHub �
   dias, divididas pelos profissionais que publicaram. A ficha que o próprio cliente monta não conta.
 - **Uso depois do fim de um vínculo:** clientes sem vínculo ativo, com um vínculo encerrado, que registraram treino
   ou refeição depois do fim do último vínculo, nos últimos 30 dias.
-- **Conversão para plano pago (DEV-0100):** hoje, entre os profissionais com o teste grátis já terminado, a fração com
-  ao menos uma cobrança confirmada. Com os planos da DEV-0230, que tiram o teste, passa a medir os profissionais do
-  Início que assinam o Profissional ou o Ilimitado.
+- **Conversão para plano pago (DEV-0100, DEV-0247):** entre os profissionais cadastrados, todos começando no Início
+  desde a DEV-0230, a fração com ao menos uma cobrança confirmada (que assinou o Profissional ou o Ilimitado).
 - **Retenção mensal (DEV-0100):** entre os profissionais com cobrança confirmada que vence no mês passado, a fração que
   também tem cobrança confirmada que vence neste mês (meses de São Paulo).
 

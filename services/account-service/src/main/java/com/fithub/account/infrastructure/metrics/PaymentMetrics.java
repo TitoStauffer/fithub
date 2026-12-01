@@ -2,7 +2,6 @@ package com.fithub.account.infrastructure.metrics;
 
 import com.fithub.commons.metrics.AggregateGauges;
 import io.micrometer.core.instrument.Tags;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -14,8 +13,9 @@ import org.springframework.stereotype.Component;
  * Métricas de sucesso do PRD que dependem do pagamento (DEV-0100, DEV-0113, PRD seção 19), só contagens por tipo de
  * profissional, a partir do histórico de cobranças confirmadas.
  * <ul>
- * <li><b>Conversão do teste para pago:</b> profissionais com o teste grátis já terminado e, entre eles, os que têm ao
- * menos uma cobrança confirmada. O painel divide um pelo outro.</li>
+ * <li><b>Conversão do Início para pago (DEV-0247):</b> profissionais cadastrados e, entre eles, os que têm ao menos
+ * uma cobrança confirmada. O painel divide um pelo outro. Sem o teste grátis (DEV-0230), todo profissional começa no
+ * Início.</li>
  * <li><b>Retenção mensal:</b> profissionais com cobrança confirmada que vence no mês passado e, entre eles, os que
  * também têm cobrança confirmada que vence neste mês (meses de São Paulo).</li>
  * </ul>
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 class PaymentMetrics {
 
-    static final String TRIAL_ENDED = "fithub.professionals.trial.ended";
+    static final String REGISTERED = "fithub.professionals.registered";
     static final String CONVERTED = "fithub.professionals.converted";
     static final String PAID_LAST_MONTH = "fithub.professionals.paid.last.month";
     static final String RETAINED = "fithub.professionals.retained";
@@ -34,24 +34,22 @@ class PaymentMetrics {
         for (String type : new String[] {"PERSONAL", "NUTRITIONIST"}) {
             Tags tags = Tags.of("type", type);
             gauges.register(
-                    TRIAL_ENDED,
-                    "Profissionais com o teste grátis já terminado",
+                    REGISTERED,
+                    "Profissionais cadastrados",
                     tags,
                     () -> jdbc.sql("select count(*) from subscription s join professional p on p.id = s.professional_id"
-                                    + " where p.type = :type and s.trial_ends_at <= :now")
+                                    + " where p.type = :type")
                             .param("type", type)
-                            .param("now", Timestamp.from(clock.instant()))
                             .query(Long.class)
                             .single());
             gauges.register(
                     CONVERTED,
-                    "Profissionais com o teste terminado e ao menos uma cobrança confirmada",
+                    "Profissionais cadastrados com ao menos uma cobrança confirmada",
                     tags,
                     () -> jdbc.sql("select count(*) from subscription s join professional p on p.id = s.professional_id"
-                                    + " where p.type = :type and s.trial_ends_at <= :now and exists ("
+                                    + " where p.type = :type and exists ("
                                     + "select 1 from subscription_payment m where m.professional_id = p.id)")
                             .param("type", type)
-                            .param("now", Timestamp.from(clock.instant()))
                             .query(Long.class)
                             .single());
             gauges.register(

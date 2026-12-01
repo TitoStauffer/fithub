@@ -1,0 +1,185 @@
+{
+    "issue": "DEV-0247",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Início conta quem tem período pago valendo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "START = \"not coalesce(s.paid_until > :now, false)\"",
+            "replace": "START = \"true\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Profissional conta o período pago vencido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "PROFESSIONAL = \"s.paid_until > :now and s.plan = 'PROFESSIONAL'\"",
+            "replace": "PROFESSIONAL = \"s.plan = 'PROFESSIONAL'\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Profissional conta qualquer plano pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "PROFESSIONAL = \"s.paid_until > :now and s.plan = 'PROFESSIONAL'\"",
+            "replace": "PROFESSIONAL = \"s.paid_until > :now\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Ilimitado conta o período pago vencido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "UNLIMITED = \"s.paid_until > :now and s.plan = 'UNLIMITED'\"",
+            "replace": "UNLIMITED = \"s.plan = 'UNLIMITED'\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Ilimitado conta qualquer plano pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/SubscriptionMetrics.java",
+            "find": "UNLIMITED = \"s.paid_until > :now and s.plan = 'UNLIMITED'\"",
+            "replace": "UNLIMITED = \"s.paid_until > :now\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Convertido conta quem não pagou",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/metrics/PaymentMetrics.java",
+            "find": "+ \" where p.type = :type and exists (\"",
+            "replace": "+ \" where p.type = :type and not exists (\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PaymentMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A republicação não trava as linhas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcSubscriptionRepository.java",
+            "find": "order by created_at for update\")",
+            "replace": "order by created_at\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O evento do pagamento leva o instante de antes da espera",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "                // O instante do evento é o de depois do update, pelo mesmo motivo do estorno (DEV-0247).\n                .ifPresent(changed -> events.changed(changed, clock.instant()));",
+            "replace": "                // O instante do evento é o de depois do update, pelo mesmo motivo do estorno (DEV-0247).\n                .ifPresent(changed -> events.changed(changed, now));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O evento do estorno leva o instante de antes da espera",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "subscriptions.endPaidAt(professional.get(), now).ifPresent(changed -> events.changed(changed, clock.instant()));",
+            "replace": "subscriptions.endPaidAt(professional.get(), now).ifPresent(changed -> events.changed(changed, now));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

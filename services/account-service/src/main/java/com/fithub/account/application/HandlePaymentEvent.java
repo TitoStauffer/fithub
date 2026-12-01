@@ -112,7 +112,9 @@ public class HandlePaymentEvent {
             }
             return;
         }
-        subscriptions.endPaidAt(professional.get(), now).ifPresent(changed -> events.changed(changed, now));
+        // O instante do evento é o de depois do update: se a republicação dos limites travava a linha, este evento sai
+        // mais novo que o dela, e o consumidor fica com o estado do estorno (DEV-0247).
+        subscriptions.endPaidAt(professional.get(), now).ifPresent(changed -> events.changed(changed, clock.instant()));
         log.info("Cobrança {} estornada; o período pago terminou", payment.id());
     }
 
@@ -152,7 +154,8 @@ public class HandlePaymentEvent {
         subscriptions
                 // Até a DEV-0232 (cobrança por plano), o checkout vende um plano só, e ele vale como o Ilimitado.
                 .extendPaidUntil(subscription.get().professionalId(), paidUntil, Subscription.Plan.UNLIMITED)
-                .ifPresent(changed -> events.changed(changed, now));
+                // O instante do evento é o de depois do update, pelo mesmo motivo do estorno (DEV-0247).
+                .ifPresent(changed -> events.changed(changed, clock.instant()));
         endLaunchAfterLastMonth(subscription.get(), now);
     }
 
