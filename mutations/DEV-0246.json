@@ -331,6 +331,126 @@
                 "run",
                 "src/features/mealPlans/mealPlans.test.tsx"
             ]
+        },
+        {
+            "id": "M18",
+            "description": "training: o banco aceita limite negativo do plano pago",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V21__limite_de_clientes_do_plano.sql",
+            "find": "check (max_active_clients >= 0 and free_max_active_clients >= 0)",
+            "replace": "check (free_max_active_clients >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "training: o banco aceita limite negativo do Início",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V21__limite_de_clientes_do_plano.sql",
+            "find": "check (max_active_clients >= 0 and free_max_active_clients >= 0)",
+            "replace": "check (max_active_clients >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "training: o limite do plano pago é lido sem paidUntil",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionState.java",
+            "find": "return paidUntil != null && now.isBefore(paidUntil)",
+            "replace": "return now.isBefore(paidUntil)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "nutrition: o banco aceita limite negativo do plano pago",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V18__limite_de_clientes_do_plano.sql",
+            "find": "check (max_active_clients >= 0 and free_max_active_clients >= 0)",
+            "replace": "check (free_max_active_clients >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "nutrition: o banco aceita limite negativo do Início",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V18__limite_de_clientes_do_plano.sql",
+            "find": "check (max_active_clients >= 0 and free_max_active_clients >= 0)",
+            "replace": "check (max_active_clients >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "nutrition: o limite do plano pago é lido sem paidUntil",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionState.java",
+            "find": "return paidUntil != null && now.isBefore(paidUntil)",
+            "replace": "return now.isBefore(paidUntil)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
