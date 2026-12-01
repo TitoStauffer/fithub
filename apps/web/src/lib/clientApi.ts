@@ -15,6 +15,7 @@ export type AssessmentRequest = Schemas['AssessmentRequest'];
 export type Photo = Schemas['Photo'];
 export type BodySeries = Schemas['BodySeries'];
 export type BodySeriesPoint = Schemas['BodySeriesPoint'];
+export type FollowUpRequest = Schemas['FollowUpRequest'];
 
 /**
  * O profissional não tem (mais) vínculo ativo com o cliente: a API responde 404 sem revelar o motivo (BR-02). A
@@ -139,7 +140,7 @@ export function clientApi(apiFetch: ApiFetch, baseUrl: string) {
             const response = await apiFetch(url(`/links/${encodeURIComponent(linkId)}/follow-up`), {
                 method: 'PUT',
                 headers: JSON_HEADERS,
-                body: JSON.stringify({ followUpUntil }),
+                body: JSON.stringify({ followUpUntil } satisfies FollowUpRequest),
             });
             if (!response.ok) throw await problem(response);
         },

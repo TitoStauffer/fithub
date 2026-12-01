@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/field';
 import type { ProfessionalClient } from '@/lib/clientApi';
 
-import { monthsLabel, plusMonths, MAX_MONTHS, SHORTCUTS, shortcutDate } from './followUp';
+import { daysUntil, monthsLabel, plusMonths, MAX_MONTHS, SHORTCUTS, shortcutDate } from './followUp';
 import { messageOf } from './messages';
 import { CLIENTS_KEY, useClientApi } from './useClientApi';
 
@@ -19,7 +19,11 @@ export function FollowUpActions({ client, today }: { client: ProfessionalClient;
     const queryClient = useQueryClient();
     const [panel, setPanel] = useState<'renew' | 'end'>();
     const until = client.followUpUntil ?? today;
-    const [date, setDate] = useState(() => shortcutDate(until, SHORTCUTS[0], today) ?? today);
+    // Sem atalho possível (data atual a mais de 11 meses), a sugestão é a própria data atual: salvar sem mexer não
+    // encurta o acompanhamento.
+    const [date, setDate] = useState(
+        () => shortcutDate(until, SHORTCUTS[0], today) ?? (daysUntil(until, today) >= 0 ? until : today),
+    );
     const linkId = client.linkId ?? '';
     const name = client.clientName ?? 'cliente';
 

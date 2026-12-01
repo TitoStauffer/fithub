@@ -331,6 +331,33 @@ describe('clientes', () => {
         );
     });
 
+    // Com a data atual a mais de 11 meses, só o +1 mês cabe; sem atalho, a sugestão é a própria data (não encurta).
+    it('os atalhos que passariam de 12 meses ficam desabilitados, e a sugestão não encurta o acompanhamento', async () => {
+        const user = userEvent.setup();
+        const today = isoDay(new Date());
+        const farAhead = plusMonths(today, 11);
+        const almostMax = plusMonths(today, 12);
+        reply('GET', '/professionals/me/clients', {
+            status: 200,
+            body: [
+                { ...CLIENTS[0], linkId: 'l1', clientName: 'Ana', followUpUntil: farAhead, expired: false },
+                { ...CLIENTS[0], linkId: 'l2', clientName: 'Bia', followUpUntil: almostMax, expired: false },
+            ],
+        });
+        renderAt('/app');
+
+        await user.click(await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana' }));
+        const ana = screen.getByRole('form', { name: 'Nova data do acompanhamento de Ana' });
+        expect(within(ana).getByRole('button', { name: '+1 mês' })).toBeEnabled();
+        expect(within(ana).getByRole('button', { name: '+2 meses' })).toBeDisabled();
+        expect(within(ana).getByRole('button', { name: '+3 meses' })).toBeDisabled();
+
+        await user.click(screen.getByRole('button', { name: 'Renovar acompanhamento de Bia' }));
+        const bia = screen.getByRole('form', { name: 'Nova data do acompanhamento de Bia' });
+        expect(within(bia).getByRole('button', { name: '+1 mês' })).toBeDisabled();
+        expect(within(bia).getByLabelText('Acompanhamento até')).toHaveValue(almostMax);
+    });
+
     it('encerrar pela lista pede confirmação e tira o cliente da lista', async () => {
         const user = userEvent.setup();
         reply(
