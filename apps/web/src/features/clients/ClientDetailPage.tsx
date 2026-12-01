@@ -61,7 +61,9 @@ export function ClientDetailPage() {
     if (accessEnded) {
         return (
             <section className="space-y-3">
-                <Alert>O acesso a este cliente acabou: o vínculo foi encerrado.</Alert>
+                <Alert>
+                    O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.
+                </Alert>
                 <Link to="/app">Voltar para os clientes</Link>
             </section>
         );

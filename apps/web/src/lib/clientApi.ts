@@ -22,7 +22,7 @@ export type BodySeriesPoint = Schemas['BodySeriesPoint'];
  */
 export class AccessEndedError extends Error {
     constructor() {
-        super('O acesso a este cliente acabou: o vínculo foi encerrado.');
+        super('O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.');
         this.name = 'AccessEndedError';
     }
 }
@@ -38,8 +38,15 @@ async function json<T>(response: Response): Promise<T> {
 export function clientApi(apiFetch: ApiFetch, baseUrl: string) {
     const url = (path: string) => `${baseUrl}${path}`;
     return {
-        async createInvitation(email: string | undefined): Promise<CreatedInvitation> {
-            const body = email && email.trim().length > 0 ? { email: email.trim() } : {};
+        /** Convite por e-mail ou para compartilhar, com a duração do acompanhamento em meses (DEV-0225). */
+        async createInvitation(
+            email: string | undefined,
+            followUpMonths: number,
+        ): Promise<CreatedInvitation> {
+            const body =
+                email && email.trim().length > 0
+                    ? { email: email.trim(), followUpMonths }
+                    : { followUpMonths };
             return json(
                 await apiFetch(url('/invitations'), {
                     method: 'POST',
@@ -126,6 +133,15 @@ export function clientApi(apiFetch: ApiFetch, baseUrl: string) {
             );
             if (response.status === 404) throw new AccessEndedError();
             return json(response);
+        },
+        /** O profissional muda a data do acompanhamento (DEV-0224, DEV-0225), inclusive de um vínculo vencido. */
+        async renewFollowUp(linkId: string, followUpUntil: string): Promise<void> {
+            const response = await apiFetch(url(`/links/${encodeURIComponent(linkId)}/follow-up`), {
+                method: 'PUT',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ followUpUntil }),
+            });
+            if (!response.ok) throw await problem(response);
         },
         async endLink(linkId: string): Promise<void> {
             const response = await apiFetch(url(`/links/${encodeURIComponent(linkId)}/end`), {

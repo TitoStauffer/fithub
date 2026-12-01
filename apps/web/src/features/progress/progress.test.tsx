@@ -246,7 +246,9 @@ describe('evolução do aluno (DEV-0094)', () => {
         renderSection();
 
         expect(
-            await screen.findAllByText('O acesso a este cliente acabou: o vínculo foi encerrado.'),
+            await screen.findAllByText(
+                'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+            ),
         ).toHaveLength(3);
     });
 

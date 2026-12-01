@@ -8,6 +8,7 @@ import { Input, Label } from '@/components/ui/field';
 import { ApiProblemError } from '@/lib/api';
 import type { CreatedInvitation } from '@/lib/clientApi';
 
+import { DEFAULT_INVITATION_MONTHS, INVITATION_MONTHS, monthsLabel } from './followUp';
 import { INVITATION_STATES, messageOf } from './messages';
 import { INVITATIONS_KEY, INVITE_CODE_KEY, useClientApi } from './useClientApi';
 
@@ -21,12 +22,13 @@ export function InvitationsPage() {
     const [email, setEmail] = useState('');
     const [emailError, setEmailError] = useState<string>();
     const [created, setCreated] = useState<CreatedInvitation>();
+    const [months, setMonths] = useState(DEFAULT_INVITATION_MONTHS);
 
     const invitations = useQuery({ queryKey: INVITATIONS_KEY, queryFn: () => api.listInvitations() });
     const code = useQuery({ queryKey: INVITE_CODE_KEY, queryFn: () => api.inviteCode() });
 
     const create = useMutation({
-        mutationFn: (to: string | undefined) => api.createInvitation(to),
+        mutationFn: (to: string | undefined) => api.createInvitation(to, months),
         onSuccess: async (invitation) => {
             setCreated(invitation);
             setEmail('');
@@ -81,6 +83,24 @@ export function InvitationsPage() {
                             {emailError}
                         </p>
                     ) : null}
+                    <Label className="block space-y-1">
+                        <span>Duração do acompanhamento</span>
+                        <select
+                            className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                            value={months}
+                            onChange={(event) => setMonths(Number(event.target.value))}
+                        >
+                            {INVITATION_MONTHS.map((option) => (
+                                <option key={option} value={option}>
+                                    {monthsLabel(option)}
+                                </option>
+                            ))}
+                        </select>
+                        <span className="block text-xs text-muted-foreground">
+                            Conta a partir do aceite. Depois da data, você deixa de ver os dados do cliente
+                            até renovar.
+                        </span>
+                    </Label>
                     <div className="flex gap-2">
                         <Button type="submit" disabled={create.isPending}>
                             Convidar por e-mail
@@ -118,6 +138,11 @@ export function InvitationsPage() {
                             {created.expiresAt ? new Date(created.expiresAt).toLocaleDateString('pt-BR') : ''}{' '}
                             e só pode ser usado uma vez. O link e o código não aparecem de novo.
                         </p>
+                        {created.followUpMonths ? (
+                            <p className="text-sm">
+                                Acompanhamento de {monthsLabel(created.followUpMonths)} a partir do aceite.
+                            </p>
+                        ) : null}
                     </div>
                 ) : null}
             </Card>
@@ -135,6 +160,11 @@ export function InvitationsPage() {
                     {pending.map((invitation) => (
                         <li key={invitation.id} className="flex items-center gap-3 py-2">
                             <span className="flex-1">{invitation.email ?? 'Convite por link ou código'}</span>
+                            {invitation.followUpMonths ? (
+                                <span className="text-sm text-muted-foreground">
+                                    {monthsLabel(invitation.followUpMonths)}
+                                </span>
+                            ) : null}
                             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                                 {INVITATION_STATES[invitation.state ?? ''] ?? ''}
                             </span>
