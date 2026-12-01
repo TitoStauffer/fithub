@@ -5,6 +5,7 @@ import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkEvents;
 import com.fithub.commons.messaging.OutboxWriter;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +21,7 @@ class OutboxLinkEvents implements LinkEvents {
 
     static final String ACTIVATED = "client.link-activated.v1";
     static final String ENDED = "client.link-ended.v1";
+    static final String RENEWED = "client.link-renewed.v1";
 
     private final OutboxWriter outbox;
 
@@ -34,6 +36,7 @@ class OutboxLinkEvents implements LinkEvents {
             UUID professionalId,
             String professionalType,
             List<String> consentScope,
+            LocalDate followUpUntil,
             Instant occurredAt) {}
 
     /** Payload v1 do VinculoEncerrado. */
@@ -43,6 +46,15 @@ class OutboxLinkEvents implements LinkEvents {
             UUID professionalId,
             String professionalType,
             String endedBy,
+            Instant occurredAt) {}
+
+    /** Payload v1 do VinculoRenovado (DEV-0240). */
+    record Renewed(
+            UUID linkId,
+            UUID clientId,
+            UUID professionalId,
+            String professionalType,
+            LocalDate followUpUntil,
             Instant occurredAt) {}
 
     @Override
@@ -55,6 +67,7 @@ class OutboxLinkEvents implements LinkEvents {
                         link.professionalId(),
                         link.type().contractValue(),
                         consentScope.stream().map(OutboxLinkEvents::scopeOf).toList(),
+                        link.followUpUntil(),
                         link.startedAt()));
     }
 
@@ -69,6 +82,19 @@ class OutboxLinkEvents implements LinkEvents {
                         link.type().contractValue(),
                         link.endedBy() == Link.Party.CLIENT ? "client" : "professional",
                         link.endedAt()));
+    }
+
+    @Override
+    public void renewed(Link link, Instant at) {
+        outbox.append(
+                RENEWED,
+                new Renewed(
+                        link.id(),
+                        link.clientId(),
+                        link.professionalId(),
+                        link.type().contractValue(),
+                        link.followUpUntil(),
+                        at));
     }
 
     /** Valores do contrato v1 para o escopo do consentimento. */

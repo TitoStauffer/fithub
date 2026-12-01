@@ -1,6 +1,7 @@
 package com.fithub.client.domain.link;
 
 import com.fithub.client.domain.invitation.SharedData;
+import java.time.Instant;
 import java.util.Set;
 
 /**
@@ -14,4 +15,7 @@ public interface LinkEvents {
 
     /** {@code VinculoEncerrado}: o acesso é cortado (BR-05). */
     void ended(Link link);
+
+    /** {@code VinculoRenovado} (DEV-0240): a data do acompanhamento mudou neste instante. */
+    void renewed(Link link, Instant at);
 }

@@ -21,6 +21,11 @@
       "uniqueItems": true,
       "items": { "enum": ["profile", "health_profile", "body_assessments", "photos"] }
     },
+    "followUpUntil": {
+      "type": "string",
+      "format": "date",
+      "description": "Último dia do acompanhamento, no calendário de America/Sao_Paulo (DEV-0224, DEV-0240). Depois dele o profissional perde o acesso até renovar (VinculoRenovado). Opcional: evento sem o campo, de antes da DEV-0240, vale sem data."
+    },
     "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o vínculo foi ativado, em UTC (ISO-8601)." }
   },
   "examples": [
@@ -30,7 +35,16 @@
       "professionalId": "01937c4e-2222-7ccc-8ddd-000000000002",
       "professionalType": "personal_trainer",
       "consentScope": ["profile", "health_profile", "body_assessments", "photos"],
+      "followUpUntil": "2027-02-22",
       "occurredAt": "2026-11-22T12:00:00Z"
+    },
+    {
+      "linkId": "01937c4e-8a2b-7f3c-9d1e-2b4c6d8e0f13",
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000001",
+      "professionalId": "01937c4e-3333-7eee-8fff-000000000003",
+      "professionalType": "nutritionist",
+      "consentScope": ["profile"],
+      "occurredAt": "2026-11-20T12:00:00Z"
     }
   ]
 }

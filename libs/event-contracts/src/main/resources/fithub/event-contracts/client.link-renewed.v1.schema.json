@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:client.link-renewed.v1",
+  "title": "VinculoRenovado v1",
+  "description": "O profissional mudou a data do acompanhamento do vínculo (DEV-0224, DEV-0240, FR-63, FR-64), inclusive de um vínculo vencido há até 30 dias, o que devolve o acesso. Origem: client-service (exchange fithub.client). Consumidores: training-service e nutrition-service, que guardam a data na projeção local de vínculos. Nunca reativa um vínculo encerrado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["linkId", "clientId", "professionalId", "professionalType", "followUpUntil", "occurredAt"],
+  "properties": {
+    "linkId": { "type": "string", "format": "uuid", "description": "Id do vínculo; o mesmo do VinculoAtivado." },
+    "clientId": { "type": "string", "format": "uuid" },
+    "professionalId": { "type": "string", "format": "uuid" },
+    "professionalType": {
+      "enum": ["personal_trainer", "nutritionist"],
+      "description": "Decide qual serviço guarda a data: personal_trainer no training, nutritionist no nutrition (BR-03)."
+    },
+    "followUpUntil": {
+      "type": "string",
+      "format": "date",
+      "description": "Novo último dia do acompanhamento, no calendário de America/Sao_Paulo."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando a data foi mudada, em UTC (ISO-8601). Com eventos fora de ordem, vale a data do evento mais novo."
+    }
+  },
+  "examples": [
+    {
+      "linkId": "01937c4e-8a2b-7f3c-9d1e-2b4c6d8e0f12",
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000001",
+      "professionalId": "01937c4e-2222-7ccc-8ddd-000000000002",
+      "professionalType": "personal_trainer",
+      "followUpUntil": "2027-05-22",
+      "occurredAt": "2027-02-20T12:00:00Z"
+    }
+  ]
+}

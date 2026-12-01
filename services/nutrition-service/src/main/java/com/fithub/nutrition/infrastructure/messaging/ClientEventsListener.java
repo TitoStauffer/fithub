@@ -35,6 +35,7 @@ class ClientEventsListener {
     static final String EXCHANGE = "fithub.client";
     static final String LINK_ACTIVATED = "client.link-activated.v1";
     static final String LINK_ENDED = "client.link-ended.v1";
+    static final String LINK_RENEWED = "client.link-renewed.v1";
     static final String CLIENT_UPDATED = "client.client-updated.v1";
     static final String ACCOUNT_DELETED = "client.account-deleted.v1";
     static final String QUEUE = "nutrition.client-events";
@@ -56,8 +57,17 @@ class ClientEventsListener {
         this.jsonMapper = jsonMapper;
     }
 
-    /** Campos comuns aos dois eventos de vínculo (contratos v1). */
-    record LinkEvent(UUID linkId, UUID clientId, UUID professionalId, String professionalType, Instant occurredAt) {}
+    /**
+     * Campos dos eventos de vínculo (contratos v1). A data do acompanhamento vem no VinculoAtivado (opcional) e no
+     * VinculoRenovado (obrigatória), desde a DEV-0240.
+     */
+    record LinkEvent(
+            UUID linkId,
+            UUID clientId,
+            UUID professionalId,
+            String professionalType,
+            LocalDate followUpUntil,
+            Instant occurredAt) {}
 
     /** ClienteAtualizado v1. */
     record ClientUpdated(UUID clientId, String name, LocalDate birthDate, String gender, Instant occurredAt) {}
@@ -74,10 +84,18 @@ class ClientEventsListener {
                 .build();
         Binding activated = BindingBuilder.bind(queue).to(exchange).with(LINK_ACTIVATED);
         Binding ended = BindingBuilder.bind(queue).to(exchange).with(LINK_ENDED);
+        Binding renewed = BindingBuilder.bind(queue).to(exchange).with(LINK_RENEWED);
         Binding updated = BindingBuilder.bind(queue).to(exchange).with(CLIENT_UPDATED);
         Binding deleted = BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DELETED);
         return new Declarables(
-                exchange, queue, QueueBuilder.durable(DEAD_LETTER_QUEUE).build(), activated, ended, updated, deleted);
+                exchange,
+                queue,
+                QueueBuilder.durable(DEAD_LETTER_QUEUE).build(),
+                activated,
+                ended,
+                renewed,
+                updated,
+                deleted);
     }
 
     @RabbitListener(queues = QUEUE)
@@ -91,7 +109,8 @@ class ClientEventsListener {
                         event.clientId(),
                         event.professionalId(),
                         event.professionalType(),
-                        event.occurredAt());
+                        event.occurredAt(),
+                        event.followUpUntil());
             }
             case LINK_ENDED -> {
                 LinkEvent event = parseLink(message);
@@ -100,6 +119,19 @@ class ClientEventsListener {
                         event.clientId(),
                         event.professionalId(),
                         event.professionalType(),
+                        event.occurredAt());
+            }
+            case LINK_RENEWED -> {
+                LinkEvent event = parseLink(message);
+                if (event.followUpUntil() == null) {
+                    throw new AmqpRejectAndDontRequeueException("VinculoRenovado sem a data do acompanhamento.");
+                }
+                yield () -> projectClientEvents.linkRenewed(
+                        event.linkId(),
+                        event.clientId(),
+                        event.professionalId(),
+                        event.professionalType(),
+                        event.followUpUntil(),
                         event.occurredAt());
             }
             case CLIENT_UPDATED -> {

@@ -12,9 +12,9 @@ import java.util.Optional;
  * consumidor migrar (regra completa no README da lib).
  */
 public enum EventContract {
-
     LINK_ACTIVATED_V1("client.link-activated.v1", "VinculoAtivado"),
     LINK_ENDED_V1("client.link-ended.v1", "VinculoEncerrado"),
+    LINK_RENEWED_V1("client.link-renewed.v1", "VinculoRenovado"),
     CLIENT_UPDATED_V1("client.client-updated.v1", "ClienteAtualizado"),
     ACCOUNT_DELETED_V1("client.account-deleted.v1", "ContaExcluida"),
     PROFESSIONAL_REGISTERED_V1("account.professional-registered.v1", "ProfissionalCadastrado"),
@@ -55,6 +55,8 @@ public enum EventContract {
     }
 
     public static Optional<EventContract> forRoutingKey(String routingKey) {
-        return Arrays.stream(values()).filter(contract -> contract.routingKey.equals(routingKey)).findFirst();
+        return Arrays.stream(values())
+                .filter(contract -> contract.routingKey.equals(routingKey))
+                .findFirst();
     }
 }

@@ -4,6 +4,7 @@ import com.fithub.nutrition.domain.access.ClientDirectory;
 import com.fithub.nutrition.domain.access.LinkProjection;
 import com.fithub.nutrition.domain.account.ClientErasure;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +33,8 @@ public class ProjectClientEvents {
         this.erasure = erasure;
     }
 
-    public void linkActivated(UUID linkId, UUID clientId, UUID professionalId, String type, Instant occurredAt) {
+    public void linkActivated(
+            UUID linkId, UUID clientId, UUID professionalId, String type, Instant occurredAt, LocalDate followUpUntil) {
         // Evento anterior à exclusão da conta, que chegou atrasado (reprocessado da .dlq, por exemplo): não volta a
         // gravar
         // o id nem o nome do cliente (DEV-0165, ADR-012). O consumo marca o evento como processado do mesmo jeito. O
@@ -41,7 +43,18 @@ public class ProjectClientEvents {
             return;
         }
         if (LINK_TYPE.equals(type)) {
-            links.activate(linkId, clientId, professionalId, occurredAt);
+            links.activate(linkId, clientId, professionalId, occurredAt, followUpUntil);
+        }
+    }
+
+    /** {@code VinculoRenovado} (DEV-0240): a data do acompanhamento mudou, e o acesso vale até ela. */
+    public void linkRenewed(
+            UUID linkId, UUID clientId, UUID professionalId, String type, LocalDate followUpUntil, Instant occurredAt) {
+        if (erasure.deletedAtOrAfter(clientId, occurredAt)) {
+            return;
+        }
+        if (LINK_TYPE.equals(type)) {
+            links.renew(linkId, clientId, professionalId, followUpUntil, occurredAt);
         }
     }
 

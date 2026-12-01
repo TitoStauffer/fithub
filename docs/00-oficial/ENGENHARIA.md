@@ -121,8 +121,9 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 
 | Evento | Routing key | Origem | Consumidores | Para quê |
 |---|---|---|---|---|
-| `VinculoAtivado` (cliente, profissional, tipo, escopo) | `client.link-activated.v1` | client | training, nutrition | Liberar acesso do profissional |
+| `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento) | `client.link-activated.v1` | client | training, nutrition | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) |
 | `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition | Cortar acesso |
+| `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
 | `ClienteAtualizado` (nome, nascimento, gênero) | `client.client-updated.v1` | client | training, nutrition | Exibir dados básicos sem chamada síncrona. Também é gravado logo depois de cada `VinculoAtivado`, e os consumidores só guardam a cópia com vínculo ativo (DEV-0153) |
 | `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições sem assinatura |
 | `ContaExcluida` | `client.account-deleted.v1` | client | todos | Exclusão e anonimização (LGPD) |
@@ -206,7 +207,11 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   dia de hoje e recusa o vencido (404, como o encerrado). O profissional do
   vínculo muda a data em `PUT /links/{id}/follow-up`, de hoje até 12 meses à
   frente, enquanto o vínculo está ativo ou vencido há até 30 dias; depois
-  disso, ou encerrado, 409. A renovação ainda não gera evento (DEV-0240).
+  disso, ou encerrado, 409. A renovação grava o `VinculoRenovado` no outbox
+  da mesma transação (DEV-0240). Training e nutrition guardam a data na
+  projeção (`follow_up_until`, com o instante do evento que a definiu: vale a
+  do evento mais novo) e recusam o vencido pelo relógio do banco no calendário
+  de São Paulo; projeção sem data, de antes da DEV-0240, vale sem ela.
 - **Eventos de vínculo** (DEV-0038): `VinculoAtivado` no aceite e
   `VinculoEncerrado` no encerramento, no outbox da mesma transação; só o
   encerramento que o banco gravou publica (repetir não publica de novo).

@@ -116,6 +116,15 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
       publicaram" do treino, que o `count(distinct)` de um id nulo já exclui.
   - **Prevenção:** a varredura é da consulta inteira, não do achado. Faça uma tabela condição, caso de teste e mutante
     antes de pedir revisão.
+- **Revisão:** Code Review do PR #452, no SHA `d74c3eb` (MEDIUM) — DEV-0240 (#445) · **PR:** #452
+  - **Impacto:** no upsert da renovação na projeção de vínculos (training e nutrition), o `where` tinha duas condições
+    (`follow_up_at is null` ou evento mais novo) e o mutante apagava o `where` inteiro, que a renovação mais antiga
+    derrubava. A primeira condição sozinha não tinha caso: sem ela, um vínculo projetado sem data nunca receberia a data
+    pela renovação e ficaria com acesso sem prazo (BR-05). O `coalesce` do `activated_at` também não tinha mutante.
+  - **Correção:** `aRenewalGivesTheDateToALinkProjectedWithoutIt` nos dois serviços e mutantes de cada condição do
+    `where` e do `coalesce` (M35 a M40 de `mutations/DEV-0240.json`).
+  - **Prevenção:** mutante que apaga uma expressão com `or` ou `and` não prova cada termo. Na tabela, uma linha por
+    termo, com o caso que só ele recusa; o "nulo de antes da mudança" é um caso por si.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 
