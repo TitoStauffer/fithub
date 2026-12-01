@@ -1,0 +1,259 @@
+package com.fithub.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fithub.account.domain.professional.Professional;
+import com.fithub.account.domain.professional.ProfessionalRoles;
+import com.fithub.eventcontracts.EventContract;
+import com.fithub.eventcontracts.EventContracts;
+import com.fithub.testing.service.ServiceIntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * Conferência do registro pelo admin (DEV-0231, FR-60): só o papel admin lista e marca; sem o registro conferido, o
+ * Início não libera clientes, e a conferência republica o limite e grava o {@code RegistroConferido}.
+ */
+@TestPropertySource(properties = "fithub.professional.role-retry.enabled=false")
+class RegistrationReviewTest extends ServiceIntegrationTest {
+
+    private static final String ADMIN = UUID.randomUUID().toString();
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @TestConfiguration
+    static class Fakes {
+
+        /** {@code Bearer conta-<uuid>} é uma conta comum; {@code Bearer admin-<uuid>}, uma conta com o papel admin. */
+        @Bean
+        JwtDecoder jwtDecoder() {
+            return token -> {
+                boolean admin = token.startsWith("admin-");
+                if (!admin && !token.startsWith("conta-")) {
+                    throw new BadJwtException("token inválido");
+                }
+                return Jwt.withTokenValue(token)
+                        .header("alg", "none")
+                        .subject(token.substring(token.indexOf('-') + 1))
+                        .claim("given_name", "Ana")
+                        .claim("family_name", "Profissional")
+                        .claim("realm_access", Map.of("roles", admin ? List.of("client", "admin") : List.of("client")))
+                        .issuedAt(Instant.now())
+                        .expiresAt(Instant.now().plusSeconds(300))
+                        .build();
+            };
+        }
+
+        @Bean
+        @Primary
+        ProfessionalRoles fakeRoles() {
+            return (String accountId, Professional.Type type) -> {};
+        }
+    }
+
+    private String registered() throws Exception {
+        String account = UUID.randomUUID().toString();
+        mvc.perform(post("/professionals/me")
+                        .header("Authorization", "Bearer conta-" + account)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type": "PERSONAL", "registrationNumber": "123456", "registrationCategory": "G",
+                                 "registrationState": "SP"}
+                                """))
+                .andExpect(status().isCreated());
+        return account;
+    }
+
+    private ResultActions review(String token, String professional, String situation) throws Exception {
+        return mvc.perform(post("/admin/professionals/" + professional + "/registration")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"situation\": " + (situation == null ? "null" : "\"" + situation + "\"") + "}"));
+    }
+
+    private List<String> events(String routingKey, String professional) {
+        return jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = :key and payload ->> 'professionalId' = :id
+                         order by sequence
+                        """)
+                .param("key", routingKey)
+                .param("id", professional)
+                .query(String.class)
+                .list();
+    }
+
+    @Test
+    void anAccountWithoutTheAdminRoleCannotListNorReview() throws Exception {
+        String professional = registered();
+
+        mvc.perform(get("/admin/professionals").header("Authorization", "Bearer conta-" + professional))
+                .andExpect(status().isForbidden());
+        review("conta-" + professional, professional, "VERIFIED").andExpect(status().isForbidden());
+        mvc.perform(get("/admin/professionals")).andExpect(status().isUnauthorized());
+    }
+
+    // FR-60: sem o registro conferido, o Início não libera clientes, já no evento do cadastro e na tela de assinatura.
+    @Test
+    void withoutTheVerifiedRegistrationTheStartPlanAllowsNoClients() throws Exception {
+        String professional = registered();
+
+        String registeredEvent =
+                events("account.subscription-changed.v1", professional).getLast();
+        assertThat((Integer) JsonPath.read(registeredEvent, "$.freeMaxActiveClients"))
+                .isZero();
+        mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + professional))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registration").value("DECLARED"))
+                .andExpect(jsonPath("$.maxActiveClients").value(0));
+    }
+
+    @Test
+    void theAdminListsTheRegistrationsToReviewAndVerifiesOne() throws Exception {
+        String professional = registered();
+
+        String list = mvc.perform(get("/admin/professionals").header("Authorization", "Bearer admin-" + ADMIN))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        List<Map<String, Object>> found = JsonPath.read(list, "$[?(@.id == '" + professional + "')]");
+        assertThat(found).hasSize(1);
+        assertThat(found.getFirst())
+                .containsEntry("situation", "DECLARED")
+                .containsEntry("type", "PERSONAL")
+                .doesNotContainKey("email");
+        assertThat(JsonPath.<List<String>>read(list, "$[?(@.id == '" + professional + "')].registration.display"))
+                .singleElement()
+                .asString()
+                .contains("CREF");
+
+        review("admin-" + ADMIN, professional, "VERIFIED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situation").value("VERIFIED"));
+
+        // O RegistroConferido sai pelo contrato, e o limite do Início é republicado já liberado.
+        List<String> reviewed = events("account.professional-registration-reviewed.v1", professional);
+        assertThat(reviewed).hasSize(1);
+        assertThat(EventContracts.validate(EventContract.PROFESSIONAL_REGISTRATION_REVIEWED_V1, reviewed.getFirst()))
+                .isEmpty();
+        assertThat((String) JsonPath.read(reviewed.getFirst(), "$.situation")).isEqualTo("VERIFIED");
+        List<String> subscription = events("account.subscription-changed.v1", professional);
+        assertThat(subscription).hasSize(2);
+        assertThat((Integer) JsonPath.read(subscription.getLast(), "$.freeMaxActiveClients"))
+                .isEqualTo(3);
+        mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + professional))
+                .andExpect(jsonPath("$.registration").value("VERIFIED"))
+                .andExpect(jsonPath("$.maxActiveClients").value(3));
+        assertThat(jdbc.sql("select registration_reviewed_by from professional where id = :id")
+                        .param("id", UUID.fromString(professional))
+                        .query(String.class)
+                        .single())
+                .isEqualTo(ADMIN);
+        // Saiu da fila dos não conferidos.
+        String pending = mvc.perform(get("/admin/professionals").header("Authorization", "Bearer admin-" + ADMIN))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(JsonPath.<List<Object>>read(pending, "$[?(@.id == '" + professional + "')]"))
+                .isEmpty();
+    }
+
+    // Repetir não publica de novo; corrigir para "não confere" volta o Início a zero.
+    @Test
+    void repeatingTheResultChangesNothingAndACorrectionRepublishes() throws Exception {
+        String professional = registered();
+        review("admin-" + ADMIN, professional, "VERIFIED").andExpect(status().isOk());
+
+        review("admin-" + ADMIN, professional, "VERIFIED").andExpect(status().isOk());
+        assertThat(events("account.professional-registration-reviewed.v1", professional))
+                .hasSize(1);
+        assertThat(events("account.subscription-changed.v1", professional)).hasSize(2);
+
+        review("admin-" + ADMIN, professional, "REJECTED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situation").value("REJECTED"));
+        assertThat(events("account.professional-registration-reviewed.v1", professional))
+                .hasSize(2);
+        String last = events("account.subscription-changed.v1", professional).getLast();
+        assertThat((Integer) JsonPath.read(last, "$.freeMaxActiveClients")).isZero();
+    }
+
+    @Test
+    void anInvalidResultOrAnUnknownProfessionalIsRefused() throws Exception {
+        String professional = registered();
+
+        review("admin-" + ADMIN, professional, "DECLARED").andExpect(status().isBadRequest());
+        review("admin-" + ADMIN, professional, null).andExpect(status().isBadRequest());
+        review("admin-" + ADMIN, UUID.randomUUID().toString(), "VERIFIED").andExpect(status().isNotFound());
+        assertThat(events("account.professional-registration-reviewed.v1", professional))
+                .isEmpty();
+    }
+
+    // O banco exige quem e quando em toda conferência, e nenhum dos dois no registro só declarado.
+    @Test
+    void theDatabaseKeepsTheReviewerAndTheDateConsistentWithTheSituation() throws Exception {
+        UUID professional = UUID.fromString(registered());
+        String update = "update professional set situation = :situation, registration_reviewed_by = :by,"
+                + " registration_reviewed_at = :at where id = :id";
+
+        assertThatThrownBy(() -> jdbc.sql(update)
+                        .param("situation", "VERIFIED")
+                        .param("by", null)
+                        .param("at", null)
+                        .param("id", professional)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_professional_review");
+        assertThatThrownBy(() -> jdbc.sql(update)
+                        .param("situation", "DECLARED")
+                        .param("by", ADMIN)
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .param("id", professional)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_professional_review");
+        assertThatThrownBy(() -> jdbc.sql(update)
+                        .param("situation", "VERIFIED")
+                        .param("by", null)
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .param("id", professional)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_professional_review");
+        assertThatThrownBy(() -> jdbc.sql(update)
+                        .param("situation", "UNKNOWN")
+                        .param("by", ADMIN)
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .param("id", professional)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_professional_situation");
+    }
+}

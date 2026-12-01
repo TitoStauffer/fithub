@@ -1,6 +1,7 @@
 package com.fithub.account.interfaces.rest;
 
 import com.fithub.account.application.MySubscription;
+import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.subscription.Subscription;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -49,17 +50,24 @@ class SubscriptionController {
                     minimum = "0")
             Integer maxActiveClients,
 
+            @Schema(
+                    description =
+                            "Situação do registro no conselho (DEV-0231): sem VERIFIED, o Início não libera clientes"
+                                    + " (FR-60); os planos pagos não exigem a conferência.")
+            Professional.Situation registration,
+
             @Schema(description = "A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço.")
             OfferResponse offer) {
 
         static SubscriptionResponse of(MySubscription.View view) {
             Subscription subscription = view.subscription();
-            OptionalInt max = view.terms().maxActiveClients();
+            OptionalInt max = view.maxActiveClients();
             return new SubscriptionResponse(
                     view.plan(),
                     view.status(),
                     subscription.paidUntil(),
                     max.isPresent() ? max.getAsInt() : null,
+                    view.registration(),
                     new OfferResponse(
                             view.offer().value(), view.offer().launch(), view.launchMonths(), view.regular()));
         }

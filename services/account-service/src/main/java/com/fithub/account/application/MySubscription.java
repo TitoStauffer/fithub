@@ -1,6 +1,7 @@
 package com.fithub.account.application;
 
 import com.fithub.account.domain.payment.Pricing;
+import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 
 /**
@@ -45,7 +47,9 @@ public class MySubscription {
      * A assinatura, o estado agora e a oferta para quem assina hoje.
      *
      * @param plan o plano em vigor agora (DEV-0230)
-     * @param terms o preço e o limite de clientes ativos do plano em vigor
+     * @param terms o preço do plano em vigor
+     * @param maxActiveClients o limite de clientes ativos em vigor, já com a conferência do registro (FR-60)
+     * @param registration a situação do registro no conselho (DEV-0231)
      * @param offer o valor da primeira cobrança e se ele é o de lançamento
      * @param launchMonths quantos meses pagos o preço de lançamento vale
      * @param regular o preço cheio, depois do lançamento
@@ -55,6 +59,8 @@ public class MySubscription {
             Subscription.Status status,
             Subscription.Plan plan,
             PlanCatalog.Terms terms,
+            OptionalInt maxActiveClients,
+            Professional.Situation registration,
             Pricing.Offer offer,
             int launchMonths,
             BigDecimal regular) {}
@@ -64,18 +70,21 @@ public class MySubscription {
         Instant now = clock.instant();
         return professionals
                 .findByAccountId(accountId)
-                .flatMap(professional -> subscriptions.findByProfessional(professional.id()))
-                .map(subscription -> {
-                    Pricing.Offer offer = pricing.offerOn(LocalDate.ofInstant(now, ZONE));
-                    Subscription.Plan plan = subscription.planAt(now);
-                    return new View(
-                            subscription,
-                            subscription.status(now),
-                            plan,
-                            catalog.of(plan),
-                            offer,
-                            pricing.launchMonths(),
-                            pricing.monthly());
-                });
+                .flatMap(professional -> subscriptions
+                        .findByProfessional(professional.id())
+                        .map(subscription -> {
+                            Pricing.Offer offer = pricing.offerOn(LocalDate.ofInstant(now, ZONE));
+                            Subscription.Plan plan = subscription.planAt(now);
+                            return new View(
+                                    subscription,
+                                    subscription.status(now),
+                                    plan,
+                                    catalog.of(plan),
+                                    catalog.maxActiveClients(plan, professional.registrationVerified()),
+                                    professional.situation(),
+                                    offer,
+                                    pricing.launchMonths(),
+                                    pricing.monthly());
+                        }));
     }
 }

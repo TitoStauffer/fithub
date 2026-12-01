@@ -46,6 +46,18 @@ class PlanCatalogTest {
         assertThat(catalog.limitsFingerprint()).isEqualTo("START=0;PROFESSIONAL=15;UNLIMITED=200;");
     }
 
+    // FR-60: o Início só libera com o registro conferido; os planos pagos não exigem a conferência.
+    @Test
+    void theStartPlanNeedsTheVerifiedRegistrationButThePaidPlansDoNot() {
+        PlanCatalog catalog = catalog(terms("0.00", 3), terms("49.90", 15), terms("99.90", null));
+
+        assertThat(catalog.maxActiveClients(Subscription.Plan.START, false)).hasValue(0);
+        assertThat(catalog.maxActiveClients(Subscription.Plan.START, true)).hasValue(3);
+        assertThat(catalog.maxActiveClients(Subscription.Plan.PROFESSIONAL, false))
+                .hasValue(15);
+        assertThat(catalog.maxActiveClients(Subscription.Plan.UNLIMITED, false)).isEmpty();
+    }
+
     @Test
     void anIncoherentCatalogIsRefused() {
         assertThatThrownBy(() -> catalog(terms("9.90", 3), terms("49.90", 15), terms("99.90", null)))

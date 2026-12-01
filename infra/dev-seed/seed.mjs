@@ -17,6 +17,8 @@ const ACCOUNTS = {
   personal: { email: 'personal@fithub.test', firstName: 'Paula', lastName: 'Personal' },
   nutritionist: { email: 'nutri@fithub.test', firstName: 'Nina', lastName: 'Nutricionista' },
   client: { email: 'cliente@fithub.test', firstName: 'Carlos', lastName: 'Cliente' },
+  // Confere o registro das profissionais de teste (DEV-0231, FR-60): sem isso, o Início não libera clientes.
+  admin: { email: 'admin@fithub.test', firstName: 'Ana', lastName: 'Admin' },
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,7 +191,22 @@ async function loginWithRole(email, role) {
   throw new Error(`${email} não recebeu o papel ${role}`);
 }
 
+/** Dá à conta o papel admin do realm (só no Keycloak local). */
+async function grantAdmin(token, userId) {
+  const role = await admin('GET', '/admin/realms/fithub/roles/admin', token, [200]);
+  await admin('POST', `/admin/realms/fithub/users/${userId}/role-mappings/realm`, token, [204], [role.json]);
+}
+
 // --- Pelas APIs ---
+
+/** O admin confere o registro da profissional na consulta pública (DEV-0231); repetir não muda nada. */
+async function verifyRegistration(adminToken, professionalToken) {
+  const id = claims(professionalToken).sub;
+  await until(`conferência do registro de ${id}`, () => call('POST', `/api/account/admin/professionals/${id}/registration`, {
+    token: adminToken,
+    body: { situation: 'VERIFIED' },
+  }), [200]);
+}
 
 async function registerProfessional(email, body, role) {
   const token = await login(email);
@@ -274,7 +291,9 @@ async function publishMealPlan(nutritionist, clientId) {
 
 const adminAccess = await adminToken();
 await configureClients(adminAccess);
-for (const account of Object.values(ACCOUNTS)) await ensureAccount(adminAccess, account);
+const accountIds = {};
+for (const [key, account] of Object.entries(ACCOUNTS)) accountIds[key] = await ensureAccount(adminAccess, account);
+await grantAdmin(adminAccess, accountIds.admin);
 
 const personal = await registerProfessional(
   ACCOUNTS.personal.email,
@@ -286,6 +305,11 @@ const nutritionist = await registerProfessional(
   { type: 'NUTRITIONIST', registrationNumber: '12345', registrationState: 'SP' },
   'nutritionist',
 );
+
+const adminUser = await loginWithRole(ACCOUNTS.admin.email, 'admin');
+await verifyRegistration(adminUser, personal);
+await verifyRegistration(adminUser, nutritionist);
+log('registros da personal e da nutricionista conferidos');
 
 const client = await login(ACCOUNTS.client.email);
 await until('perfil do cliente', () => call('PUT', '/api/client/clients/me/profile', {

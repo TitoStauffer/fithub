@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:account.professional-registration-reviewed.v1",
+  "title": "RegistroConferido v1",
+  "description": "Um admin conferiu (VERIFIED) ou recusou (REJECTED) o registro do profissional no conselho, na consulta pública do CFN ou do CREF (DEV-0231, FR-60). Não leva o número do registro. Origem: account-service (exchange fithub.account). Consumidor: client-service, para o selo \"registro conferido\" (DEV-0268).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["professionalId", "situation", "occurredAt"],
+  "properties": {
+    "professionalId": { "type": "string", "format": "uuid" },
+    "situation": { "enum": ["VERIFIED", "REJECTED"], "description": "O resultado da conferência. Uma correção do admin gera outro evento; vale o mais novo por occurredAt." },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o admin conferiu, em UTC (ISO-8601)." }
+  },
+  "examples": [
+    {
+      "professionalId": "01937c4e-2222-7ccc-8ddd-000000000002",
+      "situation": "VERIFIED",
+      "occurredAt": "2026-12-01T20:00:00Z"
+    }
+  ]
+}

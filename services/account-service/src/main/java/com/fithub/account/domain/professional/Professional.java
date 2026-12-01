@@ -44,9 +44,14 @@ public record Professional(
         }
     }
 
-    /** Situação do registro no conselho. No MVP só existe a declarada (QUESTÃO-08). */
+    /**
+     * Situação do registro no conselho (FR-60, DEV-0231): declarada no cadastro; conferida ou recusada por um admin na
+     * consulta pública do conselho. Só o registro conferido libera o plano Início.
+     */
     public enum Situation {
-        DECLARED
+        DECLARED,
+        VERIFIED,
+        REJECTED
     }
 
     /** Se o papel de profissional já foi atribuído à conta no Keycloak. */
@@ -111,6 +116,11 @@ public record Professional(
     /** O pedido repete o cadastro que já existe (mesmo tipo e mesmo registro). */
     public boolean sameAs(Type otherType, Registration otherRegistration) {
         return type == otherType && registration.equals(otherRegistration);
+    }
+
+    /** Se um admin conferiu o registro na consulta pública do conselho (FR-60). */
+    public boolean registrationVerified() {
+        return situation == Situation.VERIFIED;
     }
 
     public Professional withRoleAssigned() {

@@ -126,6 +126,7 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 | `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
 | `ClienteAtualizado` (nome, nascimento, gênero) | `client.client-updated.v1` | client | training, nutrition | Exibir dados básicos sem chamada síncrona. Também é gravado logo depois de cada `VinculoAtivado`, e os consumidores só guardam a cópia com vínculo ativo (DEV-0153) |
 | `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições acima do limite de clientes ativos do plano (DEV-0246) |
+| `RegistroConferido` | `account.professional-registration-reviewed.v1` | account | client (DEV-0268) | O admin conferiu ou recusou o registro no conselho (DEV-0231, FR-60); o client-service mostra o selo "registro conferido" |
 | `ContaExcluida` | `client.account-deleted.v1` | client | todos | Exclusão e anonimização (LGPD) |
 
 ---

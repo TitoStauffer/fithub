@@ -11,12 +11,14 @@ Pelo admin do Keycloak:
 
 - um client só local, `fithub-dev-seed`, para pedir o token das contas de teste por senha;
 - o retorno do Expo Go (`exp://*`) no client `fithub-mobile` e o endereço da borda no client `fithub-web`;
-- três contas de teste, com e-mail verificado e a senha de `FITHUB_SEED_PASSWORD` (`compose/.env.example`):
-  `personal@fithub.test`, `nutri@fithub.test` e `cliente@fithub.test`.
+- quatro contas de teste, com e-mail verificado e a senha de `FITHUB_SEED_PASSWORD` (`compose/.env.example`):
+  `personal@fithub.test`, `nutri@fithub.test`, `cliente@fithub.test` e `admin@fithub.test`, esta com o papel
+  `admin` do realm (DEV-0231).
 
 Pelas APIs, como as pessoas fariam:
 
-1. o cadastro da personal (CREF) e da nutricionista (CRN), que começa o teste grátis;
+1. o cadastro da personal (CREF) e da nutricionista (CRN), no plano Início, e a conferência dos dois registros
+   pela conta admin (DEV-0231): sem ela, o Início não libera clientes (FR-60);
 2. o perfil do cliente e o aceite dos dois vínculos pelo código pessoal, com o consentimento;
 3. um exercício próprio da personal e uma ficha de treino publicada;
 4. um alimento próprio da nutricionista e um plano alimentar publicado.

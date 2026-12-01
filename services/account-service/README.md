@@ -27,6 +27,20 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   cada `fithub.professional.role-retry.interval` (30 s) e desliga com
   `fithub.professional.role-retry.enabled=false`.
 
+## Conferência do registro (DEV-0231, FR-60)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/professionals?situation=DECLARED` | admin | Profissionais com o registro na situação (por padrão, os não conferidos), do cadastro mais antigo, até 200: nome, tipo, conselho, número, categoria, UF e data, sem e-mail |
+| `POST /admin/professionals/{id}/registration` | admin | `{"situation": "VERIFIED"\|"REJECTED"}`; grava quem conferiu e quando; repetir não muda nada; 400 para outro valor, 404 sem o profissional |
+
+- O admin confere o CREF ou o CRN na consulta pública do conselho (não há API oficial). Só o registro `VERIFIED`
+  libera o Início: sem ele, o limite de clientes ativos do Início é zero, no `AssinaturaAlterada` e em
+  `GET /professionals/me/subscription` (campo `registration`). Os planos pagos não exigem a conferência.
+- A mudança grava, na mesma transação, o `RegistroConferido` (`account.professional-registration-reviewed.v1`, para o
+  selo do cliente na DEV-0268) e republica o `AssinaturaAlterada` com o limite novo.
+- O papel `admin` do realm é dado à mão no Keycloak; no ambiente local, o seed cria `admin@fithub.test`.
+
 ## Assinatura e planos (DEV-0099, DEV-0230)
 
 | Rota | Quem | Resultado |
