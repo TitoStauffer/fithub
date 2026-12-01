@@ -207,9 +207,17 @@ async function linkClient(clientToken, professionalToken) {
   const links = await until('vínculos do cliente', () => call('GET', '/api/client/links', { token: clientToken }), [200]);
   if (links.json?.some((link) => link.professionalId === professionalId && link.status === 'ACTIVE')) return;
   const code = await inviteCode(professionalToken);
+  // A versão do termo vem da consulta do convite, como na tela de aceite: versão fixa aqui quebra o seed quando o
+  // termo muda (DEV-0242).
+  const preview = await until(
+    'consulta do convite',
+    () => call('POST', '/api/client/invitations/lookup', { token: clientToken, body: { code } }),
+    [200],
+  );
+  const termsVersion = preview.json.termsVersion;
   await until(
     'aceite do vínculo',
-    () => call('POST', '/api/client/links', { token: clientToken, body: { code, consent: true, termsVersion: 'v2' } }),
+    () => call('POST', '/api/client/links', { token: clientToken, body: { code, consent: true, termsVersion } }),
     [201],
   );
   log(`cliente vinculado a ${claims(professionalToken).email}`);

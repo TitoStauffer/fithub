@@ -468,7 +468,7 @@ export interface components {
             consent?: boolean;
             /**
              * @description Versão do termo que a tela mostrou.
-             * @example v2
+             * @example v3
              */
             termsVersion?: string;
             token?: string | null;
@@ -625,7 +625,7 @@ export interface components {
             consentOutdated?: boolean;
             /**
              * @description Versão do último termo de consentimento aceito no vínculo.
-             * @example v2
+             * @example v3
              */
             consentVersion?: string;
             /** Format: date-time */
@@ -906,7 +906,7 @@ export interface components {
             consent?: boolean;
             /**
              * @description Versão do termo que a tela mostrou.
-             * @example v2
+             * @example v3
              */
             termsVersion?: string;
         };
@@ -1616,7 +1616,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedInvitation"];
                 };
             };
-            /** @description E-mail inválido. */
+            /** @description E-mail inválido ou duração do acompanhamento fora de 1 a 12 meses. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1996,6 +1996,15 @@ export interface operations {
             };
             /** @description Sem token válido. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conta sem o papel exigido pela API de vínculos. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

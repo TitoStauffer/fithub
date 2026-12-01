@@ -1,0 +1,65 @@
+{
+    "issue": "DEV-0242",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A versão vigente do termo volta a ser a v2",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ConsentTerms.java",
+            "find": "public static final String CURRENT_VERSION = \"v3\";",
+            "replace": "public static final String CURRENT_VERSION = \"v2\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkConsentRenewalTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O texto do termo deixa de dizer que o profissional renova sem novo aceite",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ConsentTerms.java",
+            "find": "sem um novo \\\n            aceite seu, ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ConsentTermsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A métrica deixa de contar o vínculo no próprio dia da data",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/metrics/LinkMetrics.java",
+            "find": "\" and follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date\";",
+            "replace": "\" and follow_up_until > (now() at time zone 'America/Sao_Paulo')::date\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
