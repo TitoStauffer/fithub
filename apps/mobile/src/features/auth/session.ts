@@ -22,6 +22,8 @@ export class InvalidSessionError extends Error {
 export interface AuthGateway {
     /** Abre o login no navegador do sistema. `undefined` quando a pessoa fecha sem entrar. */
     signIn(): Promise<Tokens | undefined>;
+    /** Abre o cadastro do Keycloak (DEV-0248); quem conclui volta já com a sessão. `undefined` quando fecha sem concluir. */
+    signUp(): Promise<Tokens | undefined>;
     /** Troca o refresh token por tokens novos. Lança {@link InvalidSessionError} se o Keycloak recusar. */
     refresh(refreshToken: string): Promise<Tokens>;
     /** Revoga a sessão no Keycloak. */
@@ -51,6 +53,8 @@ export interface Session {
     /** Retoma a sessão guardada, se houver. Chamado ao abrir o app e em "tentar de novo". */
     restore(): Promise<void>;
     signIn(): Promise<void>;
+    /** Cria a conta no Keycloak e entra com ela (DEV-0248). */
+    signUp(): Promise<void>;
     signOut(): Promise<void>;
     /**
      * Access token válido para o cabeçalho Authorization; `force` renova sempre (depois de um 401).
@@ -144,6 +148,21 @@ export function createSession(
         return current;
     };
 
+    /** Abre a sessão com os tokens do login ou do cadastro. */
+    const open = async (fresh: Tokens | undefined) => {
+        if (!fresh) return;
+        // O login novo vale mais que uma renovação ainda pendente (a retomada da sessão anterior, DEV-0148):
+        // a geração muda, e a resposta atrasada não sobrescreve o cofre nem a memória.
+        generation += 1;
+        renewal = undefined;
+        const startedIn = generation;
+        // Guarda antes de abrir a sessão: se o cofre falhar, não sobra token em memória sem sessão.
+        await saveIfCurrent(fresh.refreshToken, startedIn);
+        if (generation !== startedIn) throw new InvalidSessionError();
+        tokens = fresh;
+        setStatus('signedIn');
+    };
+
     return {
         status: () => status,
         subscribe(listener) {
@@ -175,18 +194,10 @@ export function createSession(
             }
         },
         async signIn() {
-            const fresh = await gateway.signIn();
-            if (!fresh) return;
-            // O login novo vale mais que uma renovação ainda pendente (a retomada da sessão anterior, DEV-0148):
-            // a geração muda, e a resposta atrasada não sobrescreve o cofre nem a memória.
-            generation += 1;
-            renewal = undefined;
-            const startedIn = generation;
-            // Guarda antes de abrir a sessão: se o cofre falhar, não sobra token em memória sem sessão.
-            await saveIfCurrent(fresh.refreshToken, startedIn);
-            if (generation !== startedIn) throw new InvalidSessionError();
-            tokens = fresh;
-            setStatus('signedIn');
+            await open(await gateway.signIn());
+        },
+        async signUp() {
+            await open(await gateway.signUp());
         },
         async signOut() {
             // Sem token em memória (retomando ou com o Keycloak fora do ar), revoga o que está no cofre (DEV-0148).

@@ -118,6 +118,50 @@ describe('login', () => {
     });
 });
 
+describe('cadastro (DEV-0248)', () => {
+    it('abre o Keycloak direto no cadastro, no mesmo fluxo PKCE, e entra com a conta criada', async () => {
+        mocked.__prompt.mockResolvedValue({ type: 'success', params: { code: 'codigo', state: 's' } });
+        mocked.exchangeCodeAsync.mockResolvedValue(response());
+
+        const tokens = await createExpoAuthGateway().signUp();
+
+        expect(mocked.__requests).toEqual([
+            {
+                clientId: 'fithub-mobile',
+                redirectUri: 'fithub://auth',
+                scopes: ['openid', 'offline_access'],
+                responseType: 'code',
+                usePKCE: true,
+                codeChallengeMethod: 'S256',
+                extraParams: { prompt: 'create' },
+            },
+        ]);
+        expect(mocked.exchangeCodeAsync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                code: 'codigo',
+                extraParams: { code_verifier: 'verificador-do-pkce' },
+            }),
+            ENDPOINTS,
+        );
+        expect(tokens).toEqual({ accessToken: 'access', refreshToken: 'refresh', expiresAt: 1_300_000 });
+    });
+
+    it('o login não pede o cadastro', async () => {
+        mocked.__prompt.mockResolvedValue({ type: 'cancel' });
+
+        await createExpoAuthGateway().signIn();
+
+        expect(mocked.__requests[0]?.extraParams).toBeUndefined();
+    });
+
+    it('fechar o cadastro sem concluir não é erro', async () => {
+        mocked.__prompt.mockResolvedValue({ type: 'dismiss' });
+
+        await expect(createExpoAuthGateway().signUp()).resolves.toBeUndefined();
+        expect(mocked.exchangeCodeAsync).not.toHaveBeenCalled();
+    });
+});
+
 describe('renovação', () => {
     it('troca o refresh token e mantém o anterior quando o Keycloak não devolve um novo', async () => {
         mocked.refreshAsync.mockResolvedValue(response({ refreshToken: undefined, accessToken: 'novo' }));

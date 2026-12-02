@@ -30,34 +30,40 @@ function toTokens(response: TokenResponse, previousRefreshToken?: string): Token
  * sistema, voltando pelo esquema `fithub://`. O `state` é gerado e conferido pela biblioteca.
  */
 export function createExpoAuthGateway(send: typeof fetch = fetch): AuthGateway {
-    return {
-        async signIn() {
-            const request = new AuthRequest({
+    /** Abre o Keycloak no navegador e troca o código por tokens. `extraParams` vão na URL de autorização. */
+    const authorize = async (extraParams?: Record<string, string>): Promise<Tokens | undefined> => {
+        const request = new AuthRequest({
+            clientId: authConfig.clientId,
+            redirectUri: authConfig.redirectUri,
+            scopes: [...authConfig.scopes],
+            responseType: ResponseType.Code,
+            usePKCE: true,
+            codeChallengeMethod: CodeChallengeMethod.S256,
+            extraParams,
+        });
+        const result = await request.promptAsync(authConfig.endpoints);
+        // Fechou o navegador sem entrar: não é erro.
+        if (result.type === 'cancel' || result.type === 'dismiss') return undefined;
+        // `state` diferente do enviado chega aqui como erro (state_mismatch).
+        if (result.type !== 'success' || !result.params.code || !request.codeVerifier) {
+            throw new Error('O login não foi concluído.');
+        }
+        const response = await exchangeCodeAsync(
+            {
                 clientId: authConfig.clientId,
+                code: result.params.code,
                 redirectUri: authConfig.redirectUri,
-                scopes: [...authConfig.scopes],
-                responseType: ResponseType.Code,
-                usePKCE: true,
-                codeChallengeMethod: CodeChallengeMethod.S256,
-            });
-            const result = await request.promptAsync(authConfig.endpoints);
-            // Fechou o navegador sem entrar: não é erro.
-            if (result.type === 'cancel' || result.type === 'dismiss') return undefined;
-            // `state` diferente do enviado chega aqui como erro (state_mismatch).
-            if (result.type !== 'success' || !result.params.code || !request.codeVerifier) {
-                throw new Error('O login não foi concluído.');
-            }
-            const response = await exchangeCodeAsync(
-                {
-                    clientId: authConfig.clientId,
-                    code: result.params.code,
-                    redirectUri: authConfig.redirectUri,
-                    extraParams: { code_verifier: request.codeVerifier },
-                },
-                authConfig.endpoints,
-            );
-            return toTokens(response);
-        },
+                extraParams: { code_verifier: request.codeVerifier },
+            },
+            authConfig.endpoints,
+        );
+        return toTokens(response);
+    };
+
+    return {
+        signIn: () => authorize(),
+        // `prompt=create` (OIDC, suportado pelo Keycloak 26) abre direto o formulário de cadastro, no mesmo fluxo PKCE.
+        signUp: () => authorize({ prompt: 'create' }),
         async refresh(refreshToken) {
             try {
                 const response = await refreshAsync(

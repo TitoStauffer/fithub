@@ -1,0 +1,155 @@
+{
+    "issue": "DEV-0248",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "App: \"Criar conta\" abre o login em vez do cadastro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/expoAuthGateway.ts",
+            "find": "signUp: () => authorize({ prompt: 'create' }),",
+            "replace": "signUp: () => authorize(),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/expoAuthGateway.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "App: \"Entrar\" também pede o cadastro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/expoAuthGateway.ts",
+            "find": "signIn: () => authorize(),",
+            "replace": "signIn: () => authorize({ prompt: 'create' }),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/expoAuthGateway.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "App: a sessão cria a conta pelo login",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/session.ts",
+            "find": "await open(await gateway.signUp());",
+            "replace": "await open(await gateway.signIn());",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/session.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "App: o botão \"Criar conta\" chama o login",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "onPress={() => start('signUp')}",
+            "replace": "onPress={() => start('signIn')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/SignInScreen.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "App: \"Entrar\" continua ativo com o navegador aberto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "<Button variant=\"primary\" disabled={busy !== undefined} onPress={() => start('signIn')}>",
+            "replace": "<Button variant=\"primary\" disabled={busy === 'signIn'} onPress={() => start('signIn')}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/SignInScreen.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Tema: o contorno dos campos sai da borda de campo do guia",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "--fithub-control-border: #8f7f72;",
+            "replace": "--fithub-control-border: #e8ded2;",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Tema: os campos voltam ao canto de 8",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": "    border: 1px solid var(--fithub-control-border);\n    border-radius: var(--fithub-radius);\n",
+            "replace": "    border: 1px solid var(--fithub-control-border);\n    border-radius: 8px;\n",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Tema: a linha azul do PatternFly volta no foco",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": ".pf-v5-c-form-control::after,\n.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {\n    border: 0;\n}",
+            "replace": ".pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {\n    border: 0;\n}",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Tema: o foco do campo não muda o contorno",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/resources/css/fithub.css",
+            "find": ".pf-v5-c-form-control:focus-within {\n    border-color: var(--fithub-primary);\n}",
+            "replace": ".pf-v5-c-form-control:focus-within {\n}",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Tema: o título do login volta a ser outro que o do app",
+            "area": "tools",
+            "file": "infra/keycloak/themes/fithub/login/messages/messages_pt_BR.properties",
+            "find": "loginAccountTitle=Entrar no FitHub",
+            "replace": "loginAccountTitle=Entrar na sua conta",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        }
+    ]
+}

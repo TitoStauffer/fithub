@@ -118,6 +118,39 @@ describe('entrar e sair', () => {
     });
 });
 
+describe('criar conta (DEV-0248)', () => {
+    it('cadastro concluído abre a sessão e guarda só o refresh token', async () => {
+        const { session, gateway, store } = setup();
+        await session.restore();
+        await session.signUp();
+
+        expect(gateway.calls).toEqual(['signUp']);
+        expect(session.status()).toBe('signedIn');
+        expect(store.saved).toEqual(['refresh-signup']);
+        await expect(session.getAccessToken()).resolves.toBe('access-signup');
+    });
+
+    it('fechar o cadastro sem concluir não muda nada', async () => {
+        const { session, gateway, store } = setup();
+        await session.restore();
+        gateway.signUpResult = undefined;
+        await session.signUp();
+
+        expect(session.status()).toBe('signedOut');
+        expect(store.saved).toEqual([]);
+    });
+
+    it('falha no cadastro é repassada e não cria sessão', async () => {
+        const { session, gateway, store } = setup();
+        await session.restore();
+        gateway.signUpResult = new Error('O login não foi concluído.');
+
+        await expect(session.signUp()).rejects.toThrow('O login não foi concluído.');
+        expect(session.status()).toBe('signedOut');
+        expect(store.saved).toEqual([]);
+    });
+});
+
 describe('access token para as chamadas', () => {
     it('token ainda válido é devolvido sem renovar', async () => {
         const { session, gateway } = setup();
