@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Input, NumberInput, Select } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { ApiProblemError } from '@/lib/api';
 import type { Food, FoodSummary } from '@/lib/nutritionApi';
@@ -103,15 +103,20 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
         save.mutate();
     };
 
-    const number = (field: 'energyKcal' | 'proteinG' | 'carbsG' | 'fatG' | 'fiberG', label: string) => (
+    const number = (
+        field: 'energyKcal' | 'proteinG' | 'carbsG' | 'fatG' | 'fiberG',
+        label: string,
+        unit: string,
+    ) => (
         <div className="space-y-1">
             <label className="space-y-1">
                 <span className="block text-sm font-medium">{label}</span>
-                <Input
-                    inputMode="decimal"
+                <NumberInput
+                    decimal
+                    unit={unit}
                     value={form[field]}
                     aria-invalid={Boolean(errors[field])}
-                    onChange={(event) => setForm({ ...form, [field]: event.target.value })}
+                    onValueChange={(value) => setForm({ ...form, [field]: value })}
                 />
             </label>
             <FieldError message={errors[field]} />
@@ -162,11 +167,11 @@ function FoodFormView({ food, ingredientFoods }: { food?: Food; ingredientFoods?
                             </Select>
                         </label>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                            {number('energyKcal', 'Energia (kcal)')}
-                            {number('proteinG', 'Proteína (g)')}
-                            {number('carbsG', 'Carboidrato (g)')}
-                            {number('fatG', 'Gordura (g)')}
-                            {number('fiberG', 'Fibra (g, opcional)')}
+                            {number('energyKcal', 'Energia (kcal)', 'kcal')}
+                            {number('proteinG', 'Proteína (g)', 'g')}
+                            {number('carbsG', 'Carboidrato (g)', 'g')}
+                            {number('fatG', 'Gordura (g)', 'g')}
+                            {number('fiberG', 'Fibra (g, opcional)', 'g')}
                         </div>
                         <FieldError message={errors.per100} />
                         <label className="flex items-center gap-2">
@@ -254,16 +259,16 @@ function RecipeEditor({
                         <span className="text-sm">{ingredient.name}</span>
                         <label className="space-y-1">
                             <span className="block text-xs">Quantidade (g ou ml) de {ingredient.name}</span>
-                            <Input
+                            <NumberInput
                                 className="w-24"
-                                inputMode="decimal"
+                                decimal
                                 value={ingredient.amount}
                                 aria-invalid={Boolean(errors[`recipe.ingredients[${index}].amount`])}
-                                onChange={(event) =>
+                                onValueChange={(value) =>
                                     onChange({
                                         ...form,
                                         ingredients: form.ingredients.map((each, other) =>
-                                            other === index ? { ...each, amount: event.target.value } : each,
+                                            other === index ? { ...each, amount: value } : each,
                                         ),
                                     })
                                 }
@@ -311,12 +316,13 @@ function RecipeEditor({
             ))}
             <label className="block space-y-1">
                 <span className="block text-sm font-medium">Rendimento total (g)</span>
-                <Input
+                <NumberInput
                     className="w-28"
-                    inputMode="decimal"
+                    decimal
+                    unit="g"
                     value={form.yieldGrams}
                     aria-invalid={Boolean(errors['recipe.yieldGrams'])}
-                    onChange={(event) => onChange({ ...form, yieldGrams: event.target.value })}
+                    onValueChange={(value) => onChange({ ...form, yieldGrams: value })}
                 />
             </label>
             <FieldError message={errors['recipe.yieldGrams']} />
@@ -378,11 +384,12 @@ function MeasuresEditor({ food }: { food: Food }) {
                 </label>
                 <label className="space-y-1">
                     <span className="block text-sm">Vale ({unit})</span>
-                    <Input
+                    <NumberInput
                         className="w-24"
-                        inputMode="decimal"
+                        decimal
+                        unit={unit}
                         value={amount}
-                        onChange={(event) => setAmount(event.target.value)}
+                        onValueChange={setAmount}
                     />
                 </label>
                 <Button

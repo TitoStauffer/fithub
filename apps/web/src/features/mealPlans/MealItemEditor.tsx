@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { NumberInput, Select } from '@/components/ui/field';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import type { MealPlan } from '@/lib/nutritionApi';
 
@@ -104,26 +104,27 @@ export function MealItemEditor({
                 {item.measure === null ? (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantidade ({unit})</span>
-                        <Input
+                        <NumberInput
                             aria-label={`Quantidade de ${name}`}
-                            inputMode="decimal"
+                            decimal
+                            unit={unit}
                             className="w-24"
                             value={item.amount}
                             disabled={readOnly}
-                            onChange={(event) => set('amount', event.target.value)}
+                            onValueChange={(value) => set('amount', value)}
                             {...invalid('amount')}
                         />
                     </label>
                 ) : (
                     <label className="space-y-1 text-sm">
                         <span className="block">Quantas ({item.measure.name})</span>
-                        <Input
+                        <NumberInput
                             aria-label={`Quantas medidas de ${name}`}
-                            inputMode="decimal"
+                            decimal
                             className="w-24"
                             value={item.measureCount}
                             disabled={readOnly}
-                            onChange={(event) => set('measureCount', event.target.value)}
+                            onValueChange={(value) => set('measureCount', value)}
                             {...invalid('measureCount')}
                         />
                     </label>
@@ -182,23 +183,23 @@ export function MealItemEditor({
                             <li key={alternative.food.id} className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span>{alternative.food.name}</span>
-                                    <Input
+                                    <NumberInput
                                         aria-label={`Quantidade da alternativa ${alternative.food.name}`}
-                                        inputMode="decimal"
+                                        decimal
+                                        unit={unitLabel(alternative.food.baseUnit)}
                                         className="w-24"
                                         value={alternative.amount}
                                         disabled={readOnly}
-                                        onChange={(event) =>
+                                        onValueChange={(value) =>
                                             set(
                                                 'alternatives',
                                                 item.alternatives.map((a, i) =>
-                                                    i === index ? { ...a, amount: event.target.value } : a,
+                                                    i === index ? { ...a, amount: value } : a,
                                                 ),
                                             )
                                         }
                                         {...invalid(`alternatives[${index}].amount`)}
                                     />
-                                    <span>{unitLabel(alternative.food.baseUnit)}</span>
                                     {!readOnly ? (
                                         <Button
                                             type="button"

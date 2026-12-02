@@ -121,19 +121,22 @@ describe('clientes inativos (DEV-0097)', () => {
         renderAt('/app?inativos=20');
 
         await screen.findByText(/Sem atividade registrada/);
-        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue(20);
+        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue('20');
         expect(item('Bruno')).toHaveTextContent('Última atividade em 10/11/2026');
 
         const input = screen.getByLabelText('Inativo depois de (dias)');
         // Apagar para digitar não volta ao padrão: o limite anterior vale até o novo ser válido.
         await user.clear(input);
-        expect(input).toHaveValue(null);
+        expect(input).toHaveValue('');
         expect(item('Bruno')).toHaveTextContent('Última atividade em 10/11/2026');
         await user.type(input, '16');
         expect(item('Bruno')).toHaveTextContent('Última atividade em 10/11/2026');
         await user.clear(input);
-        await user.type(input, '14');
-        expect(input).toHaveValue(14);
+        // O campo numérico não aceita letra (DEV-0260) e mostra a unidade dentro dele.
+        await user.type(input, '1d4');
+        expect(input).toHaveValue('14');
+        expect(input).toHaveAttribute('inputmode', 'numeric');
+        expect(input.parentElement).toHaveAttribute('data-unit', 'dias');
         expect(item('Bruno')).toHaveTextContent('Inativo há 15 dias');
         expect(screen.getByRole('status', { name: 'busca' })).toHaveTextContent('?inativos=14');
     });
@@ -205,10 +208,10 @@ describe('clientes inativos (DEV-0097)', () => {
         });
         renderAt('/app?inativos=20');
         await screen.findAllByText(/Sem atividade registrada/);
-        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue(20);
+        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue('20');
 
         await user.click(screen.getByRole('link', { name: 'limite de 14 dias' }));
-        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue(14);
+        expect(screen.getByLabelText('Inativo depois de (dias)')).toHaveValue('14');
         expect(item('Bruno')).toHaveTextContent('Inativo há 15 dias');
     });
 

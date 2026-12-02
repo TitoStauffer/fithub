@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
+import { Input, NumberInput } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { ApiProblemError } from '@/lib/api';
@@ -235,20 +235,30 @@ function PlanEditor({
         if (Object.keys(found).length === 0) setConfirmingPublish(true);
     };
 
-    const headerField = (key: 'name' | 'startsOn' | 'validityWeeks', label: string, type = 'text') => (
-        <label className="block space-y-1">
-            <span className="text-sm font-medium">{label}</span>
-            <Input
-                type={type}
-                className="block"
-                value={form[key]}
-                disabled={readOnly}
-                onChange={(event) => update({ ...form, [key]: event.target.value })}
-                aria-invalid={errors[key] ? true : undefined}
-                aria-describedby={errors[key] ? `${key}-erro` : undefined}
-            />
-        </label>
-    );
+    const headerField = (key: 'name' | 'startsOn' | 'validityWeeks', label: string, type = 'text') => {
+        const common = {
+            className: 'block',
+            value: form[key],
+            disabled: readOnly,
+            'aria-invalid': errors[key] ? true : undefined,
+            'aria-describedby': errors[key] ? `${key}-erro` : undefined,
+        };
+        return (
+            <label className="block space-y-1">
+                <span className="text-sm font-medium">{label}</span>
+                {type === 'number' ? (
+                    // A validade em semanas é inteira (DEV-0260).
+                    <NumberInput {...common} onValueChange={(value) => update({ ...form, [key]: value })} />
+                ) : (
+                    <Input
+                        type={type}
+                        {...common}
+                        onChange={(event) => update({ ...form, [key]: event.target.value })}
+                    />
+                )}
+            </label>
+        );
+    };
     const errorOf = (key: string) =>
         errors[key] ? (
             <p id={`${key}-erro`} className="text-sm text-destructive">
@@ -281,7 +291,7 @@ function PlanEditor({
                 <div className="flex flex-wrap gap-3">
                     {headerField('name', 'Nome da ficha')}
                     {headerField('startsOn', 'Início', 'date')}
-                    {headerField('validityWeeks', 'Validade (semanas)')}
+                    {headerField('validityWeeks', 'Validade (semanas)', 'number')}
                 </div>
                 {errorOf('name')}
                 {errorOf('startsOn')}

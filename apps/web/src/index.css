@@ -141,3 +141,13 @@
         text-align: left;
     }
 }
+
+/*
+ * Unidade dentro do campo numérico (DEV-0260): o `NumberInput` põe a unidade em `data-unit`. O texto alternativo vazio
+ * (`/ ''`) tira a unidade do nome acessível, que continua o do rótulo; o navegador que não entende essa forma fica com
+ * a primeira declaração e só mostra a unidade. Fora de camada, para vencer o `content` das utilidades `after:`.
+ */
+[data-unit]::after {
+    content: attr(data-unit);
+    content: attr(data-unit) / '';
+}

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Input, NumberInput, Select } from '@/components/ui/field';
 import { ApiProblemError } from '@/lib/api';
 import { AccessEndedError } from '@/lib/clientApi';
 import { messageOf } from '@/features/clients/messages';
@@ -82,25 +82,35 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
         if (Object.keys(found).length === 0) save.mutate();
     };
 
-    const field = (name: string, label: string, errorKey: string, type = 'text') => (
-        <label className="block space-y-1">
-            <span className="text-sm font-medium">{label}</span>
-            <Input
-                type={type}
-                inputMode={type === 'text' ? 'decimal' : undefined}
-                className="block w-full"
-                value={form[name] ?? ''}
-                onChange={(event) => change(name, event.target.value)}
-                aria-invalid={errors[errorKey] ? true : undefined}
-                aria-describedby={errors[errorKey] ? `${name}-erro` : undefined}
-            />
-            {errors[errorKey] ? (
-                <span id={`${name}-erro`} className="text-sm text-destructive">
-                    {errors[errorKey]}
-                </span>
-            ) : null}
-        </label>
-    );
+    /** Campo da avaliação: sem unidade, o campo de data; com ela, o campo numérico da medida (DEV-0260). */
+    const field = (name: string, label: string, errorKey: string, unit?: string) => {
+        const common = {
+            className: 'block w-full',
+            value: form[name] ?? '',
+            'aria-invalid': errors[errorKey] ? true : undefined,
+            'aria-describedby': errors[errorKey] ? `${name}-erro` : undefined,
+        };
+        return (
+            <label className="block space-y-1">
+                <span className="text-sm font-medium">{label}</span>
+                {unit === undefined ? (
+                    <Input type="date" {...common} onChange={(event) => change(name, event.target.value)} />
+                ) : (
+                    <NumberInput
+                        decimal
+                        unit={unit}
+                        {...common}
+                        onValueChange={(value) => change(name, value)}
+                    />
+                )}
+                {errors[errorKey] ? (
+                    <span id={`${name}-erro`} className="text-sm text-destructive">
+                        {errors[errorKey]}
+                    </span>
+                ) : null}
+            </label>
+        );
+    };
 
     return (
         <section className="max-w-2xl space-y-4">
@@ -112,8 +122,8 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                 <fieldset className="space-y-3 rounded-lg border border-border bg-card p-6">
                     <legend className="font-semibold">Medição</legend>
                     <div className="grid gap-3 sm:grid-cols-3">
-                        {field('measuredOn', 'Data da medição', 'measuredOn', 'date')}
-                        {field('weightKg', 'Peso (kg)', 'weightKg')}
+                        {field('measuredOn', 'Data da medição', 'measuredOn')}
+                        {field('weightKg', 'Peso (kg)', 'weightKg', 'kg')}
                         <label className="block space-y-1">
                             <span className="text-sm font-medium">Sexo para as fórmulas</span>
                             <Select
@@ -132,7 +142,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                     <legend className="font-semibold">Circunferências (cm)</legend>
                     <div className="grid gap-3 sm:grid-cols-3">
                         {CIRCUMFERENCES.map(([key, label]) => (
-                            <div key={key}>{field(`c.${key}`, label, `circumferences.${key}`)}</div>
+                            <div key={key}>{field(`c.${key}`, label, `circumferences.${key}`, 'cm')}</div>
                         ))}
                     </div>
                 </fieldset>
@@ -141,7 +151,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                     <div className="grid gap-3 sm:grid-cols-3">
                         {SKINFOLDS.map(([key, label]) => (
                             <div key={key}>
-                                {field(`s.${key}`, `Dobra ${label.toLowerCase()}`, `skinfolds.${key}`)}
+                                {field(`s.${key}`, `Dobra ${label.toLowerCase()}`, `skinfolds.${key}`, 'mm')}
                             </div>
                         ))}
                     </div>
@@ -152,6 +162,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
                         'bioimpedance',
                         '% de gordura da bioimpedância (opcional)',
                         'bioimpedanceBodyFatPercent',
+                        '%',
                     )}
                 </fieldset>
                 {formError ? <p role="alert">{formError}</p> : null}

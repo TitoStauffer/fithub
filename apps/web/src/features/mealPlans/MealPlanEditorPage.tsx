@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input, Textarea } from '@/components/ui/field';
+import { Input, Textarea, TimeInput } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
@@ -319,10 +319,9 @@ function MealPlanEditor({
                                     }
                                     {...invalid(`${path}.name`)}
                                 />
-                                <Input
+                                <TimeInput
                                     aria-label={`Horário da refeição ${number}`}
-                                    className="w-20"
-                                    placeholder="07:30"
+                                    className="w-32"
                                     value={meal.suggestedTime}
                                     disabled={readOnly}
                                     onChange={(event) =>
