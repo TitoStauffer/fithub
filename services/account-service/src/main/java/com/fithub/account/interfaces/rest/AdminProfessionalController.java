@@ -74,7 +74,7 @@ class AdminProfessionalController {
     record ReviewRequest(
             @Schema(description = "VERIFIED (confere na consulta pública) ou REJECTED (não confere).")
             @NotNull(message = "Informe o resultado da conferência.")
-            Professional.Situation situation) {}
+            Professional.ReviewResult situation) {}
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -116,7 +116,7 @@ class AdminProfessionalController {
                         description = "O profissional como ficou; repetir o mesmo resultado não muda nada."),
                 @ApiResponse(
                         responseCode = "400",
-                        description = "Resultado ausente ou que não é de conferência (só VERIFIED ou REJECTED).",
+                        description = "Resultado ausente ou fora de VERIFIED e REJECTED.",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -131,6 +131,14 @@ class AdminProfessionalController {
                 @ApiResponse(
                         responseCode = "403",
                         description = "A conta não é admin.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description =
+                                "A conta não é admin, ou é o próprio profissional (ninguém confere o próprio registro).",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -151,10 +159,10 @@ class AdminProfessionalController {
                 reviewRegistration.review(professionalId, request.situation(), jwt.getSubject()));
     }
 
-    @ExceptionHandler(ReviewRegistration.InvalidResultException.class)
-    ProblemDetail invalidResult(ReviewRegistration.InvalidResultException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        problem.setTitle("Resultado inválido");
+    @ExceptionHandler(ReviewRegistration.SelfReviewException.class)
+    ProblemDetail selfReview(ReviewRegistration.SelfReviewException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Autoconferência");
         return problem;
     }
 

@@ -54,6 +54,22 @@ public record Professional(
         REJECTED
     }
 
+    /** O resultado da conferência do registro pelo admin (DEV-0231). */
+    public enum ReviewResult {
+        VERIFIED(Situation.VERIFIED),
+        REJECTED(Situation.REJECTED);
+
+        private final Situation situation;
+
+        ReviewResult(Situation situation) {
+            this.situation = situation;
+        }
+
+        public Situation situation() {
+            return situation;
+        }
+    }
+
     /** Se o papel de profissional já foi atribuído à conta no Keycloak. */
     public enum RoleStatus {
         PENDING,

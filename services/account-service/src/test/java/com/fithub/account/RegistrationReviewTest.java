@@ -216,6 +216,16 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
                 .isEmpty();
     }
 
+    // Code Review do PR #487: quem é admin e também profissional não confere o próprio registro.
+    @Test
+    void anAdminCannotReviewTheirOwnRegistration() throws Exception {
+        String professional = registered();
+
+        review("admin-" + professional, professional, "VERIFIED").andExpect(status().isForbidden());
+        assertThat(events("account.professional-registration-reviewed.v1", professional))
+                .isEmpty();
+    }
+
     // O banco exige quem e quando em toda conferência, e nenhum dos dois no registro só declarado.
     @Test
     void theDatabaseKeepsTheReviewerAndTheDateConsistentWithTheSituation() throws Exception {

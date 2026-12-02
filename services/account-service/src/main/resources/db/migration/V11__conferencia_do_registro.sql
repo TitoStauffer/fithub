@@ -10,3 +10,8 @@ alter table professional
     add constraint ck_professional_review check (
         (situation = 'DECLARED') = (registration_reviewed_at is null)
         and (registration_reviewed_at is null) = (registration_reviewed_by is null));
+
+-- Os cadastros existentes ficam declarados, e o limite do Início deles cai para zero. Apagar os limites já publicados
+-- faz a subida do serviço republicar o AssinaturaAlterada de todos (DEV-0230), já com o limite novo (Code Review do
+-- PR #487).
+delete from plan_catalog_state;

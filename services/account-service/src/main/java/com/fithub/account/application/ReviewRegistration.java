@@ -45,11 +45,11 @@ public class ReviewRegistration {
         this.clock = clock;
     }
 
-    /** O resultado pedido não é de conferência (só VERIFIED ou REJECTED). */
-    public static final class InvalidResultException extends RuntimeException {
+    /** O admin tentou conferir o próprio registro (Code Review do PR #487). */
+    public static final class SelfReviewException extends RuntimeException {
 
-        public InvalidResultException() {
-            super("O resultado da conferência é VERIFIED (confere) ou REJECTED (não confere).");
+        public SelfReviewException() {
+            super("Você não pode conferir o próprio registro; outro admin confere.");
         }
     }
 
@@ -70,16 +70,15 @@ public class ReviewRegistration {
      * Grava o resultado da conferência. Repetir o mesmo resultado não muda nada nem publica de novo; trocar o resultado
      * (correção do admin) publica os dois eventos outra vez.
      */
-    public Professional review(UUID professionalId, Professional.Situation result, String adminAccount) {
-        // O resultado vazio a API já recusa na validação do corpo; aqui só falta recusar o "declarado".
-        if (result == Professional.Situation.DECLARED) {
-            throw new InvalidResultException();
+    public Professional review(UUID professionalId, Professional.ReviewResult result, String adminAccount) {
+        if (professionalId.toString().equals(adminAccount)) {
+            throw new SelfReviewException();
         }
         return transaction.execute(status -> {
             Professional current = professionals.findById(professionalId).orElseThrow(NotFoundException::new);
             Instant now = clock.instant();
             return professionals
-                    .review(professionalId, result, adminAccount, now)
+                    .review(professionalId, result.situation(), adminAccount, now)
                     .map(changed -> {
                         events.registrationReviewed(changed, now);
                         subscriptions

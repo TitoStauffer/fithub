@@ -154,7 +154,7 @@
         "properties" : {
           "situation" : {
             "description" : "VERIFIED (confere na consulta pública) ou REJECTED (não confere).",
-            "enum" : [ "DECLARED", "VERIFIED", "REJECTED" ],
+            "enum" : [ "VERIFIED", "REJECTED" ],
             "type" : "string"
           }
         },
@@ -344,7 +344,7 @@
                 }
               }
             },
-            "description" : "Resultado ausente ou que não é de conferência (só VERIFIED ou REJECTED)."
+            "description" : "Resultado ausente ou fora de VERIFIED e REJECTED."
           },
           "401" : {
             "content" : {
@@ -364,7 +364,7 @@
                 }
               }
             },
-            "description" : "A conta não é admin."
+            "description" : "A conta não é admin, ou é o próprio profissional (ninguém confere o próprio registro)."
           },
           "404" : {
             "content" : {

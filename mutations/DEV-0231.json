@@ -103,26 +103,6 @@
         },
         {
             "id": "M6",
-            "description": "O admin pode marcar o registro como só declarado",
-            "area": "java",
-            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
-            "find": "if (result == Professional.Situation.DECLARED) {",
-            "replace": "if (false) {",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/account-service",
-                "-am",
-                "test",
-                "-Dtest=RegistrationReviewTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M7",
             "description": "A conferência não republica o limite",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
@@ -142,7 +122,7 @@
             ]
         },
         {
-            "id": "M8",
+            "id": "M7",
             "description": "A conferência não grava o RegistroConferido",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
@@ -162,7 +142,7 @@
             ]
         },
         {
-            "id": "M9",
+            "id": "M8",
             "description": "Repetir o resultado grava e publica de novo",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcProfessionalRepository.java",
@@ -182,7 +162,7 @@
             ]
         },
         {
-            "id": "M10",
+            "id": "M9",
             "description": "A fila do admin traz qualquer situação",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcProfessionalRepository.java",
@@ -202,7 +182,7 @@
             ]
         },
         {
-            "id": "M11",
+            "id": "M10",
             "description": "Conta sem o papel admin confere registros",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminProfessionalController.java",
@@ -222,7 +202,7 @@
             ]
         },
         {
-            "id": "M12",
+            "id": "M11",
             "description": "O banco aceita situação fora da lista",
             "area": "java",
             "file": "services/account-service/src/main/resources/db/migration/V11__conferencia_do_registro.sql",
@@ -242,7 +222,7 @@
             ]
         },
         {
-            "id": "M13",
+            "id": "M12",
             "description": "O banco aceita situação sem a data da conferência (e vice-versa)",
             "area": "java",
             "file": "services/account-service/src/main/resources/db/migration/V11__conferencia_do_registro.sql",
@@ -262,7 +242,7 @@
             ]
         },
         {
-            "id": "M14",
+            "id": "M13",
             "description": "O banco aceita conferência sem quem conferiu",
             "area": "java",
             "file": "services/account-service/src/main/resources/db/migration/V11__conferencia_do_registro.sql",
@@ -282,7 +262,7 @@
             ]
         },
         {
-            "id": "M15",
+            "id": "M14",
             "description": "A web não explica o registro em conferência",
             "area": "apps",
             "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
@@ -299,7 +279,7 @@
             ]
         },
         {
-            "id": "M16",
+            "id": "M15",
             "description": "A web não explica o registro recusado",
             "area": "apps",
             "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
@@ -313,6 +293,86 @@
                 "vitest",
                 "run",
                 "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A V11 não força a republicação dos limites",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V11__conferencia_do_registro.sql",
+            "find": "delete from plan_catalog_state;\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Conferência sem resultado é aceita",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminProfessionalController.java",
+            "find": "@NotNull(message = \"Informe o resultado da conferência.\")",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Conferência de profissional inexistente passa adiante",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "professionals.findById(professionalId).orElseThrow(NotFoundException::new);",
+            "replace": "professionals.findById(professionalId).orElse(null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O admin confere o próprio registro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "if (professionalId.toString().equals(adminAccount)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         }
     ]

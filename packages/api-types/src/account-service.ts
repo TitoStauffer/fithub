@@ -169,7 +169,7 @@ export interface components {
              * @description VERIFIED (confere na consulta pública) ou REJECTED (não confere).
              * @enum {string}
              */
-            situation: "DECLARED" | "VERIFIED" | "REJECTED";
+            situation: "VERIFIED" | "REJECTED";
         };
         Subscription: {
             /**
@@ -294,7 +294,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminProfessional"];
                 };
             };
-            /** @description Resultado ausente ou que não é de conferência (só VERIFIED ou REJECTED). */
+            /** @description Resultado ausente ou fora de VERIFIED e REJECTED. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -312,7 +312,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é admin. */
+            /** @description A conta não é admin, ou é o próprio profissional (ninguém confere o próprio registro). */
             403: {
                 headers: {
                     [name: string]: unknown;
