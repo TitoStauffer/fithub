@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { NumberInput, Select } from '@/components/ui/field';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
+import { measureText } from '@/lib/number';
 import type { MealPlan } from '@/lib/nutritionApi';
 
 import { FoodPicker } from './FoodPicker';
@@ -157,7 +158,7 @@ export function MealItemEditor({
                             ) : null}
                             {(food.data?.measures ?? []).map((measure) => (
                                 <option key={measure.id} value={measure.id}>
-                                    {measure.name} ({measure.amount} {unit})
+                                    {measure.name} ({measureText(measure.amount)} {unit})
                                 </option>
                             ))}
                         </Select>
@@ -165,7 +166,7 @@ export function MealItemEditor({
                 ) : null}
                 {saved ? (
                     <p className="text-sm text-muted-foreground">
-                        {saved.amount} {unit}: {macrosText(saved.nutrients)}
+                        {measureText(saved.amount)} {unit}: {macrosText(saved.nutrients)}
                     </p>
                 ) : null}
             </div>

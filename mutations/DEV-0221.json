@@ -1,0 +1,124 @@
+{
+    "issue": "DEV-0221",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "formato: o número volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/lib/number.ts",
+            "find": "String(value).replace('.', ',')",
+            "replace": "String(value)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/lib/number.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "formato: sem valor vira zero",
+            "area": "apps",
+            "file": "apps/web/src/lib/number.ts",
+            "find": "value === null || value === undefined ? ''",
+            "replace": "value === null || value === undefined ? '0'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/lib/number.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "histórico: o peso volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentHistory.tsx",
+            "find": "{measureText(assessment.weightKg)} kg",
+            "replace": "{assessment.weightKg} kg",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "histórico: a % de gordura volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentHistory.tsx",
+            "find": "{measureText(estimate.percent)}%",
+            "replace": "{estimate.percent}%",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "cliente: a altura volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientDetailPage.tsx",
+            "find": "Altura: {measureText(profile.data.heightCm)} cm",
+            "replace": "Altura: {profile.data.heightCm} cm",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "plano alimentar: a medida caseira volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "({measureText(measure.amount)} {unit})",
+            "replace": "({measure.amount} {unit})",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "plano alimentar: a quantidade salva volta a sair com ponto",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "{measureText(saved.amount)} {unit}:",
+            "replace": "{saved.amount} {unit}:",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        }
+    ]
+}
