@@ -544,6 +544,40 @@
                 "run",
                 "src/features/plans/plans.test.tsx"
             ]
+        },
+        {
+            "id": "M33",
+            "description": "abas: a aba fechada aponta um painel que não existe",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "aria-controls={open ? panelId(position) : undefined}",
+            "replace": "aria-controls={panelId(position)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "abas: o nome da aba fora da escala do guia",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "min-h-11 border-b-[3px] px-4 text-base",
+            "replace": "min-h-11 border-b-[3px] px-4 text-[15px]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
         }
     ]
 }

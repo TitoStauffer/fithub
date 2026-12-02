@@ -418,6 +418,11 @@ describe('ficha em abas por divisão (DEV-0264)', () => {
         expect(tabB).toHaveAttribute('tabindex', '-1');
         // Só a divisão aberta aparece no painel, ligado à aba dela.
         expect(panel()).toHaveAttribute('aria-labelledby', tabA.id);
+        // Só a aba aberta aponta um painel, que existe; a fechada não aponta para um id ausente.
+        expect(tabA).toHaveAttribute('aria-controls', panel().id);
+        expect(tabB).not.toHaveAttribute('aria-controls');
+        // O nome da aba usa o corpo do guia (16).
+        expect(tabA).toHaveClass('text-base');
         expect(within(panel()).getByLabelText('Nome da divisão A')).toHaveValue('Pernas');
         expect(screen.queryByLabelText('Nome da divisão B')).not.toBeInTheDocument();
         expect(within(panel()).getByRole('article', { name: 'Agachamento livre' })).toBeInTheDocument();

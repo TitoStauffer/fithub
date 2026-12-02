@@ -180,3 +180,21 @@ teclado (adicionar, trocar de aba pelas setas e voltar) e confere onde o foco fi
     caminho de teclado e de mover, mutantes M31 e M32 de `mutations/DEV-0264.json`.
   - **Prevenção:** ao usar `autoFocus` por estado, escrever junto o ponto em que o estado é esquecido e testar a volta
     ao mesmo lugar pelo teclado.
+
+## referencia-aria-aponta-para-o-que-existe
+
+**Regra:** atributo ARIA que aponta para outro elemento por id (`aria-controls`, `aria-labelledby`, `aria-describedby`) só
+leva o id quando o elemento está no DOM. Quando só um painel é renderizado, só a aba aberta aponta para ele. O teste
+confere o atributo na aba aberta e a ausência dele nas outras.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #506, no SHA `8fa0551` (LOW, resolvido na rodada) — DEV-0264 (#478) · **PR:** #506
+  - **Impacto:** todas as abas da ficha tinham `aria-controls` para o painel da sua divisão, mas só o da aba aberta
+    existia; o leitor de tela anunciava um controle para um elemento ausente. Na mesma revisão: o `showErrors` estava
+    declarado depois do retorno antecipado do `accessEnded`, e o `onError` de uma mutação daquela renderização
+    lançaria `ReferenceError`; e o nome da aba usava 15 px, fora da escala do guia.
+  - **Correção:** `aria-controls` só na aba aberta, `showErrors` antes do retorno antecipado e `text-base`; asserções no
+    `plans.test.tsx` e mutantes M33 e M34 de `mutations/DEV-0264.json`.
+  - **Prevenção:** ao renderizar só o conteúdo selecionado, conferir cada id referenciado; função usada por callback
+    assíncrono fica antes de qualquer `return` antecipado do componente.

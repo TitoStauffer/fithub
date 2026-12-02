@@ -64,14 +64,14 @@ export function DivisionTabs({
                             role="tab"
                             id={tabId(position)}
                             aria-selected={open}
-                            aria-controls={panelId(position)}
+                            aria-controls={open ? panelId(position) : undefined}
                             tabIndex={open ? 0 : -1}
                             // O ponto vermelho é só visual: o leitor de tela ouve "(com erro)" no nome da aba.
                             aria-label={hasError ? `Treino ${letterOf(position)} (com erro)` : undefined}
                             title={division.name || undefined}
                             onClick={() => onSelect(position)}
                             className={cn(
-                                'min-h-11 border-b-[3px] px-4 text-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                'min-h-11 border-b-[3px] px-4 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                 open
                                     ? 'border-primary font-bold text-accent-text'
                                     : 'border-transparent font-medium text-muted-foreground',

@@ -146,6 +146,16 @@ function PlanEditor({
     const division = form.divisions[shown];
     const letter = letterOf(shown);
     const path = `divisions[${shown}]`;
+    /**
+     * Mostra os erros e, se a aba aberta não tem nenhum, abre a primeira divisão que tem. Fica antes do retorno
+     * antecipado (`accessEnded`), porque o `onError` das mutações o chama de qualquer renderização.
+     */
+    const showErrors = (found: Record<string, string>) => {
+        setErrors(found);
+        const withErrors = divisionsWithErrors(found);
+        const first = withErrors[0];
+        if (first !== undefined && !withErrors.includes(shown)) setSelected(first);
+    };
 
     const published = current?.status === 'PUBLISHED';
     const readOnly = current?.status === 'REPLACED';
@@ -269,13 +279,6 @@ function PlanEditor({
     const removeDivision = (position: number) => {
         update({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });
         setSelected(Math.max(0, position - 1));
-    };
-    /** Mostra os erros e, se a aba aberta não tem nenhum, abre a primeira divisão que tem. */
-    const showErrors = (found: Record<string, string>) => {
-        setErrors(found);
-        const withErrors = divisionsWithErrors(found);
-        const first = withErrors[0];
-        if (first !== undefined && !withErrors.includes(shown)) setSelected(first);
     };
 
     const submit = (event: FormEvent) => {
