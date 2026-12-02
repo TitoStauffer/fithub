@@ -111,7 +111,8 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   na DEV-0236, `plusUntil`. O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
 - A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
-  novo sobe a versão para ele receber o direito de quem já existe.
+  novo sobe a versão para ele receber o direito de quem já existe. Está na versão 2, desde o consumo do training
+  (DEV-0234).
 
 ### Limites do grátis no client-service (DEV-0235, PRD 9.2)
 

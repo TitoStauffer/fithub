@@ -111,3 +111,10 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
   - **Prevenção:** oitava ocorrência. Cobrir o comando de dados da migration não cobre o resto dela: cada linha do
     arquivo é percorrida, e `not null` e `default` de coluna nova contam como guarda, além de `check`, chaves e
     `unique`.
+- **Revisão:** Code Review do PR #494, no SHA `e7d18c5` (MEDIUM) — DEV-0234 (#436) · **PR:** #494
+  - **Impacto:** a V22 do training criou a `client_entitlement`, e o manifesto cobriu o `not null` do `occurred_at`,
+    mas não a `primary key` de `client_id`, que é o alvo do `on conflict` e garante uma linha por cliente.
+  - **Correção:** `theDatabaseKeepsOneEntitlementPerClient` grava o mesmo cliente duas vezes, esperando
+    `client_entitlement_pkey`; mutante M27 de `mutations/DEV-0234.json`.
+  - **Prevenção:** nona ocorrência. A PK de uma tabela de projeção também é guarda, porque a idempotência do upsert
+    depende dela; ela entra na tabela de mutantes junto com as colunas.

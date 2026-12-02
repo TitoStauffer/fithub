@@ -1,5 +1,6 @@
 package com.fithub.training.application;
 
+import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.ExerciseRepository;
 import com.fithub.training.domain.plan.PlanRepository;
@@ -29,6 +30,7 @@ public class ClientRecords {
     private final ExerciseRepository exercises;
     private final PlanRepository plans;
     private final ClientAccess clientAccess;
+    private final ClientPlan clientPlan;
     private final Clock clock;
 
     public ClientRecords(
@@ -36,11 +38,13 @@ public class ClientRecords {
             ExerciseRepository exercises,
             PlanRepository plans,
             ClientAccess clientAccess,
+            ClientPlan clientPlan,
             Clock clock) {
         this.records = records;
         this.exercises = exercises;
         this.plans = plans;
         this.clientAccess = clientAccess;
+        this.clientPlan = clientPlan;
         this.clock = clock;
     }
 
@@ -62,12 +66,16 @@ public class ClientRecords {
     }
 
     /**
-     * Lança um recorde manual. O exercício precisa ser do catálogo ou estar numa ficha que o aluno recebeu.
+     * Lança um recorde manual. O exercício precisa ser do catálogo ou estar numa ficha que o aluno recebeu. No grátis
+     * (DEV-0234, PRD 9.2), os recordes são só os automáticos; os manuais que já existem continuam e podem ser apagados.
      */
     public ManualRecord addManual(String clientAccount, ManualDraft draft) {
         UUID clientId = ViewExercise.accountId(clientAccount);
         if (clientId == null) {
             throw new InvalidRecordException("exerciseId", "A conta não tem um identificador válido.");
+        }
+        if (clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.manualRecord();
         }
         if (draft.exerciseId() != null && !usableBy(clientId, draft.exerciseId())) {
             throw new InvalidRecordException(

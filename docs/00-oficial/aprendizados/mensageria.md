@@ -50,6 +50,14 @@ recusa (campo faltando, valor fora do enum, texto em branco) e declare o mutante
     `AmqpRejectAndDontRequeueException` para cada caso; mutantes M18 a M25 de `mutations/DEV-0101.json`.
   - **Prevenção:** chegar à `.dlq` não prova a guarda, porque as retentativas também levam a mensagem até lá. Teste a
     guarda pelo tipo da exceção (sem reentrega), sem broker, e declare um mutante por condição.
+- **Revisão:** Code Review do PR #494, no SHA `e7d18c5` (MEDIUM) — DEV-0234 (#436) · **PR:** #494
+  - **Impacto:** o `parseEntitlement` novo do training tinha três condições (`clientId`, `linked` e `occurredAt`
+    nulos), e só a do `linked` tinha mutante, provada por um teste pelo broker. Sem as outras duas, a mensagem também
+    acabaria na `.dlq`, mas pela NPE ou pelo NOT NULL, depois das tentativas.
+  - **Correção:** `entitlementWithoutARequiredFieldIsRejectedWithoutRedelivery` no `ClientEventsListenerGuardsTest`,
+    um payload por campo faltando; mutantes M20, M25 e M26 de `mutations/DEV-0234.json` rodando esse teste.
+  - **Prevenção:** quarta ocorrência. Ao criar um `parse` novo no listener, o teste de guardas sem broker entra junto,
+    com um caso e um mutante por condição do `if`, antes do PR.
 
 ## dado-de-evento-tem-retencao
 

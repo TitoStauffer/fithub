@@ -1,6 +1,7 @@
 package com.fithub.training.interfaces.rest;
 
 import com.fithub.training.application.ManageOwnPlans;
+import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.plan.InvalidPlanException;
 import com.fithub.training.domain.plan.PlanConflictException;
 import com.fithub.training.domain.plan.PlanNotFoundException;
@@ -71,7 +72,7 @@ class OwnPlanController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description = "A conta não é de cliente, ou o cliente grátis já tem uma ficha própria.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -240,6 +241,13 @@ class OwnPlanController {
     ProblemDetail state(PlanStateException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
         problem.setTitle("Operação fora do estado da ficha");
+        return problem;
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Limite do plano grátis");
         return problem;
     }
 }

@@ -26,7 +26,8 @@ public class ClientEntitlements {
      * Versão da republicação. Suba quando uma entrega precisar que os consumidores recebam o direito de todos de novo
      * (por exemplo, um consumidor novo, como a DEV-0234 e a DEV-0235).
      */
-    public static final int PUBLICATION_VERSION = 1;
+    // 2: o training passou a consumir o direito (DEV-0234).
+    public static final int PUBLICATION_VERSION = 2;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Logger log = LoggerFactory.getLogger(ClientEntitlements.class);

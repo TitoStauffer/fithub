@@ -1,5 +1,6 @@
 package com.fithub.training.application;
 
+import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.plan.PlanConflictException;
 import com.fithub.training.domain.plan.PlanNotFoundException;
 import com.fithub.training.domain.plan.PlanRepository;
@@ -22,22 +23,28 @@ public class ManageOwnPlans {
 
     private final PlanRepository plans;
     private final ManagePlans managePlans;
+    private final ClientPlan clientPlan;
     private final Clock clock;
 
-    public ManageOwnPlans(PlanRepository plans, ManagePlans managePlans, Clock clock) {
+    public ManageOwnPlans(PlanRepository plans, ManagePlans managePlans, ClientPlan clientPlan, Clock clock) {
         this.plans = plans;
         this.managePlans = managePlans;
+        this.clientPlan = clientPlan;
         this.clock = clock;
     }
 
+    /**
+     * No grátis (DEV-0234, PRD 9.2), 1 ficha própria: com uma, de qualquer estado, não cria outra. A que existe
+     * continua editável e publicável, e as que sobraram do Plus continuam lá (nada é apagado).
+     */
     public WorkoutPlan create(String clientAccount, ManagePlans.Draft draft) {
+        UUID clientId = clientId(clientAccount);
+        if (clientPlan.isFree(clientId)
+                && !plans.findByClientAndPersonal(clientId, null).isEmpty()) {
+            throw FreePlanLimitException.ownPlan();
+        }
         WorkoutPlan plan = WorkoutPlan.newOwnDraft(
-                clientId(clientAccount),
-                draft.name(),
-                draft.startsOn(),
-                draft.weeks(),
-                draft.divisions(),
-                clock.instant());
+                clientId, draft.name(), draft.startsOn(), draft.weeks(), draft.divisions(), clock.instant());
         managePlans.requireUsableExercises(plan, Set.of());
         plans.save(plan);
         return plan;

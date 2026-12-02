@@ -1,6 +1,8 @@
 package com.fithub.training.application;
 
 import com.fithub.training.domain.access.ClientDirectory;
+import com.fithub.training.domain.access.ClientEntitlement;
+import com.fithub.training.domain.access.ClientEntitlementProjection;
 import com.fithub.training.domain.access.LinkProjection;
 import com.fithub.training.domain.account.ClientErasure;
 import java.time.Instant;
@@ -26,11 +28,28 @@ public class ProjectClientEvents {
     private final LinkProjection links;
     private final ClientDirectory clients;
     private final ClientErasure erasure;
+    private final ClientEntitlementProjection entitlements;
 
-    public ProjectClientEvents(LinkProjection links, ClientDirectory clients, ClientErasure erasure) {
+    public ProjectClientEvents(
+            LinkProjection links,
+            ClientDirectory clients,
+            ClientErasure erasure,
+            ClientEntitlementProjection entitlements) {
         this.links = links;
         this.clients = clients;
         this.erasure = erasure;
+        this.entitlements = entitlements;
+    }
+
+    /**
+     * {@code DireitoDoClienteAlterado} (DEV-0234): o plano do cliente, para os limites do grátis. O direito de quem
+     * excluiu a conta sai junto com o encerramento dos vínculos, no mesmo instante da exclusão, e é descartado como eles.
+     */
+    public void entitlementChanged(UUID clientId, ClientEntitlement entitlement, Instant occurredAt) {
+        if (erasure.deletedAtOrAfter(clientId, occurredAt)) {
+            return;
+        }
+        entitlements.update(clientId, entitlement, occurredAt);
     }
 
     public void linkActivated(

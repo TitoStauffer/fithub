@@ -1,5 +1,6 @@
 package com.fithub.training.application;
 
+import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.access.LinkProjection;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.ExerciseRepository;
@@ -35,6 +36,7 @@ public class TrainingProgress {
     private final ExerciseRepository exercises;
     private final LinkProjection links;
     private final ClientAccess clientAccess;
+    private final ClientPlan clientPlan;
     private final Clock clock;
 
     public TrainingProgress(
@@ -42,11 +44,13 @@ public class TrainingProgress {
             ExerciseRepository exercises,
             LinkProjection links,
             ClientAccess clientAccess,
+            ClientPlan clientPlan,
             Clock clock) {
         this.progress = progress;
         this.exercises = exercises;
         this.links = links;
         this.clientAccess = clientAccess;
+        this.clientPlan = clientPlan;
         this.clock = clock;
     }
 
@@ -68,12 +72,19 @@ public class TrainingProgress {
         return view(clientId, ViewExercise.accountId(personalAccount), from, to);
     }
 
-    /** A evolução do próprio aluno, em todas as fichas dele (inclusive a própria). */
+    /**
+     * A evolução do próprio aluno, em todas as fichas dele (inclusive a própria). No grátis (DEV-0234, PRD 9.2), o
+     * período começa no máximo 90 dias antes de hoje, contando hoje; a lista dos treinos continua completa.
+     */
     public View mine(String clientAccount, LocalDate from, LocalDate to) {
         UUID clientId = ViewExercise.accountId(clientAccount);
         if (clientId == null) {
             ProgressPeriod period = ProgressPeriod.of(from, to, today());
             return new View(period, TrainingAdherence.of(period, List.of(), List.of()), List.of());
+        }
+        LocalDate freeStart = today().minusDays(ClientPlan.FREE_PROGRESS_DAYS - 1L);
+        if (ProgressPeriod.of(from, to, today()).from().isBefore(freeStart) && clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.progressPeriod();
         }
         return view(clientId, null, from, to);
     }

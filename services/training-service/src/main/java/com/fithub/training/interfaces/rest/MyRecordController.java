@@ -2,6 +2,7 @@ package com.fithub.training.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.training.application.ClientRecords;
+import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.record.InvalidRecordException;
 import com.fithub.training.domain.record.ManualRecord;
@@ -156,7 +157,8 @@ class MyRecordController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description =
+                                "A conta não é de cliente, ou o cliente está no grátis, que só tem recordes automáticos.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -210,6 +212,13 @@ class MyRecordController {
     ProblemDetail notFound(RecordNotFoundException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Recorde não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Limite do plano grátis");
         return problem;
     }
 }
