@@ -19,6 +19,7 @@ function subscription(overrides: Record<string, unknown> = {}) {
         status: 'FREE',
         paidUntil: null,
         maxActiveClients: 3,
+        registration: 'VERIFIED',
         offer: LAUNCH_OFFER,
         ...overrides,
     };
@@ -114,6 +115,27 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         ).toBeInTheDocument();
         expect(screen.getByText('Ilimitado')).toHaveClass('rounded-full');
         expect(screen.queryByRole('button', { name: 'Assinar com cartão' })).not.toBeInTheDocument();
+    });
+
+    // FR-60, DEV-0231: sem o registro conferido, a tela explica por que o Início não libera clientes.
+    it('no Início com o registro em conferência ou recusado, explica por que não libera clientes', async () => {
+        replies.set('GET /', {
+            status: 200,
+            body: subscription({ maxActiveClients: 0, registration: 'DECLARED' }),
+        });
+        const first = renderAt('/app/assinatura');
+        expect(
+            await screen.findByText(/Seu registro no conselho ainda está em conferência/),
+        ).toBeInTheDocument();
+        first.unmount();
+
+        replies.set('GET /', {
+            status: 200,
+            body: subscription({ maxActiveClients: 0, registration: 'REJECTED' }),
+        });
+        renderAt('/app/assinatura');
+        expect(await screen.findByText(/Não conseguimos conferir seu registro/)).toBeInTheDocument();
+        expect(screen.queryByText(/ainda está em conferência/)).not.toBeInTheDocument();
     });
 
     // O Início pode ficar sem nenhum cliente (decisão do Tito em 01/12/2026): a frase não diz "até 0".

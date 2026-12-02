@@ -111,6 +111,27 @@ class SubscriptionMigrationTest extends ServiceIntegrationTest {
         jdbc.sql("drop schema " + schema + " cascade").update();
     }
 
+    // Code Review do PR #487: a V11 muda o limite do Início de quem já existe; apagar os limites publicados faz a
+    // subida republicar o AssinaturaAlterada de todos.
+    @Test
+    void theRegistrationReviewMigrationForcesTheRepublicationOfThePlanLimits() {
+        String schema =
+                "migracao_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        migrate(schema, "10");
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        jdbc.sql("insert into " + schema + ".plan_catalog_state (id, fingerprint, published_at)"
+                        + " values (1, 'START=3;PROFESSIONAL=15;UNLIMITED=unlimited;', now())")
+                .update();
+
+        migrate(schema, "11");
+
+        assertThat(jdbc.sql("select count(*) from " + schema + ".plan_catalog_state")
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        jdbc.sql("drop schema " + schema + " cascade").update();
+    }
+
     /** Um profissional como a V8 o gravava, com a assinatura em teste. */
     private static UUID professional(JdbcClient jdbc, String schema) {
         UUID account = UUID.randomUUID();

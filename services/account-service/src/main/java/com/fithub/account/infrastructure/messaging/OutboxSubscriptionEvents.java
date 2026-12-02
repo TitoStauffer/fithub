@@ -1,6 +1,8 @@
 package com.fithub.account.infrastructure.messaging;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.account.domain.professional.Professional;
+import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
@@ -22,10 +24,12 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
 
     private final OutboxWriter outbox;
     private final PlanCatalog catalog;
+    private final ProfessionalRepository professionals;
 
-    OutboxSubscriptionEvents(OutboxWriter outbox, PlanCatalog catalog) {
+    OutboxSubscriptionEvents(OutboxWriter outbox, PlanCatalog catalog, ProfessionalRepository professionals) {
         this.outbox = outbox;
         this.catalog = catalog;
+        this.professionals = professionals;
     }
 
     /**
@@ -45,6 +49,11 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
     @Override
     public void changed(Subscription subscription, Instant now) {
         boolean paid = subscription.status(now) == Subscription.Status.ACTIVE;
+        // Lido na mesma transação de quem chama: no cadastro, o profissional acabou de ser gravado (DEV-0231).
+        boolean verified = professionals
+                .findById(subscription.professionalId())
+                .map(Professional::registrationVerified)
+                .orElse(false);
         outbox.append(
                 CHANGED,
                 new Changed(
@@ -52,12 +61,12 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
                         true,
                         now,
                         paid ? subscription.paidUntil() : null,
-                        paid ? limitOf(subscription.plan()) : null,
-                        limitOf(Subscription.Plan.START)));
+                        paid ? limitOf(subscription.plan(), verified) : null,
+                        limitOf(Subscription.Plan.START, verified)));
     }
 
-    private Integer limitOf(Subscription.Plan plan) {
-        var max = catalog.of(plan).maxActiveClients();
+    private Integer limitOf(Subscription.Plan plan, boolean verified) {
+        var max = catalog.maxActiveClients(plan, verified);
         return max.isPresent() ? max.getAsInt() : null;
     }
 }

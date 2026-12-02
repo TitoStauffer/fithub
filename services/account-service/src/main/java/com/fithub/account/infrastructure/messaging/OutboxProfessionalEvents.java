@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 class OutboxProfessionalEvents implements ProfessionalEvents {
 
     static final String REGISTERED = "account.professional-registered.v1";
+    static final String REVIEWED = "account.professional-registration-reviewed.v1";
 
     private final OutboxWriter outbox;
 
@@ -34,6 +35,16 @@ class OutboxProfessionalEvents implements ProfessionalEvents {
                 REGISTERED,
                 new Registered(
                         professional.id(), typeOf(professional.type()), professional.name(), professional.createdAt()));
+    }
+
+    /** Payload v1 do {@code RegistroConferido} (DEV-0231): só a situação, sem o número do registro. */
+    record Reviewed(UUID professionalId, String situation, Instant occurredAt) {}
+
+    @Override
+    public void registrationReviewed(Professional professional, Instant at) {
+        outbox.append(
+                REVIEWED,
+                new Reviewed(professional.id(), professional.situation().name(), at));
     }
 
     /** Valores do contrato v1 para o tipo de profissional. */

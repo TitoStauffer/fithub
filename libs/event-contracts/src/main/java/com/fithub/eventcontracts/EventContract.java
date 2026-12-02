@@ -18,7 +18,8 @@ public enum EventContract {
     CLIENT_UPDATED_V1("client.client-updated.v1", "ClienteAtualizado"),
     ACCOUNT_DELETED_V1("client.account-deleted.v1", "ContaExcluida"),
     PROFESSIONAL_REGISTERED_V1("account.professional-registered.v1", "ProfissionalCadastrado"),
-    SUBSCRIPTION_CHANGED_V1("account.subscription-changed.v1", "AssinaturaAlterada");
+    SUBSCRIPTION_CHANGED_V1("account.subscription-changed.v1", "AssinaturaAlterada"),
+    PROFESSIONAL_REGISTRATION_REVIEWED_V1("account.professional-registration-reviewed.v1", "RegistroConferido");
 
     static final String SCHEMA_DIRECTORY = "fithub/event-contracts/";
 

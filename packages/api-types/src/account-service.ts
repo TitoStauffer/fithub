@@ -1,6 +1,40 @@
 // Gerado por scripts/generate.mjs a partir de openapi/account-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profissionais com o registro na situação dada (por padrão, os ainda não conferidos) */
+        get: operations["listProfessionalsBySituation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/professionals/{professionalId}/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marca o resultado da conferência do registro na consulta pública do conselho */
+        post: operations["reviewProfessionalRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/professionals/me": {
         parameters: {
             query?: never;
@@ -63,6 +97,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminProfessional: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            registration?: components["schemas"]["ProfessionalRegistration"];
+            /** @enum {string} */
+            situation?: "DECLARED" | "VERIFIED" | "REJECTED";
+            /** @enum {string} */
+            type?: "PERSONAL" | "NUTRITIONIST";
+        };
         /** @description Erro no formato Problem Details (RFC 9457). */
         Problem: {
             /** @description Mensagem para a pessoa, em português. */
@@ -98,7 +144,7 @@ export interface components {
              */
             roleStatus?: "PENDING" | "ASSIGNED";
             /** @enum {string} */
-            situation?: "DECLARED";
+            situation?: "DECLARED" | "VERIFIED" | "REJECTED";
             /** @enum {string} */
             type?: "PERSONAL" | "NUTRITIONIST";
         };
@@ -118,6 +164,13 @@ export interface components {
             /** @enum {string} */
             type: "PERSONAL" | "NUTRITIONIST";
         };
+        RegistrationReviewRequest: {
+            /**
+             * @description VERIFIED (confere na consulta pública) ou REJECTED (não confere).
+             * @enum {string}
+             */
+            situation: "VERIFIED" | "REJECTED";
+        };
         Subscription: {
             /**
              * Format: int32
@@ -136,6 +189,11 @@ export interface components {
              * @enum {string}
              */
             plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /**
+             * @description Situação do registro no conselho (DEV-0231): sem VERIFIED, o Início não libera clientes (FR-60); os planos pagos não exigem a conferência.
+             * @enum {string}
+             */
+            registration?: "DECLARED" | "VERIFIED" | "REJECTED";
             /**
              * @description ACTIVE com período pago valendo; FREE no plano Início.
              * @enum {string}
@@ -172,6 +230,108 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listProfessionalsBySituation: {
+        parameters: {
+            query?: {
+                situation?: "DECLARED" | "VERIFIED" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Do cadastro mais antigo para o mais novo, até 200. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfessional"][];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reviewProfessionalRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                professionalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description O profissional como ficou; repetir o mesmo resultado não muda nada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfessional"];
+                };
+            };
+            /** @description Resultado ausente ou fora de VERIFIED e REJECTED. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin, ou é o próprio profissional (ninguém confere o próprio registro). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Profissional não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: never;

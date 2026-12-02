@@ -81,6 +81,17 @@ public final class PlanCatalog {
     }
 
     /**
+     * O limite de clientes ativos do plano para este profissional (FR-60, DEV-0231): o Início só libera com o registro
+     * conferido por um admin; sem ele, o limite é zero. Os planos pagos não exigem a conferência.
+     */
+    public OptionalInt maxActiveClients(Subscription.Plan plan, boolean registrationVerified) {
+        if (plan == Subscription.Plan.START && !registrationVerified) {
+            return OptionalInt.of(0);
+        }
+        return of(plan).maxActiveClients();
+    }
+
+    /**
      * Impressão digital dos limites, o que os outros serviços recebem no evento. Preço não entra: mudar só o preço não
      * republica nada.
      */

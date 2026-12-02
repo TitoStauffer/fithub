@@ -121,3 +121,22 @@ o campo" só vale com esse teste.
   - **Correção:** a exceção registrada no README e `anEndingByTheSystemEndsTheProjectionAndCutsTheAccess` nos dois
     consumidores, com os mutantes M10 e M11 de `mutations/DEV-0241.json` (consumidor que recusa o valor novo).
   - **Prevenção:** esta regra.
+
+## migration-que-muda-o-que-o-evento-leva-republica
+
+**Regra:** uma migration que muda um dado que outro serviço projeta por evento (o limite do plano, a situação de um
+vínculo) precisa fazer o evento sair de novo para cada linha afetada. A leitura local muda na hora, mas a projeção dos
+outros continua com o valor antigo até o próximo evento, que pode não vir. Quando o serviço já tem uma republicação
+na subida, a migration invalida o gatilho dela; senão, grava o evento no outbox na própria migration ou numa rotina
+que roda uma vez.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #487 (MEDIUM) — DEV-0231 (#433) · **PR:** #487
+  - **Impacto:** a V11 deixava todo cadastro existente como "declarado", o limite do Início caía para zero no
+    account-service, mas training e nutrition continuavam com o limite antigo (3), e o profissional seguia
+    prescrevendo sem o registro conferido.
+  - **Correção:** a V11 apaga `plan_catalog_state`, e a subida republica o `AssinaturaAlterada` de todos (DEV-0230),
+    com o teste `theRegistrationReviewMigrationForcesTheRepublicationOfThePlanLimits` e o mutante M16.
+  - **Prevenção:** ao escrever uma migration que muda um campo de evento (ou o que o produtor usa para montá-lo),
+    procurar quem projeta o evento e como a mudança chega até lá.

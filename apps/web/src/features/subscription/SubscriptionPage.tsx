@@ -131,9 +131,36 @@ function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
         );
     }
     return (
-        <p>
-            <span className="font-medium">Estado:</span> plano Início, grátis,{' '}
-            {limitText(subscription.maxActiveClients)}.
-        </p>
+        <>
+            <p>
+                <span className="font-medium">Estado:</span> plano Início, grátis,{' '}
+                {limitText(subscription.maxActiveClients)}.
+            </p>
+            <RegistrationNotice registration={subscription.registration} />
+        </>
     );
+}
+
+/**
+ * Por que o Início não libera clientes (FR-60, DEV-0231): o registro no conselho ainda não foi conferido, ou não
+ * conferiu. Os planos pagos não dependem da conferência.
+ */
+function RegistrationNotice({ registration }: { registration: Subscription['registration'] }) {
+    if (registration === 'DECLARED') {
+        return (
+            <Alert tone="info" role="status">
+                Seu registro no conselho ainda está em conferência. O plano Início libera clientes depois
+                dela; os planos pagos não dependem dela.
+            </Alert>
+        );
+    }
+    if (registration === 'REJECTED') {
+        return (
+            <Alert tone="attention" role="status">
+                Não conseguimos conferir seu registro na consulta pública do conselho. Confira o número e a UF
+                no seu cadastro. Os planos pagos continuam disponíveis.
+            </Alert>
+        );
+    }
+    return null;
 }

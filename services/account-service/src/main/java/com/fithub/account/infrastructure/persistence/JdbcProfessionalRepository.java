@@ -7,6 +7,7 @@ import com.fithub.account.domain.professional.Registration;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Profissionais e organizações no Postgres do account-service (migration V2). */
+/** Profissionais e organizações no Postgres do account-service (migrations V2 e V11). */
 @Repository
 class JdbcProfessionalRepository implements ProfessionalRepository {
 
@@ -87,6 +88,43 @@ class JdbcProfessionalRepository implements ProfessionalRepository {
                 .param("limit", limit)
                 .query(JdbcProfessionalRepository::map)
                 .list();
+    }
+
+    @Override
+    public Optional<Professional> findById(UUID professionalId) {
+        return jdbc.sql(SELECT + " where id = :id")
+                .param("id", professionalId)
+                .query(JdbcProfessionalRepository::map)
+                .optional();
+    }
+
+    @Override
+    public List<Professional> findBySituation(Professional.Situation situation, int limit) {
+        return jdbc.sql(SELECT + " where situation = :situation order by created_at limit :limit")
+                .param("situation", situation.name())
+                .param("limit", limit)
+                .query(JdbcProfessionalRepository::map)
+                .list();
+    }
+
+    @Override
+    public Optional<Professional> review(
+            UUID professionalId, Professional.Situation situation, String reviewer, Instant at) {
+        // Só muda quando a situação é outra: repetir o resultado não grava de novo nem republica nada.
+        return jdbc.sql("""
+                        update professional
+                           set situation = :situation, registration_reviewed_by = :reviewer,
+                               registration_reviewed_at = :at
+                         where id = :id and situation <> :situation
+                        returning id, account_id, name, type, council, registration_number, registration_category,
+                                  registration_state, situation, organization_id, role_status, created_at
+                        """)
+                .param("id", professionalId)
+                .param("situation", situation.name())
+                .param("reviewer", reviewer)
+                .param("at", Timestamp.from(at))
+                .query(JdbcProfessionalRepository::map)
+                .optional();
     }
 
     private static Professional map(ResultSet row, int index) throws SQLException {

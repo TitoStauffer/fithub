@@ -143,6 +143,11 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
                 throw new IllegalStateException("falha depois de gravar o evento");
             }
         }
+
+        @Override
+        public void registrationReviewed(Professional professional, java.time.Instant at) {
+            outbox.registrationReviewed(professional, at);
+        }
     }
 
     /** Keycloak falso: registra as atribuições e pode ficar fora do ar. */

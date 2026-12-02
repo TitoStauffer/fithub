@@ -294,7 +294,7 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 - **Teste e preço de lançamento:** o teste de 14 dias e o preço de lançamento da DEV-0098 saem, porque o plano
   Início cumpre o papel do teste sem prazo. Na virada (decisão do Tito em 01/12/2026, DEV-0230), quem estava no
   teste vai para o Início, e quem pagou o plano antigo fica no Ilimitado até o fim do período pago. Até a
-  conferência do registro (DEV-0231), o Início vale sem ela.
+  conferência do registro (DEV-0231), o Início valia sem ela; desde a DEV-0231, só com o registro conferido.
 - **Números em configuração (decisão do Tito em 01/12/2026):** preços e limites de clientes ativos de cada plano
   mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. Um painel de admin para
   esses números fica para depois do MVP (DEV-0245).
