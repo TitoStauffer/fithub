@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:client.entitlement-changed.v1",
+  "title": "DireitoDoClienteAlterado v1",
+  "description": "O direito do cliente mudou (DEV-0233, FR-61, PRD 9.2): com vínculo ativo dentro do acompanhamento, ele tem tudo do Plus, pago pelo profissional; sem vínculo, fica no grátis, a menos que tenha o Plus assinado ou de cortesia (plusUntil, DEV-0236). O consumidor considera Plus se o dia de hoje em America/Sao_Paulo não passou do linkedUntil, ou se o instante de agora é anterior ao plusUntil, e grátis no resto, sem esperar outro evento; vale o mais novo por occurredAt. Sai depois de cada evento de vínculo e numa republicação de todos quando o client-service sobe uma versão nova. Origem: client-service (exchange fithub.client). Consumidores: training (DEV-0234), nutrition (registro de refeição depois do fim do vínculo) e o próprio client-service (DEV-0235).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clientId", "linked", "occurredAt"],
+  "properties": {
+    "clientId": { "type": "string", "format": "uuid" },
+    "linked": { "type": "boolean", "description": "Se havia vínculo ativo, de qualquer tipo, dentro do acompanhamento, no dia do occurredAt." },
+    "linkedUntil": { "type": "string", "format": "date", "description": "Último dia de acompanhamento entre os vínculos ativos, no calendário de America/Sao_Paulo. Ausente: sem vínculo ativo." },
+    "plusUntil": { "type": "string", "format": "date-time", "description": "Até quando vale o Plus fora do vínculo (assinado ou de cortesia), em UTC (DEV-0236). Ausente: sem Plus fora do vínculo." },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o direito foi calculado, em UTC (ISO-8601)." }
+  },
+  "examples": [
+    {
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000001",
+      "linked": true,
+      "linkedUntil": "2027-03-01",
+      "occurredAt": "2026-12-01T12:00:00Z"
+    },
+    {
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000002",
+      "linked": false,
+      "occurredAt": "2026-12-01T12:00:00Z"
+    }
+  ]
+}

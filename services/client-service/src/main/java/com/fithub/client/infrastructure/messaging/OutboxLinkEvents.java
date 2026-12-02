@@ -1,11 +1,14 @@
 package com.fithub.client.infrastructure.messaging;
 
 import com.fithub.client.domain.invitation.SharedData;
+import com.fithub.client.domain.link.EntitlementEvents;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkEvents;
+import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.commons.messaging.OutboxWriter;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -23,10 +26,25 @@ class OutboxLinkEvents implements LinkEvents {
     static final String ENDED = "client.link-ended.v1";
     static final String RENEWED = "client.link-renewed.v1";
 
-    private final OutboxWriter outbox;
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
-    OutboxLinkEvents(OutboxWriter outbox) {
+    private final OutboxWriter outbox;
+    private final LinkRepository links;
+    private final EntitlementEvents entitlements;
+
+    OutboxLinkEvents(OutboxWriter outbox, LinkRepository links, EntitlementEvents entitlements) {
         this.outbox = outbox;
+        this.links = links;
+        this.entitlements = entitlements;
+    }
+
+    /**
+     * Depois de cada evento de vínculo, o direito do cliente como ficou (DEV-0233). Quem chama já gravou a mudança do
+     * vínculo na mesma transação, então a leitura vê o estado novo; na troca de profissional, o último evento (o do
+     * vínculo novo) é o que vale.
+     */
+    private void entitlementOf(UUID clientId, Instant at) {
+        entitlements.changed(links.entitlementOf(clientId, LocalDate.ofInstant(at, ZONE)), at);
     }
 
     /** Payload v1 do VinculoAtivado. */
@@ -69,6 +87,7 @@ class OutboxLinkEvents implements LinkEvents {
                         consentScope.stream().map(OutboxLinkEvents::scopeOf).toList(),
                         link.followUpUntil(),
                         link.startedAt()));
+        entitlementOf(link.clientId(), link.startedAt());
     }
 
     @Override
@@ -82,6 +101,7 @@ class OutboxLinkEvents implements LinkEvents {
                         link.type().contractValue(),
                         endedByOf(link.endedBy()),
                         link.endedAt()));
+        entitlementOf(link.clientId(), link.endedAt());
     }
 
     @Override
@@ -95,6 +115,7 @@ class OutboxLinkEvents implements LinkEvents {
                         link.type().contractValue(),
                         link.followUpUntil(),
                         at));
+        entitlementOf(link.clientId(), at);
     }
 
     /** Valores do contrato v1 para quem encerrou; {@code system} desde a DEV-0241. */

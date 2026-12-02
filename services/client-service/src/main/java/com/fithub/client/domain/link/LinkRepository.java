@@ -73,6 +73,21 @@ public interface LinkRepository {
     Optional<Link> findActive(UUID clientId, ProfessionalType type);
 
     /**
+     * O direito do cliente pelos vínculos dele no dia {@code today} (DEV-0233): se há vínculo ativo dentro do
+     * acompanhamento e o último dia de acompanhamento entre os ativos.
+     */
+    ClientEntitlement entitlementOf(UUID clientId, LocalDate today);
+
+    /** Os clientes que já tiveram algum vínculo, para republicar o direito deles (DEV-0233). */
+    List<UUID> clientsWithLinks();
+
+    /**
+     * Registra que o direito de todos foi publicado na versão {@code version}. Verdadeiro só para quem subiu a versão:
+     * com duas instâncias subindo juntas, uma só republica.
+     */
+    boolean claimEntitlementPublication(int version, Instant now);
+
+    /**
      * Grava o vínculo e o consentimento (data, escopo e versão do termo, NFR-01). Chamado dentro da transação do
      * aceite. Lança {@link ActiveLinkConflict} se o banco recusar um segundo vínculo ativo do mesmo tipo (aceites
      * simultâneos).

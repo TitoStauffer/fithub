@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/me/entitlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plano do cliente da conta autenticada: grátis ou Plus */
+        get: operations["getMyEntitlement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/me/export": {
         parameters: {
             query?: never;
@@ -549,6 +566,23 @@ export interface components {
             neck?: number | null;
             thigh?: number | null;
             waist?: number | null;
+        };
+        ClientEntitlement: {
+            /**
+             * Format: date
+             * @description Último dia de acompanhamento entre os vínculos ativos; nulo sem vínculo ativo.
+             */
+            linkedUntil?: string | null;
+            /**
+             * @description FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.
+             * @enum {string}
+             */
+            plan?: "FREE" | "PLUS";
+            /**
+             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); nulo no grátis.
+             * @enum {string|null}
+             */
+            reason?: "LINKED" | null;
         };
         /** @description Todos os dados que o client-service tem do cliente. */
         ClientExport: {
@@ -1311,6 +1345,35 @@ export interface operations {
             };
             /** @description Avaliação não encontrada (ou de outra pessoa). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyEntitlement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O plano de hoje e o motivo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientEntitlement"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

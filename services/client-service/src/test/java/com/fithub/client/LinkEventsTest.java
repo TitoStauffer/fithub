@@ -303,7 +303,14 @@ class LinkEventsTest extends ServiceIntegrationTest {
                         select routing_key from fithub_outbox_event
                          where payload ->> 'clientId' = :clientId order by sequence
                         """).param("clientId", client).query(String.class).list();
-        assertThat(sequence).containsExactly("client.client-updated.v1", ACTIVATED, "client.client-updated.v1");
+        // O DireitoDoClienteAlterado (DEV-0233) sai logo depois do VinculoAtivado, numa fila que o training e o
+        // nutrition consomem à parte; a ordem que importa aqui é a do ClienteAtualizado depois do VinculoAtivado.
+        assertThat(sequence)
+                .containsExactly(
+                        "client.client-updated.v1",
+                        ACTIVATED,
+                        "client.entitlement-changed.v1",
+                        "client.client-updated.v1");
         String republished = outbox("client.client-updated.v1", client).getLast();
         assertThat(EventContracts.validate(EventContract.CLIENT_UPDATED_V1, republished))
                 .isEmpty();

@@ -98,6 +98,21 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   `health_profile`, `body_assessments`, `photos`), quem encerrou e as datas; nenhum dado do perfil ou da saúde.
 - Encerrar de novo, ou perder a corrida de um encerramento simultâneo, não publica outro `VinculoEncerrado`.
 
+## Direito do cliente (DEV-0233, FR-61)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, no dia de hoje em São Paulo), `reason` (`LINKED`; nulo no grátis) e `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) |
+
+- Com vínculo ativo dentro do acompanhamento, o cliente tem tudo do Plus, pago pelo profissional; sem vínculo, fica no
+  grátis. O Plus assinado e os 30 dias de Plus no fim do vínculo são da DEV-0236.
+- Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
+  `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e,
+  na DEV-0236, `plusUntil`. O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
+- A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
+  (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
+  novo sobe a versão para ele receber o direito de quem já existe.
+
 ## Leitura pelo profissional vinculado (DEV-0040)
 
 | Rota | Quem | Resposta |

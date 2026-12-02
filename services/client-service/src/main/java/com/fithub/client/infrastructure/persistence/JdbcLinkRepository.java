@@ -1,6 +1,7 @@
 package com.fithub.client.infrastructure.persistence;
 
 import com.fithub.client.domain.invitation.SharedData;
+import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkRepository;
@@ -20,7 +21,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Vínculos e consentimentos no Postgres do client-service (migration V5). */
+/** Vínculos e consentimentos no Postgres do client-service (migrations V5 e V21). */
 @Repository
 class JdbcLinkRepository implements LinkRepository {
 
@@ -46,6 +47,47 @@ class JdbcLinkRepository implements LinkRepository {
                 .param("id", id)
                 .query(JdbcLinkRepository::map)
                 .optional();
+    }
+
+    @Override
+    public ClientEntitlement entitlementOf(UUID clientId, LocalDate today) {
+        return jdbc.sql("""
+                        select bool_or(follow_up_until >= :today) as linked, max(follow_up_until) as until
+                          from client_link
+                         where client_id = :clientId and status = 'ACTIVE'
+                        """)
+                .param("clientId", clientId)
+                .param("today", today)
+                .query((row, index) -> new ClientEntitlement(
+                        clientId,
+                        Boolean.TRUE.equals(row.getObject("linked", Boolean.class)),
+                        row.getObject("until", LocalDate.class)))
+                .single();
+    }
+
+    @Override
+    public List<UUID> clientsWithLinks() {
+        return jdbc.sql("select distinct client_id from client_link order by client_id")
+                .query(UUID.class)
+                .list();
+    }
+
+    @Override
+    public boolean claimEntitlementPublication(int version, Instant now) {
+        // Insere na primeira vez; depois, só sobe a versão. A linha travada faz a segunda instância esperar.
+        return jdbc.sql("""
+                        insert into client_entitlement_publication (id, version, published_at)
+                        values (1, :version, :now)
+                        on conflict (id) do update
+                           set version = excluded.version, published_at = excluded.published_at
+                         where client_entitlement_publication.version < excluded.version
+                        returning id
+                        """)
+                .param("version", version)
+                .param("now", Timestamp.from(now))
+                .query(Integer.class)
+                .optional()
+                .isPresent();
     }
 
     @Override
