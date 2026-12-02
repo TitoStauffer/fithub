@@ -230,6 +230,16 @@ function PlanEditor({
     };
     const updateDivision = (position: number, division: DivisionForm) =>
         update({ ...form, divisions: form.divisions.map((d, i) => (i === position ? division : d)) });
+    /**
+     * Mudança de estrutura (mover, duplicar ou remover divisão ou exercício): os erros são por posição
+     * (`divisions[1].items[0]…`) e passariam a apontar o lugar errado, então são esquecidos; o próximo salvar refaz.
+     */
+    const restructure = (next: PlanForm) => {
+        update(next);
+        setErrors({});
+    };
+    const restructureDivision = (position: number, division: DivisionForm) =>
+        restructure({ ...form, divisions: form.divisions.map((d, i) => (i === position ? division : d)) });
     const updateItem = (position: number, index: number, item: ItemForm) => {
         const division = form.divisions[position];
         if (division)
@@ -241,43 +251,43 @@ function PlanEditor({
     const moveItem = (position: number, index: number, offset: -1 | 1) => {
         const division = form.divisions[position];
         if (!division) return;
-        const items = [...division.items];
+        const swapped = [...division.items];
         const target = index + offset;
-        const moved = items[index];
-        const other = items[target];
+        const moved = swapped[index];
+        const other = swapped[target];
         if (!moved || !other) return;
-        items[index] = other;
-        items[target] = moved;
-        updateDivision(position, { ...division, items });
+        swapped[index] = other;
+        swapped[target] = moved;
+        restructureDivision(position, { ...division, items: swapped });
     };
     const duplicateItem = (position: number, index: number) => {
         const division = form.divisions[position];
         const item = division?.items[index];
         if (!division || !item || division.items.length >= LIMITS.maxItems) return;
-        const items = [...division.items];
-        items.splice(index + 1, 0, copyOfItem(item));
-        updateDivision(position, { ...division, items });
+        const withCopy = [...division.items];
+        withCopy.splice(index + 1, 0, copyOfItem(item));
+        restructureDivision(position, { ...division, items: withCopy });
     };
     const duplicateDivision = (position: number) => {
         const division = form.divisions[position];
         if (!division || form.divisions.length >= LIMITS.maxDivisions) return;
-        const divisions = [...form.divisions];
-        divisions.splice(position + 1, 0, copyOfDivision(division));
-        update({ ...form, divisions });
+        const withCopy = [...form.divisions];
+        withCopy.splice(position + 1, 0, copyOfDivision(division));
+        restructure({ ...form, divisions: withCopy });
         setSelected(position + 1);
     };
     const moveDivision = (position: number, offset: -1 | 1) => {
-        const divisions = [...form.divisions];
-        const moved = divisions[position];
-        const other = divisions[position + offset];
+        const swapped = [...form.divisions];
+        const moved = swapped[position];
+        const other = swapped[position + offset];
         if (!moved || !other) return;
-        divisions[position] = other;
-        divisions[position + offset] = moved;
-        update({ ...form, divisions });
+        swapped[position] = other;
+        swapped[position + offset] = moved;
+        restructure({ ...form, divisions: swapped });
         setSelected(position + offset);
     };
     const removeDivision = (position: number) => {
-        update({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });
+        restructure({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });
         setSelected(Math.max(0, position - 1));
     };
 
@@ -473,7 +483,7 @@ function PlanEditor({
                                             onMove={(offset) => moveItem(shown, index, offset)}
                                             onDuplicate={() => duplicateItem(shown, index)}
                                             onRemove={() =>
-                                                updateDivision(shown, {
+                                                restructureDivision(shown, {
                                                     ...division,
                                                     items: division.items.filter((_, i) => i !== index),
                                                 })

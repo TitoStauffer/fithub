@@ -193,8 +193,8 @@
             "description": "divisão: a cópia vai para o fim",
             "area": "apps",
             "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
-            "find": "divisions.splice(position + 1, 0, copyOfDivision(division));",
-            "replace": "divisions.push(copyOfDivision(division));",
+            "find": "withCopy.splice(position + 1, 0, copyOfDivision(division));",
+            "replace": "withCopy.push(copyOfDivision(division));",
             "command": [
                 "pnpm",
                 "--filter",
@@ -329,8 +329,8 @@
             "description": "exercício: a cópia substitui o original",
             "area": "apps",
             "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
-            "find": "items.splice(index + 1, 0, copyOfItem(item));",
-            "replace": "items.splice(index, 1, copyOfItem(item));",
+            "find": "withCopy.splice(index + 1, 0, copyOfItem(item));",
+            "replace": "withCopy.splice(index, 1, copyOfItem(item));",
             "command": [
                 "pnpm",
                 "--filter",
@@ -569,6 +569,125 @@
             "file": "apps/web/src/features/plans/DivisionTabs.tsx",
             "find": "min-h-11 border-b-[3px] px-4 text-base",
             "replace": "min-h-11 border-b-[3px] px-4 text-[15px]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "estrutura: mexer na estrutura não esquece os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "        setErrors({});",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "estrutura: mover a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: swapped });",
+            "replace": "update({ ...form, divisions: swapped });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "estrutura: remover a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });",
+            "replace": "update({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "estrutura: duplicar a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: withCopy });",
+            "replace": "update({ ...form, divisions: withCopy });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "estrutura: mover o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(position, { ...division, items: swapped });",
+            "replace": "updateDivision(position, { ...division, items: swapped });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "estrutura: duplicar o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(position, { ...division, items: withCopy });",
+            "replace": "updateDivision(position, { ...division, items: withCopy });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "estrutura: remover o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(shown, {",
+            "replace": "updateDivision(shown, {",
             "command": [
                 "pnpm",
                 "--filter",

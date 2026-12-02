@@ -198,3 +198,20 @@ confere o atributo na aba aberta e a ausência dele nas outras.
     `plans.test.tsx` e mutantes M33 e M34 de `mutations/DEV-0264.json`.
   - **Prevenção:** ao renderizar só o conteúdo selecionado, conferir cada id referenciado; função usada por callback
     assíncrono fica antes de qualquer `return` antecipado do componente.
+
+## erro-por-posicao-acompanha-a-estrutura
+
+**Regra:** erros guardados pela posição na lista (`divisions[1].items[0].sets`) são esquecidos ou reindexados em toda
+mudança de estrutura: mover, duplicar e remover. Senão a mensagem e a marca de erro passam a apontar outro item. O teste
+provoca o erro, faz cada operação e confere que a marca saiu.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #506, no SHA `71e7d9a` (LOW, resolvido na rodada) — DEV-0264 (#478) · **PR:** #506
+  - **Impacto:** depois de uma validação com erro, mover ou remover uma divisão deixava "(com erro)" e as mensagens na
+    divisão errada até o próximo salvar; o que ia para a API não mudava.
+  - **Correção:** `restructure` e `restructureDivision` no `PlanEditorPage` esquecem os erros em toda mudança de
+    estrutura de divisão e de exercício; teste "mover, duplicar ou remover esquece os erros…" e mutantes M35 a M41 de
+    `mutations/DEV-0264.json`.
+  - **Prevenção:** ao acrescentar uma operação que muda a ordem ou a quantidade de itens de um formulário com erros por
+    posição, passar por um único ponto que trata os erros.

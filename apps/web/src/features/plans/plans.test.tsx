@@ -629,6 +629,52 @@ describe('ficha em abas por divisão (DEV-0264)', () => {
         expect(screen.getByLabelText('Séries de Agachamento livre')).not.toHaveFocus();
     });
 
+    it('mover, duplicar ou remover esquece os erros, que são por posição; o próximo salvar os refaz', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        const message = 'As séries vão de 1 a 20.';
+        const marked = () => screen.queryAllByRole('tab', { name: /com erro/ }).length;
+        const fail = async () => {
+            await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
+            expect(marked()).toBeGreaterThan(0);
+            expect(within(panel()).getAllByText(message).length).toBeGreaterThan(0);
+        };
+        const forgotten = () => {
+            expect(marked()).toBe(0);
+            expect(screen.queryByText(message)).not.toBeInTheDocument();
+        };
+        const pressRows = () => within(panel()).getAllByRole('article', { name: 'Leg press' });
+
+        await user.click(await screen.findByRole('tab', { name: 'Treino B' }));
+        await user.clear(screen.getByLabelText('Séries de Leg press'));
+        await user.click(screen.getByRole('tab', { name: 'Treino A' }));
+        await fail();
+
+        // Exercício: duplicar, subir e remover.
+        await user.click(within(pressRows()[0]!).getByRole('button', { name: 'Duplicar' }));
+        forgotten();
+        await fail();
+        await user.click(within(pressRows()[1]!).getByRole('button', { name: 'Subir' }));
+        forgotten();
+        await fail();
+        await user.click(within(pressRows()[1]!).getByRole('button', { name: 'Remover' }));
+        forgotten();
+        await fail();
+
+        // Divisão: duplicar, mover e remover.
+        await user.click(screen.getByRole('button', { name: 'Duplicar treino B' }));
+        forgotten();
+        await fail();
+        await user.click(screen.getByRole('tab', { name: /Treino C/ }));
+        await user.click(screen.getByRole('button', { name: 'Mover treino C para antes' }));
+        forgotten();
+        await fail();
+        await user.click(screen.getByRole('button', { name: /^Remover treino/ }));
+        forgotten();
+    });
+
     it('a validação da tela também abre a divisão com erro', async () => {
         const user = userEvent.setup();
         replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
