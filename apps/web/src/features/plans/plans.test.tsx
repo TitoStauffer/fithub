@@ -575,6 +575,55 @@ describe('ficha em abas por divisão (DEV-0264)', () => {
         expect(within(press).getByText('Observação recusada.')).toBeInTheDocument();
     });
 
+    it('o foco nas séries do exercício novo vale uma vez: trocar de aba e voltar mantém o foco na aba', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        replies.set('GET /exercises?name=leg&size=10', {
+            status: 200,
+            body: { items: [{ id: PRESS, name: 'Leg press' }], total: 1, page: 0, size: 10 },
+        });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        await user.type(await screen.findByLabelText('Buscar exercício para o treino A'), 'leg');
+        await user.click(within(panel()).getAllByRole('button', { name: 'Buscar' }).at(-1)!);
+        await user.click(await screen.findByRole('button', { name: 'Adicionar Leg press' }));
+        expect(within(panel()).getByLabelText('Séries de Leg press')).toHaveFocus();
+
+        // Pelas setas, vai para a B e volta para a A: a linha do Leg press monta de novo, mas o foco fica na aba.
+        const tabA = screen.getByRole('tab', { name: 'Treino A' });
+        tabA.focus();
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByRole('tab', { name: 'Treino B' })).toHaveFocus();
+        await user.keyboard('{ArrowLeft}');
+        expect(tabA).toHaveAttribute('aria-selected', 'true');
+        expect(tabA).toHaveFocus();
+    });
+
+    it('mexer na ficha depois de adicionar esquece o foco: subir o exercício novo não leva o foco a outro', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        replies.set('GET /exercises?name=leg&size=10', {
+            status: 200,
+            body: { items: [{ id: PRESS, name: 'Leg press' }], total: 1, page: 0, size: 10 },
+        });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        await user.type(await screen.findByLabelText('Buscar exercício para o treino A'), 'leg');
+        await user.click(within(panel()).getAllByRole('button', { name: 'Buscar' }).at(-1)!);
+        await user.click(await screen.findByRole('button', { name: 'Adicionar Leg press' }));
+        const press = within(panel()).getByRole('article', { name: 'Leg press' });
+        const up = within(press).getByRole('button', { name: 'Subir' });
+        await user.click(up);
+
+        // O agachamento passou para o 2º lugar e monta de novo: as séries dele não roubam o foco do botão.
+        expect(
+            within(panel())
+                .getAllByRole('article')
+                .map((row) => row.getAttribute('aria-label')),
+        ).toEqual(['Leg press', 'Agachamento livre']);
+        expect(screen.getByLabelText('Séries de Agachamento livre')).not.toHaveFocus();
+    });
+
     it('a validação da tela também abre a divisão com erro', async () => {
         const user = userEvent.setup();
         replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });

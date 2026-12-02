@@ -207,9 +207,16 @@ function PlanEditor({
 
     if (accessEnded) return <AccessEnded clientId={clientId} error={accessEnded} />;
 
+    // O foco nas séries do exercício novo vale uma vez só: qualquer outra mudança ou troca de aba o esquece, senão a
+    // linha que monta de novo (ao voltar para a aba, ou outro exercício no mesmo lugar) roubaria o foco.
     const update = (next: PlanForm) => {
         setForm(next);
         setDirty(true);
+        setAdded(undefined); // qualquer mudança esquece o foco
+    };
+    const select = (position: number) => {
+        setAdded(undefined); // trocar de aba também
+        setSelected(position);
     };
     const updateDivision = (position: number, division: DivisionForm) =>
         update({ ...form, divisions: form.divisions.map((d, i) => (i === position ? division : d)) });
@@ -353,7 +360,7 @@ function PlanEditor({
                     selected={shown}
                     withErrors={divisionsWithErrors(errors)}
                     readOnly={readOnly}
-                    onSelect={setSelected}
+                    onSelect={select}
                     onAdd={() => {
                         update({ ...form, divisions: [...form.divisions, { name: '', items: [] }] });
                         setSelected(form.divisions.length);

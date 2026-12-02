@@ -162,3 +162,21 @@ O teste digita no meio do texto (`initialSelectionStart`) e confere `selectionSt
   - **Correção:** o `onChange` calcula a posição no texto limpo (o que sobra do trecho antes do cursor) e a restaura
     depois de o React gravar o valor; teste no `ui.test.tsx` e mutante M41 de `mutations/DEV-0260.json`.
   - **Prevenção:** ao filtrar texto num campo controlado, testar a digitação no meio do texto, não só no fim.
+
+## foco-automatico-vale-uma-vez
+
+**Regra:** foco automático num elemento recém-criado (`autoFocus`, foco por estado) vale uma vez só. O estado que pede o
+foco é limpo na primeira mudança seguinte e em toda troca de contexto (aba, rota, painel), porque o `autoFocus` do React
+dispara a cada montagem: a linha que monta de novo rouba o foco de onde a pessoa estava. O teste repete o caminho de
+teclado (adicionar, trocar de aba pelas setas e voltar) e confere onde o foco ficou.
+
+### Ocorrências
+
+- **Revisão:** Code Review (LOW) e QA (CHANGES_REQUESTED no critério 1) do PR #506, no SHA `f42bdca` — DEV-0264 (#478) ·
+  **PR:** #506
+  - **Impacto:** depois de adicionar um exercício pela busca, voltar para a aba montava a linha de novo e as séries dele
+    tomavam o foco da aba, quebrando a navegação por setas; mover o exercício podia dar o foco a outro.
+  - **Correção:** o `added` do `PlanEditorPage` é limpo em toda mudança da ficha e em toda troca de aba; testes do
+    caminho de teclado e de mover, mutantes M31 e M32 de `mutations/DEV-0264.json`.
+  - **Prevenção:** ao usar `autoFocus` por estado, escrever junto o ponto em que o estado é esquecido e testar a volta
+    ao mesmo lugar pelo teclado.

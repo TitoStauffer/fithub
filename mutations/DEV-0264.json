@@ -510,6 +510,40 @@
                 "run",
                 "src/features/plans/plans.test.tsx"
             ]
+        },
+        {
+            "id": "M31",
+            "description": "foco: trocar de aba não esquece o foco do exercício novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setAdded(undefined); // trocar de aba também",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "foco: mexer na ficha não esquece o foco do exercício novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setAdded(undefined); // qualquer mudança esquece o foco",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
         }
     ]
 }
