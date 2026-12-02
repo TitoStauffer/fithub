@@ -74,7 +74,17 @@ describe('avaliação presencial', () => {
         renderAt(`/app/clientes/${CLIENT}/avaliacoes/nova`);
 
         await user.type(screen.getByLabelText('Data da medição'), '2026-11-20');
-        await user.type(screen.getByLabelText('Peso (kg)'), '64,5');
+        // As medidas não aceitam letra e mostram a unidade dentro do campo (DEV-0260).
+        await user.type(screen.getByLabelText('Peso (kg)'), '64,5kg');
+        expect(screen.getByLabelText('Peso (kg)')).toHaveValue('64,5');
+        expect(screen.getByLabelText('Peso (kg)')).toHaveAttribute('inputmode', 'decimal');
+        expect(screen.getByLabelText('Peso (kg)').parentElement).toHaveAttribute('data-unit', 'kg');
+        expect(screen.getByLabelText('Cintura').parentElement).toHaveAttribute('data-unit', 'cm');
+        expect(screen.getByLabelText('Dobra tríceps').parentElement).toHaveAttribute('data-unit', 'mm');
+        expect(
+            screen.getByLabelText('% de gordura da bioimpedância (opcional)').parentElement,
+        ).toHaveAttribute('data-unit', '%');
+        expect(screen.getByLabelText('Data da medição')).toHaveAttribute('type', 'date');
         // Cada grupo de medidas é um cartão, com os campos base (DEV-0217).
         for (const group of ['Medição', 'Circunferências (cm)', 'Dobras cutâneas (mm)', 'Bioimpedância']) {
             expect(screen.getByRole('group', { name: group })).toHaveClass('bg-card');
@@ -82,8 +92,10 @@ describe('avaliação presencial', () => {
         expect(screen.getByLabelText('Peso (kg)')).toHaveClass('border-input');
         expect(screen.getByLabelText('Sexo para as fórmulas')).toHaveClass('border-input');
         await user.selectOptions(screen.getByLabelText('Sexo para as fórmulas'), 'FEMALE');
-        await user.type(screen.getByLabelText('Cintura'), '70.5');
-        await user.type(screen.getByLabelText('Dobra tríceps'), '18');
+        await user.type(screen.getByLabelText('Cintura'), '7a0.5');
+        await user.type(screen.getByLabelText('Dobra tríceps'), '1b8');
+        expect(screen.getByLabelText('Cintura')).toHaveValue('70.5');
+        expect(screen.getByLabelText('Dobra tríceps')).toHaveValue('18');
         await user.click(screen.getByRole('button', { name: 'Salvar avaliação' }));
 
         expect(await screen.findByText('Nova avaliação presencial', { selector: 'a' })).toBeInTheDocument();
@@ -182,11 +194,11 @@ describe('histórico', () => {
             within(rows[0] as HTMLElement)
                 .getAllByRole('cell')
                 .map((cell) => cell.textContent),
-        ).toEqual(['22/11/2026', 'Online', '64 kg', 'Marinha (online): 26.1%']);
+        ).toEqual(['22/11/2026', 'Online', '64 kg', 'Marinha (online): 26,1%']);
         expect(
             within(rows[1] as HTMLElement)
                 .getAllByRole('cell')
                 .map((cell) => cell.textContent),
-        ).toEqual(['20/11/2026', 'Presencial', '64.5 kg', 'Pollock 3 dobras: 24.4%Bioimpedância: 25%']);
+        ).toEqual(['20/11/2026', 'Presencial', '64,5 kg', 'Pollock 3 dobras: 24,4%Bioimpedância: 25%']);
     });
 });

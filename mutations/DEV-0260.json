@@ -1,0 +1,702 @@
+{
+    "issue": "DEV-0260",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "base: o campo numérico repassa a letra",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "        onValueChange(clean);",
+            "replace": "        onValueChange(typed);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "base: a regra do texto deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "if (char >= '0' && char <= '9') {",
+            "replace": "if (char !== ',' && char !== '.') {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "base: o decimal aceita mais de um separador",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "} else if (decimal && !separator && (char === ',' || char === '.')) {",
+            "replace": "} else if (decimal && (char === ',' || char === '.')) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "base: o inteiro aceita separador",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "} else if (decimal && !separator && (char === ',' || char === '.')) {",
+            "replace": "} else if (!separator && (char === ',' || char === '.')) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "base: o inteiro não abre o teclado numérico",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "inputMode={decimal ? 'decimal' : 'numeric'}",
+            "replace": "inputMode={decimal ? 'decimal' : 'text'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "base: o decimal não abre o teclado com vírgula",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "inputMode={decimal ? 'decimal' : 'numeric'}",
+            "replace": "inputMode=\"numeric\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "base: a unidade some do campo",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "data-unit={unit}",
+            "replace": "data-unit={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "base: o horário vira campo de texto",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "return <Input type=\"time\" step={60} {...props} />;",
+            "replace": "return <Input step={60} {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "base: o horário aceita segundos",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "return <Input type=\"time\" step={60} {...props} />;",
+            "replace": "return <Input type=\"time\" {...props} />;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "ficha: os inteiros aceitam vírgula",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "decimal={key === 'loadKg'}",
+            "replace": "decimal",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "ficha: a carga não aceita vírgula",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "decimal={key === 'loadKg'}",
+            "replace": "decimal={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "ficha: os campos do item deixam passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "onValueChange={(value) => set(key, value)}",
+            "replace": "onChange={(event) => set(key, event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "ficha: a carga sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "{field('loadKg', 'Carga (kg)', 'kg')}",
+            "replace": "{field('loadKg', 'Carga (kg)')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "ficha: o descanso sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "{field('restSeconds', 'Descanso (s)', 's')}",
+            "replace": "{field('restSeconds', 'Descanso (s)')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "ficha: o máximo da faixa sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "{field('repsMax', 'Até (faixa)', 'reps')}",
+            "replace": "{field('repsMax', 'Até (faixa)')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "ficha: a validade em semanas deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "<NumberInput {...common} onValueChange={(value) => update({ ...form, [key]: value })} />",
+            "replace": "<Input {...common} onChange={(event) => update({ ...form, [key]: event.target.value })} />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "plano alimentar: o horário volta a ser texto livre",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<TimeInput",
+            "replace": "<Input",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "plano alimentar: a quantidade deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "onValueChange={(value) => set('amount', value)}",
+            "replace": "onChange={(event) => set('amount', event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "plano alimentar: quantas medidas deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "onValueChange={(value) => set('measureCount', value)}",
+            "replace": "onChange={(event) => set('measureCount', event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "plano alimentar: a quantidade sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "                            unit={unit}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "plano alimentar: a alternativa sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "unit={unitLabel(alternative.food.baseUnit)}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "plano alimentar: a quantidade da alternativa deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealItemEditor.tsx",
+            "find": "aria-label={`Quantidade da alternativa ${alternative.food.name}`}",
+            "replace": "aria-label={`Quantidade da alternativa ${alternative.food.name}`} onChange={(event) => set('alternatives', item.alternatives.map((a, i) => (i === index ? { ...a, amount: event.target.value } : a)))}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "alimento: os nutrientes deixam passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "onValueChange={(value) => setForm({ ...form, [field]: value })}",
+            "replace": "onChange={(event) => setForm({ ...form, [field]: event.target.value })}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "alimento: a energia sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "{number('energyKcal', 'Energia (kcal)', 'kcal')}",
+            "replace": "{number('energyKcal', 'Energia (kcal)', '')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "alimento: a quantidade do ingrediente deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "aria-invalid={Boolean(errors[`recipe.ingredients[${index}].amount`])}",
+            "replace": "aria-invalid={Boolean(errors[`recipe.ingredients[${index}].amount`])} onChange={(event) => onChange({ ...form, ingredients: form.ingredients.map((each, other) => (other === index ? { ...each, amount: event.target.value } : each)) })}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "alimento: o rendimento deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "onValueChange={(value) => onChange({ ...form, yieldGrams: value })}",
+            "replace": "onChange={(event) => onChange({ ...form, yieldGrams: event.target.value })}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "alimento: o rendimento sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "                    unit=\"g\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "alimento: o valor da medida caseira deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "onValueChange={setAmount}",
+            "replace": "onChange={(event) => setAmount(event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/foods/foods.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "avaliação: as medidas deixam passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "onValueChange={(value) => change(name, value)}",
+            "replace": "onChange={(event) => change(name, event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "avaliação: as medidas sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "                        unit={unit}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "avaliação: as circunferências sem o cm",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "`circumferences.${key}`, 'cm')}",
+            "replace": "`circumferences.${key}`, '')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "avaliação: as dobras sem o mm",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/AssessmentFormPage.tsx",
+            "find": "`skinfolds.${key}`, 'mm')}",
+            "replace": "`skinfolds.${key}`, '')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/assessments.test.tsx"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "clientes: os dias de inatividade deixam passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "onValueChange={(value) => {",
+            "replace": "onChange={({ target: { value } }) => {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/inactivity.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "clientes: os dias sem a unidade",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "unit=\"dias\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/inactivity.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "cadastro: o número do registro deixa passar letra",
+            "area": "apps",
+            "file": "apps/web/src/features/onboarding/OnboardingPage.tsx",
+            "find": "onValueChange={(value) => change('registrationNumber', value)}",
+            "replace": "onChange={(event) => change('registrationNumber', event.target.value)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/onboarding/OnboardingPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "base: a unidade entra no nome acessível (sem o texto alternativo vazio)",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "    content: attr(data-unit) / '';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "base: o navegador antigo perde a unidade (sem a declaração de reserva)",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "    content: attr(data-unit);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "inventário: o filtro de inatividade volta a ser campo de número do navegador",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "unit=\"dias\"",
+            "replace": "type=\"number\" unit=\"dias\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "inventário: a busca de ingrediente ganha teclado numérico fora do componente base",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "<Input value={query}",
+            "replace": "<Input inputMode=\"decimal\" value={query}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "inventário: o horário da refeição volta a ser campo comum",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<TimeInput",
+            "replace": "<Input",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "base: a letra no meio do número leva o cursor para o fim",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "            queueMicrotask(() => input.setSelectionRange(caret, caret));",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        }
+    ]
+}

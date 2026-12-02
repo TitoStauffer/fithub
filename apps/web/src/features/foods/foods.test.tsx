@@ -180,7 +180,12 @@ describe('cadastro de alimento e receita', () => {
         renderAt('/app/alimentos/novo');
 
         await user.type(screen.getByLabelText('Nome'), 'Granola da casa');
-        await user.type(screen.getByLabelText('Energia (kcal)'), '400');
+        // A letra não entra no campo numérico, e a unidade fica dentro dele (DEV-0260).
+        await user.type(screen.getByLabelText('Energia (kcal)'), '4o00');
+        expect(screen.getByLabelText('Energia (kcal)')).toHaveValue('400');
+        expect(screen.getByLabelText('Energia (kcal)')).toHaveAttribute('inputmode', 'decimal');
+        expect(screen.getByLabelText('Energia (kcal)').parentElement).toHaveAttribute('data-unit', 'kcal');
+        expect(screen.getByLabelText('Proteína (g)').parentElement).toHaveAttribute('data-unit', 'g');
         // Os nutrientes ficam alinhados em grade, nos campos base (DEV-0216).
         const nutrients = screen.getByLabelText('Energia (kcal)').closest('div.grid');
         expect(nutrients).not.toBeNull();
@@ -242,9 +247,12 @@ describe('cadastro de alimento e receita', () => {
             await user.type(screen.getByLabelText('Buscar ingrediente'), query);
             await user.click(screen.getByRole('button', { name: 'Buscar ingrediente' }));
             await user.click(await screen.findByRole('button', { name: `Adicionar ${food}` }));
-            await user.type(screen.getByLabelText(`Quantidade (g ou ml) de ${food}`), amount);
+            await user.type(screen.getByLabelText(`Quantidade (g ou ml) de ${food}`), `${amount}g`);
+            expect(screen.getByLabelText(`Quantidade (g ou ml) de ${food}`)).toHaveValue(amount);
         }
-        await user.type(screen.getByLabelText('Rendimento total (g)'), '300');
+        await user.type(screen.getByLabelText('Rendimento total (g)'), '300g');
+        expect(screen.getByLabelText('Rendimento total (g)')).toHaveValue('300');
+        expect(screen.getByLabelText('Rendimento total (g)').parentElement).toHaveAttribute('data-unit', 'g');
 
         // (2,5 × 200 + 4,5 × 100) / 300 = 3,17 g de proteína por 100 g.
         expect(screen.getByRole('status')).toHaveTextContent('Por 100 g da receita: 111 kcal · P 3,17 g');
@@ -290,7 +298,9 @@ describe('cadastro de alimento e receita', () => {
         expect(await screen.findByLabelText('Nome')).toHaveValue('Granola da casa');
         expect(screen.getByText('Colher de sopa: 15 g')).toBeInTheDocument();
         await user.type(screen.getByLabelText('Nome da medida'), 'Xícara');
-        await user.type(screen.getByLabelText('Vale (g)'), '80');
+        await user.type(screen.getByLabelText('Vale (g)'), '8O0');
+        expect(screen.getByLabelText('Vale (g)')).toHaveValue('80');
+        expect(screen.getByLabelText('Vale (g)').parentElement).toHaveAttribute('data-unit', 'g');
         await user.click(screen.getByRole('button', { name: 'Adicionar medida' }));
 
         await waitFor(() => expect(sent('POST /foods/f-granola/measures')).toHaveLength(1));

@@ -46,6 +46,14 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     sugerida que não encurta o acompanhamento.
   - **Prevenção:** cada guarda da tela tem mutante na própria tela, não só na função que ela chama; com dois ramos
     (e-mail e link), um mutante por ramo.
+- **Validação:** QA do PR #499, no SHA `b0dc35a` (INCONCLUSIVE no critério 3) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** o critério pedia "todos os campos numéricos e de horário da web". O PR trocava e testava cada campo
+    que achou, mas o QA só vê o diff e não tinha como provar que não sobrou campo nos arquivos que o PR não alterou.
+  - **Correção:** o `fieldInventory.test.ts` lê todas as telas da web, recusa campo de número ou de hora do navegador
+    fora da camada base e compara cada campo comum que sobrou com um inventário escrito (mutantes M38 a M40 de
+    `mutations/DEV-0260.json`).
+  - **Prevenção:** critério com "todos", "nenhum" ou "toda tela" leva um teste que varre o código inteiro da área, e o
+    PR traz o inventário. A prova precisa estar dentro do diff, não na busca que o autor fez.
 
 ## leitura-assincrona-nao-vence-a-escolha
 
@@ -119,3 +127,38 @@ API decidir, e a API explica a recusa.
     `aFailureToStoreTheEmailDoesNotFailTheRequest` e mutante M49 de `mutations/DEV-0244.json`.
   - **Prevenção:** um complemento gravado depois do caso de uso (um e-mail, um contador, uma métrica) não transforma em
     erro um pedido que já foi atendido.
+
+## conteudo-gerado-por-css-entra-no-nome-acessivel
+
+**Regra:** texto desenhado por `::before` ou `::after` (`content`) entra no nome acessível do campo quando o nome vem
+do conteúdo de um `<label>` que envolve o campo (especificação accname). Texto só visual, como a unidade dentro de um
+campo que o rótulo já diz, usa o texto alternativo vazio (`content: attr(x) / ''`), com a declaração sem ele antes,
+como reserva para o navegador que não entende a forma nova. O jsdom não calcula pseudo-elemento: o teste confere a
+regra de CSS, não o nome acessível.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #499, no SHA `abe1252` (LOW, resolvido na rodada) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** a unidade do `NumberInput` vinha de `after:content-[attr(data-unit)]`. Nos campos envolvidos por
+    `<label>` (avaliação, alimento, filtro de inatividade), um leitor de tela num navegador real podia anunciar
+    "Peso (kg) kg". O PR dizia que a unidade ficava fora do nome acessível, e o teste no jsdom não pegava o erro.
+  - **Correção:** a regra `[data-unit]::after` do `index.css`, fora de camada, com `content: attr(data-unit)` e depois
+    `content: attr(data-unit) / ''`; o `ui.test.tsx` confere as duas declarações e a ordem, com os mutantes M36 e M37
+    de `mutations/DEV-0260.json`.
+  - **Prevenção:** antes de afirmar algo sobre o nome acessível, conferir se o campo recebe o nome de um `aria-label`
+    ou do conteúdo do `<label>`, e se há conteúdo gerado por CSS dentro dele.
+
+## campo-filtrado-devolve-o-cursor
+
+**Regra:** campo controlado que descarta parte do que a pessoa digita (letra num campo numérico, máscara) devolve o
+cursor para a posição equivalente no texto limpo. Sem isso, o React grava o valor de volta e o cursor pula para o fim.
+O teste digita no meio do texto (`initialSelectionStart`) e confere `selectionStart` e o próximo caractere.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #499, no SHA `1d80c4c` (LOW, resolvido na rodada) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** no `NumberInput`, a letra digitada no meio de "1250" sumia, mas o cursor ia para o fim. O próximo
+    dígito entrava no lugar errado.
+  - **Correção:** o `onChange` calcula a posição no texto limpo (o que sobra do trecho antes do cursor) e a restaura
+    depois de o React gravar o valor; teste no `ui.test.tsx` e mutante M41 de `mutations/DEV-0260.json`.
+  - **Prevenção:** ao filtrar texto num campo controlado, testar a digitação no meio do texto, não só no fim.

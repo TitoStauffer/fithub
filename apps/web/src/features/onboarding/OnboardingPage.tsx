@@ -4,6 +4,7 @@ import { Navigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { NumberInput } from '@/components/ui/field';
 import { SessionUnavailableError, useAuth } from '@/features/auth/authContext';
 import { useApiFetch } from '@/features/auth/useApiFetch';
 import { ApiProblemError, fetchMyProfessional, registerProfessional } from '@/lib/api';
@@ -170,13 +171,11 @@ export function OnboardingPage() {
                     <label htmlFor="registrationNumber" className="font-medium">
                         Número do registro
                     </label>
-                    <input
+                    <NumberInput
                         id="registrationNumber"
-                        inputMode="numeric"
                         maxLength={6}
-                        className="block w-full rounded-md border px-3 py-2"
                         value={form.registrationNumber}
-                        onChange={(event) => change('registrationNumber', event.target.value)}
+                        onValueChange={(value) => change('registrationNumber', value)}
                         {...fieldProps('registrationNumber')}
                     />
                     {fieldError('registrationNumber')}
