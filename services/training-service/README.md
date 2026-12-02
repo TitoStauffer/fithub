@@ -235,6 +235,24 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - Profissional de quem nenhum evento chegou não é bloqueado. Isso vale para quem se cadastrou antes desta entrega,
   porque o account-service só publica o evento no cadastro.
 
+## Limites do cliente grátis (DEV-0234, PRD 9.2)
+
+- Consome o `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`, na fila `training.client-events`) e guarda em
+  `client_entitlement` (V22) o `linkedUntil` e o `plusUntil`. Vale o mais novo por `occurredAt` e, no empate, o último
+  a chegar. Payload sem `clientId`, `linked` ou `occurredAt` vai para a `.dlq`. O direito anterior à exclusão da
+  conta é descartado, como os eventos de vínculo, e a exclusão apaga a linha.
+- **Plano:** Plus enquanto o dia de hoje em São Paulo não passou do `linkedUntil` ou enquanto o instante de agora é
+  anterior ao `plusUntil`; grátis no resto, sem esperar outro evento. Cliente sem linha nunca teve vínculo: grátis.
+- **No grátis**, com 403 e o título "Limite do plano grátis":
+    - criar ficha própria quando já existe uma, de qualquer estado (`POST /me/own-plans`); as que existem continuam
+      editáveis e publicáveis;
+    - a evolução (`GET /me/progress/training`) com início antes de 90 dias atrás, contando hoje; o padrão de 4 semanas
+      e as 12 semanas do app ficam dentro;
+    - lançar recorde à mão (`POST /me/records`); os automáticos continuam, e os manuais que já existem continuam na
+      lista, na exportação e podem ser apagados.
+- A lista dos treinos, as fichas recebidas e a exportação não têm limite (FR-62). A evolução vista pelo personal não
+  passa por esse limite.
+
 ## Exclusão do cliente (DEV-0162)
 
 O consumidor dos eventos do client-service também recebe o `ContaExcluida` (`client.account-deleted.v1`) e aplica o

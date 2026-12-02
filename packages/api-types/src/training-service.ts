@@ -2064,7 +2064,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou o cliente grátis já tem uma ficha própria. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2375,7 +2375,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou o período começa antes dos 90 dias do grátis. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2446,7 +2446,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou o cliente está no grátis, que só tem recordes automáticos. */
             403: {
                 headers: {
                     [name: string]: unknown;

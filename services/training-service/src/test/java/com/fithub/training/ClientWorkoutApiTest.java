@@ -84,6 +84,8 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     void setUp() {
         personal = UUID.randomUUID();
         client = UUID.randomUUID();
+        // No Plus: no grátis, 1 ficha própria e só recordes automáticos (DEV-0234).
+        PlusClients.plus(jdbc, client);
         jdbc.sql("""
                         insert into client_link (link_id, client_id, professional_id, status, activated_at)
                         values (:id, :client, :personal, 'ACTIVE', now())
