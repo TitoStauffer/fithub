@@ -50,13 +50,14 @@ export function NumberInput({
     ...props
 }: NumberInputProps) {
     return (
-        // A unidade vem do CSS (`data-unit`), fora do texto do rótulo: o nome acessível continua o do rótulo.
+        // A unidade vem do CSS: o texto é a regra `[data-unit]::after` do index.css, com o texto alternativo vazio, para
+        // não entrar no nome acessível, que continua o do rótulo; aqui fica só a posição.
         <span
             data-unit={unit}
             className={cn(
                 'relative block w-full',
                 unit &&
-                    'after:pointer-events-none after:absolute after:inset-y-0 after:right-3 after:flex after:items-center after:text-sm after:text-muted-foreground after:content-[attr(data-unit)]',
+                    'after:pointer-events-none after:absolute after:inset-y-0 after:right-3 after:flex after:items-center after:text-sm after:text-muted-foreground',
                 className,
             )}
         >

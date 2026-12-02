@@ -233,8 +233,10 @@ cor fixa do Tailwind. As telas passam para os componentes nas DEV-0213 a DEV-021
 Na DEV-0260, a camada base ganhou o **campo numérico** (`NumberInput`) e o **campo de horário** (`TimeInput`). O
 numérico abre o teclado numérico no celular (`inputMode` decimal ou numérico), descarta a letra digitada ou colada,
 aceita um separador só (vírgula ou ponto) quando a medida tem fração e escreve a unidade (g, kg, reps, s, cm) dentro do
-campo, à direita, no texto secundário. A unidade vem do CSS, fora do nome acessível, que continua o do rótulo. O horário
-usa o campo de hora do navegador, só com horas e minutos. Todo campo de número ou de horário da web usa um dos dois.
+campo, à direita, no texto secundário. A unidade vem da regra `[data-unit]::after` do `index.css`, com o texto
+alternativo vazio (`content: attr(data-unit) / ''`), para o leitor de tela não repetir a unidade que o rótulo já diz; o
+navegador sem essa forma fica com a declaração anterior e só mostra a unidade. O horário usa o campo de hora do
+navegador, só com horas e minutos. Todo campo de número ou de horário da web usa um dos dois.
 
 Na DEV-0213, a área do profissional ganhou o **menu lateral**, escolhido pelo Tito em desenho lado a lado: o nome do
 FitHub no alto, os itens conforme o papel (o ativo no destaque suave, os outros no apoio) e, no fim, o nome do

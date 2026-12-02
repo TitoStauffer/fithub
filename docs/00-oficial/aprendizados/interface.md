@@ -119,3 +119,23 @@ API decidir, e a API explica a recusa.
     `aFailureToStoreTheEmailDoesNotFailTheRequest` e mutante M49 de `mutations/DEV-0244.json`.
   - **Prevenção:** um complemento gravado depois do caso de uso (um e-mail, um contador, uma métrica) não transforma em
     erro um pedido que já foi atendido.
+
+## conteudo-gerado-por-css-entra-no-nome-acessivel
+
+**Regra:** texto desenhado por `::before` ou `::after` (`content`) entra no nome acessível do campo quando o nome vem
+do conteúdo de um `<label>` que envolve o campo (especificação accname). Texto só visual, como a unidade dentro de um
+campo que o rótulo já diz, usa o texto alternativo vazio (`content: attr(x) / ''`), com a declaração sem ele antes,
+como reserva para o navegador que não entende a forma nova. O jsdom não calcula pseudo-elemento: o teste confere a
+regra de CSS, não o nome acessível.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #499, no SHA `abe1252` (LOW, resolvido na rodada) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** a unidade do `NumberInput` vinha de `after:content-[attr(data-unit)]`. Nos campos envolvidos por
+    `<label>` (avaliação, alimento, filtro de inatividade), um leitor de tela num navegador real podia anunciar
+    "Peso (kg) kg". O PR dizia que a unidade ficava fora do nome acessível, e o teste no jsdom não pegava o erro.
+  - **Correção:** a regra `[data-unit]::after` do `index.css`, fora de camada, com `content: attr(data-unit)` e depois
+    `content: attr(data-unit) / ''`; o `ui.test.tsx` confere as duas declarações e a ordem, com os mutantes M36 e M37
+    de `mutations/DEV-0260.json`.
+  - **Prevenção:** antes de afirmar algo sobre o nome acessível, conferir se o campo recebe o nome de um `aria-label`
+    ou do conteúdo do `<label>`, e se há conteúdo gerado por CSS dentro dele.

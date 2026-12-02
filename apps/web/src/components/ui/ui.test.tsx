@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -142,14 +145,49 @@ describe('campos de número e de horário (DEV-0260)', () => {
         expect(field).toHaveValue('13');
     });
 
-    it('a unidade fica dentro do campo, fora do nome acessível', () => {
+    it('a unidade fica dentro do campo, à direita', () => {
         render(<Controlled unit="kg" />);
         const field = screen.getByLabelText('Valor');
 
         expect(field.parentElement).toHaveAttribute('data-unit', 'kg');
-        expect(field.parentElement).toHaveClass('after:content-[attr(data-unit)]');
-        expect(field).toHaveAccessibleName('Valor');
+        expect(field.parentElement).toHaveClass(
+            'after:absolute',
+            'after:right-3',
+            'after:text-muted-foreground',
+        );
         expect(field).toHaveClass('border-input', 'aria-[invalid=true]:border-destructive');
+    });
+
+    it('sem unidade, o campo não tem o espaço dela', () => {
+        render(<Controlled />);
+
+        expect(screen.getByLabelText('Valor').parentElement).not.toHaveAttribute('data-unit');
+    });
+
+    it('o rótulo que envolve o campo continua sendo o nome dele', () => {
+        render(
+            <label>
+                Peso (kg)
+                <NumberInput decimal unit="kg" value="" onValueChange={() => undefined} />
+            </label>,
+        );
+
+        expect(screen.getByLabelText('Peso (kg)')).toHaveAccessibleName('Peso (kg)');
+    });
+
+    it('o texto da unidade vem do CSS com o texto alternativo vazio, fora do nome acessível', () => {
+        // O jsdom não calcula o `::after`; o nome acessível no navegador depende desta regra (accname inclui o
+        // conteúdo gerado, menos o que tem texto alternativo vazio).
+        const css = readFileSync(join(__dirname, '../../index.css'), 'utf8').replace(/\r\n/g, '\n');
+        const start = css.indexOf('\n[data-unit]::after {\n');
+        expect(start).toBeGreaterThan(-1);
+        const rule = css.slice(start, css.indexOf('}', start));
+
+        // A forma sem texto alternativo vem antes, para o navegador que não entende a outra continuar mostrando a unidade.
+        expect(rule.indexOf('content: attr(data-unit);')).toBeGreaterThan(-1);
+        expect(rule.indexOf("content: attr(data-unit) / '';")).toBeGreaterThan(
+            rule.indexOf('content: attr(data-unit);'),
+        );
     });
 
     it('as regras do texto numérico', () => {

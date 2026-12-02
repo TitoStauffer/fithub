@@ -595,6 +595,40 @@
                 "run",
                 "src/features/onboarding/OnboardingPage.test.tsx"
             ]
+        },
+        {
+            "id": "M36",
+            "description": "base: a unidade entra no nome acessível (sem o texto alternativo vazio)",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "    content: attr(data-unit) / '';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "base: o navegador antigo perde a unidade (sem a declaração de reserva)",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "    content: attr(data-unit);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
         }
     ]
 }
