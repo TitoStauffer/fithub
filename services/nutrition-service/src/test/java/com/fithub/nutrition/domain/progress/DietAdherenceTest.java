@@ -150,4 +150,30 @@ class DietAdherenceTest {
         assertThat(other.done()).isEqualByComparingTo("0.0");
         assertThat(other.percent()).isEqualByComparingTo("0.0");
     }
+
+    // DEV-0276: o dia registrado sem nada feito ("não cumpriu") fica diferente do dia sem registro.
+    @Test
+    void loggedCountsEveryRecordOfTheDayUpToThePrescribedMeals() {
+        DietAdherence.Result result = DietAdherence.of(
+                new ProgressPeriod(D0, D0.plusDays(2)),
+                List.of(plan(null, version(D0.minusDays(10), 2))),
+                List.of(
+                        log(D0, "SKIPPED"),
+                        log(D0, "SKIPPED"),
+                        log(D0.plusDays(1), "DONE"),
+                        log(D0.plusDays(1), "PARTIAL"),
+                        log(D0.plusDays(1), "SKIPPED")));
+        assertThat(result.days()).extracting(DietAdherence.Day::logged).containsExactly(2, 2, 0);
+        assertThat(result.days().getFirst().done()).isEqualByComparingTo("0.0");
+        assertThat(result.days().getLast().done()).isEqualByComparingTo("0.0");
+    }
+
+    @Test
+    void loggedIgnoresRecordsOfPlansThatDoNotPrescribeOnTheDay() {
+        DietAdherence.Result result = DietAdherence.of(
+                new ProgressPeriod(D0, D0),
+                List.of(plan(null, version(D0, 2))),
+                List.of(new DietAdherence.Log(D0, UUID.randomUUID(), "DONE")));
+        assertThat(result.days().getFirst().logged()).isZero();
+    }
 }

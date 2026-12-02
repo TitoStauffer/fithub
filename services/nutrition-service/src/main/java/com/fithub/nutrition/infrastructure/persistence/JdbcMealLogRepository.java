@@ -132,6 +132,21 @@ class JdbcMealLogRepository implements MealLogRepository {
     }
 
     @Override
+    public List<MealLog> findByClientInPeriod(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
+        return withSubstitutions(jdbc.sql(SELECT + """
+                        where client_id = :clientId and logged_on between :from and :to
+                          and plan_id in (select id from meal_plan where nutritionist_id = :nutritionistId)
+                        order by logged_on, meal_position
+                        """)
+                .param("clientId", clientId)
+                .param("nutritionistId", nutritionistId)
+                .param("from", from)
+                .param("to", to)
+                .query(JdbcMealLogRepository::toLog)
+                .list());
+    }
+
+    @Override
     public void delete(UUID id) {
         jdbc.sql("delete from meal_log where id = :id").param("id", id).update();
     }

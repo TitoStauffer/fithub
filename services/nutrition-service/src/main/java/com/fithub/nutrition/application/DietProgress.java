@@ -1,8 +1,10 @@
 package com.fithub.nutrition.application;
 
 import com.fithub.nutrition.domain.access.LinkProjection;
+import com.fithub.nutrition.domain.log.MealLogRepository;
 import com.fithub.nutrition.domain.log.MealPhotoStorage;
 import com.fithub.nutrition.domain.progress.DietAdherence;
+import com.fithub.nutrition.domain.progress.InvalidProgressException;
 import com.fithub.nutrition.domain.progress.ProgressPeriod;
 import com.fithub.nutrition.domain.progress.ProgressRepository;
 import java.net.URI;
@@ -10,6 +12,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,7 +35,12 @@ public class DietProgress {
     private final ProgressRepository progress;
     private final LinkProjection links;
     private final ClientAccess clientAccess;
+    /** O período máximo da leitura dos registros: um mês do calendário com as semanas das pontas (DEV-0276). */
+    public static final int MAX_LOG_DAYS = 45;
+
     private final MealPhotoStorage storage;
+    private final MealLogRepository mealLogs;
+    private final MealLogPhotos photos;
     private final Clock clock;
 
     public DietProgress(
@@ -40,11 +48,15 @@ public class DietProgress {
             LinkProjection links,
             ClientAccess clientAccess,
             MealPhotoStorage storage,
+            MealLogRepository mealLogs,
+            MealLogPhotos photos,
             Clock clock) {
         this.progress = progress;
         this.links = links;
         this.clientAccess = clientAccess;
         this.storage = storage;
+        this.mealLogs = mealLogs;
+        this.photos = photos;
         this.clock = clock;
     }
 
@@ -65,6 +77,24 @@ public class DietProgress {
     public View ofClient(String nutritionistAccount, UUID clientId, LocalDate from, LocalDate to) {
         clientAccess.requireActiveLink(nutritionistAccount, clientId);
         return view(clientId, ViewFood.accountId(nutritionistAccount), from, to);
+    }
+
+    /**
+     * Os registros de refeição do paciente vinculado no período, só nos planos da nutricionista (DEV-0276, BR-02), com a
+     * URL temporária da foto. Sem vínculo ativo, 404; período invertido ou acima de {@link #MAX_LOG_DAYS} dias, 400.
+     */
+    public List<MealLogPhotos.LogView> logsOfClient(
+            String nutritionistAccount, UUID clientId, LocalDate from, LocalDate to) {
+        clientAccess.requireActiveLink(nutritionistAccount, clientId);
+        ProgressPeriod period = ProgressPeriod.of(from, to, LocalDate.now(clock.withZone(ZONE)));
+        if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_LOG_DAYS) {
+            throw new InvalidProgressException("from", "O período dos registros vai até " + MAX_LOG_DAYS + " dias.");
+        }
+        return mealLogs
+                .findByClientInPeriod(clientId, ViewFood.accountId(nutritionistAccount), period.from(), period.to())
+                .stream()
+                .map(photos::view)
+                .toList();
     }
 
     /** A evolução do próprio paciente, em todos os planos dele. */

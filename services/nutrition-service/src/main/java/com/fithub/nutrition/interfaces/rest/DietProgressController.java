@@ -87,6 +87,45 @@ class DietProgressController {
         return DietProgressResponses.ProgressResponse.of(progress.ofClient(jwt.getSubject(), clientId, from, to));
     }
 
+    @GetMapping(path = "/clients/{clientId}/meal-logs", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listClientMealLogs",
+            summary = "Os registros de refeição do paciente vinculado no período, nos planos da nutricionista"
+                    + " (padrão: últimas 4 semanas; no máximo 45 dias)",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Por dia e pela ordem das refeições."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Período invertido ou maior que 45 dias; o campo vem em errors.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é nutricionista.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "Sem vínculo ativo com o paciente.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class)))
+            })
+    List<MyMealLogController.LogResponse> mealLogs(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID clientId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return progress.logsOfClient(jwt.getSubject(), clientId, from, to).stream()
+                .map(MyMealLogController.LogResponse::of)
+                .toList();
+    }
+
     @GetMapping(path = "/professionals/me/clients/activity", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             operationId = "listPatientNutritionActivity",
