@@ -35,6 +35,7 @@
     --fithub-primary-foreground: #ffffff; /* sobre o destaque */
     --fithub-muted-foreground: #6e625a; /* apoio */
     --fithub-border: #e8ded2; /* divisor */
+    --fithub-control-border: #8f7f72; /* borda de campo */
     /* Anel de foco no destaque (DEV-0144): 4,5:1 sobre o cartão e 4,0:1 sobre a página, acima dos 3:1 da WCAG 1.4.11. */
     --fithub-ring: #b85a1e;
     --fithub-danger: #b3261e; /* perigo */
@@ -114,8 +115,37 @@ body#keycloak-bg,
     background-color: var(--fithub-primary-hover);
 }
 
-.pf-v5-c-form-control {
-    border-radius: 8px;
+/*
+ * Campos como na tela de entrada do app (DEV-0248): contorno inteiro na borda de campo, cantos de 14 e fundo do
+ * cartão. As bordas do PatternFly (pseudo-elementos, com a linha azul no foco) saem; no foco, o contorno fica no destaque.
+ */
+.pf-v5-c-form-control,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+    border: 1px solid var(--fithub-control-border);
+    border-radius: var(--fithub-radius);
+    background-color: var(--fithub-background);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+    border: 0;
+}
+
+.pf-v5-c-form-control:focus-within {
+    border-color: var(--fithub-primary);
+}
+
+/* Senha com o botão de mostrar: os dois formam um campo só. */
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:not(:last-child) .pf-v5-c-form-control {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:last-child .pf-v5-c-button.pf-m-control {
+    border-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
 }
 
 /* Foco visível em teclado: o anel --fithub-ring tem pelo menos 3:1 sobre o cartão e sobre a página (realm.test.mjs). */
@@ -154,5 +184,12 @@ a:focus-visible {
 
     .pf-v5-c-form-control > input {
         font-size: 16px;
+        min-height: 46px;
+    }
+
+    /* Botão principal com a altura da tela de entrada do app (DEV-0248). */
+    .pf-v5-c-button.pf-m-primary {
+        min-height: 52px;
+        font-weight: 700;
     }
 }

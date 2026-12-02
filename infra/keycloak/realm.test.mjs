@@ -319,6 +319,7 @@ test('as cores do tema e da moldura do e-mail vêm do pacote de tokens', async (
     'primary-foreground': 'onAccent',
     'muted-foreground': 'textSecondary',
     border: 'divider',
+    'control-border': 'controlBorder',
     ring: 'accent',
     danger: 'danger',
   };
@@ -341,6 +342,19 @@ test('os cantos do tema vêm do pacote de tokens: botão e cartão', async () =>
   assert.match(css, /\.pf-v5-c-login__main \{[^}]*border-radius: var\(--fithub-radius-card\);/);
   assert.match(css, /\.pf-v5-c-login__main-footer-band \{[^}]*border-radius: 0 0 var\(--fithub-radius-card\) var\(--fithub-radius-card\);/);
   assert.match(css, /\.pf-v5-c-button \{[^}]*border-radius: var\(--fithub-radius\);/);
+});
+
+// DEV-0248: os campos seguem a tela de entrada do app: contorno inteiro na borda de campo, cantos de 14 e sem a linha
+// azul do PatternFly no foco.
+test('os campos do tema têm o contorno e os cantos da tela de entrada do app', () => {
+  const css = readFileSync(new URL('login/resources/css/fithub.css', THEME), 'utf8');
+  const field = /\.pf-v5-c-form-control,\s*\.pf-v5-c-input-group \.pf-v5-c-button\.pf-m-control \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(field, /border: 1px solid var\(--fithub-control-border\);/);
+  assert.match(field, /border-radius: var\(--fithub-radius\);/);
+  assert.match(css, /\.pf-v5-c-form-control::after[^{]*\{\s*border: 0;/);
+  assert.match(css, /\.pf-v5-c-form-control:focus-within \{\s*border-color: var\(--fithub-primary\);/);
+  const messages = readFileSync(new URL('login/messages/messages_pt_BR.properties', THEME), 'utf8');
+  assert.match(messages, /^loginAccountTitle=Entrar no FitHub\r?$/m);
 });
 
 test('a fonte Plus Jakarta Sans vem do próprio tema, com a licença OFL ao lado', () => {

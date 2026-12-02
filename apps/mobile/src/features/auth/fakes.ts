@@ -71,6 +71,7 @@ export interface FakeGateway extends AuthGateway {
     calls: string[];
     refreshMode: RefreshMode;
     signInResult: Tokens | undefined | Error;
+    signUpResult: Tokens | undefined | Error;
     signOutFails: boolean;
     /** A próxima renovação fica pendente até a função devolvida ser chamada (Keycloak lento). */
     holdNextRefresh(): () => void;
@@ -83,6 +84,7 @@ export function fakeGateway(): FakeGateway {
         calls: [],
         refreshMode: 'ok',
         signInResult: tokens('login'),
+        signUpResult: tokens('signup'),
         signOutFails: false,
         holdNextRefresh() {
             let release!: () => void;
@@ -96,6 +98,12 @@ export function fakeGateway(): FakeGateway {
             return gateway.signInResult instanceof Error
                 ? Promise.reject(gateway.signInResult)
                 : Promise.resolve(gateway.signInResult);
+        },
+        signUp() {
+            gateway.calls.push('signUp');
+            return gateway.signUpResult instanceof Error
+                ? Promise.reject(gateway.signUpResult)
+                : Promise.resolve(gateway.signUpResult);
         },
         async refresh(refreshToken) {
             gateway.calls.push(`refresh:${refreshToken}`);

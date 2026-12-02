@@ -87,6 +87,9 @@ está no ADR-007.
 
 - **Login:** "Entrar" abre o login do Keycloak no navegador do sistema, com Authorization Code + PKCE
   (S256), e volta para o app pelo esquema `fithub://auth` (`scheme` no `app.json`).
+- **Criar conta (DEV-0248):** a tela de entrada tem "Entrar" e "Criar conta". "Criar conta" abre o mesmo fluxo
+  com `prompt=create`, que leva direto ao cadastro do Keycloak; quem conclui volta ao app já com a sessão. O
+  formulário fica no Keycloak, com o tema `fithub` no visual da tela de entrada.
 - **O que fica guardado:** só o refresh token, no cofre do sistema (`expo-secure-store`). No iOS, ele
   fica no Keychain, restrito a este aparelho e acessível só com ele desbloqueado. No Android, é cifrado
   com uma chave do Keystore do aparelho; a opção de acesso do iOS não tem efeito ali. O access token fica só em memória. Nada de token em
