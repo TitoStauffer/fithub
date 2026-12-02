@@ -304,4 +304,78 @@ class DietProgressApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    // DEV-0276: a nutricionista lê os registros do paciente vinculado para abrir um dia do calendário.
+    @Test
+    void nutritionistReadsThePatientMealLogsOnlyInHerPlans() throws Exception {
+        UUID plan = publishedPlan(nutritionist);
+        logged(plan, 1, 1, "PARTIAL", null, null, null);
+        logged(plan, 1, 0, "DONE", 0, null, null);
+        logged(plan, 0, 2, "SKIPPED", null, "Pulei o lanche", "meal-logs/" + client + "/x/photo-1");
+        logged(plan, 5, 0, "DONE", null, null, null);
+        UUID other = UUID.randomUUID();
+        link(client, other);
+        logged(publishedPlan(other, 2), 0, 0, "DONE", null, null, null);
+
+        mvc.perform(get("/clients/" + client + "/meal-logs" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].loggedOn").value(TODAY.minusDays(1).toString()))
+                .andExpect(jsonPath("$[0].mealPosition").value(0))
+                .andExpect(jsonPath("$[0].status").value("DONE"))
+                .andExpect(jsonPath("$[0].planId").value(plan.toString()))
+                .andExpect(jsonPath("$[0].substitutions[0].alternative").value(0))
+                .andExpect(jsonPath("$[1].mealPosition").value(1))
+                .andExpect(jsonPath("$[1].status").value("PARTIAL"))
+                .andExpect(jsonPath("$[2].status").value("SKIPPED"))
+                .andExpect(jsonPath("$[2].deviation").value("Pulei o lanche"))
+                .andExpect(jsonPath("$[2].photoUrl").exists());
+        // A outra nutricionista vê só o registro no plano dela.
+        mvc.perform(get("/clients/" + client + "/meal-logs" + period())
+                        .header("Authorization", "Bearer nutri-" + other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("DONE"));
+    }
+
+    @Test
+    void mealLogsNeedAnActiveLinkTheNutritionistRoleAndAPeriodUpTo45Days() throws Exception {
+        mvc.perform(get("/clients/" + client + "/meal-logs")
+                        .header("Authorization", "Bearer nutri-" + UUID.randomUUID()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/clients/" + client + "/meal-logs").header("Authorization", "Bearer personal-" + nutritionist))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/clients/" + client + "/meal-logs").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/clients/" + client + "/meal-logs?from=" + TODAY + "&to=" + TODAY.minusDays(1))
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("from"));
+        mvc.perform(get("/clients/" + client + "/meal-logs?from=" + TODAY.minusDays(45) + "&to=" + TODAY)
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("from"));
+        mvc.perform(get("/clients/" + client + "/meal-logs?from=" + TODAY.minusDays(44) + "&to=" + TODAY)
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void progressDaysSeparateNotDoneFromNoRecord() throws Exception {
+        UUID plan = publishedPlan(nutritionist);
+        logged(plan, 2, 0, "SKIPPED", null, null, null);
+        logged(plan, 2, 1, "SKIPPED", null, null, null);
+        logged(plan, 0, 0, "DONE", null, null, null);
+
+        mvc.perform(get("/clients/" + client + "/progress/nutrition" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adherence.days[0].done").value(0.0))
+                .andExpect(jsonPath("$.adherence.days[0].logged").value(2))
+                .andExpect(jsonPath("$.adherence.days[1].done").value(0.0))
+                .andExpect(jsonPath("$.adherence.days[1].logged").value(0))
+                .andExpect(jsonPath("$.adherence.days[2].logged").value(1));
+    }
 }

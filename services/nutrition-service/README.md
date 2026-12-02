@@ -150,11 +150,17 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
     - A refeição feita vale 1, a parcial 0,5, e a não feita ou sem registro vale 0.
     - As prescritas de um dia são as refeições da versão do plano em vigor nele, da publicação até a substituição.
     - A série é diária, e o percentual tem uma casa.
+    - Cada dia traz `logged` (DEV-0276): quantas refeições foram registradas, em qualquer estado, até as prescritas.
+      Com `done` 0, `logged` maior que 0 é "não cumpriu" e `logged` 0 é "sem registro".
 - **Alternativas mais usadas:** as 10 mais escolhidas no período, com o alimento e quantas vezes.
 - **Desvios:** os registros do período com desvio ou foto, com o texto e a URL temporária da foto (5 minutos).
 - A nutricionista vê só os planos dela; o paciente vê todos.
 - `GET /professionals/me/clients/activity` (nutricionista): cada paciente com vínculo ativo e o último registro de refeição
   nos planos dela, base da lista de inativos (FR-59).
+- `GET /clients/{clientId}/meal-logs` (nutricionista com vínculo ativo; sem vínculo, 404), DEV-0276: os registros de
+  refeição do paciente no período, só nos planos dela, por dia e pela ordem das refeições, no mesmo formato do
+  `MealLog` do paciente (com a URL temporária da foto). `from` e `to` opcionais, padrão das últimas 4 semanas, até 45
+  dias. É o que abre um dia do calendário de adesão da web.
 - Tudo é calculado na leitura, sem tabela derivada. O personal não tem rota (BR-03).
 
 

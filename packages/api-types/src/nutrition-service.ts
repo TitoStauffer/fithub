@@ -54,6 +54,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{clientId}/meal-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os registros de refeição do paciente vinculado no período, nos planos da nutricionista (padrão: últimas 4 semanas; no máximo 45 dias) */
+        get: operations["listClientMealLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/{clientId}/meal-plans": {
         parameters: {
             query?: never;
@@ -450,6 +467,11 @@ export interface components {
             day?: string;
             /** @description Feita vale 1, parcial 0,5. */
             done?: number;
+            /**
+             * Format: int32
+             * @description Refeições registradas no dia, de qualquer estado (até as prescritas). Com done 0, logged maior que 0 é "não cumpriu" e logged 0 é "sem registro" (DEV-0276).
+             */
+            logged?: number;
             /** Format: int32 */
             prescribed?: number;
         };
@@ -1151,6 +1173,58 @@ export interface operations {
                 };
             };
             /** @description Sem vínculo ativo, ou a restrição não existe ou é de outro paciente. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listClientMealLogs: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Por dia e pela ordem das refeições. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealLog"][];
+                };
+            };
+            /** @description Período invertido ou maior que 45 dias; o campo vem em errors. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é nutricionista. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem vínculo ativo com o paciente. */
             404: {
                 headers: {
                     [name: string]: unknown;

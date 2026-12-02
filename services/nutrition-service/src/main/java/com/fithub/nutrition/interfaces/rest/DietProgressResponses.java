@@ -27,7 +27,12 @@ final class DietProgressResponses {
             @Schema(description = "Feita vale 1, parcial 0,5.")
             BigDecimal done,
 
-            int prescribed) {}
+            int prescribed,
+
+            @Schema(
+                    description = "Refeições registradas no dia, de qualquer estado (até as prescritas). Com done 0,"
+                            + " logged maior que 0 é \"não cumpriu\" e logged 0 é \"sem registro\" (DEV-0276).")
+            int logged) {}
 
     @Schema(name = "DietAdherence", description = "Refeições feitas contra prescritas no período.")
     record AdherenceResponse(
@@ -79,7 +84,7 @@ final class DietProgressResponses {
                             adherence.prescribed(),
                             adherence.percent(),
                             adherence.days().stream()
-                                    .map(day -> new DayResponse(day.day(), day.done(), day.prescribed()))
+                                    .map(day -> new DayResponse(day.day(), day.done(), day.prescribed(), day.logged()))
                                     .toList()),
                     view.alternatives().stream()
                             .map(use -> new AlternativeResponse(use.foodId(), use.foodName(), use.times()))
