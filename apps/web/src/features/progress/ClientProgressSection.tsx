@@ -33,13 +33,31 @@ function ManualMark({ source }: { source?: string }) {
     return source === 'MANUAL' ? <span className="ml-1 text-xs text-muted-foreground"> (manual)</span> : null;
 }
 
-/** Um cartão do resumo; sem dado, o traço e o que falta. */
-function Summary({ label, card, empty }: { label: string; card: SummaryCard | undefined; empty: string }) {
+/**
+ * Um cartão do resumo; sem dado, o traço e o que falta. Enquanto a leitura não volta, ou quando ela falha, o cartão não
+ * afirma ausência: diz que está carregando ou que não carregou (a aba aberta mostra o motivo do erro).
+ */
+function Summary({
+    label,
+    card,
+    empty,
+    read,
+}: {
+    label: string;
+    card: SummaryCard | undefined;
+    empty: string;
+    read: { isPending: boolean; isError: boolean };
+}) {
+    const detail = read.isPending
+        ? 'Carregando…'
+        : read.isError
+          ? 'Não foi possível carregar.'
+          : (card?.detail ?? empty);
     return (
         <li className="flex flex-col gap-1 rounded-lg bg-background p-4">
             <span className="text-sm text-muted-foreground">{label}</span>
             <span className="text-[22px] font-bold">{card?.value ?? '—'}</span>
-            <span className="text-sm text-muted-foreground">{card?.detail ?? empty}</span>
+            <span className="text-sm text-muted-foreground">{detail}</span>
         </li>
     );
 }
@@ -100,23 +118,33 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                     label="Peso"
                     card={body.data ? weightCard(body.data.weightKg ?? [], from, weeks) : undefined}
                     empty="Nenhuma avaliação com peso."
+                    read={body}
                 />
                 <Summary
                     label="% de gordura"
                     card={body.data ? bodyFatCard(body.data.bodyFat, from) : undefined}
                     empty="Nenhuma avaliação com % de gordura."
+                    read={body}
                 />
                 <Summary
                     label="Treinos no mês"
                     card={
-                        monthAdherence && monthAdherence.percent !== undefined
+                        monthAdherence &&
+                        monthAdherence.percent !== undefined &&
+                        (monthAdherence.expected ?? 0) >= 1
                             ? {
                                   value: String(monthAdherence.done ?? 0),
                                   detail: `de ${PERCENT.format(monthAdherence.expected ?? 0)} esperados`,
                               }
                             : undefined
                     }
-                    empty="Nenhuma ficha publicada no mês."
+                    // Esperado abaixo de 1 treino (começo do mês ou ficha nova) não diz nada, como na DEV-0188.
+                    empty={
+                        monthAdherence?.percent === undefined
+                            ? 'Nenhuma ficha publicada no mês.'
+                            : 'Ficha publicada há pouco: o esperado aparece a partir da primeira semana.'
+                    }
+                    read={monthProgress}
                 />
                 <Summary
                     label="Aderência à ficha"
@@ -129,6 +157,7 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                             : undefined
                     }
                     empty="Sem treino esperado no período."
+                    read={progress}
                 />
             </ul>
 

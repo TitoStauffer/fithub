@@ -19,7 +19,8 @@ const PROGRESS = `http://localhost:8083/clients/${CLIENT}/progress/training`;
 const RECORDS = `http://localhost:8083/clients/${CLIENT}/records`;
 const SERIES = `http://localhost:8082/professionals/me/clients/${CLIENT}/assessments/series`;
 
-type Reply = { status: number; body?: unknown };
+// `pending`: a resposta não volta, para ver a tela enquanto carrega.
+type Reply = { status: number; body?: unknown; pending?: boolean };
 let replies: Map<string, Reply>;
 let requested: string[];
 
@@ -33,6 +34,7 @@ beforeEach(() => {
             requested.push(url);
             const reply = replies.get(url);
             if (!reply) return Promise.reject(new Error(`rota inesperada: ${url}`));
+            if (reply.pending) return new Promise<Response>(() => undefined);
             return Promise.resolve(
                 new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
                     status: reply.status,
@@ -351,6 +353,33 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
 
+    it('enquanto carrega, os cartões dizem que estão carregando, sem afirmar ausência', () => {
+        const pending = { status: 200, pending: true };
+        replies.set(`${PROGRESS}?from=2026-10-29`, pending);
+        replies.set(MONTH, pending);
+        replies.set(RECORDS, pending);
+        replies.set(SERIES, pending);
+        renderSection();
+
+        for (const label of ['Peso', '% de gordura', 'Treinos no mês', 'Aderência à ficha']) {
+            expect(card(label)).toHaveTextContent(`${label}—Carregando…`);
+        }
+        expect(summary()).not.toHaveTextContent('Nenhuma');
+    });
+
+    it('no começo do mês, com menos de 1 treino esperado, o cartão do mês não mostra fração', async () => {
+        withData();
+        withMonth(0, 0.4, 0);
+        renderSection();
+
+        await waitFor(() =>
+            expect(card('Treinos no mês')).toHaveTextContent(
+                'Treinos no mês—Ficha publicada há pouco: o esperado aparece a partir da primeira semana.',
+            ),
+        );
+        expect(card('Treinos no mês')).not.toHaveTextContent('0,4');
+    });
+
     it('sem vínculo, cada aba avisa que o acesso acabou', async () => {
         const ended = { status: 404, body: { detail: 'Sem vínculo.' } };
         replies.set(`${PROGRESS}?from=2026-10-29`, ended);
@@ -361,6 +390,12 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
 
         const message = 'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.';
         expect(await screen.findByText(message)).toBeInTheDocument();
+        // Os cartões não afirmam que falta dado: a leitura falhou (o motivo fica na aba).
+        await waitFor(() => expect(card('Treinos no mês')).toHaveTextContent('—Não foi possível carregar.'));
+        expect(card('Peso')).toHaveTextContent('—Não foi possível carregar.');
+        expect(card('% de gordura')).toHaveTextContent('—Não foi possível carregar.');
+        expect(card('Aderência à ficha')).toHaveTextContent('—Não foi possível carregar.');
+        expect(summary()).not.toHaveTextContent('Nenhuma');
         await openTab('Treino');
         expect(await screen.findByText(message)).toBeInTheDocument();
         await openTab('Recordes');

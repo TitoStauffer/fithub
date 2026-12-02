@@ -408,6 +408,91 @@
                 "run",
                 "src/features/progress/progress.test.tsx"
             ]
+        },
+        {
+            "id": "M25",
+            "description": "resumo: carregando afirma ausência",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "    const detail = read.isPending",
+            "replace": "    const detail = false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "resumo: com erro afirma ausência",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "        : read.isError",
+            "replace": "        : false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "resumo: treinos no mês com esperado fracionado",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "                        (monthAdherence.expected ?? 0) >= 1",
+            "replace": "                        true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "resumo: o mês com esperado fracionado diz que não há ficha",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "                        monthAdherence?.percent === undefined",
+            "replace": "                        true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "resumo: o cartão do mês não lê o estado do mês",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "read={monthProgress}",
+            "replace": "read={{ isPending: false, isError: false }}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
         }
     ]
 }
