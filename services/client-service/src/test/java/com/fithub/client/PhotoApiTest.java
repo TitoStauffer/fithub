@@ -2,6 +2,7 @@ package com.fithub.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -89,7 +90,14 @@ class PhotoApiTest extends ServiceIntegrationTest {
     @Autowired
     ManagePhotos managePhotos;
 
+    /** Cliente no Plus pelo vínculo: no grátis, não entram fotos novas (DEV-0235). */
     private String client() throws Exception {
+        String account = freeClient();
+        PlusClients.link(mvc, jdbc, json, recordProfessional, account);
+        return account;
+    }
+
+    private String freeClient() throws Exception {
         String account = UUID.randomUUID().toString();
         mvc.perform(put("/clients/me/profile")
                         .header("Authorization", "Bearer conta-" + account)
@@ -152,6 +160,65 @@ class PhotoApiTest extends ServiceIntegrationTest {
                 .isEqualTo(200);
         return read(confirm(client, assessment, pose, upload.get("uploadId").asString())
                 .andExpect(status().isOk()));
+    }
+
+    private void expectFreePlanLimit(ResultActions result) throws Exception {
+        result.andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.detail").value(containsString("fotos novas")));
+    }
+
+    private int photosOf(String assessment) {
+        return jdbc.sql("select count(*) from assessment_photo where assessment_id = :id")
+                .param("id", UUID.fromString(assessment))
+                .query(Integer.class)
+                .single();
+    }
+
+    @Test
+    void aFreeClientDoesNotGetAnUploadUrlForANewPhoto() throws Exception {
+        String client = freeClient();
+        String assessment = assessment(client);
+
+        expectFreePlanLimit(uploadUrl(client, assessment, "FRONT", "image/jpeg"));
+    }
+
+    /** A URL pedida ainda no Plus não guarda foto nova depois que o cliente cai no grátis. */
+    @Test
+    void anUploadUrlTakenOnPlusDoesNotStoreAPhotoAfterFallingToFree() throws Exception {
+        String client = freeClient();
+        String link = PlusClients.link(mvc, jdbc, json, recordProfessional, client);
+        String assessment = assessment(client);
+        JsonNode upload =
+                read(uploadUrl(client, assessment, "FRONT", "image/jpeg").andExpect(status().isOk()));
+        assertThat(putFile(upload.get("uploadUrl").asString(), "image/jpeg", JPEG))
+                .isEqualTo(200);
+        PlusClients.end(mvc, client, link);
+
+        expectFreePlanLimit(
+                confirm(client, assessment, "FRONT", upload.get("uploadId").asString()));
+
+        assertThat(photosOf(assessment)).isZero();
+    }
+
+    /** No grátis, as fotos que o cliente já tem continuam visíveis e excluíveis (FR-62). */
+    @Test
+    void afterFallingToFreeTheClientKeepsSeeingAndDeletingHisPhotos() throws Exception {
+        String client = freeClient();
+        String link = PlusClients.link(mvc, jdbc, json, recordProfessional, client);
+        String assessment = assessment(client);
+        sendPhoto(client, assessment, "FRONT", JPEG);
+        PlusClients.end(mvc, client, link);
+
+        mvc.perform(get("/clients/me/assessments/%s/photos".formatted(assessment))
+                        .header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].pose").value("FRONT"));
+        mvc.perform(delete("/clients/me/assessments/%s/photos/FRONT".formatted(assessment))
+                        .header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isNoContent());
+        assertThat(photosOf(assessment)).isZero();
     }
 
     @Test

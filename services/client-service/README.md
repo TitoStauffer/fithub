@@ -102,7 +102,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, no dia de hoje em São Paulo), `reason` (`LINKED`; nulo no grátis) e `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) |
+| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, no dia de hoje em São Paulo), `reason` (`LINKED`; ausente no grátis) e `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) |
 
 - Com vínculo ativo dentro do acompanhamento, o cliente tem tudo do Plus, pago pelo profissional; sem vínculo, fica no
   grátis. O Plus assinado e os 30 dias de Plus no fim do vínculo são da DEV-0236.
@@ -112,6 +112,15 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
   novo sobe a versão para ele receber o direito de quem já existe.
+
+### Limites do grátis no client-service (DEV-0235, PRD 9.2)
+
+- A avaliação online registra só o peso: circunferências ou % de gordura da bioimpedância dão 403 "Limite do plano
+  grátis". As dobras, online, já eram recusadas (400).
+- Não entram fotos novas: pedir a URL de envio e confirmar o envio dão 403. A confirmação também é barrada, para a URL
+  pedida ainda no Plus não guardar foto depois da queda para o grátis.
+- O que o cliente já tem continua visível, na exportação e excluível (FR-62). A avaliação presencial é do
+  profissional vinculado e não passa por esse limite.
 
 ## Leitura pelo profissional vinculado (DEV-0040)
 
@@ -128,7 +137,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resposta |
 |---|---|---|
-| `POST /clients/me/assessments` | cliente | 201, avaliação `ONLINE` com o cliente como autor; 400 com o campo |
+| `POST /clients/me/assessments` | cliente | 201, avaliação `ONLINE` com o cliente como autor; 400 com o campo; 403 no grátis com medidas ou % de gordura (DEV-0235) |
 | `GET /clients/me/assessments` | cliente | Histórico, da medição mais recente para a mais antiga |
 | `DELETE /clients/me/assessments/{id}` | cliente | 204; 404 se não for dele |
 | `POST /professionals/me/clients/{clientId}/assessments` | profissional com vínculo ativo | 201, avaliação `PRESENTIAL` com o profissional como autor; 404 sem vínculo |
@@ -158,8 +167,8 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resposta |
 |---|---|---|
-| `POST /clients/me/assessments/{id}/photos/{pose}/upload-url` | cliente | URL pré-assinada de `PUT` (5 min) e `uploadId`; 400 se não for JPEG/PNG |
-| `POST /clients/me/assessments/{id}/photos/{pose}/confirm` | cliente | Confere tipo e tamanho (até 10 MB) no objeto; substitui a foto anterior da pose |
+| `POST /clients/me/assessments/{id}/photos/{pose}/upload-url` | cliente | URL pré-assinada de `PUT` (5 min) e `uploadId`; 400 se não for JPEG/PNG; 403 no grátis (DEV-0235) |
+| `POST /clients/me/assessments/{id}/photos/{pose}/confirm` | cliente | Confere tipo e tamanho (até 10 MB) no objeto; substitui a foto anterior da pose; 403 no grátis (DEV-0235) |
 | `GET /clients/me/assessments/{id}/photos` | cliente | Fotos com URL pré-assinada de leitura (5 min) |
 | `DELETE /clients/me/assessments/{id}/photos/{pose}` | cliente | 204; o arquivo sai do bucket |
 | `GET /professionals/me/clients/{clientId}/assessments/{id}/photos` | profissional com vínculo ativo | Fotos com URL de leitura; 404 sem vínculo |

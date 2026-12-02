@@ -54,6 +54,8 @@ class AssessmentApiTest extends ServiceIntegrationTest {
                                  "goal": "HEALTH"}
                                 """))
                 .andExpect(status().isCreated());
+        // No Plus pelo vínculo: no grátis, a avaliação online só registra o peso (DEV-0235).
+        PlusClients.link(mvc, jdbc, json, recordProfessional, account);
         return account;
     }
 

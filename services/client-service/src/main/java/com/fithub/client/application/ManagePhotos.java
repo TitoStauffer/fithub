@@ -6,6 +6,7 @@ import com.fithub.client.domain.assessment.InvalidAssessmentException;
 import com.fithub.client.domain.assessment.Photo;
 import com.fithub.client.domain.assessment.PhotoRepository;
 import com.fithub.client.domain.assessment.PhotoStorage;
+import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
@@ -34,6 +35,7 @@ public class ManagePhotos {
     private final PhotoStorage storage;
     private final LinkRepository links;
     private final ProfessionalAccessAudit audit;
+    private final ClientEntitlements entitlements;
     private final Clock clock;
 
     public ManagePhotos(
@@ -42,12 +44,14 @@ public class ManagePhotos {
             PhotoStorage storage,
             LinkRepository links,
             ProfessionalAccessAudit audit,
+            ClientEntitlements entitlements,
             Clock clock) {
         this.assessments = assessments;
         this.photos = photos;
         this.storage = storage;
         this.links = links;
         this.audit = audit;
+        this.entitlements = entitlements;
         this.clock = clock;
     }
 
@@ -59,6 +63,7 @@ public class ManagePhotos {
 
     public Upload requestUpload(String clientAccount, UUID assessmentId, Photo.Pose pose, String contentType) {
         Assessment assessment = ownAssessment(clientAccount, assessmentId);
+        requirePlusForNewPhoto(assessment.clientId());
         String type = Photo.requireContentType(contentType);
         String uploadId = UUID.randomUUID().toString();
         URI url = storage.presignUpload(uploadKey(assessment, pose, uploadId), type);
@@ -74,6 +79,8 @@ public class ManagePhotos {
      */
     public Viewable confirm(String clientAccount, UUID assessmentId, Photo.Pose pose, String uploadId) {
         Assessment assessment = ownAssessment(clientAccount, assessmentId);
+        // Também na confirmação: a URL pedida no Plus não guarda foto nova depois que o cliente caiu no grátis.
+        requirePlusForNewPhoto(assessment.clientId());
         String uploadKey = uploadKey(assessment, pose, requireUploadId(uploadId));
         String key = photoKey(assessment, pose);
         if (!storage.copy(uploadKey, key)) {
@@ -93,6 +100,18 @@ public class ManagePhotos {
                 .filter(other -> !other.equals(key))
                 .forEach(storage::delete);
         return viewable(photo);
+    }
+
+    /**
+     * No grátis (DEV-0235, PRD 9.2), não entram fotos novas. As que já existem continuam visíveis, na exportação e
+     * excluíveis (FR-62).
+     */
+    private void requirePlusForNewPhoto(UUID clientId) {
+        if (entitlements.planOf(clientId) == ClientEntitlement.Plan.FREE) {
+            throw new FreePlanLimitException(
+                    "No plano grátis, não dá para enviar fotos novas; as que você já tem continuam aqui. Fotos novas"
+                            + " fazem parte do Plus.");
+        }
     }
 
     public List<Viewable> listMine(String clientAccount, UUID assessmentId) {

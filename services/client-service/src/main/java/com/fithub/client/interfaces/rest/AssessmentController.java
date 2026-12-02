@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fithub.client.application.FreePlanLimitException;
 import com.fithub.client.application.ManageAssessments;
 import com.fithub.client.domain.assessment.Assessment;
 import com.fithub.client.domain.assessment.BodyFat;
@@ -198,6 +199,11 @@ class AssessmentController {
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description =
+                                "No plano grátis, com medidas ou % de gordura (só o peso é aceito); ou sem o papel de cliente.",
                         content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
             })
     ResponseEntity<AssessmentResponse> recordOnline(
@@ -400,5 +406,10 @@ class AssessmentController {
     @ExceptionHandler(ManageAssessments.NotFoundException.class)
     ProblemDetail notFound(ManageAssessments.NotFoundException exception) {
         return InvitationController.problem(HttpStatus.NOT_FOUND, "Não encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        return InvitationController.problem(HttpStatus.FORBIDDEN, "Limite do plano grátis", exception.getMessage());
     }
 }

@@ -5,6 +5,7 @@ import com.fithub.client.domain.assessment.AssessmentRepository;
 import com.fithub.client.domain.assessment.BodySeries;
 import com.fithub.client.domain.assessment.Circumferences;
 import com.fithub.client.domain.assessment.Skinfolds;
+import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
@@ -30,6 +31,7 @@ public class ManageAssessments {
     private final ClientProfileRepository profiles;
     private final ManagePhotos photos;
     private final ProfessionalAccessAudit audit;
+    private final ClientEntitlements entitlements;
     private final Clock clock;
 
     public ManageAssessments(
@@ -38,12 +40,14 @@ public class ManageAssessments {
             ClientProfileRepository profiles,
             ManagePhotos photos,
             ProfessionalAccessAudit audit,
+            ClientEntitlements entitlements,
             Clock clock) {
         this.assessments = assessments;
         this.links = links;
         this.profiles = profiles;
         this.photos = photos;
         this.audit = audit;
+        this.entitlements = entitlements;
         this.clock = clock;
     }
 
@@ -64,8 +68,17 @@ public class ManageAssessments {
         }
     }
 
+    /**
+     * No grátis (DEV-0235, PRD 9.2), a avaliação online registra só o peso: circunferências e % de gordura da
+     * bioimpedância ficam no Plus. As dobras, online, já são recusadas pelo domínio.
+     */
     public Assessment recordOnline(String clientAccount, Command command) {
         UUID clientId = UUID.fromString(clientAccount);
+        if (measuresBeyondWeight(command) && entitlements.planOf(clientId) == ClientEntitlement.Plan.FREE) {
+            throw new FreePlanLimitException(
+                    "No plano grátis, a avaliação online registra só o peso. Medidas e % de gordura fazem parte"
+                            + " do Plus.");
+        }
         return save(clientId, Assessment.Type.ONLINE, command, clientId, Assessment.AuthorRole.CLIENT);
     }
 
@@ -129,6 +142,12 @@ public class ManageAssessments {
                 clock.instant());
         assessments.save(assessment);
         return assessment;
+    }
+
+    private static boolean measuresBeyondWeight(Command command) {
+        boolean circumferences =
+                command.circumferences() != null && command.circumferences().any();
+        return circumferences || command.bioimpedanceBodyFatPercent() != null;
     }
 
     /** Idade na data da medição, a partir do nascimento do perfil; sem perfil ou sem data, não há idade. */
