@@ -133,8 +133,35 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
                 .contains("\"birthDate\": \"1990-11-24\"")
                 .contains("\"gender\": \"FEMALE\"")
                 .contains("\"occurredAt\": \"2026-11-23T12:00:00Z\"")
-                .doesNotContain("HYPERTROPHY")
-                .doesNotContain("165");
+                .doesNotContain("HYPERTROPHY");
+        // Só os campos do contrato saem, e nenhum valor além do id traz a altura (165). Conferir pelo texto inteiro
+        // falhava quando o UUID aleatório do cliente continha "165" (DEV-0273).
+        assertThat(keysOf(account)).containsExactlyInAnyOrder("clientId", "name", "birthDate", "gender", "occurredAt");
+        assertThat(valuesWithoutTheIdOf(account)).noneMatch(value -> value.contains("165"));
+    }
+
+    /** As chaves do payload do evento da conta. */
+    private List<String> keysOf(String account) {
+        return jdbc.sql("""
+                        select key from fithub_outbox_event, jsonb_object_keys(payload) as key
+                         where routing_key = :routingKey and payload ->> 'clientId' = :account
+                        """)
+                .param("routingKey", ROUTING_KEY)
+                .param("account", account)
+                .query(String.class)
+                .list();
+    }
+
+    /** Os valores do payload, menos o id, que é aleatório. */
+    private List<String> valuesWithoutTheIdOf(String account) {
+        return jdbc.sql("""
+                        select e.value from fithub_outbox_event, jsonb_each_text(payload) as e
+                         where routing_key = :routingKey and payload ->> 'clientId' = :account and e.key <> 'clientId'
+                        """)
+                .param("routingKey", ROUTING_KEY)
+                .param("account", account)
+                .query(String.class)
+                .list();
     }
 
     @Test

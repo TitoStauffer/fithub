@@ -1,0 +1,25 @@
+{
+    "issue": "DEV-0273",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O ClienteAtualizado leva a altura num campo a mais",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxClientEvents.java",
+            "find": "    record Updated(UUID clientId, String name, LocalDate birthDate, String gender, Instant occurredAt) {}\n\n    /** Payload v1 do ContaExcluida. */\n    record Deleted(UUID clientId, Instant occurredAt) {}\n\n    @Override\n    public void updated(ClientProfile profile) {\n        // O id do cliente é a conta do Keycloak (o sub do token, sempre um UUID).\n        outbox.append(\n                UPDATED,\n                new Updated(\n                        UUID.fromString(profile.accountId()),\n                        profile.name(),\n                        profile.birthDate(),\n                        profile.gender().name(),\n                        profile.updatedAt()));",
+            "replace": "    record Updated(UUID clientId, String name, LocalDate birthDate, String gender, Instant occurredAt, int heightCm) {}\n\n    /** Payload v1 do ContaExcluida. */\n    record Deleted(UUID clientId, Instant occurredAt) {}\n\n    @Override\n    public void updated(ClientProfile profile) {\n        // O id do cliente é a conta do Keycloak (o sub do token, sempre um UUID).\n        outbox.append(\n                UPDATED,\n                new Updated(\n                        UUID.fromString(profile.accountId()),\n                        profile.name(),\n                        profile.birthDate(),\n                        profile.gender().name(),\n                        profile.updatedAt(),\n                        profile.heightCm()));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientUpdatedEventTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
