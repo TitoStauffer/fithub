@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   assertClaudePromptWithinBudget,
   assertIsolatedSession,
+  claudeEnvironment,
   CLAUDE_ISOLATION_SETTINGS,
   CLAUDE_SYSTEM_PROMPT,
   ClaudeStreamReader,
@@ -49,6 +50,27 @@ function observe(...events) {
 function valueAfter(args, flag) {
   return args[args.indexOf(flag) + 1];
 }
+
+// DEV-0274: o job do agente tem o token do GitHub App no ambiente; o Claude recebe só a lista fechada.
+test('the Claude process never receives GitHub or App credentials from the job environment', () => {
+  const saved = { ...process.env };
+  try {
+    process.env.GITHUB_TOKEN = 'ghs_app-installation-token';
+    process.env.FITHUB_APP_PRIVATE_KEY = '-----BEGIN PRIVATE KEY-----';
+    process.env.FITHUB_APP_ID = '12345';
+    process.env.ACTIONS_RUNTIME_TOKEN = 'runtime';
+    process.env.PATH = process.env.PATH || '/usr/bin';
+    const environment = claudeEnvironment();
+    assert.equal(environment.PATH, process.env.PATH);
+    for (const name of ['GITHUB_TOKEN', 'FITHUB_APP_PRIVATE_KEY', 'FITHUB_APP_ID', 'ACTIONS_RUNTIME_TOKEN']) {
+      assert.equal(environment[name], undefined, name);
+    }
+    assert.doesNotMatch(JSON.stringify(environment), /ghs_app-installation-token|BEGIN PRIVATE KEY/);
+  } finally {
+    for (const name of Object.keys(process.env)) if (!(name in saved)) delete process.env[name];
+    Object.assign(process.env, saved);
+  }
+});
 
 test('Claude runs isolated: no tools, MCP, hooks, memory, CLAUDE.md or default system prompt', () => {
   const args = createClaudeArgs();

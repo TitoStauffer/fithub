@@ -47,6 +47,25 @@ test('sequences the FitHub CI, the PR title validation and agent orchestration',
   assert.doesNotMatch(titleWorkflow, /actions\/checkout/);
 });
 
+// DEV-0274: os agentes leem a API com um token do App só de leitura, e as publicações com o token de instalação.
+test('agent stages read the API with a read-only App token and never with the shared github.token', () => {
+  const steps = [...orchestrationWorkflow.matchAll(/- name: Generate read-only App token\r?\n([\s\S]*?)\r?\n\r?\n/g)].map((m) => m[1]);
+  // Code Review e QA; o Quality Gate fica sem secrets (consolidação determinística isolada).
+  assert.equal(steps.length, 2);
+  for (const step of steps) {
+    assert.match(step, /uses: actions\/create-github-app-token@[0-9a-f]{40} # v3\.3\.0/);
+    assert.match(step, /repositories: \$\{\{ github\.event\.repository\.name \}\}/);
+    const permissions = [...step.matchAll(/permission-([a-z-]+): (\w+)/g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual(permissions.map(([name]) => name).sort(), ['actions', 'checks', 'contents', 'issues', 'pull-requests']);
+    assert.ok(permissions.every(([, level]) => level === 'read'), 'só leitura');
+  }
+  assert.equal([...orchestrationWorkflow.matchAll(/GITHUB_TOKEN: \$\{\{ steps\.app-token\.outputs\.token \}\}/g)].length, 2);
+  // Só o Quality Gate lê com o github.token; as publicações usam o token de instalação que já geram.
+  assert.equal([...orchestrationWorkflow.matchAll(/GITHUB_TOKEN: \$\{\{ github\.token \}\}/g)].length, 1);
+  // O status do Merge Readiness continua com o github.token: o App não tem escrita em statuses.
+  assert.match(mergeReadinessWorkflow, /statuses: write/);
+});
+
 test('formal review relay listens to review changes and has no permissions or privileged steps', () => {
   assert.match(reviewSignalWorkflow, /pull_request_review:\s*\n\s+types:\s*\[submitted, edited, dismissed\]/);
   assert.match(reviewSignalWorkflow, /^permissions:\s*\{\}\s*$/m);

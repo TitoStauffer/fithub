@@ -77,12 +77,28 @@ jobs:
         working-directory: tools/github-reviewer
         run: npm run build
 
+      # DEV-0274: as leituras da API usam um token de instalação do GitHub App, com cota própria (pelo menos 5.000
+      # por hora), em vez do github.token (1.000 por hora divididos pelo repositório inteiro). Só leitura, só este
+      # repositório, vale 1 hora e nunca chega ao modelo (o Claude recebe só a lista fechada do claudeEnvironment).
+      - name: Generate read-only App token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.FITHUB_APP_ID }}
+          private-key: ${{ secrets.FITHUB_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
+          permission-pull-requests: read
+          permission-checks: read
+          permission-actions: read
+          permission-issues: read
+
       - name: Run Agent Code Review
         id: stage
         continue-on-error: true
         working-directory: tools/github-reviewer
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           FITHUB_APP_BOT_LOGIN: ${{ vars.FITHUB_APP_BOT_LOGIN }}
           AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}
           AGENT_STAGE: codeReview
@@ -151,7 +167,6 @@ jobs:
           AGENT_RESULT_PATH: agent-result/agent-result.json
           PR_NUMBER: ${{ needs.code-review.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ github.token }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}
           FITHUB_APP_INSTALLATION_ID: ${{ secrets.FITHUB_APP_INSTALLATION_ID }}
           FITHUB_APP_PRIVATE_KEY: ${{ secrets.FITHUB_APP_PRIVATE_KEY }}
@@ -211,12 +226,28 @@ jobs:
           name: agent-code-review-${{ github.run_id }}
           path: tools/github-reviewer/prior-code-review
 
+      # DEV-0274: as leituras da API usam um token de instalação do GitHub App, com cota própria (pelo menos 5.000
+      # por hora), em vez do github.token (1.000 por hora divididos pelo repositório inteiro). Só leitura, só este
+      # repositório, vale 1 hora e nunca chega ao modelo (o Claude recebe só a lista fechada do claudeEnvironment).
+      - name: Generate read-only App token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.FITHUB_APP_ID }}
+          private-key: ${{ secrets.FITHUB_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
+          permission-pull-requests: read
+          permission-checks: read
+          permission-actions: read
+          permission-issues: read
+
       - name: Run Agent QA
         id: stage
         continue-on-error: true
         working-directory: tools/github-reviewer
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           FITHUB_APP_BOT_LOGIN: ${{ vars.FITHUB_APP_BOT_LOGIN }}
           AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}
           AGENT_STAGE: qa
@@ -282,7 +313,6 @@ jobs:
           AGENT_RESULT_PATH: agent-result/agent-result.json
           PR_NUMBER: ${{ needs.qa.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ github.token }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}
           FITHUB_APP_INSTALLATION_ID: ${{ secrets.FITHUB_APP_INSTALLATION_ID }}
           FITHUB_APP_PRIVATE_KEY: ${{ secrets.FITHUB_APP_PRIVATE_KEY }}
@@ -354,6 +384,7 @@ jobs:
         continue-on-error: true
         working-directory: tools/github-reviewer
         env:
+          # Sem secrets neste job (consolidação determinística isolada): o github.token basta para as poucas leituras.
           GITHUB_TOKEN: ${{ github.token }}
           FITHUB_APP_BOT_LOGIN: ${{ vars.FITHUB_APP_BOT_LOGIN }}
           AGENT_STAGE: qualityGate
@@ -423,7 +454,6 @@ jobs:
           AGENT_RESULT_PATH: agent-result/agent-result.json
           PR_NUMBER: ${{ needs.quality-gate.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ github.token }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}
           FITHUB_APP_INSTALLATION_ID: ${{ secrets.FITHUB_APP_INSTALLATION_ID }}
           FITHUB_APP_PRIVATE_KEY: ${{ secrets.FITHUB_APP_PRIVATE_KEY }}
