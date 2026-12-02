@@ -46,6 +46,14 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     sugerida que não encurta o acompanhamento.
   - **Prevenção:** cada guarda da tela tem mutante na própria tela, não só na função que ela chama; com dois ramos
     (e-mail e link), um mutante por ramo.
+- **Validação:** QA do PR #499, no SHA `b0dc35a` (INCONCLUSIVE no critério 3) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** o critério pedia "todos os campos numéricos e de horário da web". O PR trocava e testava cada campo
+    que achou, mas o QA só vê o diff e não tinha como provar que não sobrou campo nos arquivos que o PR não alterou.
+  - **Correção:** o `fieldInventory.test.ts` lê todas as telas da web, recusa campo de número ou de hora do navegador
+    fora da camada base e compara cada campo comum que sobrou com um inventário escrito (mutantes M38 a M40 de
+    `mutations/DEV-0260.json`).
+  - **Prevenção:** critério com "todos", "nenhum" ou "toda tela" leva um teste que varre o código inteiro da área, e o
+    PR traz o inventário. A prova precisa estar dentro do diff, não na busca que o autor fez.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

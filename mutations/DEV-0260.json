@@ -629,6 +629,57 @@
                 "run",
                 "src/components/ui/ui.test.tsx"
             ]
+        },
+        {
+            "id": "M38",
+            "description": "inventário: o filtro de inatividade volta a ser campo de número do navegador",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "unit=\"dias\"",
+            "replace": "type=\"number\" unit=\"dias\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "inventário: a busca de ingrediente ganha teclado numérico fora do componente base",
+            "area": "apps",
+            "file": "apps/web/src/features/foods/FoodFormPage.tsx",
+            "find": "<Input value={query}",
+            "replace": "<Input inputMode=\"decimal\" value={query}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "inventário: o horário da refeição volta a ser campo comum",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<TimeInput",
+            "replace": "<Input",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/fieldInventory.test.ts"
+            ]
         }
     ]
 }
