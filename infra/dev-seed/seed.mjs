@@ -145,6 +145,27 @@ async function configureClients(token) {
   }
 }
 
+/** O SMTP do realm local (DEV-0267): o import do realm só vale na primeira subida, e o compose/.env pode mudar. */
+async function configureSmtp(token) {
+  const env = process.env;
+  const host = env.FITHUB_DEV_SMTP_HOST ?? 'mailpit';
+  const realm = await admin('GET', '/admin/realms/fithub', token, [200]);
+  await admin('PUT', '/admin/realms/fithub', token, [204], {
+    ...realm.json,
+    smtpServer: {
+      ...realm.json.smtpServer,
+      host,
+      port: env.FITHUB_DEV_SMTP_PORT ?? '1025',
+      from: env.FITHUB_DEV_SMTP_FROM ?? 'no-reply@fithub.local',
+      starttls: env.FITHUB_DEV_SMTP_STARTTLS ?? 'false',
+      auth: env.FITHUB_DEV_SMTP_AUTH ?? 'false',
+      user: env.FITHUB_DEV_SMTP_USERNAME ?? '',
+      password: env.FITHUB_DEV_SMTP_PASSWORD ?? '',
+    },
+  });
+  log(`SMTP do realm: ${host === 'mailpit' ? 'Mailpit' : host}`);
+}
+
 async function ensureAccount(token, { email, firstName, lastName }) {
   const search = await admin('GET', `/admin/realms/fithub/users?email=${encodeURIComponent(email)}&exact=true`, token, [200]);
   let id = search.json?.[0]?.id;
@@ -191,10 +212,19 @@ async function loginWithRole(email, role) {
   throw new Error(`${email} não recebeu o papel ${role}`);
 }
 
-/** Dá à conta o papel admin do realm (só no Keycloak local). */
+/**
+ * Dá à conta o papel admin do realm (só no Keycloak local) e a tira do grupo padrão app-accounts: uma conta admin
+ * fica fora dele, para o account-service não poder apagá-la (ADR-008, DEV-0184; Code Review do PR #487).
+ */
 async function grantAdmin(token, userId) {
   const role = await admin('GET', '/admin/realms/fithub/roles/admin', token, [200]);
   await admin('POST', `/admin/realms/fithub/users/${userId}/role-mappings/realm`, token, [204], [role.json]);
+  const groups = await admin('GET', `/admin/realms/fithub/users/${userId}/groups`, token, [200]);
+  for (const group of groups.json ?? []) {
+    if (group.path === '/app-accounts') {
+      await admin('DELETE', `/admin/realms/fithub/users/${userId}/groups/${group.id}`, token, [204]);
+    }
+  }
 }
 
 // --- Pelas APIs ---
@@ -291,6 +321,7 @@ async function publishMealPlan(nutritionist, clientId) {
 
 const adminAccess = await adminToken();
 await configureClients(adminAccess);
+await configureSmtp(adminAccess);
 const accountIds = {};
 for (const [key, account] of Object.entries(ACCOUNTS)) accountIds[key] = await ensureAccount(adminAccess, account);
 await grantAdmin(adminAccess, accountIds.admin);

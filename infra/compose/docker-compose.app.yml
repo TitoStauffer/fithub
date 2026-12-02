@@ -49,6 +49,14 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_PROXY_HEADERS: xforwarded
       FITHUB_WEB_URL: http://${FITHUB_HOST:-localhost}:${FITHUB_EDGE_PORT:-8000}
+      # SMTP dos e-mails do Keycloak no import do realm (DEV-0267); num realm já criado, o seed aplica o mesmo SMTP.
+      FITHUB_SMTP_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}
+      FITHUB_SMTP_PORT: ${FITHUB_DEV_SMTP_PORT:-1025}
+      FITHUB_SMTP_FROM: ${FITHUB_DEV_SMTP_FROM:-no-reply@fithub.local}
+      FITHUB_SMTP_STARTTLS: ${FITHUB_DEV_SMTP_STARTTLS:-false}
+      FITHUB_SMTP_AUTH: ${FITHUB_DEV_SMTP_AUTH:-false}
+      FITHUB_SMTP_USER: ${FITHUB_DEV_SMTP_USERNAME:-}
+      FITHUB_SMTP_PASSWORD: ${FITHUB_DEV_SMTP_PASSWORD:-}
 
   account-service:
     <<: *service
@@ -78,7 +86,15 @@ services:
     image: fithub-client-service:dev
     environment:
       <<: *service-environment
-      MAIL_HOST: mailpit
+      # E-mail do convite (DEV-0267): o Mailpit por padrão; com o SMTP real no compose/.env, sai de verdade.
+      MAIL_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}
+      MAIL_PORT: ${FITHUB_DEV_SMTP_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${FITHUB_DEV_SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${FITHUB_DEV_SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${FITHUB_DEV_SMTP_AUTH:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${FITHUB_DEV_SMTP_STARTTLS:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${FITHUB_DEV_SMTP_STARTTLS:-false}
+      FITHUB_MAIL_FROM: ${FITHUB_DEV_MAIL_FROM:-FitHub <nao-responda@fithub.local>}
       S3_ENDPOINT: http://seaweedfs:8333
       S3_PUBLIC_ENDPOINT: http://${FITHUB_HOST:-localhost}:${FITHUB_EDGE_PORT:-8000}
 
@@ -151,6 +167,14 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       FITHUB_SEED_PASSWORD: ${FITHUB_SEED_PASSWORD:-fithub-teste-local}
+      # O SMTP do Keycloak num realm que já existe (DEV-0267): o import só vale na primeira subida.
+      FITHUB_DEV_SMTP_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}
+      FITHUB_DEV_SMTP_PORT: ${FITHUB_DEV_SMTP_PORT:-1025}
+      FITHUB_DEV_SMTP_FROM: ${FITHUB_DEV_SMTP_FROM:-no-reply@fithub.local}
+      FITHUB_DEV_SMTP_STARTTLS: ${FITHUB_DEV_SMTP_STARTTLS:-false}
+      FITHUB_DEV_SMTP_AUTH: ${FITHUB_DEV_SMTP_AUTH:-false}
+      FITHUB_DEV_SMTP_USERNAME: ${FITHUB_DEV_SMTP_USERNAME:-}
+      FITHUB_DEV_SMTP_PASSWORD: ${FITHUB_DEV_SMTP_PASSWORD:-}
     volumes:
       - ../dev-seed:/seed:ro
     depends_on:

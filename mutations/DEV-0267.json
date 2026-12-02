@@ -1,0 +1,83 @@
+{
+    "issue": "DEV-0267",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O convite ignora o SMTP do .env",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      MAIL_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}",
+            "replace": "      MAIL_HOST: mailpit",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O convite sai sem autenticar no SMTP real",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${FITHUB_DEV_SMTP_AUTH:-false}",
+            "replace": "      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: \"false\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O convite sai sem STARTTLS no SMTP real",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${FITHUB_DEV_SMTP_STARTTLS:-false}",
+            "replace": "      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: \"false\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O Keycloak ignora o SMTP do .env",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      FITHUB_SMTP_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}",
+            "replace": "      FITHUB_SMTP_HOST: mailpit",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O padrão deixa de ser o Mailpit",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      MAIL_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}",
+            "replace": "      MAIL_HOST: ${FITHUB_DEV_SMTP_HOST:-smtp.hostinger.com}",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O seed não recebe o SMTP do .env",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      FITHUB_DEV_SMTP_HOST: ${FITHUB_DEV_SMTP_HOST:-mailpit}",
+            "replace": "      FITHUB_DEV_SMTP_HOST: mailpit",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        }
+    ]
+}

@@ -291,6 +291,42 @@ test('a produção não tem o seed do ambiente local nem a senha das contas de t
   }
 });
 
+// DEV-0267: o ambiente local manda e-mail ao Mailpit por padrão e ao SMTP real só quando o compose/.env define.
+test('o ambiente local usa o Mailpit por padrão e o SMTP do .env quando definido (DEV-0267)', () => {
+  const local = (envText) => {
+    const dir = mkdtempSync(join(tmpdir(), 'fithub-local-'));
+    try {
+      const envFile = join(dir, '.env');
+      writeFileSync(envFile, envText);
+      const result = spawnSync(
+        'docker',
+        ['compose', '-f', 'infra/compose/docker-compose.dev.yml', '-f', 'infra/compose/docker-compose.app.yml', '--env-file', envFile, 'config', '--format', 'json'],
+        { cwd: root, encoding: 'utf8', env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('FITHUB_'))) },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(result.stdout).services;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const padrao = local('');
+  assert.equal(padrao['client-service'].environment.MAIL_HOST, 'mailpit');
+  assert.equal(padrao['client-service'].environment.SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH, 'false');
+  assert.equal(padrao.keycloak.environment.FITHUB_SMTP_HOST, 'mailpit');
+  assert.equal(padrao.seed.environment.FITHUB_DEV_SMTP_HOST, 'mailpit');
+
+  const real = local('FITHUB_DEV_SMTP_HOST=smtp.exemplo.test\nFITHUB_DEV_SMTP_PORT=587\nFITHUB_DEV_SMTP_STARTTLS=true\nFITHUB_DEV_SMTP_AUTH=true\nFITHUB_DEV_SMTP_USERNAME=envio@exemplo.test\nFITHUB_DEV_SMTP_PASSWORD=x\n');
+  const client = real['client-service'].environment;
+  assert.equal(client.MAIL_HOST, 'smtp.exemplo.test');
+  assert.equal(client.MAIL_PORT, '587');
+  assert.equal(client.SPRING_MAIL_USERNAME, 'envio@exemplo.test');
+  assert.equal(client.SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH, 'true');
+  assert.equal(client.SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE, 'true');
+  assert.equal(real.keycloak.environment.FITHUB_SMTP_HOST, 'smtp.exemplo.test');
+  assert.equal(real.keycloak.environment.FITHUB_SMTP_STARTTLS, 'true');
+  assert.equal(real.seed.environment.FITHUB_DEV_SMTP_HOST, 'smtp.exemplo.test');
+});
+
 // DEV-0181, Code Review do PR #361: o override do ambiente local passa variáveis aos serviços pelo nome; se um nome mudar
 // no application.yml, o compose continua válido e o ambiente para de funcionar. As SPRING_* valem pelo relaxed binding.
 test('o override do ambiente local só passa aos serviços variáveis que eles leem', () => {
