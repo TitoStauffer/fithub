@@ -424,8 +424,28 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
         assertThat(payload)
                 .contains("\"professionalType\": \"personal_trainer\"")
                 .contains("\"name\": \"Ana Profissional\"")
-                .contains("\"professionalId\": \"%s\"".formatted(account))
-                .doesNotContain("012345");
+                .contains("\"professionalId\": \"%s\"".formatted(account));
+        // Só os campos do contrato saem, e o registro (012345) não aparece em nenhum valor além do id. Conferir pelo
+        // texto inteiro dependia do UUID aleatório da conta (DEV-0273).
+        assertThat(jdbc.sql("""
+                                select key from fithub_outbox_event, jsonb_object_keys(payload) as key
+                                 where routing_key = :routingKey and payload ->> 'professionalId' = :account
+                                """)
+                        .param("routingKey", REGISTERED)
+                        .param("account", account)
+                        .query(String.class)
+                        .list())
+                .containsExactlyInAnyOrder("professionalId", "professionalType", "name", "occurredAt");
+        assertThat(jdbc.sql("""
+                                select e.value from fithub_outbox_event, jsonb_each_text(payload) as e
+                                 where routing_key = :routingKey and payload ->> 'professionalId' = :account
+                                   and e.key <> 'professionalId'
+                                """)
+                        .param("routingKey", REGISTERED)
+                        .param("account", account)
+                        .query(String.class)
+                        .list())
+                .noneMatch(value -> value.contains("012345"));
     }
 
     @Test

@@ -221,3 +221,20 @@ teste.
     confere o vínculo atual ativo e nenhum `VinculoEncerrado` no outbox. Mutante M8 de `mutations/DEV-0227.json`.
   - **Prevenção:** antes de citar um teste de rollback como evidência, conferir em que linha ele falha e se algum
     efeito da transação já rodou ali.
+
+## ausencia-de-dado-pelo-campo-nao-pelo-texto
+
+**Regra:** para provar que um dado não saiu num payload (altura, registro, dado de saúde), o teste confere as chaves do
+JSON e os valores dos campos que podem levar o dado, nunca um trecho curto no texto inteiro. O texto inteiro tem ids
+aleatórios (UUID), e um número curto aparece neles por acaso: o teste falha às vezes, sem defeito no código.
+
+### Ocorrências
+
+- **Bug de validação:** CI do PR #496, run `46849962504`, em 02/12/2026 — DEV-0273 (#497) · **PR:** o da DEV-0273 (branch `fix/DEV-0273-teste-do-cliente-atualizado`)
+  - **Impacto:** o `ClientUpdatedEventTest` conferia `doesNotContain("165")` no payload do `ClienteAtualizado`, e o
+    UUID do cliente (`55d2fcad-37b7-4183-8af2-165949965ce0`) tinha 165. O Java Services reprovou um PR sem relação, e a
+    chance era de cerca de 0,7% por rodada em qualquer PR do client-service.
+  - **Correção:** o teste confere as chaves exatas do payload e que nenhum valor além do id tem a altura; o mesmo no
+    `ProfessionalRegistrationTest` do account-service, com o registro; mutante M1 de `mutations/DEV-0273.json`.
+  - **Prevenção:** o `tools/repo-checks/check-fragile-asserts.mjs` roda no CI e reprova todo `doesNotContain` cujo trecho
+    cabe num UUID (hexadecimal minúsculo, com os hífens onde os grupos permitem), com mutantes M2 a M9.

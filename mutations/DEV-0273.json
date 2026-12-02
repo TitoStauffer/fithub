@@ -1,0 +1,143 @@
+{
+    "issue": "DEV-0273",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O ClienteAtualizado leva a altura num campo a mais",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxClientEvents.java",
+            "find": "    record Updated(UUID clientId, String name, LocalDate birthDate, String gender, Instant occurredAt) {}\n\n    /** Payload v1 do ContaExcluida. */\n    record Deleted(UUID clientId, Instant occurredAt) {}\n\n    @Override\n    public void updated(ClientProfile profile) {\n        // O id do cliente é a conta do Keycloak (o sub do token, sempre um UUID).\n        outbox.append(\n                UPDATED,\n                new Updated(\n                        UUID.fromString(profile.accountId()),\n                        profile.name(),\n                        profile.birthDate(),\n                        profile.gender().name(),\n                        profile.updatedAt()));",
+            "replace": "    record Updated(UUID clientId, String name, LocalDate birthDate, String gender, Instant occurredAt, int heightCm) {}\n\n    /** Payload v1 do ContaExcluida. */\n    record Deleted(UUID clientId, Instant occurredAt) {}\n\n    @Override\n    public void updated(ClientProfile profile) {\n        // O id do cliente é a conta do Keycloak (o sub do token, sempre um UUID).\n        outbox.append(\n                UPDATED,\n                new Updated(\n                        UUID.fromString(profile.accountId()),\n                        profile.name(),\n                        profile.birthDate(),\n                        profile.gender().name(),\n                        profile.updatedAt(),\n                        profile.heightCm()));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientUpdatedEventTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O hexadecimal passa no check",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "const HEX = /^[0-9a-f]*$/;",
+            "replace": "const HEX = /^[0-9]*$/;",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O grupo do meio aceita qualquer tamanho",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "return whole ? part.length === size : part.length <= size;",
+            "replace": "return whole ? part.length <= size : part.length <= size;",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O pedaço da ponta aceita qualquer tamanho",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "return whole ? part.length === size : part.length <= size;",
+            "replace": "return whole ? part.length === size : true;",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Trecho vazio cabe num UUID",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "if (text.length === 0 || !parts.every",
+            "replace": "if (!parts.every",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O check acusa qualquer trecho",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "      if (fitsInAUuid(match[1])) {",
+            "replace": "      if (true) {",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O check lê também o código de produção",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": " && path.includes(`${sep}src${sep}test${sep}`)",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O check entra no target",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "const SKIPPED_DIRS = new Set(['target', 'node_modules', '.git']);",
+            "replace": "const SKIPPED_DIRS = new Set(['node_modules', '.git']);",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O check não reprova",
+            "area": "tools",
+            "file": "tools/repo-checks/check-fragile-asserts.mjs",
+            "find": "    for (const error of errors) console.error(error);\n    process.exit(1);",
+            "replace": "    for (const error of errors) console.error(error);",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O check fica fora dos snapshots de CI",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/repository-policy.ts",
+            "find": "  // Guarda de asserção frágil nos testes Java (DEV-0273).\n  'tools/repo-checks/check-fragile-asserts.mjs',\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}
