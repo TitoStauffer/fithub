@@ -371,3 +371,22 @@ PR à parte.
   - **Correção:** a descrição do 403 e os arquivos gerados saíram do PR e foram para a DEV-0266.
   - **Prevenção:** antes do push, `git diff --name-only origin/master | grep -v docs/00-oficial` e somar `wc -c`
     dos que existem; perto de 500 KB, dividir.
+
+## cota-da-api-dos-agentes
+
+**Regra:** o `github.token` do Actions tem 1.000 requisições por hora para o repositório inteiro, numa janela de 60
+minutos contados da primeira requisição. As leituras pesadas dos agentes (diff, arquivos, evidências do CI) usam um
+token de instalação do GitHub App, com cota própria, gerado no job, só de leitura e que nunca chega ao modelo. Um
+403 em todos os PRs ao mesmo tempo, que some sozinho depois de um tempo, é cota esgotada, não permissão.
+
+### Ocorrências
+
+- **Bug de validação:** Agent Orchestration dos PRs #498 e #499 em 02/12/2026, runs 46879325572, 46880605250,
+  46881065350, 46883655526, 46893334053 e 46894340912 — DEV-0274 (#500) · **PR:** #501
+  - **Impacto:** com dois PRs em revisão ao mesmo tempo (a sessão da web em paralelo), o Code Review, o QA e as
+    publicações responderam 403 por quase duas horas. Os merges travaram, e os redisparos manuais pioravam a cota.
+  - **Correção:** o Code Review e o QA geram um token do App só de leitura, e as publicações leem com o token de
+    instalação que já geravam; teste do `claudeEnvironment` e mutantes M1 a M4 de `mutations/DEV-0274.json`.
+  - **Prevenção:** antes de rodar dois PRs em revisão ao mesmo tempo, confira que as leituras não dividem o
+    `github.token`. Diante de 403 no Agent Orchestration, não redispare em seguida: espere a janela e combine a
+    ordem entre as sessões.
