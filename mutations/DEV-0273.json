@@ -124,6 +124,20 @@
                 "--test",
                 "tools/repo-checks/ci-scripts.test.mjs"
             ]
+        },
+        {
+            "id": "M10",
+            "description": "O check fica fora dos snapshots de CI",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/repository-policy.ts",
+            "find": "  // Guarda de asserção frágil nos testes Java (DEV-0273).\n  'tools/repo-checks/check-fragile-asserts.mjs',\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
         }
     ]
 }

@@ -43,7 +43,11 @@ etapas verificadas vão para o QA.
   ([check-skipped-tests.mjs](../../tools/repo-checks/check-skipped-tests.mjs)) nos
   relatórios JUnit. Teste pulado precisa de `DEV-xxxx` na justificativa, e sem
   nenhum teste a guarda falha. O JUnit do Vitest não grava motivo, então nos apps
-  a issue vai no nome do teste: `it.skip('motivo DEV-xxxx', ...)`. Desde a DEV-0020
+  a issue vai no nome do teste: `it.skip('motivo DEV-xxxx', ...)`.
+- O `GitHub Reviewer` roda a guarda de asserção frágil
+  ([check-fragile-asserts.mjs](../../tools/repo-checks/check-fragile-asserts.mjs), DEV-0273) nos testes Java de
+  `services/` e `libs/`: `doesNotContain` com trecho que cabe num UUID reprova, porque falha quando o id aleatório o
+  contém. A ausência de um dado se confere pelo campo do JSON. Desde a DEV-0020
   o `Apps` exige relatório (o `apps/web` publica em `reports/junit.xml`) e roda
   lint, typecheck, testes e build.
 - Snapshots de CI (`CI_SNAPSHOT_PATHS`):
