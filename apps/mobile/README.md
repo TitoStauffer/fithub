@@ -203,6 +203,9 @@ ao rolar, e o voltar pela seta e pelo gesto do sistema.
 - A validação espelha a da API e o erro aparece no campo do item, inclusive o que a API devolver.
 - "Salvar ficha" grava o rascunho; "Publicar" exige exercício em cada treino, pede confirmação e a ficha passa a
   aparecer no treino de hoje. Na ficha publicada, a tela avisa que salvar gera a versão seguinte.
+- Com personal ativo e o acompanhamento em dia (pelos vínculos do client-service), "Minha ficha" fica só para consulta
+  (DEV-0256): o aviso diz que a ficha do personal é a que vale e que a edição volta quando o vínculo terminar, e os
+  treinos aparecem com a prescrição, sem campos nem botões de salvar e publicar.
 
 ## Refeições de hoje (DEV-0089)
 

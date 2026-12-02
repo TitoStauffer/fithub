@@ -188,6 +188,10 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   `client`). Uma própria ativa por vez; publicar outra substitui a anterior.
 - **QUESTÃO-03: coexiste.** A ficha própria convive com a do personal e é só do aluno: o personal não a vê (404 por id,
   ausente da lista). Não tem alerta de restrição (o alerta é para o personal, FR-27).
+- **Só para consulta com personal ativo** (DEV-0256, decisão do Tito em 01/12/2026): com vínculo de personal ativo,
+  dentro do acompanhamento, criar, editar e publicar ficha própria respondem 403 com o título "Ficha própria só para
+  consulta"; listar e ver continuam, e a publicada continua aceitando sessão. Encerrado ou vencido o vínculo, a edição
+  volta.
 - Publicada, aparece em `GET /me/plans/active` e aceita sessão e séries como a do personal.
 - Migration V14: `personal_id` opcional e `author` (`PERSONAL` ou `CLIENT`), com a CHECK `ck_workout_plan_author`
   ligando os dois, e o índice único `ux_workout_plan_own_published` (uma própria publicada por aluno).

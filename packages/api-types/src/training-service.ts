@@ -2064,7 +2064,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente, ou o cliente grátis já tem uma ficha própria. */
+            /** @description A conta não é de cliente, o cliente grátis já tem uma ficha própria ou há personal ativo, e a ficha própria fica só para consulta. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2148,7 +2148,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou há personal ativo, e a ficha própria fica só para consulta. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2206,7 +2206,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou há personal ativo, e a ficha própria fica só para consulta. */
             403: {
                 headers: {
                     [name: string]: unknown;

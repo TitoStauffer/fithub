@@ -148,8 +148,15 @@ class ProgressApiTest extends ServiceIntegrationTest {
         return planId;
     }
 
-    /** Ficha própria do aluno (uma divisão), publicada há {@code daysAgo} dias. */
+    /**
+     * Ficha própria do aluno (uma divisão), publicada há {@code daysAgo} dias, montada antes do vínculo com o personal:
+     * com personal ativo, ela fica só para consulta (DEV-0256).
+     */
     private UUID ownPlan(int daysAgo) throws Exception {
+        return BeforeThePersonal.run(jdbc, client, () -> ownPlanNow(daysAgo));
+    }
+
+    private UUID ownPlanNow(int daysAgo) throws Exception {
         String body = "{\"name\": \"Minha\", \"startsOn\": \"" + TODAY
                 + "\", \"validityWeeks\": 4, \"divisions\": [{\"items\": [" + "{\"exerciseId\": \"" + legPress
                 + "\", \"sets\": 3, \"repsMin\": 10}]}]}";

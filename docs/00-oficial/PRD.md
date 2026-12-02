@@ -304,7 +304,7 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Recurso | Grátis | Plus ou acompanhado |
 |---|---|---|
 | Registrar treino e peso | Sim | Sim |
-| Ficha própria | 1 ficha | Ilimitadas |
+| Ficha própria | 1 ficha | Ilimitadas no Plus; com personal ativo, só para consulta (DEV-0256) |
 | Gráficos e análises de evolução | Últimos 90 dias | Todo o período |
 | Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre | Todo o histórico, sempre |
 | Recordes | Automáticos | Automáticos e manuais |
@@ -403,7 +403,10 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 - **FR-33** — Editar uma ficha publicada gera uma nova versão. O histórico de
   versões e os registros feitos em cada versão são preservados.
 - **FR-34** — O aluno tem uma ficha ativa por vez vinda do personal. Uma ficha
-  própria (feita pelo cliente) pode coexistir (QUESTÃO-03).
+  própria (feita pelo cliente) pode coexistir (QUESTÃO-03), mas, com vínculo de
+  personal ativo dentro do acompanhamento, fica só para consulta: a ficha que vale é
+  a do personal. Encerrado ou vencido o vínculo, a edição volta (decisão do Tito em
+  01/12/2026, DEV-0256).
 
 ### 9.9 Lado nutricionista — alimentos
 - **FR-35** — Base de alimentos da Tabela TACO com macros (proteína,
@@ -788,7 +791,8 @@ Então um novo recorde de supino é registrado
   conta pode ser profissional e cliente.
 - ~~**QUESTÃO-03**~~ — **Decidida pelo Tito em 26/11/2026:** a ficha própria do
   cliente coexiste com a do personal e é invisível ao personal (decisão provisória
-  da DEV-0069 confirmada).
+  da DEV-0069 confirmada). Desde 01/12/2026 (DEV-0256), com personal ativo, ela fica
+  só para consulta.
 - ~~**QUESTÃO-04**~~ — **Decidida pelo Tito em 26/11/2026:** o cliente corrige
   o registro de treino ou de refeição até o fim do dia (America/Sao_Paulo);
   depois ele fica imutável.

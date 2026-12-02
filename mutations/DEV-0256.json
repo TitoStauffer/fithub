@@ -1,0 +1,193 @@
+{
+    "issue": "DEV-0256",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Criar ficha própria passa com personal ativo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ManageOwnPlans.java",
+            "find": "        UUID clientId = clientId(clientAccount);\n        requireNoPersonal(clientId);\n",
+            "replace": "        UUID clientId = clientId(clientAccount);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Editar ficha própria passa com personal ativo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ManageOwnPlans.java",
+            "find": "    public WorkoutPlan update(String clientAccount, UUID planId, ManagePlans.Draft draft) {\n        WorkoutPlan plan = owned(clientAccount, planId);\n        requireNoPersonal(plan.clientId());\n",
+            "replace": "    public WorkoutPlan update(String clientAccount, UUID planId, ManagePlans.Draft draft) {\n        WorkoutPlan plan = owned(clientAccount, planId);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Publicar ficha própria passa com personal ativo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ManageOwnPlans.java",
+            "find": "    public WorkoutPlan publish(String clientAccount, UUID planId) {\n        WorkoutPlan plan = owned(clientAccount, planId);\n        requireNoPersonal(plan.clientId());\n",
+            "replace": "    public WorkoutPlan publish(String clientAccount, UUID planId) {\n        WorkoutPlan plan = owned(clientAccount, planId);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O vínculo encerrado também trava a ficha própria",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\"select exists (select 1 from client_link where client_id = :clientId and status = 'ACTIVE'\"\n                        + WITHIN_FOLLOW_UP + \")\";",
+            "replace": "\"select exists (select 1 from client_link where client_id = :clientId\"\n                        + WITHIN_FOLLOW_UP + \")\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O acompanhamento vencido também trava a ficha própria",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\"select exists (select 1 from client_link where client_id = :clientId and status = 'ACTIVE'\"\n                        + WITHIN_FOLLOW_UP + \")\";",
+            "replace": "\"select exists (select 1 from client_link where client_id = :clientId and status = 'ACTIVE'\"\n                        + \")\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A ficha própria travada não é 403",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/OwnPlanController.java",
+            "find": "ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());\n        problem.setTitle(\"Ficha própria só para consulta\");",
+            "replace": "ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());\n        problem.setTitle(\"Ficha própria só para consulta\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "App: o vínculo encerrado também trava",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ownPlanForm.ts",
+            "find": "link.status === 'ACTIVE' && !link.expired && ",
+            "replace": "!link.expired && ",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "App: o acompanhamento vencido também trava",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ownPlanForm.ts",
+            "find": "link.status === 'ACTIVE' && !link.expired && ",
+            "replace": "link.status === 'ACTIVE' && ",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "App: a nutricionista também trava",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ownPlanForm.ts",
+            "find": " && link.professionalType === 'PERSONAL_TRAINER',",
+            "replace": ",",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "App: a ficha própria fica editável com personal ativo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/OwnPlanScreen.tsx",
+            "find": "                setLocked(followed);\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
+        }
+    ]
+}
