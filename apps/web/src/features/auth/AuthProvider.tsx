@@ -101,6 +101,10 @@ export function AuthProvider({ client, children }: { client: AuthClient; childre
                 markLoginRedirect();
                 return client.login(window.location.href);
             },
+            register() {
+                markLoginRedirect();
+                return client.register(window.location.href);
+            },
             logout() {
                 clearLoginRedirect();
                 return client.logout(`${window.location.origin}/`);

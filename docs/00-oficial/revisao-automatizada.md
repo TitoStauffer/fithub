@@ -139,6 +139,15 @@ o QA ou a publicação respondiam 403 até a hora virar (02/12/2026).
   isolada) e faz poucas leituras. O **Merge Readiness** também, porque o App não tem escrita em statuses.
 - Fonte: [agent-orchestration.yml](../../.github/workflows/agent-orchestration.yml) e o teste
   [workflow-contract.test.mjs](../../tools/github-reviewer/test/workflow-contract.test.mjs).
+- **Qual cota acabou (DEV-0281):** a cota do App é por instalação. Leituras e publicações dos dois PRs saem dela.
+  - Em 403 e 429, o `GitHubApiError` do
+    [github-api-client.ts](../../tools/github-reviewer/src/github-api-client.ts) traz o detalhe de `describeQuota`,
+    lido dos cabeçalhos `x-ratelimit-*` e `retry-after`.
+  - O detalhe é um destes três: "cota core esgotada até 23:05 UTC", "limite secundário, nova tentativa em 60s" ou
+    "cota core com 4200 restantes: não é cota".
+  - O Merge Readiness repete o detalhe na limitação ("HTTP 403, cota ...").
+  - Token, URL e corpo da resposta não entram. Sem cabeçalho de cota, a mensagem continua só com o status.
+  - Diante de um 403, leia esse detalhe antes de disparar de novo: cada novo disparo gasta a cota que está faltando.
 
 ## Contexto dos agentes
 

@@ -1,0 +1,124 @@
+{
+    "issue": "DEV-0258",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "entrada: com sessão vai para o onboarding",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "<Navigate to=\"/app\" replace />",
+            "replace": "<Navigate to=\"/onboarding\" replace />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "entrada: \"Entrar\" não leva ao login",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "onClick={() => void login()}",
+            "replace": "onClick={() => undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "entrada: \"Criar conta\" leva ao login",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "onClick={() => void register()}",
+            "replace": "onClick={() => void login()}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "entrada: a volta do login sem sessão não avisa",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "{status === 'failed' ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "entrada: o cabeçalho do topo aparece na entrada",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{inArea || start ? null : <Header />}",
+            "replace": "{inArea ? null : <Header />}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "sessão: o cadastro vai ao login",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/AuthProvider.tsx",
+            "find": "return client.register(window.location.href);",
+            "replace": "return client.login(window.location.href);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "keycloak: o cadastro abre o login",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/authClient.ts",
+            "find": "register: (returnTo) => keycloak.register({ redirectUri: returnTo }),",
+            "replace": "register: (returnTo) => keycloak.login({ redirectUri: returnTo }),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/authClient.test.ts"
+            ]
+        }
+    ]
+}

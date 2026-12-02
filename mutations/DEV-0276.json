@@ -1,0 +1,145 @@
+{
+    "issue": "DEV-0276",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Registros do paciente sem conferir o vínculo ativo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "        clientAccess.requireActiveLink(nutritionistAccount, clientId);\n        ProgressPeriod period = ProgressPeriod.of(from, to, LocalDate.now(clock.withZone(ZONE)));\n        if (ChronoUnit",
+            "replace": "        ProgressPeriod period = ProgressPeriod.of(from, to, LocalDate.now(clock.withZone(ZONE)));\n        if (ChronoUnit",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Registros de planos de outra nutricionista entram na leitura",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcMealLogRepository.java",
+            "find": "                          and plan_id in (select id from meal_plan where nutritionist_id = :nutritionistId)\n",
+            "replace": "                          and (cast(:nutritionistId as uuid) is not null)\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Período dos registros sem o limite de 45 dias",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_LOG_DAYS) {",
+            "replace": "if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > ProgressPeriod.MAX_DAYS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O limite recusa o período de exatamente 45 dias",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_LOG_DAYS) {",
+            "replace": "if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 >= MAX_LOG_DAYS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O dia não conta os registros",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DietAdherence.java",
+            "find": "                    logged += loggedOn(logs, plan.planId(), day);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietAdherenceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Os registrados passam das refeições prescritas",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DietAdherence.java",
+            "find": "prescribed, Math.min(logged, prescribed)));",
+            "replace": "prescribed, logged));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietAdherenceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Registro de outro plano conta no dia",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DietAdherence.java",
+            "find": "            if (log.planId().equals(planId) && log.day().equals(day)) {\n                logged++;",
+            "replace": "            if (log.day().equals(day)) {\n                logged++;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietAdherenceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

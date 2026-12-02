@@ -34,6 +34,8 @@ export interface AuthClient {
     init(): Promise<boolean>;
     /** Leva ao login do Keycloak e volta para `returnTo`. */
     login(returnTo: string): Promise<void>;
+    /** Leva ao cadastro do Keycloak, no mesmo fluxo do login, e volta para `returnTo` já com sessão (DEV-0258). */
+    register(returnTo: string): Promise<void>;
     /** Encerra a sessão no Keycloak e volta para `returnTo`. */
     logout(returnTo: string): Promise<void>;
     /**
@@ -90,6 +92,7 @@ export function createKeycloakClient(): AuthClient {
             return initialization;
         },
         login: (returnTo) => keycloak.login({ redirectUri: returnTo }),
+        register: (returnTo) => keycloak.register({ redirectUri: returnTo }),
         logout: (returnTo) => keycloak.logout({ redirectUri: returnTo }),
         async refresh(minValiditySeconds) {
             try {

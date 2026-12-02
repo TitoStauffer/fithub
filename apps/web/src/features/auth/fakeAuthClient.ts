@@ -41,6 +41,10 @@ export function fakeAuthClient(options: { user?: AuthUser; initError?: boolean }
             calls.push(`login:${returnTo}`);
             return Promise.resolve();
         },
+        register(returnTo) {
+            calls.push(`register:${returnTo}`);
+            return Promise.resolve();
+        },
         logout(returnTo) {
             calls.push(`logout:${returnTo}`);
             user = undefined;

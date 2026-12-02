@@ -25,5 +25,8 @@ public interface MealLogRepository {
     /** Os registros do paciente no plano, num dia, pela ordem das refeições. */
     List<MealLog> findByPlanAndDay(UUID clientId, UUID planId, LocalDate day);
 
+    /** Os registros do paciente no período, nos planos da nutricionista (DEV-0276), por dia e pela ordem das refeições. */
+    List<MealLog> findByClientInPeriod(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to);
+
     void delete(UUID id);
 }

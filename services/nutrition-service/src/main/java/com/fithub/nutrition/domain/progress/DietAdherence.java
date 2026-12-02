@@ -41,8 +41,11 @@ public final class DietAdherence {
     /** Um registro: o dia, o plano e como foi (DONE, PARTIAL ou SKIPPED). */
     public record Log(LocalDate day, UUID planId, String status) {}
 
-    /** Um dia do período: o feito (uma casa) e as refeições prescritas. */
-    public record Day(LocalDate day, BigDecimal done, int prescribed) {}
+    /**
+     * Um dia do período: o feito (uma casa), as refeições prescritas e quantas foram registradas. Com {@code logged}, o
+     * dia "não cumpriu" (registrou, mas nada feito) fica diferente do dia "sem registro" (DEV-0276).
+     */
+    public record Day(LocalDate day, BigDecimal done, int prescribed, int logged) {}
 
     /**
      * O resultado do período.
@@ -58,6 +61,7 @@ public final class DietAdherence {
         for (LocalDate day = period.from(); !day.isAfter(period.to()); day = day.plusDays(1)) {
             int prescribed = 0;
             BigDecimal done = BigDecimal.ZERO;
+            int logged = 0;
             LocalDate newestStart = null;
             for (PlanWindow plan : plans) {
                 int meals = mealsOn(plan, day);
@@ -69,10 +73,11 @@ public final class DietAdherence {
                         prescribed = meals;
                     }
                     done = done.add(doneOn(logs, plan.planId(), day));
+                    logged += loggedOn(logs, plan.planId(), day);
                 }
             }
             done = done.min(BigDecimal.valueOf(prescribed));
-            days.add(new Day(day, done.setScale(1, RoundingMode.HALF_UP), prescribed));
+            days.add(new Day(day, done.setScale(1, RoundingMode.HALF_UP), prescribed, Math.min(logged, prescribed)));
             totalDone = totalDone.add(done);
             totalPrescribed += prescribed;
         }
@@ -109,6 +114,17 @@ public final class DietAdherence {
             }
         }
         return done;
+    }
+
+    /** Os registros do plano no dia, de qualquer estado. */
+    private static int loggedOn(List<Log> logs, UUID planId, LocalDate day) {
+        int logged = 0;
+        for (Log log : logs) {
+            if (log.planId().equals(planId) && log.day().equals(day)) {
+                logged++;
+            }
+        }
+        return logged;
     }
 
     /** A feita vale 1, a parcial 0,5 e a não feita 0. */

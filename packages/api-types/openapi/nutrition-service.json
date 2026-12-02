@@ -52,6 +52,11 @@
             "description" : "Feita vale 1, parcial 0,5.",
             "type" : "number"
           },
+          "logged" : {
+            "description" : "Refeições registradas no dia, de qualquer estado (até as prescritas). Com done 0, logged maior que 0 é \"não cumpriu\" e logged 0 é \"sem registro\" (DEV-0276).",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "prescribed" : {
             "format" : "int32",
             "type" : "integer"
@@ -1347,6 +1352,83 @@
         },
         "summary" : "Edita a restrição alimentar do paciente",
         "tags" : [ "Restrições alimentares" ]
+      }
+    },
+    "/clients/{clientId}/meal-logs" : {
+      "get" : {
+        "operationId" : "listClientMealLogs",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "clientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MealLog"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Por dia e pela ordem das refeições."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Período invertido ou maior que 45 dias; o campo vem em errors."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é nutricionista."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem vínculo ativo com o paciente."
+          }
+        },
+        "summary" : "Os registros de refeição do paciente vinculado no período, nos planos da nutricionista (padrão: últimas 4 semanas; no máximo 45 dias)",
+        "tags" : [ "Evolução da dieta" ]
       }
     },
     "/clients/{clientId}/meal-plans" : {

@@ -20,10 +20,41 @@ export interface GitHubInstallationSession {
 }
 
 export class GitHubApiError extends Error {
-  constructor(readonly status: number) {
-    super(`GitHub API request failed (${status}).`);
+  /** DEV-0281: em 403 e 429, qual cota acabou e quando volta, lido dos cabeçalhos da resposta (nunca do token). */
+  readonly quota?: string;
+
+  constructor(readonly status: number, headers?: Headers) {
+    const quota = headers ? describeQuota(status, headers) : undefined;
+    super(`GitHub API request failed (${status}${quota ? `, ${quota}` : ''}).`);
     this.name = 'GitHubApiError';
+    this.quota = quota;
   }
+}
+
+/**
+ * Os cabeçalhos de cota do GitHub dizem se o 403/429 foi a cota primária esgotada (remaining 0, com o reset), o limite
+ * secundário (retry-after com cota sobrando) ou outro motivo, como permissão. Só os valores dos cabeçalhos entram na
+ * mensagem: nenhum token, URL ou corpo da resposta.
+ */
+export function describeQuota(status: number, headers: Headers): string | undefined {
+  if (status !== 403 && status !== 429) return undefined;
+  const resource = safeToken(headers.get('x-ratelimit-resource')) ?? 'desconhecida';
+  const remaining = Number(headers.get('x-ratelimit-remaining'));
+  const reset = Number(headers.get('x-ratelimit-reset'));
+  const retryAfter = Number(headers.get('retry-after'));
+  if (headers.get('x-ratelimit-remaining') !== null && remaining === 0) {
+    const until = Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString().slice(11, 16) : '?';
+    return `cota ${resource} esgotada até ${until} UTC`;
+  }
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return `limite secundário, nova tentativa em ${retryAfter}s`;
+  if (headers.get('x-ratelimit-remaining') !== null) return `cota ${resource} com ${remaining} restantes: não é cota`;
+  // Sem cabeçalho de cota, a mensagem fica como antes: só o status.
+  return undefined;
+}
+
+/** Só letras, números, traço e sublinhado: o valor vem de fora e vai para log. */
+function safeToken(value: string | null): string | undefined {
+  return value && /^[\w-]{1,40}$/.test(value) ? value : undefined;
 }
 
 export async function createGitHubInstallationSession(
@@ -93,7 +124,7 @@ export async function requestGitHubApi<T = Record<string, unknown>>(
       await retryDelay(attempt, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined);
       continue;
     }
-    if (!response.ok) throw new GitHubApiError(response.status);
+    if (!response.ok) throw new GitHubApiError(response.status, response.headers);
     const payload: unknown = options.maxResponseBytes === undefined
       ? await response.json().catch(() => ({}))
       : await readBoundedJson(response, options.maxResponseBytes);
@@ -149,7 +180,7 @@ export async function requestGitHubText(
       await retryDelay(attempt, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined);
       continue;
     }
-    if (!response.ok) throw new GitHubApiError(response.status);
+    if (!response.ok) throw new GitHubApiError(response.status, response.headers);
     return response.text();
   }
   throw new Error('GitHub API request exhausted its retry attempts.');

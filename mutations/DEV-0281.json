@@ -1,0 +1,89 @@
+{
+    "issue": "DEV-0281",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O erro do JSON não leva os cabeçalhos de cota",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "    if (!response.ok) throw new GitHubApiError(response.status, response.headers);\n    const payload",
+            "replace": "    if (!response.ok) throw new GitHubApiError(response.status);\n    const payload",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Cota esgotada não é reconhecida",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "if (headers.get('x-ratelimit-remaining') !== null && remaining === 0) {",
+            "replace": "if (headers.get('x-ratelimit-remaining') !== null && remaining < 0) {",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Limite secundário não é reconhecido",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "  if (Number.isFinite(retryAfter) && retryAfter > 0) return `limite secundário, nova tentativa em ${retryAfter}s`;\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O detalhe vale para qualquer status, não só 403 e 429",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "  if (status !== 403 && status !== 429) return undefined;\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O recurso da cota entra sem filtro",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "return value && /^[\\w-]{1,40}$/.test(value) ? value : undefined;",
+            "replace": "return value ?? undefined;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O Merge Readiness não mostra o detalhe da cota",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/merge-readiness.ts",
+            "find": "const statusDetail = typeof status === 'number' ? ` (HTTP ${status}${quotaDetail})` : '';",
+            "replace": "const statusDetail = typeof status === 'number' ? ` (HTTP ${status})` : '';",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}
