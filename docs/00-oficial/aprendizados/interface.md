@@ -95,3 +95,19 @@ primeiro toque e o segundo; o aceite explícito (FR-11, LGPD) é o que está na 
     confere que a troca não sai. Mutante M9 de `mutations/DEV-0227.json`.
   - **Prevenção:** ao acrescentar um botão que reenvia um pedido com consentimento, copiar a condição do botão
     original e testar com a caixa desmarcada.
+
+## dado-auxiliar-nao-impede-a-tela
+
+**Regra:** quando a tela lê de outro serviço só um dado auxiliar (um aviso, uma trava de interface) e a regra de verdade
+está na API do serviço principal, a falha da leitura auxiliar não impede a tela de abrir. Ela assume o padrão que deixa a
+API decidir, e a API explica a recusa.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #495, no SHA `b1f0233` (LOW) — DEV-0256 (#470) · **PR:** #495
+  - **Impacto:** "Minha ficha" passou a ler os vínculos do client-service num `Promise.all` com as fichas do training;
+    com o client-service fora do ar, a tela não mostrava nem a ficha.
+  - **Correção:** a leitura dos vínculos cai em "sem personal" na falha, e o teste confere a tela editável; mutante M12
+    de `mutations/DEV-0256.json`.
+  - **Prevenção:** ao juntar leituras de serviços diferentes numa tela, decidir para cada uma o que acontece quando ela
+    falha, e testar a falha da que não é essencial.

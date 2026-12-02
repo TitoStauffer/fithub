@@ -240,6 +240,18 @@ describe('minha ficha', () => {
         expect(screen.queryByRole('button', { name: 'Salvar ficha' })).toBeNull();
     });
 
+    it('sem os vínculos, a ficha abre para editar e a API decide', async () => {
+        const plans = api({
+            followedByPersonal: jest.fn(async () => {
+                throw new Error('client-service fora do ar');
+            }),
+        });
+        await render(<OwnPlanScreen api={plans} now={NOW} onDone={jest.fn()} />);
+
+        expect(await screen.findByLabelText('Nome da ficha')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Salvar ficha' })).toBeOnTheScreen();
+    });
+
     it('só o personal ativo com o acompanhamento em dia trava a ficha própria', () => {
         const link = {
             id: 'l-1',

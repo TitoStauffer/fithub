@@ -104,6 +104,10 @@ class OwnPlanLockedApiTest extends ServiceIntegrationTest {
 
     /** Vínculo do cliente com um personal novo; a data do acompanhamento é nula ou {@code followUpUntil}. */
     private void personal(String status, LocalDate followUpUntil) {
+        personal(client, status, followUpUntil);
+    }
+
+    private void personal(UUID client, String status, LocalDate followUpUntil) {
         jdbc.sql("""
                         insert into client_link (link_id, client_id, professional_id, status, activated_at,
                                                  ended_at, follow_up_until, follow_up_at)
@@ -190,6 +194,19 @@ class OwnPlanLockedApiTest extends ServiceIntegrationTest {
         update(planId, "Editada").andExpect(status().isOk());
         publish(planId).andExpect(status().isOk());
         create("Outra").andExpect(status().isCreated());
+    }
+
+    /**
+     * O personal ativo de outro aluno não trava a ficha deste (Code Review do PR #495): o vínculo do outro é gravado
+     * dentro do próprio teste, sem depender da ordem dos testes no banco compartilhado.
+     */
+    @Test
+    void anotherClientsPersonalDoesNotLockTheOwnPlan() throws Exception {
+        personal(UUID.randomUUID(), "ACTIVE", TODAY.plusDays(30));
+
+        String planId = ownPlan("Minha ficha");
+        update(planId, "Editada").andExpect(status().isOk());
+        publish(planId).andExpect(status().isOk());
     }
 
     @Test

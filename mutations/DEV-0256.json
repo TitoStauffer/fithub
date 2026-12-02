@@ -188,6 +188,43 @@
                 "--ci",
                 "src/features/workouts/ownPlan.test.tsx"
             ]
+        },
+        {
+            "id": "M11",
+            "description": "A ficha própria trava pelo personal de qualquer aluno",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "\"select exists (select 1 from client_link where client_id = :clientId and status = 'ACTIVE'\"\n                        + WITHIN_FOLLOW_UP + \")\";",
+            "replace": "\"select exists (select 1 from client_link where status = 'ACTIVE'\"\n                        + WITHIN_FOLLOW_UP + \")\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest#anotherClientsPersonalDoesNotLockTheOwnPlan",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "App: sem os vínculos, a tela não carrega",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/OwnPlanScreen.tsx",
+            "find": "                api.followedByPersonal().catch(() => false),",
+            "replace": "                api.followedByPersonal(),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
         }
     ]
 }

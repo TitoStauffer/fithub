@@ -145,6 +145,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     `where` e do `coalesce` (M35 a M40 de `mutations/DEV-0240.json`).
   - **Prevenção:** mutante que apaga uma expressão com `or` ou `and` não prova cada termo. Na tabela, uma linha por
     termo, com o caso que só ele recusa; o "nulo de antes da mudança" é um caso por si.
+- **Revisão:** Code Review do PR #495, no SHA `b1f0233` (MEDIUM) — DEV-0256 (#470) · **PR:** #495
+  - **Impacto:** o `followedByPersonal` do training tinha mutante para o estado e para a data do acompanhamento, mas não
+    para o `client_id = :clientId`. Sem ele, o personal de um aluno travaria a ficha de todos; o teste só pegaria isso
+    se outro teste tivesse gravado antes um vínculo ativo no banco compartilhado.
+  - **Correção:** `anotherClientsPersonalDoesNotLockTheOwnPlan` grava o vínculo de outro aluno no próprio teste;
+    mutante M11 de `mutations/DEV-0256.json`, rodando só esse teste.
+  - **Prevenção:** o filtro pelo dono (`client_id`, `professional_id`) também é termo. O caso que o prova grava, no
+    próprio teste, a linha de outra pessoa que passaria sem ele; não conta com dado deixado por outro teste.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

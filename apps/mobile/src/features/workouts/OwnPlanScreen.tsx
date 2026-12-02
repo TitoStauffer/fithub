@@ -60,7 +60,12 @@ export function OwnPlanScreen({
     useEffect(() => {
         let active = true;
         const load = async () => {
-            const [plans, followed] = await Promise.all([api.list(), api.followedByPersonal()]);
+            // Sem os vínculos (client-service fora do ar), a tela abre editável e a API decide: com personal ativo, ela
+            // responde 403 com a explicação (Code Review do PR #495).
+            const [plans, followed] = await Promise.all([
+                api.list(),
+                api.followedByPersonal().catch(() => false),
+            ]);
             const found = current(plans) ?? null;
             const ids = new Set(
                 (found?.divisions ?? []).flatMap((division) =>
