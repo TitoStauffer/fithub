@@ -502,8 +502,8 @@ describe('do treino de hoje ao próximo treino', () => {
             />,
         );
 
+        // O Treino abre na seção Hoje (DEV-0249).
         await user.press(await screen.findByRole('button', { name: 'Treino, aba 2 de 5' }));
-        await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
         await user.press(await screen.findByRole('button', { name: 'Começar treino' }));
         await user.press(await screen.findByRole('button', { name: 'Finalizar treino' }));
 

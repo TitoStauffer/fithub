@@ -6,7 +6,8 @@ export { Choice, Choices, Field } from './Field';
 export { FontGate } from './FontGate';
 export { Illustration, type IllustrationName } from './Illustration';
 export { LineChart } from './LineChart';
-export { Screen, ScreenFooter } from './Screen';
+export { Screen, ScreenFooter, ScreenTop } from './Screen';
+export { SectionTabs } from './SectionTabs';
 export { Alert, Text, type TextProps } from './Text';
 export {
     iconSize,
