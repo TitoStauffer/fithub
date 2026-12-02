@@ -1,10 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestGitHubApi, requestGitHubText } from '../dist/github-api-client.js';
+import { describeQuota, GitHubApiError, requestGitHubApi, requestGitHubText } from '../dist/github-api-client.js';
 
 function response(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), { status, headers });
 }
+
+// DEV-0281: o 403/429 diz qual cota acabou e quando volta, só com os cabeçalhos da resposta.
+test('a 403 with the quota exhausted names the resource and when it resets, without the token', async () => {
+  const reset = Date.UTC(2026, 11, 2, 23, 5) / 1000;
+  const error = await requestGitHubApi(async () => response({ message: 'API rate limit exceeded for installation' }, 403, {
+    'x-ratelimit-resource': 'core', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset),
+  }), '/repos/TitoStauffer/fithub/pulls/1', 'ghs_secret-token').catch((caught) => caught);
+
+  assert.ok(error instanceof GitHubApiError);
+  assert.equal(error.status, 403);
+  assert.equal(error.quota, 'cota core esgotada até 23:05 UTC');
+  assert.equal(error.message, 'GitHub API request failed (403, cota core esgotada até 23:05 UTC).');
+  assert.doesNotMatch(error.message, /ghs_secret-token|rate limit exceeded|fithub\/pulls/);
+});
+
+test('the quota detail separates the secondary limit, a 403 that is not quota and a missing header', () => {
+  const headers = (values) => new Headers(values);
+  assert.equal(describeQuota(403, headers({ 'x-ratelimit-remaining': '4200', 'retry-after': '60' })), 'limite secundário, nova tentativa em 60s');
+  assert.equal(describeQuota(429, headers({ 'retry-after': '30' })), 'limite secundário, nova tentativa em 30s');
+  assert.equal(describeQuota(403, headers({ 'x-ratelimit-resource': 'core', 'x-ratelimit-remaining': '4200' })), 'cota core com 4200 restantes: não é cota');
+  assert.equal(describeQuota(403, headers({})), undefined);
+  assert.equal(describeQuota(404, headers({ 'x-ratelimit-remaining': '0' })), undefined);
+  // O recurso vem de fora e vai para log: valor estranho vira "desconhecida".
+  assert.equal(describeQuota(403, headers({ 'x-ratelimit-resource': 'core token=abc', 'x-ratelimit-remaining': '0' })), 'cota desconhecida esgotada até ? UTC');
+});
 
 test('retries transient reads with a bounded number of attempts', async () => {
   let calls = 0;

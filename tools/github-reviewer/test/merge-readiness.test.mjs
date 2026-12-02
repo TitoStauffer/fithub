@@ -101,7 +101,7 @@ function fixture(overrides = {}) {
       } } } } });
     }
     if (parsed.pathname === '/repos/owner/repo/branches/master/protection') {
-      if (data.protectionStatus !== 200) return response({}, data.protectionStatus);
+      if (data.protectionStatus !== 200) return response({}, data.protectionStatus, data.protectionHeaders ?? {});
       const requiredStatusChecks = data.requiredCheckAppId
         ? { checks: [{ context: 'PR title', app_id: data.requiredCheckAppId }] }
         : { contexts: data.requiredContexts };
@@ -125,8 +125,8 @@ function fixture(overrides = {}) {
   };
 }
 
-function response(payload, status = 200) {
-  return new Response(JSON.stringify(payload), { status });
+function response(payload, status = 200, headers = {}) {
+  return new Response(JSON.stringify(payload), { status, headers });
 }
 
 for (const [scenario, reviewerChecks] of [
@@ -541,6 +541,19 @@ test('returns INCONCLUSIVE when branch protection cannot be read', async () => {
 
   assert.equal(result.status, 'INCONCLUSIVE');
   assert.match(result.limitations.join(' '), /Branch protection indisponível \(HTTP 403\)/);
+});
+
+// DEV-0281: a limitação diz se o 403 foi a cota esgotada, e até quando.
+test('an API 403 from an exhausted quota shows the resource and the reset in the limitation', async () => {
+  const reset = Date.UTC(2026, 11, 2, 23, 5) / 1000;
+  const subject = fixture({
+    protectionStatus: 403,
+    protectionHeaders: { 'x-ratelimit-resource': 'core', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) },
+  });
+  const result = await subject.evaluate();
+
+  assert.equal(result.status, 'INCONCLUSIVE');
+  assert.match(result.limitations.join(' '), /Branch protection indisponível \(HTTP 403, cota core esgotada até 23:05 UTC\)/);
 });
 
 test('returns INCONCLUSIVE on GitHub API failures without exposing response details', async () => {

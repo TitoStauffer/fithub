@@ -570,7 +570,10 @@ function summarizeProtection(protection: BranchProtection): Record<string, unkno
 
 function describeFailure(label: string, error: unknown): string {
   const status = asRecord(error)?.status;
-  const statusDetail = typeof status === 'number' ? ` (HTTP ${status})` : '';
+  // DEV-0281: com o detalhe da cota, o relatório diz se o 403 foi cota esgotada, limite secundário ou outro motivo.
+  const quota = asRecord(error)?.quota;
+  const quotaDetail = typeof quota === 'string' && quota.length > 0 ? `, ${quota}` : '';
+  const statusDetail = typeof status === 'number' ? ` (HTTP ${status}${quotaDetail})` : '';
   return `${label} indisponível${statusDetail}; não foi possível confirmar as evidências.`;
 }
 
