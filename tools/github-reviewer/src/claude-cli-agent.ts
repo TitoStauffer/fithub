@@ -259,7 +259,7 @@ export function parseClaudeObservation(observation: ClaudeStreamObservation): Cl
   return result as unknown as ClaudeAgentResult;
 }
 
-function claudeEnvironment(): NodeJS.ProcessEnv {
+export function claudeEnvironment(): NodeJS.ProcessEnv {
   // Credentials for Claude Code live under the user profile; GitHub tokens are never forwarded.
   const allowed = [
     'PATH', 'Path', 'PATHEXT', 'SystemRoot', 'WINDIR', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'HOME',

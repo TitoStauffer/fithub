@@ -138,6 +138,11 @@ jobs:
         working-directory: .
         run: node --test tools/repo-checks/ci-scripts.test.mjs tools/repo-checks/mutations.test.mjs
 
+      # Asserção que falha quando um UUID aleatório contém o trecho (DEV-0273).
+      - name: Check fragile test asserts
+        working-directory: .
+        run: node tools/repo-checks/check-fragile-asserts.mjs services libs
+
       # Mutantes declarados em mutations/<CHAVE>.json alterados no PR, área tools (DEV-0116).
       - name: Mutation (tools)
         working-directory: .

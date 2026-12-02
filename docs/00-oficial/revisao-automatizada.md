@@ -43,7 +43,11 @@ etapas verificadas vão para o QA.
   ([check-skipped-tests.mjs](../../tools/repo-checks/check-skipped-tests.mjs)) nos
   relatórios JUnit. Teste pulado precisa de `DEV-xxxx` na justificativa, e sem
   nenhum teste a guarda falha. O JUnit do Vitest não grava motivo, então nos apps
-  a issue vai no nome do teste: `it.skip('motivo DEV-xxxx', ...)`. Desde a DEV-0020
+  a issue vai no nome do teste: `it.skip('motivo DEV-xxxx', ...)`.
+- O `GitHub Reviewer` roda a guarda de asserção frágil
+  ([check-fragile-asserts.mjs](../../tools/repo-checks/check-fragile-asserts.mjs), DEV-0273) nos testes Java de
+  `services/` e `libs/`: `doesNotContain` com trecho que cabe num UUID reprova, porque falha quando o id aleatório o
+  contém. A ausência de um dado se confere pelo campo do JSON. Desde a DEV-0020
   o `Apps` exige relatório (o `apps/web` publica em `reports/junit.xml`) e roda
   lint, typecheck, testes e build.
 - Snapshots de CI (`CI_SNAPSHOT_PATHS`):
@@ -107,6 +111,34 @@ nas evidências.
   `readPullRequestDiff`, `synthesizeDiffFromFiles`, `MAX_SOURCE_FILES`, `summarizeNpmLockfile` e
   `summarizePnpmLockfile`; teto do diff em
   [agent-stage-cli.ts](../../tools/github-reviewer/src/agent-stage-cli.ts).
+
+## Cota da API dos agentes (DEV-0274)
+
+O `github.token` do Actions tem 1.000 requisições por hora para o repositório inteiro, divididas com o CI, o
+Merge Readiness e o quadro. Com dois PRs em revisão ao mesmo tempo, a cota acabava no meio da hora, e o Code Review,
+o QA ou a publicação respondiam 403 até a hora virar (02/12/2026).
+
+- O **Code Review** e o **QA** geram no próprio job um token de instalação do GitHub App
+  (`actions/create-github-app-token`), com cota própria de pelo menos 5.000 por hora. Ele é só de leitura (contents,
+  pull-requests, checks, actions e issues), vale só para este repositório e expira em 1 hora.
+- O token nunca chega ao modelo: o Claude recebe só a lista fechada do `claudeEnvironment`
+  ([claude-cli-agent.ts](../../tools/github-reviewer/src/claude-cli-agent.ts)), e um teste prova isso.
+- As **publicações** leem com o token de instalação que já geram para escrever: sem `GITHUB_TOKEN` no passo, o
+  [agent-publish-cli.ts](../../tools/github-reviewer/src/agent-publish-cli.ts) usa
+  `contextToken = process.env.GITHUB_TOKEN?.trim() || session.installationToken`, e a sessão do App vem de
+  `createGitHubInstallationSession` no mesmo arquivo. Os segredos do App (`FITHUB_APP_ID`,
+  `FITHUB_APP_INSTALLATION_ID` e `FITHUB_APP_PRIVATE_KEY`) continuam nos três passos de publicação.
+  As mesmas credenciais, sem `contextToken`, vão para três pontos, e todos caem no token de instalação:
+  - o [github-report-publisher.ts](../../tools/github-reviewer/src/github-report-publisher.ts) (modo `report` do QA,
+    do Quality Gate e do Code Review INCONCLUSIVE): `contextToken = this.options.contextToken || installationToken`;
+  - o [approval-checklist.ts](../../tools/github-reviewer/src/approval-checklist.ts) (`syncApprovalCheckbox`):
+    `contextToken = options.credentials.contextToken?.trim() || session.installationToken`;
+  - o `createGitHubInstallationSession` do [github-api-client.ts](../../tools/github-reviewer/src/github-api-client.ts),
+    que gera a sessão só com `appId`, `privateKey` e `installationId` e não lê o `contextToken`.
+- O **Quality Gate** continua com o `github.token`, porque o job dele não tem secrets (consolidação determinística
+  isolada) e faz poucas leituras. O **Merge Readiness** também, porque o App não tem escrita em statuses.
+- Fonte: [agent-orchestration.yml](../../.github/workflows/agent-orchestration.yml) e o teste
+  [workflow-contract.test.mjs](../../tools/github-reviewer/test/workflow-contract.test.mjs).
 
 ## Contexto dos agentes
 

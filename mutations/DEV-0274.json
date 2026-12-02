@@ -1,0 +1,61 @@
+{
+    "issue": "DEV-0274",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O Code Review lê com o github.token",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}\n          FITHUB_APP_BOT_LOGIN: ${{ vars.FITHUB_APP_BOT_LOGIN }}\n          AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}\n          AGENT_STAGE: codeReview",
+            "replace": "          GITHUB_TOKEN: ${{ github.token }}\n          FITHUB_APP_BOT_LOGIN: ${{ vars.FITHUB_APP_BOT_LOGIN }}\n          AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}\n          AGENT_STAGE: codeReview",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O token do App ganha escrita",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          permission-contents: read\n          permission-pull-requests: read\n          permission-checks: read\n          permission-actions: read\n          permission-issues: read\n\n      - name: Run Agent Code Review",
+            "replace": "          permission-contents: read\n          permission-pull-requests: write\n          permission-checks: read\n          permission-actions: read\n          permission-issues: read\n\n      - name: Run Agent Code Review",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O token do App vale para todos os repositórios",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          repositories: ${{ github.event.repository.name }}\n          permission-contents: read\n          permission-pull-requests: read\n          permission-checks: read\n          permission-actions: read\n          permission-issues: read\n\n      - name: Run Agent QA",
+            "replace": "          permission-contents: read\n          permission-pull-requests: read\n          permission-checks: read\n          permission-actions: read\n          permission-issues: read\n\n      - name: Run Agent QA",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O Claude recebe o token do GitHub",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/claude-cli-agent.ts",
+            "find": "    'APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP', 'CLAUDE_CONFIG_DIR',",
+            "replace": "    'APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP', 'CLAUDE_CONFIG_DIR', 'GITHUB_TOKEN',",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}

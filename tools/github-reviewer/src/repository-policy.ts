@@ -74,6 +74,8 @@ export const CI_SNAPSHOT_PATHS: readonly string[] = [
   'tools/repo-checks/ci-changes.mjs',
   'tools/repo-checks/check-skipped-tests.mjs',
   'tools/repo-checks/mutations.mjs',
+  // Guarda de asserção frágil nos testes Java (DEV-0273).
+  'tools/repo-checks/check-fragile-asserts.mjs',
   // Scripts lint, typecheck, test e build que o job Apps roda por `pnpm -r` (DEV-0020, DEV-0021, DEV-0022).
   'apps/web/package.json',
   'apps/mobile/package.json',
