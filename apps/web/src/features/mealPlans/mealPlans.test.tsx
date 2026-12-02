@@ -420,7 +420,7 @@ describe('planos alimentares do paciente', () => {
                                     },
                                 ],
                             }),
-                            savedItem({ foodId: BEANS, foodName: 'Feijão, carioca, cozido', amount: 50 }),
+                            savedItem({ foodId: BEANS, foodName: 'Feijão, carioca, cozido', amount: 62.5 }),
                         ],
                         total: amounts(166, 4.9),
                     },
@@ -432,7 +432,7 @@ describe('planos alimentares do paciente', () => {
             body: {
                 id: BEANS,
                 name: 'Feijão, carioca, cozido',
-                measures: [{ id: 'm-ladle', name: 'Concha', amount: 25 }],
+                measures: [{ id: 'm-ladle', name: 'Concha', amount: 22.5 }],
             },
         });
         replies.set(`PUT /meal-plans/${PLAN}`, { status: 200, body: plan() });
@@ -440,12 +440,17 @@ describe('planos alimentares do paciente', () => {
         renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
 
         const rice = await screen.findByRole('article', { name: 'Arroz, tipo 1, cozido' });
+        // A quantidade salva e a medida caseira usam a vírgula decimal (DEV-0221).
+        expect(
+            within(screen.getByRole('article', { name: 'Feijão, carioca, cozido' })).getByText(/^62,5 g: /),
+        ).toBeInTheDocument();
         await user.click(
             within(rice).getByRole('button', { name: 'Remover a alternativa Macarrão, trigo, cozido' }),
         );
         await user.click(within(rice).getByRole('button', { name: 'Descer' }));
         const beans = screen.getByRole('article', { name: 'Feijão, carioca, cozido' });
         await user.click(within(beans).getByRole('button', { name: 'Usar medida caseira' }));
+        expect(await within(beans).findByRole('option', { name: 'Concha (22,5 g)' })).toBeInTheDocument();
         await user.selectOptions(
             await within(beans).findByLabelText('Medida caseira de Feijão, carioca, cozido'),
             'm-ladle',

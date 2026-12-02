@@ -13,6 +13,7 @@ import { PlansSection } from '@/features/plans/PlansSection';
 import { RestrictionsSection } from '@/features/restrictions/RestrictionsSection';
 import { PhotoComparison } from '@/features/assessments/PhotoComparison';
 import { ClientProgressSection } from '@/features/progress/ClientProgressSection';
+import { measureText } from '@/lib/number';
 import { PatientProgressSection } from '@/features/progress/PatientProgressSection';
 import { AccessEndedError } from '@/lib/clientApi';
 
@@ -93,7 +94,7 @@ export function ClientDetailPage() {
                         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                             <span>{profile.data.age} anos</span>
                             <span>Gênero: {GENDERS[profile.data.gender ?? ''] ?? '—'}</span>
-                            <span>Altura: {profile.data.heightCm} cm</span>
+                            <span>Altura: {measureText(profile.data.heightCm)} cm</span>
                             <span>Objetivo: {GOALS[profile.data.goal ?? ''] ?? '—'}</span>
                             {link?.startedAt ? (
                                 <span>

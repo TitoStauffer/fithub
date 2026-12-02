@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { messageOf } from '@/features/clients/messages';
 import { useClientApi } from '@/features/clients/useClientApi';
+import { measureText } from '@/lib/number';
 
 import { ORIGINS } from './assessmentForm';
 
@@ -56,12 +57,14 @@ export function AssessmentHistory({ clientId }: { clientId: string }) {
                                         : ''}
                                 </TableCell>
                                 <TableCell>{TYPES[assessment.type ?? ''] ?? ''}</TableCell>
-                                <TableCell className="whitespace-nowrap">{assessment.weightKg} kg</TableCell>
+                                <TableCell className="whitespace-nowrap">
+                                    {measureText(assessment.weightKg)} kg
+                                </TableCell>
                                 <TableCell>
                                     {(assessment.bodyFat ?? []).map((estimate) => (
                                         <p key={estimate.origin}>
                                             {ORIGINS[estimate.origin ?? ''] ?? estimate.origin}:{' '}
-                                            {estimate.percent}%
+                                            {measureText(estimate.percent)}%
                                         </p>
                                     ))}
                                 </TableCell>

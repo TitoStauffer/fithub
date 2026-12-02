@@ -194,11 +194,11 @@ describe('histórico', () => {
             within(rows[0] as HTMLElement)
                 .getAllByRole('cell')
                 .map((cell) => cell.textContent),
-        ).toEqual(['22/11/2026', 'Online', '64 kg', 'Marinha (online): 26.1%']);
+        ).toEqual(['22/11/2026', 'Online', '64 kg', 'Marinha (online): 26,1%']);
         expect(
             within(rows[1] as HTMLElement)
                 .getAllByRole('cell')
                 .map((cell) => cell.textContent),
-        ).toEqual(['20/11/2026', 'Presencial', '64.5 kg', 'Pollock 3 dobras: 24.4%Bioimpedância: 25%']);
+        ).toEqual(['20/11/2026', 'Presencial', '64,5 kg', 'Pollock 3 dobras: 24,4%Bioimpedância: 25%']);
     });
 });

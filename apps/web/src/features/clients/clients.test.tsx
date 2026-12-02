@@ -96,7 +96,7 @@ const PROFILE = {
     birthDate: '1990-11-24',
     age: 35,
     gender: 'FEMALE',
-    heightCm: 165,
+    heightCm: 165.5,
     goal: 'HYPERTROPHY',
 };
 const HEALTH = { conditions: ['HYPERTENSION'], notes: 'joelho', updatedAt: '2026-11-23T12:00:00Z' };
@@ -402,6 +402,8 @@ describe('clientes', () => {
         renderAt(`/app/clientes/${CLIENT}`);
 
         expect(await screen.findByText('35 anos')).toBeInTheDocument();
+        // A altura usa a vírgula decimal, como o resto do produto (DEV-0221).
+        expect(screen.getByText('Altura: 165,5 cm')).toBeInTheDocument();
         expect(screen.getByText('Objetivo: Hipertrofia')).toBeInTheDocument();
         // O cabeçalho mostra desde quando o cliente está vinculado (DEV-0214).
         expect(await screen.findByText('Vinculado desde 23/11/2026')).toBeInTheDocument();
