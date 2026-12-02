@@ -15,7 +15,7 @@ Esta política explica como o FitHub trata dados pessoais, de acordo com a Lei G
 
 | Quem | Dados | Para quê |
 |---|---|---|
-| Todos | Nome e e-mail da conta | Login, recuperação de senha e avisos da conta |
+| Todos | Nome e e-mail da conta | Login, recuperação de senha e avisos da conta, como o aviso 7 dias antes do fim do acompanhamento (para o cliente e para o profissional do vínculo) |
 | Convidado | E-mail informado pelo profissional no convite, mesmo sem conta | Enviar o convite (vale 7 dias) |
 | Cliente | Data de nascimento, gênero, altura e objetivo | Perfil e cálculos (idade, % de gordura) |
 | Cliente | Perfil de saúde: condições e observações (dado sensível) | Orientar o profissional vinculado com segurança |
@@ -64,7 +64,8 @@ Não coletamos IP nem identificador do aparelho no consentimento.
 
 - **Enquanto a conta existir.**
 - **Quando você exclui a conta,** apagamos de vez, em minutos, tudo o que é seu: perfil, saúde, avaliações, fotos,
-  treinos e refeições registrados, recordes, restrições, ficha própria, vínculos, consentimentos e o login. Não há
+  treinos e refeições registrados, recordes, restrições, ficha própria, vínculos, consentimentos, o e-mail guardado
+  para os avisos e o login. Não há
   prazo para desistir nem como recuperar a conta.
 - **As fichas e os planos que o profissional criou** continuam com ele, sem nada que identifique você.
 - **Cópias de segurança** guardam o dado apagado por no máximo 30 dias, até expirarem. Nesse prazo guardamos só o

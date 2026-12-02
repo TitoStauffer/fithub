@@ -123,6 +123,21 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - O que o cliente já tem continua visível, na exportação e excluível (FR-62). A avaliação presencial é do
   profissional vinculado e não passa por esse limite.
 
+## Aviso do fim do acompanhamento (DEV-0244, FR-63)
+
+- **E-mail das contas** (`account_email`, V22, decisão do Tito em 01/12/2026): a claim `email` do token é gravada
+  quando o cliente cria ou edita o perfil e aceita um convite, e quando o profissional lê ou troca o código pessoal e
+  cria um convite. Todo vínculo nasce do código ou do convite. Token sem e-mail, ou com mais de 320 caracteres, não
+  grava nada; o mesmo e-mail não regrava a linha.
+- **Rotina** (`fithub.links.notice-interval`, padrão 1 h): os vínculos ativos com a data do acompanhamento entre hoje e
+  daqui a 7 dias (America/Sao_Paulo) mandam um e-mail ao cliente e outro ao profissional, para quem tem e-mail guardado.
+  O texto traz os nomes, o tipo do profissional e a data, sem dado de saúde.
+- **Uma vez:** cada aviso (vínculo, data e destinatário) é reservado em `follow_up_notice` antes do envio, com chave
+  única; com duas instâncias, só quem reservou envia. Uma renovação traz uma data nova e um aviso novo. O envio que falha
+  libera a reserva para a próxima rodada e não para os outros. A conta sem e-mail recebe o aviso quando o e-mail chegar,
+  se ainda estiver na janela.
+- O log traz só a quantidade de avisos, nunca endereços nem nomes.
+
 ## Leitura pelo profissional vinculado (DEV-0040)
 
 | Rota | Quem | Resposta |
@@ -191,8 +206,10 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 
-- **Sai de vez, em uma transação:** perfil, saúde, avaliações e fotos registradas, vínculos e consentimentos, e o
-  e-mail dos convites que o cliente aceitou ou que estavam pendentes para o e-mail do token.
+- **Sai de vez, em uma transação:** perfil, saúde, avaliações e fotos registradas, vínculos e consentimentos (com os
+  avisos do acompanhamento, em cascata), o e-mail guardado para o aviso (DEV-0244) e o e-mail dos convites que o
+  cliente aceitou ou que estavam pendentes para o e-mail do token. Se a conta também é de profissional, o e-mail volta a
+  ser guardado na próxima leitura do código pessoal.
 - **Na mesma transação:** o `ContaExcluida` (`client.account-deleted.v1`, só o id) vai para o outbox, e o id entra na
   lista `deleted_account` (V13). O evento sai sempre, mesmo sem nada aqui, porque training e nutrition podem ter
   dado do cliente.
@@ -211,7 +228,7 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 |---|---|---|
 | `GET /clients/me/export` | cliente | Todos os dados que o client-service tem do cliente do token |
 
-- **O que entra:** perfil, perfil de saúde, avaliações com as fotos (URL pré-assinada de 5 minutos), vínculos ativos
+- **O que entra:** o e-mail guardado para o aviso do acompanhamento (DEV-0244), perfil, perfil de saúde, avaliações com as fotos (URL pré-assinada de 5 minutos), vínculos ativos
   e encerrados com o consentimento de cada um (escopo, versão do termo e data) e as leituras do perfil de saúde pelos
   profissionais (quem e quando, sem o conteúdo).
 - O app junta esta exportação com a do training (DEV-0166) e a do nutrition (DEV-0167), na tela da DEV-0168.

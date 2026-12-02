@@ -123,6 +123,12 @@ class ClientExportController {
     record ExportResponse(
             Instant exportedAt,
 
+            @Schema(
+                    description =
+                            "E-mail da conta guardado para o aviso do fim do acompanhamento (DEV-0244); ausente se"
+                                    + " o serviço não o tem.")
+            String email,
+
             @Schema(description = "Ausente se a conta ainda não tem perfil.")
             ClientProfileController.ProfileResponse profile,
 
@@ -148,6 +154,7 @@ class ClientExportController {
         static ExportResponse of(ExportClientData.Export export) {
             return new ExportResponse(
                     export.exportedAt(),
+                    export.email().orElse(null),
                     export.profile()
                             .map(ClientProfileController.ProfileResponse::of)
                             .orElse(null),

@@ -71,6 +71,10 @@ class JdbcAccountErasure implements AccountErasure {
         jdbc.sql("delete from client_profile where account_id = :account")
                 .param("account", account)
                 .update();
+        // O e-mail guardado para o aviso do acompanhamento (DEV-0244); os avisos saem com o vínculo, em cascata.
+        jdbc.sql("delete from account_email where account_id = :clientId")
+                .param("clientId", clientId)
+                .update();
     }
 
     @Override

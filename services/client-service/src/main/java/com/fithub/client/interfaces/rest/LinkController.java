@@ -1,6 +1,7 @@
 package com.fithub.client.interfaces.rest;
 
 import com.fithub.client.application.AcceptInvitation;
+import com.fithub.client.application.AccountContacts;
 import com.fithub.client.application.ManageInvitations;
 import com.fithub.client.application.ManageLinks;
 import com.fithub.client.domain.invitation.InvalidInvitationException;
@@ -49,10 +50,12 @@ class LinkController {
 
     private final AcceptInvitation acceptInvitation;
     private final ManageLinks manageLinks;
+    private final AccountContacts accountContacts;
 
-    LinkController(AcceptInvitation acceptInvitation, ManageLinks manageLinks) {
+    LinkController(AcceptInvitation acceptInvitation, ManageLinks manageLinks, AccountContacts accountContacts) {
         this.acceptInvitation = acceptInvitation;
         this.manageLinks = manageLinks;
+        this.accountContacts = accountContacts;
     }
 
     @Schema(name = "AcceptInvitationRequest", description = "Informe o token do link ou o código.")
@@ -141,6 +144,8 @@ class LinkController {
                 request.consent(),
                 request.termsVersion(),
                 Boolean.TRUE.equals(request.replaceCurrent())));
+        // O e-mail do cliente, atualizado no aceite, para o aviso do fim do acompanhamento (DEV-0244).
+        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new LinkResponse(
                         result.link().id(),

@@ -589,6 +589,8 @@ export interface components {
             /** @description Todas as leituras de dados sensíveis pelos profissionais (saúde, avaliações e fotos). */
             accessLog?: components["schemas"]["ClientExportAccess"][];
             assessments?: components["schemas"]["ClientExportAssessment"][];
+            /** @description E-mail da conta guardado para o aviso do fim do acompanhamento (DEV-0244); ausente se o serviço não o tem. */
+            email?: string;
             /** Format: date-time */
             exportedAt?: string;
             /** @description Ausente se o cliente nunca preencheu o perfil de saúde. */
