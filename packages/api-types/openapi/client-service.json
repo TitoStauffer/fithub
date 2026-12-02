@@ -222,9 +222,9 @@
             "type" : "string"
           },
           "reason" : {
-            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); nulo no grátis.",
+            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.",
             "enum" : [ "LINKED" ],
-            "type" : [ "string", "null" ]
+            "type" : "string"
           }
         },
         "type" : "object"

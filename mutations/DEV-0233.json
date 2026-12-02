@@ -360,6 +360,46 @@
                 "-Dtest=ClientEntitlementTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M19",
+            "description": "A republicação lê o cliente sem a trava",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ClientEntitlements.java",
+            "find": "                links.lockEntitlement(client);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A republicação grava com o instante da reserva da versão",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ClientEntitlements.java",
+            "find": "                Instant at = clock.instant();\n",
+            "replace": "                Instant at = now;\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementsRepublishTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

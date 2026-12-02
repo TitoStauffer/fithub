@@ -145,7 +145,7 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan").value("FREE"))
-                .andExpect(jsonPath("$.reason").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.reason").doesNotExist())
                 .andExpect(jsonPath("$.linkedUntil").value(Matchers.nullValue()));
         mvc.perform(get("/clients/me/entitlement")).andExpect(status().isUnauthorized());
     }
@@ -294,6 +294,45 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
             pool.shutdownNow();
         }
         assertThat((Boolean) JsonPath.read(lastEntitlement(client), "$.linked")).isFalse();
+    }
+
+    // Code Review do PR #490 (rodada 2): a republicação também espera a trava de uma mudança em curso do cliente.
+    @Test
+    void theRepublicationWaitsForALinkChangeInProgressOfTheSameClient() throws Exception {
+        String client = client();
+        link(client, professional(ProfessionalType.PERSONAL_TRAINER));
+        int next = jdbc.sql("select version from client_entitlement_publication")
+                        .query(Integer.class)
+                        .single()
+                + 1;
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> holder = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                        .param("key", "entitlement:" + client)
+                        .query((row, index) -> 1)
+                        .single();
+                locked.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<Integer> republication = pool.submit(() -> clientEntitlements.republishIfBehind(next));
+            Thread.sleep(500);
+            assertThat(republication.isDone()).isFalse();
+
+            release.countDown();
+            holder.get(10, TimeUnit.SECONDS);
+            assertThat(republication.get(10, TimeUnit.SECONDS)).isPositive();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
     }
 
     @Test

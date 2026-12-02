@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.client.application.ClientEntitlements;
 import com.fithub.client.domain.link.ClientEntitlement;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +31,8 @@ class ClientEntitlementController {
             @Schema(description = "FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.")
             ClientEntitlement.Plan plan,
 
-            @Schema(
-                    description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); nulo no grátis.",
-                    nullable = true)
+            @Schema(description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
             ClientEntitlement.Reason reason,
 
             @Schema(

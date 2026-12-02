@@ -579,10 +579,10 @@ export interface components {
              */
             plan?: "FREE" | "PLUS";
             /**
-             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); nulo no grátis.
-             * @enum {string|null}
+             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.
+             * @enum {string}
              */
-            reason?: "LINKED" | null;
+            reason?: "LINKED";
         };
         /** @description Todos os dados que o client-service tem do cliente. */
         ClientExport: {

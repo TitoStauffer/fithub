@@ -68,10 +68,14 @@ public class ClientEntitlements {
             if (!links.claimEntitlementPublication(version, now)) {
                 return 0;
             }
-            LocalDate today = LocalDate.ofInstant(now, ZONE);
             int published = 0;
             for (UUID client : links.clientsWithLinks()) {
-                events.changed(links.entitlementOf(client, today), now);
+                // A mesma ordem da mudança de vínculo (Code Review do PR #490): trava o cliente, tira o instante e só
+                // então lê, para não gravar um direito antigo com um occurredAt mais novo que o de uma mudança em
+                // curso.
+                links.lockEntitlement(client);
+                Instant at = clock.instant();
+                events.changed(links.entitlementOf(client, LocalDate.ofInstant(at, ZONE)), at);
                 published++;
             }
             return published;
