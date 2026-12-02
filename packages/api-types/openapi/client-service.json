@@ -1155,6 +1155,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No plano grátis, com medidas ou % de gordura (só o peso é aceito); ou sem o papel de cliente."
           }
         },
         "summary" : "Registra uma avaliação online (autoaferida) do cliente autenticado",
@@ -1378,6 +1388,16 @@
             },
             "description" : "Sem token válido."
           },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No plano grátis, que não aceita fotos novas; ou sem o papel de cliente."
+          },
           "404" : {
             "content" : {
               "application/problem+json" : {
@@ -1453,6 +1473,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No plano grátis, que não aceita fotos novas; ou sem o papel de cliente."
           },
           "404" : {
             "content" : {

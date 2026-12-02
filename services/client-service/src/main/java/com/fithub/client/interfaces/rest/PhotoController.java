@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fithub.client.application.FreePlanLimitException;
 import com.fithub.client.application.ManageAssessments;
 import com.fithub.client.application.ManagePhotos;
 import com.fithub.client.domain.assessment.InvalidAssessmentException;
@@ -87,6 +88,10 @@ class PhotoController {
                         description = "Sem token válido.",
                         content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
                 @ApiResponse(
+                        responseCode = "403",
+                        description = "No plano grátis, que não aceita fotos novas; ou sem o papel de cliente.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
                         responseCode = "404",
                         description = "Avaliação não encontrada (ou de outra pessoa).",
                         content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
@@ -113,6 +118,10 @@ class PhotoController {
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "No plano grátis, que não aceita fotos novas; ou sem o papel de cliente.",
                         content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "404",
@@ -208,5 +217,10 @@ class PhotoController {
     @ExceptionHandler(ManageAssessments.NotFoundException.class)
     ProblemDetail notFound(ManageAssessments.NotFoundException exception) {
         return InvitationController.problem(HttpStatus.NOT_FOUND, "Não encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        return InvitationController.problem(HttpStatus.FORBIDDEN, "Limite do plano grátis", exception.getMessage());
     }
 }

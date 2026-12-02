@@ -1086,6 +1086,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description No plano grátis, com medidas ou % de gordura (só o peso é aceito); ou sem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getMyBodySeries: {
@@ -1251,6 +1260,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description No plano grátis, que não aceita fotos novas; ou sem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Avaliação não encontrada (ou de outra pessoa). */
             404: {
                 headers: {
@@ -1298,6 +1316,15 @@ export interface operations {
             };
             /** @description Sem token válido. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No plano grátis, que não aceita fotos novas; ou sem o papel de cliente. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

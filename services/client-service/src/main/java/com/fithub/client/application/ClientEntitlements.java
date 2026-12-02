@@ -53,6 +53,11 @@ public class ClientEntitlements {
         return new View(entitlement, entitlement.planOn(today));
     }
 
+    /** O plano do cliente hoje; os limites do grátis (DEV-0235) partem daqui. */
+    public ClientEntitlement.Plan planOf(UUID clientId) {
+        return of(clientId.toString()).plan();
+    }
+
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
         int republished = republishIfBehind(PUBLICATION_VERSION);

@@ -1,6 +1,7 @@
 package com.fithub.client.domain.assessment;
 
 import java.math.BigDecimal;
+import java.util.stream.Stream;
 
 /** Circunferências em cm (FR-14), todas opcionais, de 10 a 300 com até 1 casa decimal. */
 public record Circumferences(
@@ -30,6 +31,12 @@ public record Circumferences(
         check("circumferences.forearm", forearm);
         check("circumferences.thigh", thigh);
         check("circumferences.calf", calf);
+    }
+
+    /** Se alguma circunferência foi informada. */
+    public boolean any() {
+        return Stream.of(neck, chest, waist, abdomen, hip, arm, forearm, thigh, calf)
+                .anyMatch(value -> value != null);
     }
 
     private static void check(String field, BigDecimal value) {
