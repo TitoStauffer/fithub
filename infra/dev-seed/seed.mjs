@@ -212,10 +212,19 @@ async function loginWithRole(email, role) {
   throw new Error(`${email} não recebeu o papel ${role}`);
 }
 
-/** Dá à conta o papel admin do realm (só no Keycloak local). */
+/**
+ * Dá à conta o papel admin do realm (só no Keycloak local) e a tira do grupo padrão app-accounts: uma conta admin
+ * fica fora dele, para o account-service não poder apagá-la (ADR-008, DEV-0184; Code Review do PR #487).
+ */
 async function grantAdmin(token, userId) {
   const role = await admin('GET', '/admin/realms/fithub/roles/admin', token, [200]);
   await admin('POST', `/admin/realms/fithub/users/${userId}/role-mappings/realm`, token, [204], [role.json]);
+  const groups = await admin('GET', `/admin/realms/fithub/users/${userId}/groups`, token, [200]);
+  for (const group of groups.json ?? []) {
+    if (group.path === '/app-accounts') {
+      await admin('DELETE', `/admin/realms/fithub/users/${userId}/groups/${group.id}`, token, [204]);
+    }
+  }
 }
 
 // --- Pelas APIs ---

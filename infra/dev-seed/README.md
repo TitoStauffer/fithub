@@ -15,7 +15,7 @@ Pelo admin do Keycloak:
   realm só vale na primeira subida;
 - quatro contas de teste, com e-mail verificado e a senha de `FITHUB_SEED_PASSWORD` (`compose/.env.example`):
   `personal@fithub.test`, `nutri@fithub.test`, `cliente@fithub.test` e `admin@fithub.test`, esta com o papel
-  `admin` do realm (DEV-0231).
+  `admin` do realm (DEV-0231) e fora do grupo padrão `app-accounts`, como pede o ADR-008.
 
 Pelas APIs, como as pessoas fariam:
 
