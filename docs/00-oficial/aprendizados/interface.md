@@ -162,3 +162,56 @@ O teste digita no meio do texto (`initialSelectionStart`) e confere `selectionSt
   - **Correção:** o `onChange` calcula a posição no texto limpo (o que sobra do trecho antes do cursor) e a restaura
     depois de o React gravar o valor; teste no `ui.test.tsx` e mutante M41 de `mutations/DEV-0260.json`.
   - **Prevenção:** ao filtrar texto num campo controlado, testar a digitação no meio do texto, não só no fim.
+
+## foco-automatico-vale-uma-vez
+
+**Regra:** foco automático num elemento recém-criado (`autoFocus`, foco por estado) vale uma vez só. O estado que pede o
+foco é limpo na primeira mudança seguinte e em toda troca de contexto (aba, rota, painel), porque o `autoFocus` do React
+dispara a cada montagem: a linha que monta de novo rouba o foco de onde a pessoa estava. O teste repete o caminho de
+teclado (adicionar, trocar de aba pelas setas e voltar) e confere onde o foco ficou.
+
+### Ocorrências
+
+- **Revisão:** Code Review (LOW) e QA (CHANGES_REQUESTED no critério 1) do PR #506, no SHA `f42bdca` — DEV-0264 (#478) ·
+  **PR:** #506
+  - **Impacto:** depois de adicionar um exercício pela busca, voltar para a aba montava a linha de novo e as séries dele
+    tomavam o foco da aba, quebrando a navegação por setas; mover o exercício podia dar o foco a outro.
+  - **Correção:** o `added` do `PlanEditorPage` é limpo em toda mudança da ficha e em toda troca de aba; testes do
+    caminho de teclado e de mover, mutantes M31 e M32 de `mutations/DEV-0264.json`.
+  - **Prevenção:** ao usar `autoFocus` por estado, escrever junto o ponto em que o estado é esquecido e testar a volta
+    ao mesmo lugar pelo teclado.
+
+## referencia-aria-aponta-para-o-que-existe
+
+**Regra:** atributo ARIA que aponta para outro elemento por id (`aria-controls`, `aria-labelledby`, `aria-describedby`) só
+leva o id quando o elemento está no DOM. Quando só um painel é renderizado, só a aba aberta aponta para ele. O teste
+confere o atributo na aba aberta e a ausência dele nas outras.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #506, no SHA `8fa0551` (LOW, resolvido na rodada) — DEV-0264 (#478) · **PR:** #506
+  - **Impacto:** todas as abas da ficha tinham `aria-controls` para o painel da sua divisão, mas só o da aba aberta
+    existia; o leitor de tela anunciava um controle para um elemento ausente. Na mesma revisão: o `showErrors` estava
+    declarado depois do retorno antecipado do `accessEnded`, e o `onError` de uma mutação daquela renderização
+    lançaria `ReferenceError`; e o nome da aba usava 15 px, fora da escala do guia.
+  - **Correção:** `aria-controls` só na aba aberta, `showErrors` antes do retorno antecipado e `text-base`; asserções no
+    `plans.test.tsx` e mutantes M33 e M34 de `mutations/DEV-0264.json`.
+  - **Prevenção:** ao renderizar só o conteúdo selecionado, conferir cada id referenciado; função usada por callback
+    assíncrono fica antes de qualquer `return` antecipado do componente.
+
+## erro-por-posicao-acompanha-a-estrutura
+
+**Regra:** erros guardados pela posição na lista (`divisions[1].items[0].sets`) são esquecidos ou reindexados em toda
+mudança de estrutura: mover, duplicar e remover. Senão a mensagem e a marca de erro passam a apontar outro item. O teste
+provoca o erro, faz cada operação e confere que a marca saiu.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #506, no SHA `71e7d9a` (LOW, resolvido na rodada) — DEV-0264 (#478) · **PR:** #506
+  - **Impacto:** depois de uma validação com erro, mover ou remover uma divisão deixava "(com erro)" e as mensagens na
+    divisão errada até o próximo salvar; o que ia para a API não mudava.
+  - **Correção:** `restructure` e `restructureDivision` no `PlanEditorPage` esquecem os erros em toda mudança de
+    estrutura de divisão e de exercício; teste "mover, duplicar ou remover esquece os erros…" e mutantes M35 a M41 de
+    `mutations/DEV-0264.json`.
+  - **Prevenção:** ao acrescentar uma operação que muda a ordem ou a quantidade de itens de um formulário com erros por
+    posição, passar por um único ponto que trata os erros.
