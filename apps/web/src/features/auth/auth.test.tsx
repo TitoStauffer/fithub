@@ -130,13 +130,78 @@ describe('rota protegida', () => {
         expect(logins(client)).toEqual([]);
     });
 
-    it('a página inicial é pública e não dispara login', async () => {
+    it('sem sessão, a web abre na entrada com o painel da marca, sem disparar o login sozinha (DEV-0258)', async () => {
         const client = fakeAuthClient();
         renderApp(client, '/');
 
-        expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/app');
+        expect(
+            await screen.findByRole('heading', {
+                level: 1,
+                name: 'Seus clientes, fichas e planos num lugar só.',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Para personal trainers e nutricionistas que acompanham pelo app.'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('É cliente? Use o app no celular.')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Entrar' })).toBeInTheDocument();
+        // A página inicial de antes saiu, e a entrada ocupa a tela, sem o cabeçalho do topo.
+        expect(screen.queryByText('Área do personal e da nutricionista')).not.toBeInTheDocument();
+        expect(screen.queryByRole('banner')).not.toBeInTheDocument();
         await waitFor(() => expect(client.calls).toContain('init'));
         expect(logins(client)).toEqual([]);
+        expect(client.calls.filter((call) => call.startsWith('register:'))).toEqual([]);
+    });
+
+    it('"Entrar" leva ao login do Keycloak e volta para a entrada', async () => {
+        const client = fakeAuthClient();
+        renderApp(client, '/');
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }));
+        expect(logins(client)).toEqual([`login:${window.location.href}`]);
+        expect(cameBackFromLogin()).toBe(true);
+    });
+
+    it('"Criar conta de profissional" leva ao cadastro do Keycloak, no mesmo fluxo', async () => {
+        const client = fakeAuthClient();
+        renderApp(client, '/');
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Criar conta de profissional' }));
+        expect(client.calls.filter((call) => call.startsWith('register:'))).toEqual([
+            `register:${window.location.href}`,
+        ]);
+        expect(logins(client)).toEqual([]);
+        expect(cameBackFromLogin()).toBe(true);
+    });
+
+    it.each([['personal'], ['nutritionist']] as const)(
+        'com sessão de %s, a entrada vai direto para a área do profissional',
+        async (role) => {
+            renderApp(fakeAuthClient({ user: userWith(role) }), '/');
+
+            expect(await screen.findByText('Área do profissional')).toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'Criar conta de profissional' }),
+            ).not.toBeInTheDocument();
+        },
+    );
+
+    it('com sessão de quem ainda não se cadastrou como profissional, a entrada vai para o onboarding', async () => {
+        renderApp(fakeAuthClient({ user: userWith('client') }), '/');
+
+        expect(await screen.findByRole('heading', { name: 'Onboarding' })).toBeInTheDocument();
+        expect(screen.queryByText('Área do profissional')).not.toBeInTheDocument();
+    });
+
+    it('quem voltou do login sem sessão vê o erro na entrada e pode tentar de novo', async () => {
+        markLoginRedirect();
+        const client = fakeAuthClient();
+        renderApp(client, '/');
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível entrar. Tente de novo.');
+        expect(logins(client)).toEqual([]);
+        await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+        expect(logins(client)).toHaveLength(1);
     });
 });
 

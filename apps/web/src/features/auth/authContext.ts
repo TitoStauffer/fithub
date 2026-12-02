@@ -33,6 +33,8 @@ export interface AuthState {
     user: AuthUser | undefined;
     /** Leva ao login e volta para a página atual. */
     login: () => Promise<void>;
+    /** Leva ao cadastro e volta para a página atual já com sessão (DEV-0258). */
+    register: () => Promise<void>;
     /** Encerra a sessão no Keycloak e volta para a página inicial. */
     logout: () => Promise<void>;
     /**

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import { StartPage } from '@/features/auth/StartPage';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
 import { ClientDetailPage } from '@/features/clients/ClientDetailPage';
 import { ClientsPage } from '@/features/clients/ClientsPage';
@@ -36,18 +37,13 @@ export function App() {
     // O tema escolhido vale desde a primeira tela, antes de pintar e antes de o menu lateral aparecer (DEV-0220).
     useLayoutEffect(() => applyThemePreference(readThemePreference()), []);
     const inArea = pathname === '/app' || pathname.startsWith('/app/');
+    // A entrada (DEV-0258) ocupa a tela inteira, com o painel da marca no lugar do cabeçalho.
+    const start = pathname === '/';
     return (
         <div className="min-h-screen bg-background font-sans text-foreground">
-            {inArea ? null : <Header />}
+            {inArea || start ? null : <Header />}
             <Routes>
-                <Route
-                    path="/"
-                    element={
-                        <Page>
-                            <HomePage />
-                        </Page>
-                    }
-                />
+                <Route path="/" element={<StartPage />} />
                 <Route
                     path="/app/*"
                     element={
@@ -108,22 +104,6 @@ function Header() {
                 </div>
             ) : null}
         </header>
-    );
-}
-
-function HomePage() {
-    return (
-        <Card className="space-y-4">
-            <CardTitle>Área do personal e da nutricionista</CardTitle>
-            <p className="text-muted-foreground">
-                Acompanhe seus clientes, monte fichas e planos e veja a evolução de cada um.
-            </p>
-            <Button asChild>
-                <Link to="/app" className="no-underline">
-                    Entrar
-                </Link>
-            </Button>
-        </Card>
     );
 }
 
