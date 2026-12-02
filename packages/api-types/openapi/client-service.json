@@ -245,6 +245,10 @@
             },
             "type" : "array"
           },
+          "email" : {
+            "description" : "E-mail da conta guardado para o aviso do fim do acompanhamento (DEV-0244); ausente se o serviço não o tem.",
+            "type" : "string"
+          },
           "exportedAt" : {
             "format" : "date-time",
             "type" : "string"

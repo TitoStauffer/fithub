@@ -1,0 +1,985 @@
+{
+    "issue": "DEV-0244",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O perfil não guarda o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientProfileController.java",
+            "find": "        // O e-mail do token, para o aviso do fim do acompanhamento (DEV-0244).\n        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString(\"email\"));\n",
+            "replace": "        // O e-mail do token, para o aviso do fim do acompanhamento (DEV-0244).\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theClientEmailComesFromTheTokenWhenTheProfileIsSaved",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O aceite não atualiza o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "        // O e-mail do cliente, atualizado no aceite, para o aviso do fim do acompanhamento (DEV-0244).\n        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString(\"email\"));\n",
+            "replace": "        // O e-mail do cliente, atualizado no aceite, para o aviso do fim do acompanhamento (DEV-0244).\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theClientEmailIsRefreshedWhenAcceptingAnInvitation",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Ler o código não guarda o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InviteCodeController.java",
+            "find": "        // Todo vínculo pelo código nasce de um código lido aqui: o e-mail do profissional para o aviso (DEV-0244).\n        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString(\"email\"));\n",
+            "replace": "        // Todo vínculo pelo código nasce de um código lido aqui: o e-mail do profissional para o aviso (DEV-0244).\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theProfessionalEmailComesFromTheTokenWhenReadingTheInviteCode",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Trocar o código não guarda o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InviteCodeController.java",
+            "find": "        InviteCodeResponse response = new InviteCodeResponse(manageInviteCode.rotate(jwt.getSubject()));\n        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString(\"email\"));\n",
+            "replace": "        InviteCodeResponse response = new InviteCodeResponse(manageInviteCode.rotate(jwt.getSubject()));\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theProfessionalEmailComesFromTheTokenWhenRotatingTheInviteCode",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O convite não guarda o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InvitationController.java",
+            "find": "        // O e-mail do profissional, para o aviso do fim do acompanhamento (DEV-0244).\n        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString(\"email\"));\n",
+            "replace": "        // O e-mail do profissional, para o aviso do fim do acompanhamento (DEV-0244).\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theProfessionalEmailComesFromTheTokenWhenCreatingAnInvitation",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "E-mail nulo é gravado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "if (email == null || email.isBlank() || email.strip().length() > MAX_LENGTH) {",
+            "replace": "if (email.isBlank() || email.strip().length() > MAX_LENGTH) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "E-mail em branco é gravado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "if (email == null || email.isBlank() || email.strip().length() > MAX_LENGTH) {",
+            "replace": "if (email == null || email.strip().length() > MAX_LENGTH) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "E-mail longo demais é gravado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "if (email == null || email.isBlank() || email.strip().length() > MAX_LENGTH) {",
+            "replace": "if (email == null || email.isBlank()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O limite do e-mail perde um caractere",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "email.strip().length() > MAX_LENGTH) {",
+            "replace": "email.strip().length() >= MAX_LENGTH) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O e-mail é gravado com os espaços",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "emails.remember(accountId, email.strip(), clock.instant());",
+            "replace": "emails.remember(accountId, email, clock.instant());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Conta sem id derruba o pedido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "        } catch (IllegalArgumentException notAnAccount) {\n            return;\n        }",
+            "replace": "        } catch (IllegalStateException notAnAccount) {\n            return;\n        }",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O mesmo e-mail regrava a linha",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcContactEmails.java",
+            "find": "                         where account_email.email is distinct from excluded.email\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theSameEmailIsNotWrittenAgain",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O e-mail novo não substitui o antigo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcContactEmails.java",
+            "find": "                           set email = excluded.email, updated_at = excluded.updated_at",
+            "replace": "                           set updated_at = excluded.updated_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theClientEmailIsRefreshedWhenAcceptingAnInvitation",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A janela começa amanhã",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "notices.due(today, today.plusDays(NOTICE_DAYS), retryBefore, BATCH)",
+            "replace": "notices.due(today.plusDays(1), today.plusDays(NOTICE_DAYS), retryBefore, BATCH)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A janela tem 6 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "notices.due(today, today.plusDays(NOTICE_DAYS), retryBefore, BATCH)",
+            "replace": "notices.due(today, today.plusDays(NOTICE_DAYS - 1), retryBefore, BATCH)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A falha volta sem esperar",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "Instant retryBefore = now.minus(RETRY_AFTER);",
+            "replace": "Instant retryBefore = now;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Envia sem ter reservado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "            if (!notices.claim(notice.linkId(), notice.followUpUntil(), notice.recipient(), now, retryBefore)) {\n                continue;\n            }\n",
+            "replace": "            notices.claim(notice.linkId(), notice.followUpUntil(), notice.recipient(), now, retryBefore);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O envio que falhou não fica marcado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "                notices.fail(notice.linkId(), notice.followUpUntil(), notice.recipient(), now);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A exceção inesperada para a rodada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/NotifyFollowUpEnding.java",
+            "find": "        try {\n            return mailer.send(notice);\n        } catch (RuntimeException unexpected) {\n            return false;\n        }",
+            "replace": "        return mailer.send(notice);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=NotifyFollowUpEndingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O vínculo encerrado também recebe aviso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "                         where l.status = 'ACTIVE'\n                           and l.follow_up_until between :from and :to",
+            "replace": "                         where l.follow_up_until between :from and :to",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#anEndedLinkGetsNoNotice",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A data já passada recebe aviso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "and l.follow_up_until between :from and :to",
+            "replace": "and l.follow_up_until <= :to",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aDateMoreThanSevenDaysAheadOrAlreadyPastGetsNoNotice",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A data além dos 7 dias recebe aviso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "and l.follow_up_until between :from and :to",
+            "replace": "and l.follow_up_until >= :from",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aDateMoreThanSevenDaysAheadOrAlreadyPastGetsNoNotice",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O aviso já reservado volta à lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "                           and (n.link_id is null or n.failed_at <= :retryBefore)\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aClaimedNoticeLeavesTheDueList",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Só a falha entra na lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "and (n.link_id is null or n.failed_at <= :retryBefore)",
+            "replace": "and (n.failed_at <= :retryBefore)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#sevenDaysBeforeTheDateTheClientAndTheProfessionalGetTheNoticeOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A falha nunca volta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "and (n.link_id is null or n.failed_at <= :retryBefore)",
+            "replace": "and (n.link_id is null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A falha só volta depois do instante exato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "or n.failed_at <= :retryBefore)",
+            "replace": "or n.failed_at < :retryBefore)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A falha passa na frente dos novos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "                         order by n.failed_at nulls first, l.follow_up_until",
+            "replace": "                         order by l.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A reserva de outro vínculo vale para este",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "on n.link_id = l.id and n.follow_up_until = l.follow_up_until and n.recipient = r.recipient",
+            "replace": "on n.follow_up_until = l.follow_up_until and n.recipient = r.recipient",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theNoticeOfAnotherLinkWithTheSameDateDoesNotHoldThisOne",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A renovação não ganha aviso novo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "on n.link_id = l.id and n.follow_up_until = l.follow_up_until and n.recipient = r.recipient",
+            "replace": "on n.link_id = l.id and n.recipient = r.recipient",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aRenewalWithANewDateGetsANewNotice",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O aviso do cliente vale pelo do profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "on n.link_id = l.id and n.follow_up_until = l.follow_up_until and n.recipient = r.recipient",
+            "replace": "on n.link_id = l.id and n.follow_up_until = l.follow_up_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#anAccountWithoutAStoredEmailGetsNoNoticeUntilTheEmailArrives",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O aviso vai para o e-mail errado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "case r.recipient when 'CLIENT' then l.client_id else l.professional_id end",
+            "replace": "l.client_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#sevenDaysBeforeTheDateTheClientAndTheProfessionalGetTheNoticeOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "A conta sem e-mail entra na rodada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "                          join account_email e\n",
+            "replace": "                          left join account_email e\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#anAccountWithoutAStoredEmailGetsNoNoticeUntilTheEmailArrives",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "A reserva repetida também vale",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "                                 where follow_up_notice.failed_at <= :retryBefore\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aNoticeIsClaimedOnlyOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A falha é reservada antes do instante exato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "where follow_up_notice.failed_at <= :retryBefore",
+            "replace": "where follow_up_notice.failed_at < :retryBefore",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aNoticeIsClaimedOnlyOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "A falha reservada de novo continua na lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "set claimed_at = excluded.claimed_at, failed_at = null",
+            "replace": "set claimed_at = excluded.claimed_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "A falha não fica marcada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "update follow_up_notice set failed_at = :at\n                         where link_id = :link",
+            "replace": "update follow_up_notice set failed_at = :at\n                         where false and link_id = :link",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aNoticeIsClaimedOnlyOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A falha marca o aviso do outro destinatário",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcFollowUpNotices.java",
+            "find": "where link_id = :link and follow_up_until = :until and recipient = :recipient",
+            "replace": "where link_id = :link and follow_up_until = :until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#aNoticeIsClaimedOnlyOnce",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "A exportação não traz o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientExportController.java",
+            "find": "                    export.email().orElse(null),",
+            "replace": "                    null,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theStoredEmailIsInTheExportAndLeavesWithTheAccount",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "A exclusão deixa o e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "jdbc.sql(\"delete from account_email where account_id = :clientId\")",
+            "replace": "jdbc.sql(\"delete from account_email where false and account_id = :clientId\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theStoredEmailIsInTheExportAndLeavesWithTheAccount",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "E-mail em branco no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    constraint ck_account_email_not_blank check (length(btrim(email)) > 0)\n",
+            "replace": "    constraint ck_account_email_not_blank check (true)\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsOneNonBlankEmailPerAccountWithItsDate",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "E-mail opcional no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    email varchar(320) not null,",
+            "replace": "    email varchar(320),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsOneNonBlankEmailPerAccountWithItsDate",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "Data do e-mail opcional no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    updated_at timestamptz not null,",
+            "replace": "    updated_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsOneNonBlankEmailPerAccountWithItsDate",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "Dois e-mails por conta no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    account_id uuid primary key,",
+            "replace": "    account_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsOneNonBlankEmailPerAccountWithItsDate",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "Aviso de vínculo que não existe",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    link_id uuid references client_link (id) on delete cascade,",
+            "replace": "    link_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O aviso fica depois do vínculo",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    link_id uuid references client_link (id) on delete cascade,",
+            "replace": "    link_id uuid references client_link (id),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "Destinatário fora da lista",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    constraint ck_follow_up_notice_recipient check (recipient in ('CLIENT', 'PROFESSIONAL'))\n",
+            "replace": "    constraint ck_follow_up_notice_recipient check (true)\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "Reserva sem instante",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    claimed_at timestamptz not null,",
+            "replace": "    claimed_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "Aviso repetido no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V22__email_e_aviso_do_acompanhamento.sql",
+            "find": "    constraint pk_follow_up_notice primary key (link_id, follow_up_until, recipient),\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "A falha ao guardar o e-mail derruba o pedido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "        try {\n            emails.remember(accountId, email.strip(), clock.instant());\n        } catch (RuntimeException failure) {",
+            "replace": "        try {\n            emails.remember(accountId, email.strip(), clock.instant());\n        } catch (IllegalArgumentException failure) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

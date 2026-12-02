@@ -111,3 +111,11 @@ API decidir, e a API explica a recusa.
     de `mutations/DEV-0256.json`.
   - **Prevenção:** ao juntar leituras de serviços diferentes numa tela, decidir para cada uma o que acontece quando ela
     falha, e testar a falha da que não é essencial.
+- **Revisão:** Code Review do PR #496, no SHA `441ac52` (LOW) — DEV-0244 (#451) · **PR:** #496
+  - **Impacto:** o mesmo vale no backend. A gravação do e-mail para o aviso rodava depois do aceite, do perfil e do
+    convite, fora da transação deles. Uma falha dela respondia 500 com a operação principal já gravada, e repetir o aceite
+    daria 409.
+  - **Correção:** `AccountContacts.remember` registra a falha sem dado pessoal e não a propaga; teste
+    `aFailureToStoreTheEmailDoesNotFailTheRequest` e mutante M49 de `mutations/DEV-0244.json`.
+  - **Prevenção:** um complemento gravado depois do caso de uso (um e-mail, um contador, uma métrica) não transforma em
+    erro um pedido que já foi atendido.

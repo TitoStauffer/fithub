@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fithub.client.application.AccountContacts;
 import com.fithub.client.application.ManageInviteCode;
 import com.fithub.client.application.ProfessionalNotReadyException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 class InviteCodeController {
 
     private final ManageInviteCode manageInviteCode;
+    private final AccountContacts accountContacts;
 
-    InviteCodeController(ManageInviteCode manageInviteCode) {
+    InviteCodeController(ManageInviteCode manageInviteCode, AccountContacts accountContacts) {
         this.manageInviteCode = manageInviteCode;
+        this.accountContacts = accountContacts;
     }
 
     @Schema(name = "InviteCode")
@@ -65,7 +68,10 @@ class InviteCodeController {
                                         schema = @Schema(implementation = ApiProblem.class)))
             })
     InviteCodeResponse mine(@AuthenticationPrincipal Jwt jwt) {
-        return new InviteCodeResponse(manageInviteCode.mine(jwt.getSubject()));
+        InviteCodeResponse response = new InviteCodeResponse(manageInviteCode.mine(jwt.getSubject()));
+        // Todo vínculo pelo código nasce de um código lido aqui: o e-mail do profissional para o aviso (DEV-0244).
+        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
+        return response;
     }
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -96,7 +102,9 @@ class InviteCodeController {
                                         schema = @Schema(implementation = ApiProblem.class)))
             })
     InviteCodeResponse rotate(@AuthenticationPrincipal Jwt jwt) {
-        return new InviteCodeResponse(manageInviteCode.rotate(jwt.getSubject()));
+        InviteCodeResponse response = new InviteCodeResponse(manageInviteCode.rotate(jwt.getSubject()));
+        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
+        return response;
     }
 
     @ExceptionHandler(ProfessionalNotReadyException.class)

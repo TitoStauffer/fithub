@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fithub.client.application.AccountContacts;
 import com.fithub.client.application.ManageClientProfile;
 import com.fithub.client.domain.profile.ClientProfile;
 import com.fithub.client.domain.profile.InvalidProfileException;
@@ -36,9 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ClientProfileController {
 
     private final ManageClientProfile manageClientProfile;
+    private final AccountContacts accountContacts;
 
-    ClientProfileController(ManageClientProfile manageClientProfile) {
+    ClientProfileController(ManageClientProfile manageClientProfile, AccountContacts accountContacts) {
         this.manageClientProfile = manageClientProfile;
+        this.accountContacts = accountContacts;
     }
 
     @Schema(name = "ClientProfileRequest")
@@ -121,6 +124,8 @@ class ClientProfileController {
                 request.gender(),
                 request.heightCm(),
                 request.goal()));
+        // O e-mail do token, para o aviso do fim do acompanhamento (DEV-0244).
+        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
         var body = ProfileResponse.of(result);
         return result.created() ? ResponseEntity.status(HttpStatus.CREATED).body(body) : ResponseEntity.ok(body);
     }

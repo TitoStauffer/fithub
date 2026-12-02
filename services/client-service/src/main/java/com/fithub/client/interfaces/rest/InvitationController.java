@@ -1,5 +1,6 @@
 package com.fithub.client.interfaces.rest;
 
+import com.fithub.client.application.AccountContacts;
 import com.fithub.client.application.ManageInvitations;
 import com.fithub.client.application.ProfessionalNotReadyException;
 import com.fithub.client.domain.invitation.InvalidInvitationException;
@@ -51,10 +52,12 @@ class InvitationController {
     private static final String PROFESSIONAL = "hasAnyRole('PERSONAL', 'NUTRITIONIST')";
 
     private final ManageInvitations manageInvitations;
+    private final AccountContacts accountContacts;
     private final Clock clock;
 
-    InvitationController(ManageInvitations manageInvitations, Clock clock) {
+    InvitationController(ManageInvitations manageInvitations, AccountContacts accountContacts, Clock clock) {
         this.manageInvitations = manageInvitations;
+        this.accountContacts = accountContacts;
         this.clock = clock;
     }
 
@@ -189,6 +192,8 @@ class InvitationController {
     ResponseEntity<CreatedResponse> create(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateRequest request) {
         var created = manageInvitations.create(jwt.getSubject(), request.email(), request.followUpMonths());
+        // O e-mail do profissional, para o aviso do fim do acompanhamento (DEV-0244).
+        accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
         Invitation invitation = created.invitation();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CreatedResponse(

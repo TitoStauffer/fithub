@@ -1,5 +1,6 @@
 package com.fithub.client.application;
 
+import com.fithub.client.domain.account.ContactEmails;
 import com.fithub.client.domain.account.PrivacyRecords;
 import com.fithub.client.domain.assessment.Assessment;
 import com.fithub.client.domain.link.Link;
@@ -30,6 +31,7 @@ public class ExportClientData {
     private final ManagePhotos photos;
     private final ManageLinks links;
     private final PrivacyRecords privacy;
+    private final ContactEmails emails;
     private final Clock clock;
 
     public ExportClientData(
@@ -39,6 +41,7 @@ public class ExportClientData {
             ManagePhotos photos,
             ManageLinks links,
             PrivacyRecords privacy,
+            ContactEmails emails,
             Clock clock) {
         this.profiles = profiles;
         this.health = health;
@@ -46,6 +49,7 @@ public class ExportClientData {
         this.photos = photos;
         this.links = links;
         this.privacy = privacy;
+        this.emails = emails;
         this.clock = clock;
     }
 
@@ -57,6 +61,7 @@ public class ExportClientData {
 
     public record Export(
             Instant exportedAt,
+            Optional<String> email,
             Optional<ManageClientProfile.Result> profile,
             Optional<HealthProfile> health,
             List<HealthConsents.Accepted> healthConsents,
@@ -72,6 +77,7 @@ public class ExportClientData {
                         Collectors.toMap(PrivacyRecords.Consent::linkId, Function.identity(), (newer, older) -> newer));
         return new Export(
                 clock.instant(),
+                emails.find(clientId),
                 profiles.findMine(clientAccount),
                 health.findMine(clientAccount),
                 health.consentsOf(clientAccount),
