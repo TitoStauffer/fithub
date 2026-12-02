@@ -21,8 +21,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * A rodada do aviso (DEV-0244): envia só o que reservou, libera a reserva do envio que falhou e segue para os outros
- * avisos. A janela vai de hoje a 7 dias depois, em America/Sao_Paulo.
+ * A rodada do aviso (DEV-0244): envia só o que reservou, marca o envio que falhou (inclusive por exceção) e segue para
+ * os outros avisos. A janela vai de hoje a 7 dias depois, em America/Sao_Paulo, e a falha espera uma hora.
  */
 class NotifyFollowUpEndingTest {
 
@@ -48,22 +48,20 @@ class NotifyFollowUpEndingTest {
 
     @Test
     void theWindowGoesFromTodayToSevenDaysAheadInSaoPaulo() {
-        when(notices.due(any(), any(), anyInt())).thenReturn(List.of());
+        when(notices.due(any(), any(), any(), anyInt())).thenReturn(List.of());
 
         notify.run();
 
-        verify(notices).due(eq(TODAY), eq(TODAY.plusDays(7)), anyInt());
+        verify(notices).due(eq(TODAY), eq(TODAY.plusDays(7)), eq(NOW.minusSeconds(3600)), anyInt());
     }
 
     @Test
     void onlyAClaimedNoticeIsSent() {
         FollowUpNotices.Due claimed = notice(FollowUpNotices.Recipient.CLIENT);
         FollowUpNotices.Due taken = notice(FollowUpNotices.Recipient.PROFESSIONAL);
-        when(notices.due(any(), any(), anyInt())).thenReturn(List.of(claimed, taken));
-        when(notices.claim(claimed.linkId(), claimed.followUpUntil(), claimed.recipient(), NOW))
-                .thenReturn(true);
-        when(notices.claim(taken.linkId(), taken.followUpUntil(), taken.recipient(), NOW))
-                .thenReturn(false);
+        when(notices.due(any(), any(), any(), anyInt())).thenReturn(List.of(claimed, taken));
+        when(notices.claim(eq(claimed.linkId()), any(), any(), eq(NOW), any())).thenReturn(true);
+        when(notices.claim(eq(taken.linkId()), any(), any(), eq(NOW), any())).thenReturn(false);
         when(mailer.send(claimed)).thenReturn(true);
 
         assertThat(notify.run()).isEqualTo(1);
@@ -73,17 +71,32 @@ class NotifyFollowUpEndingTest {
     }
 
     @Test
-    void aFailedSendReleasesTheClaimAndTheRoundGoesOn() {
+    void aFailedSendIsMarkedAndTheRoundGoesOn() {
         FollowUpNotices.Due failing = notice(FollowUpNotices.Recipient.CLIENT);
         FollowUpNotices.Due next = notice(FollowUpNotices.Recipient.PROFESSIONAL);
-        when(notices.due(any(), any(), anyInt())).thenReturn(List.of(failing, next));
-        when(notices.claim(any(), any(), any(), any())).thenReturn(true);
+        when(notices.due(any(), any(), any(), anyInt())).thenReturn(List.of(failing, next));
+        when(notices.claim(any(), any(), any(), any(), any())).thenReturn(true);
         when(mailer.send(failing)).thenReturn(false);
         when(mailer.send(next)).thenReturn(true);
 
         assertThat(notify.run()).isEqualTo(1);
 
-        verify(notices).release(failing.linkId(), failing.followUpUntil(), failing.recipient());
-        verify(notices, never()).release(next.linkId(), next.followUpUntil(), next.recipient());
+        verify(notices).fail(failing.linkId(), failing.followUpUntil(), failing.recipient(), NOW);
+        verify(notices, never()).fail(eq(next.linkId()), any(), any(), any());
+    }
+
+    /** Uma exceção que não é do SMTP também conta como falha e não deixa o aviso reservado sem envio. */
+    @Test
+    void anUnexpectedExceptionInTheSendIsAFailureToo() {
+        FollowUpNotices.Due failing = notice(FollowUpNotices.Recipient.CLIENT);
+        FollowUpNotices.Due next = notice(FollowUpNotices.Recipient.PROFESSIONAL);
+        when(notices.due(any(), any(), any(), anyInt())).thenReturn(List.of(failing, next));
+        when(notices.claim(any(), any(), any(), any(), any())).thenReturn(true);
+        when(mailer.send(failing)).thenThrow(new IllegalStateException("sem conexão"));
+        when(mailer.send(next)).thenReturn(true);
+
+        assertThat(notify.run()).isEqualTo(1);
+
+        verify(notices).fail(failing.linkId(), failing.followUpUntil(), failing.recipient(), NOW);
     }
 }

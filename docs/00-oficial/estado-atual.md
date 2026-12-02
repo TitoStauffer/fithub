@@ -153,7 +153,6 @@
 
 ## Limitações conhecidas
 
-- **Sem e-mail de aviso antes da data** (DEV-0244): o client-service não conhece o e-mail das contas, e a origem dele espera a decisão do Tito; o aviso fica só nas telas (DEV-0225 e DEV-0226).
 - **Vínculos de antes da DEV-0240 sem data no training e no nutrition**: os eventos antigos não traziam a data, então essas projeções valem sem ela até a próxima renovação. O sistema não está publicado; em produção todo vínculo nasce com a data.
 
 - Repositório privado no plano gratuito: sem proteção de branch e sem SonarQube. A regra

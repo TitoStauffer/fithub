@@ -30,13 +30,17 @@ public interface FollowUpNotices {
 
     /**
      * Os avisos de vínculos ativos com a data do acompanhamento de {@code from} a {@code to}, inclusive, cujo
-     * destinatário tem e-mail guardado e que ainda não foram reservados.
+     * destinatário tem e-mail guardado: os ainda não reservados primeiro e, depois, os que falharam até
+     * {@code retryBefore}. Um aviso que falha sempre não toma o lugar dos novos.
      */
-    List<Due> due(LocalDate from, LocalDate to, int limit);
+    List<Due> due(LocalDate from, LocalDate to, Instant retryBefore, int limit);
 
-    /** Reserva o aviso; devolve falso se outra rodada (ou outra instância) já o reservou. */
-    boolean claim(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at);
+    /**
+     * Reserva o aviso, ou de novo o que falhou até {@code retryBefore}; devolve falso se outra rodada (ou outra
+     * instância) já o reservou.
+     */
+    boolean claim(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at, Instant retryBefore);
 
-    /** Libera a reserva de um envio que falhou, para a próxima rodada tentar de novo. */
-    void release(UUID linkId, LocalDate followUpUntil, Recipient recipient);
+    /** Marca o envio que falhou, para uma rodada depois de {@code retryBefore} tentar de novo. */
+    void fail(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at);
 }

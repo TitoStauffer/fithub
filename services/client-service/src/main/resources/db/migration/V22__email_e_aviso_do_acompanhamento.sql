@@ -11,12 +11,14 @@ create table account_email (
 );
 
 -- Um aviso por vínculo, data do acompanhamento e destinatário. A linha é reservada antes do envio: com duas instâncias,
--- só quem reservou envia; uma renovação traz uma data nova e, com ela, um aviso novo. Sai junto com o vínculo.
+-- só quem reservou envia; uma renovação traz uma data nova e, com ela, um aviso novo. Sai junto com o vínculo. O envio
+-- que falhou fica com failed_at e volta depois de um tempo, atrás dos avisos nunca tentados.
 create table follow_up_notice (
     link_id uuid references client_link (id) on delete cascade,
     follow_up_until date,
     recipient varchar(16),
     claimed_at timestamptz not null,
+    failed_at timestamptz,
     constraint pk_follow_up_notice primary key (link_id, follow_up_until, recipient),
     constraint ck_follow_up_notice_recipient check (recipient in ('CLIENT', 'PROFESSIONAL'))
 );

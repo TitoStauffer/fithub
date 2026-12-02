@@ -134,8 +134,8 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   O texto traz os nomes, o tipo do profissional e a data, sem dado de saúde.
 - **Uma vez:** cada aviso (vínculo, data e destinatário) é reservado em `follow_up_notice` antes do envio, com chave
   única; com duas instâncias, só quem reservou envia. Uma renovação traz uma data nova e um aviso novo. O envio que falha
-  libera a reserva para a próxima rodada e não para os outros. A conta sem e-mail recebe o aviso quando o e-mail chegar,
-  se ainda estiver na janela.
+  (inclusive por uma exceção inesperada) fica com `failed_at` e volta depois de uma hora, atrás dos avisos nunca tentados,
+  sem parar os outros. A conta sem e-mail recebe o aviso quando o e-mail chegar, se ainda estiver na janela.
 - O log traz só a quantidade de avisos, nunca endereços nem nomes.
 
 ## Leitura pelo profissional vinculado (DEV-0040)

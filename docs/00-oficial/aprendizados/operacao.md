@@ -163,3 +163,30 @@ só o de desenvolvimento.
   - **Correção:** remetente próprio, `FITHUB_ALERT_EMAIL_FROM`, com o padrão válido `alertas@fithub.invalid`.
   - **Prevenção:** o `prod.test.mjs` exige o padrão próprio e válido (mutantes M8 e M9 de `mutations/DEV-0192.json`), e
     o smoke de produção roda localmente antes do push quando o compose de produção muda.
+
+## rotina-em-lote-nao-trava-no-que-falha
+
+**Regra:** uma rotina periódica que processa em lotes (`limit`) tira do lote seguinte o que já resolveu, e o que falha
+volta depois de um tempo e atrás do que nunca foi tentado. Sem isso, um lote cheio de itens que falham sempre (um
+endereço recusado, um registro inválido) volta no topo a cada rodada, e os itens novos nunca entram. Qualquer exceção
+no processamento de um item conta como falha daquele item e não interrompe a rodada; a reserva não fica presa sem
+desfecho.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #496, no SHA `2ba2c8d` (3 LOW) — DEV-0244 (#451) · **PR:** #496
+  - **Impacto:**
+    - o aviso do acompanhamento liberava a reserva do envio que falhou, e ele voltava no topo da lista ordenada. Com
+      100 falhas permanentes na janela, os avisos novos ficariam de fora por até 7 dias;
+    - uma exceção fora da `MailException` deixava o aviso reservado sem envio;
+    - o `estado-atual.md` mantinha a limitação "sem e-mail de aviso", que a própria entrega resolveu.
+  - **Correção:**
+    - o envio que falha grava `failed_at` e volta depois de uma hora, atrás dos nunca tentados (`order by failed_at
+      nulls first`);
+    - a reserva de novo limpa a falha, e qualquer exceção conta como falha;
+    - a limitação saiu do vault;
+    - testes `aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes` e `anUnexpectedExceptionInTheSendIsAFailureToo`, com os
+      mutantes de `mutations/DEV-0244.json`.
+  - **Prevenção:** ao escrever uma rotina com `limit`, perguntar o que acontece com o item que falha sempre e testar um
+    lote em que ele está na frente. Ao entregar algo que o `estado-atual.md` listava como limitação, procurar a
+    limitação e tirá-la na mesma entrega.

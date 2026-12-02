@@ -25,7 +25,11 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -374,20 +378,64 @@ class FollowUpNoticeTest extends ServiceIntegrationTest {
     @Test
     void aNoticeIsClaimedOnlyOnce() throws Exception {
         Linked linked = linked(TODAY.plusDays(30));
+        LocalDate until = TODAY.plusDays(30);
         Instant now = Instant.parse("2026-11-23T12:00:00Z");
+        Instant later = now.plus(Duration.ofHours(2));
 
-        assertThat(notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT, now))
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.CLIENT, now, now))
                 .isTrue();
-        assertThat(notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT, now))
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.CLIENT, now, later))
                 .isFalse();
-        assertThat(notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.PROFESSIONAL, now))
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.PROFESSIONAL, now, now))
                 .isTrue();
-        notices.release(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT);
-        assertThat(notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT, now))
-                .isTrue();
-        // Liberar a do cliente não libera a do profissional.
-        assertThat(notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.PROFESSIONAL, now))
+        notices.fail(linked.link(), until, FollowUpNotices.Recipient.CLIENT, now);
+        // A falha só pode ser reservada de novo depois da espera, inclusive no instante exato, e por uma rodada só.
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.CLIENT, later, now.minusSeconds(1)))
                 .isFalse();
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.CLIENT, later, now))
+                .isTrue();
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.CLIENT, later, later))
+                .isFalse();
+        // Marcar a do cliente não marca a do profissional.
+        assertThat(notices.claim(linked.link(), until, FollowUpNotices.Recipient.PROFESSIONAL, later, later))
+                .isFalse();
+    }
+
+    /**
+     * O aviso que falhou volta para a lista só depois da espera, atrás dos avisos nunca tentados, e sai dela de novo quando
+     * é reservado (Code Review do PR #496): um aviso que falha sempre não toma o lugar dos novos.
+     */
+    @Test
+    void aFailedNoticeReturnsAfterTheWaitBehindTheNewOnes() throws Exception {
+        Linked failed = linked(TODAY.plusDays(28));
+        Linked fresh = linked(TODAY.plusDays(29));
+        Instant failedAt = Instant.parse("2026-11-23T10:00:00Z");
+        notices.claim(failed.link(), TODAY.plusDays(28), FollowUpNotices.Recipient.CLIENT, failedAt, failedAt);
+        notices.claim(failed.link(), TODAY.plusDays(28), FollowUpNotices.Recipient.PROFESSIONAL, failedAt, failedAt);
+        notices.fail(failed.link(), TODAY.plusDays(28), FollowUpNotices.Recipient.CLIENT, failedAt);
+
+        assertThat(dueOf(failedAt.minusSeconds(1), failed, fresh))
+                .containsExactly(fresh.link() + " CLIENT", fresh.link() + " PROFESSIONAL");
+        assertThat(dueOf(failedAt, failed, fresh))
+                .containsExactly(fresh.link() + " CLIENT", fresh.link() + " PROFESSIONAL", failed.link() + " CLIENT");
+
+        notices.claim(
+                failed.link(),
+                TODAY.plusDays(28),
+                FollowUpNotices.Recipient.CLIENT,
+                failedAt.plusSeconds(3600),
+                failedAt);
+        assertThat(dueOf(failedAt, failed, fresh))
+                .containsExactly(fresh.link() + " CLIENT", fresh.link() + " PROFESSIONAL");
+    }
+
+    /** Os avisos devidos dos vínculos dados, na ordem da lista, como "vínculo DESTINATÁRIO". */
+    private List<String> dueOf(Instant retryBefore, Linked... links) {
+        Set<UUID> ids = Arrays.stream(links).map(Linked::link).collect(Collectors.toSet());
+        return notices.due(TODAY.plusDays(28), TODAY.plusDays(29), retryBefore, 1000).stream()
+                .filter(due -> ids.contains(due.linkId()))
+                .map(due -> due.linkId() + " " + due.recipient())
+                .toList();
     }
 
     /**
@@ -397,13 +445,10 @@ class FollowUpNoticeTest extends ServiceIntegrationTest {
     @Test
     void aClaimedNoticeLeavesTheDueList() throws Exception {
         Linked linked = linked(TODAY.plusDays(30));
-        notices.claim(
-                linked.link(),
-                TODAY.plusDays(30),
-                FollowUpNotices.Recipient.CLIENT,
-                Instant.parse("2026-11-23T12:00:00Z"));
+        Instant now = Instant.parse("2026-11-23T12:00:00Z");
+        notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT, now, now);
 
-        assertThat(notices.due(TODAY.plusDays(30), TODAY.plusDays(30), 1000).stream()
+        assertThat(notices.due(TODAY.plusDays(30), TODAY.plusDays(30), now, 1000).stream()
                         .filter(due -> due.linkId().equals(linked.link()))
                         .map(FollowUpNotices.Due::recipient))
                 .containsExactly(FollowUpNotices.Recipient.PROFESSIONAL);
@@ -426,11 +471,8 @@ class FollowUpNoticeTest extends ServiceIntegrationTest {
     @Test
     void theStoredEmailIsInTheExportAndLeavesWithTheAccount() throws Exception {
         Linked linked = linked(TODAY.plusDays(30));
-        notices.claim(
-                linked.link(),
-                TODAY.plusDays(30),
-                FollowUpNotices.Recipient.CLIENT,
-                Instant.parse("2026-11-23T12:00:00Z"));
+        Instant now = Instant.parse("2026-11-23T12:00:00Z");
+        notices.claim(linked.link(), TODAY.plusDays(30), FollowUpNotices.Recipient.CLIENT, now, now);
         mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + linked.client()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(emailOf(linked.client())));

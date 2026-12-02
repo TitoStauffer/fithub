@@ -22,11 +22,10 @@ class JdbcFollowUpNotices implements FollowUpNotices {
     }
 
     @Override
-    public List<Due> due(LocalDate from, LocalDate to, int limit) {
+    public List<Due> due(LocalDate from, LocalDate to, Instant retryBefore, int limit) {
         // Uma linha por vínculo e destinatário; o e-mail é o do cliente ou o do profissional, conforme o destinatário.
-        // O aviso já reservado sai da lista: sem isso, um lote cheio de reservados voltaria a cada rodada, e os novos
-        // nunca
-        // entrariam.
+        // O aviso reservado sai da lista; o que falhou volta depois do retryBefore, atrás dos nunca tentados. Sem isso,
+        // um lote cheio de reservados ou de falhas permanentes voltaria a cada rodada, e os novos nunca entrariam.
         return jdbc.sql("""
                         select l.id, l.follow_up_until, r.recipient, e.email, p.name as professional_name,
                                p.professional_type, c.name as client_name
@@ -36,17 +35,17 @@ class JdbcFollowUpNotices implements FollowUpNotices {
                           join account_email e
                             on e.account_id = case r.recipient when 'CLIENT' then l.client_id else l.professional_id end
                           left join client_profile c on c.account_id = l.client_id::text
+                          left join follow_up_notice n
+                            on n.link_id = l.id and n.follow_up_until = l.follow_up_until and n.recipient = r.recipient
                          where l.status = 'ACTIVE'
                            and l.follow_up_until between :from and :to
-                           and not exists (select 1 from follow_up_notice n
-                                            where n.link_id = l.id
-                                              and n.follow_up_until = l.follow_up_until
-                                              and n.recipient = r.recipient)
-                         order by l.follow_up_until, l.id, r.recipient
+                           and (n.link_id is null or n.failed_at <= :retryBefore)
+                         order by n.failed_at nulls first, l.follow_up_until, l.id, r.recipient
                          limit :limit
                         """)
                 .param("from", Date.valueOf(from))
                 .param("to", Date.valueOf(to))
+                .param("retryBefore", Timestamp.from(retryBefore))
                 .param("limit", limit)
                 .query((row, index) -> new Due(
                         row.getObject("id", UUID.class),
@@ -60,26 +59,33 @@ class JdbcFollowUpNotices implements FollowUpNotices {
     }
 
     @Override
-    public boolean claim(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at) {
+    public boolean claim(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at, Instant retryBefore) {
+        // A reserva nova grava a linha; a de um aviso que falhou há tempo bastante limpa a falha. Com duas instâncias,
+        // só
+        // uma das duas gravações acontece.
         return jdbc.sql("""
                                 insert into follow_up_notice (link_id, follow_up_until, recipient, claimed_at)
                                 values (:link, :until, :recipient, :at)
-                                on conflict do nothing
+                                on conflict (link_id, follow_up_until, recipient) do update
+                                   set claimed_at = excluded.claimed_at, failed_at = null
+                                 where follow_up_notice.failed_at <= :retryBefore
                                 """)
                         .param("link", linkId)
                         .param("until", Date.valueOf(followUpUntil))
                         .param("recipient", recipient.name())
                         .param("at", Timestamp.from(at))
+                        .param("retryBefore", Timestamp.from(retryBefore))
                         .update()
                 == 1;
     }
 
     @Override
-    public void release(UUID linkId, LocalDate followUpUntil, Recipient recipient) {
+    public void fail(UUID linkId, LocalDate followUpUntil, Recipient recipient, Instant at) {
         jdbc.sql("""
-                        delete from follow_up_notice
+                        update follow_up_notice set failed_at = :at
                          where link_id = :link and follow_up_until = :until and recipient = :recipient
                         """)
+                .param("at", Timestamp.from(at))
                 .param("link", linkId)
                 .param("until", Date.valueOf(followUpUntil))
                 .param("recipient", recipient.name())
