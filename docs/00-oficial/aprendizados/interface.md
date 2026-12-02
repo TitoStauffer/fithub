@@ -147,3 +147,18 @@ regra de CSS, não o nome acessível.
     de `mutations/DEV-0260.json`.
   - **Prevenção:** antes de afirmar algo sobre o nome acessível, conferir se o campo recebe o nome de um `aria-label`
     ou do conteúdo do `<label>`, e se há conteúdo gerado por CSS dentro dele.
+
+## campo-filtrado-devolve-o-cursor
+
+**Regra:** campo controlado que descarta parte do que a pessoa digita (letra num campo numérico, máscara) devolve o
+cursor para a posição equivalente no texto limpo. Sem isso, o React grava o valor de volta e o cursor pula para o fim.
+O teste digita no meio do texto (`initialSelectionStart`) e confere `selectionStart` e o próximo caractere.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #499, no SHA `1d80c4c` (LOW, resolvido na rodada) — DEV-0260 (#474) · **PR:** #499
+  - **Impacto:** no `NumberInput`, a letra digitada no meio de "1250" sumia, mas o cursor ia para o fim. O próximo
+    dígito entrava no lugar errado.
+  - **Correção:** o `onChange` calcula a posição no texto limpo (o que sobra do trecho antes do cursor) e a restaura
+    depois de o React gravar o valor; teste no `ui.test.tsx` e mutante M41 de `mutations/DEV-0260.json`.
+  - **Prevenção:** ao filtrar texto num campo controlado, testar a digitação no meio do texto, não só no fim.

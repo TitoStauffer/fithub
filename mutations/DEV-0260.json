@@ -6,8 +6,8 @@
             "description": "base: o campo numérico repassa a letra",
             "area": "apps",
             "file": "apps/web/src/components/ui/field.tsx",
-            "find": "onChange={(event) => onValueChange(numericText(event.target.value, decimal))}",
-            "replace": "onChange={(event) => onValueChange(event.target.value)}",
+            "find": "        onValueChange(clean);",
+            "replace": "        onValueChange(typed);",
             "command": [
                 "pnpm",
                 "--filter",
@@ -679,6 +679,23 @@
                 "vitest",
                 "run",
                 "src/features/fieldInventory.test.ts"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "base: a letra no meio do número leva o cursor para o fim",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/field.tsx",
+            "find": "            queueMicrotask(() => input.setSelectionRange(caret, caret));",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
             ]
         }
     ]

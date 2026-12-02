@@ -134,6 +134,22 @@ describe('campos de número e de horário (DEV-0260)', () => {
         expect(field).toHaveValue('12.5');
     });
 
+    it('a letra no meio do número some e o cursor fica onde a pessoa estava', async () => {
+        const user = userEvent.setup();
+        render(<Controlled decimal />);
+        const field = screen.getByLabelText<HTMLInputElement>('Valor');
+        await user.type(field, '1250');
+
+        await user.type(field, 'x', { initialSelectionStart: 2, initialSelectionEnd: 2 });
+
+        expect(field).toHaveValue('1250');
+        expect(field.selectionStart).toBe(2);
+        expect(field.selectionEnd).toBe(2);
+        // Seguir digitando continua no mesmo lugar.
+        await user.keyboard(',');
+        expect(field).toHaveValue('12,50');
+    });
+
     it('a letra colada também some', async () => {
         const user = userEvent.setup();
         render(<Controlled decimal />);

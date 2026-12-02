@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ChangeEvent, ComponentProps } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -49,6 +49,18 @@ export function NumberInput({
     onValueChange,
     ...props
 }: NumberInputProps) {
+    const change = (event: ChangeEvent<HTMLInputElement>) => {
+        const input = event.target;
+        const typed = input.value;
+        const clean = numericText(typed, decimal);
+        if (clean !== typed) {
+            // O React devolve o texto sem a letra e o cursor iria para o fim: ele volta para onde a pessoa estava.
+            const caret = numericText(typed.slice(0, input.selectionStart ?? typed.length), decimal).length;
+            queueMicrotask(() => input.setSelectionRange(caret, caret));
+        }
+        onValueChange(clean);
+    };
+
     return (
         // A unidade vem do CSS: o texto é a regra `[data-unit]::after` do index.css, com o texto alternativo vazio, para
         // não entrar no nome acessível, que continua o do rótulo; aqui fica só a posição.
@@ -67,7 +79,7 @@ export function NumberInput({
                 autoComplete="off"
                 className={cn(fieldClass, 'h-10')}
                 style={unit ? { paddingRight: `calc(${unit.length}ch + 1.25rem)`, ...style } : style}
-                onChange={(event) => onValueChange(numericText(event.target.value, decimal))}
+                onChange={change}
                 {...props}
             />
         </span>
