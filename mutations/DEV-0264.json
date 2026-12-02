@@ -1,0 +1,702 @@
+{
+    "issue": "DEV-0264",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "abas: toda aba fica selecionada",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "aria-selected={open}",
+            "replace": "aria-selected={true}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "abas: toda aba entra na ordem do Tab",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "tabIndex={open ? 0 : -1}",
+            "replace": "tabIndex={0}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "abas: a seta para a direita não dá a volta",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "ArrowRight: (selected + 1) % count,",
+            "replace": "ArrowRight: Math.min(selected + 1, count - 1),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "abas: a seta para a esquerda não dá a volta",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "ArrowLeft: (selected - 1 + count) % count,",
+            "replace": "ArrowLeft: Math.max(selected - 1, 0),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "abas: Home não vai para a primeira",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "Home: 0,",
+            "replace": "Home: selected,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "abas: End não vai para a última",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "End: count - 1,",
+            "replace": "End: selected,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "abas: o foco não acompanha a aba",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "tabs.current[position]?.focus();",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "abas: a aba com erro não diz que tem erro",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "aria-label={hasError ? `Treino ${letterOf(position)} (com erro)` : undefined}",
+            "replace": "aria-label={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "abas: o + continua com 7 divisões",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "{!readOnly && count < LIMITS.maxDivisions ? (",
+            "replace": "{!readOnly ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "abas: a divisão nova não abre",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setSelected(form.divisions.length);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "abas: o painel não aponta a aba",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "aria-labelledby={tabId(shown)}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "divisão: a cópia vai para o fim",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "withCopy.splice(position + 1, 0, copyOfDivision(division));",
+            "replace": "withCopy.push(copyOfDivision(division));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "divisão: a cópia não abre",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "        setSelected(position + 1);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "divisão: a cópia sem o (cópia) no nome",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/planForm.ts",
+            "find": "const name = division.name.trim() === '' ? '' : `${division.name.trim()} (cópia)`;",
+            "replace": "const name = division.name.trim();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "divisão: duplicar continua ligado com 7 divisões",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "disabled={form.divisions.length >= LIMITS.maxDivisions}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "divisão: mover não leva a aba junto",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setSelected(position + offset);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "divisão: mover para antes ligado na primeira",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "disabled={shown === 0}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "divisão: mover para depois ligado na última",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "disabled={shown === form.divisions.length - 1}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "divisão: remover não abre a anterior",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setSelected(Math.max(0, position - 1));",
+            "replace": "setSelected(position);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "exercício: a cópia substitui o original",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "withCopy.splice(index + 1, 0, copyOfItem(item));",
+            "replace": "withCopy.splice(index, 1, copyOfItem(item));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "exercício: duplicar continua ligado com 30",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "canDuplicate={division.items.length < LIMITS.maxItems}",
+            "replace": "canDuplicate",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "erros: a divisão com erro não abre",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "if (first !== undefined && !withErrors.includes(shown)) setSelected(first);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "erros: o erro da API não abre a divisão",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "showErrors(error.fieldErrors);",
+            "replace": "setErrors(error.fieldErrors);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "erros: todo erro conta como da primeira divisão",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/planForm.ts",
+            "find": "if (match) found.add(Number(match[1]));",
+            "replace": "if (match) found.add(0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "detalhes: erro nos detalhes não os abre",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "const expanded = open || detailError;",
+            "replace": "const expanded = open;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "detalhes: o botão não diz se está aberto",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "aria-expanded={expanded}",
+            "replace": "aria-expanded={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "detalhes: o conteúdo aparece fechado",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "{expanded ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "busca: o foco não vai para as séries do exercício novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "autoFocus={key === 'sets' && focusSets}",
+            "replace": "autoFocus={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "busca: o exercício novo não é marcado",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setAdded(`${shown}-${division.items.length}`);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "cabeçalho: as colunas entram na leitura",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "aria-hidden=\"true\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "foco: trocar de aba não esquece o foco do exercício novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setAdded(undefined); // trocar de aba também",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "foco: mexer na ficha não esquece o foco do exercício novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "setAdded(undefined); // qualquer mudança esquece o foco",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "abas: a aba fechada aponta um painel que não existe",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "aria-controls={open ? panelId(position) : undefined}",
+            "replace": "aria-controls={panelId(position)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "abas: o nome da aba fora da escala do guia",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/DivisionTabs.tsx",
+            "find": "min-h-11 border-b-[3px] px-4 text-base",
+            "replace": "min-h-11 border-b-[3px] px-4 text-[15px]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "estrutura: mexer na estrutura não esquece os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "        setErrors({});",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "estrutura: mover a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: swapped });",
+            "replace": "update({ ...form, divisions: swapped });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "estrutura: remover a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });",
+            "replace": "update({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "estrutura: duplicar a divisão mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructure({ ...form, divisions: withCopy });",
+            "replace": "update({ ...form, divisions: withCopy });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "estrutura: mover o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(position, { ...division, items: swapped });",
+            "replace": "updateDivision(position, { ...division, items: swapped });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "estrutura: duplicar o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(position, { ...division, items: withCopy });",
+            "replace": "updateDivision(position, { ...division, items: withCopy });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "estrutura: remover o exercício mantém os erros",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "restructureDivision(shown, {",
+            "replace": "updateDivision(shown, {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        }
+    ]
+}

@@ -83,6 +83,13 @@ export const BODY_REGIONS = Object.keys(REGION_LABELS) as BodyRegion[];
 
 export const letterOf = (position: number) => String.fromCharCode(65 + position);
 
+/** Ids da aba e do painel de cada divisão no editor (DEV-0264). */
+export const tabId = (position: number) => `divisao-${letterOf(position)}`;
+export const panelId = (position: number) => `divisao-${letterOf(position)}-painel`;
+
+/** Colunas da linha compacta (DEV-0264): exercício, séries, repetições, até, carga, descanso e ações. */
+export const ITEM_COLUMNS = 'grid grid-cols-[minmax(11rem,1fr)_repeat(5,6rem)_auto] items-center gap-2';
+
 export function emptyItem(exercise: PickedExercise): ItemForm {
     return {
         exercise,
@@ -95,6 +102,27 @@ export function emptyItem(exercise: PickedExercise): ItemForm {
         technique: '',
         alternatives: [],
     };
+}
+
+/** Cópia de um exercício, com a lista de alternativas própria. */
+export function copyOfItem(item: ItemForm): ItemForm {
+    return { ...item, alternatives: [...item.alternatives] };
+}
+
+/** Cópia de uma divisão (DEV-0264): os mesmos exercícios e o nome com "(cópia)", no limite do nome. */
+export function copyOfDivision(division: DivisionForm): DivisionForm {
+    const name = division.name.trim() === '' ? '' : `${division.name.trim()} (cópia)`;
+    return { name: name.slice(0, LIMITS.maxDivisionName), items: division.items.map(copyOfItem) };
+}
+
+/** Posições das divisões com algum erro (`divisions[N]…`), em ordem: a aba avisa e o editor abre a primeira. */
+export function divisionsWithErrors(errors: Record<string, string>): number[] {
+    const found = new Set<number>();
+    for (const key of Object.keys(errors)) {
+        const match = /^divisions\[(\d+)\]/.exec(key);
+        if (match) found.add(Number(match[1]));
+    }
+    return [...found].sort((a, b) => a - b);
 }
 
 export function emptyForm(today: string): PlanForm {
