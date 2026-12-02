@@ -1,0 +1,44 @@
+{
+    "issue": "DEV-0257",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A produção sobe sem importar a TACO",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "      FITHUB_FOODS_IMPORT_ENABLED: \"true\"",
+            "replace": "      FITHUB_FOODS_IMPORT_ENABLED: \"false\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O ambiente local sobe sem importar a TACO",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      FITHUB_FOODS_IMPORT_ENABLED: \"true\"",
+            "replace": "      FITHUB_FOODS_IMPORT_ENABLED: \"false\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O ambiente local sobe sem o catálogo do wger",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "      FITHUB_EXERCISES_IMPORT_ENABLED: \"true\"",
+            "replace": "      FITHUB_EXERCISES_IMPORT_ENABLED: \"false\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        }
+    ]
+}

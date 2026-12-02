@@ -90,6 +90,8 @@ services:
     image: fithub-training-service:dev
     environment:
       <<: *service-environment
+      # Catálogo provisório de exercícios do wger (DEV-0257), até o pacote do E16; reexecutável, não duplica.
+      FITHUB_EXERCISES_IMPORT_ENABLED: "true"
 
   nutrition-service:
     <<: *service
@@ -105,6 +107,8 @@ services:
       <<: *service-environment
       S3_ENDPOINT: http://seaweedfs:8333
       S3_PUBLIC_ENDPOINT: http://${FITHUB_HOST:-localhost}:${FITHUB_EDGE_PORT:-8000}
+      # A TACO entra na subida (DEV-0257): sem ela, a nutricionista só vê os alimentos que cadastrou.
+      FITHUB_FOODS_IMPORT_ENABLED: "true"
 
   web:
     build:

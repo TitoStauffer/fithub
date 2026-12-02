@@ -172,6 +172,12 @@ test('as métricas de sucesso saem para o otel-lgtm, e o painel está montado (D
   assert.ok(targets.includes('/otel-lgtm/fithub-metricas.json'));
 });
 
+// DEV-0257: sem a importação, o lançamento sairia sem alimentos; o wger fica desligado até a decisão do Tito.
+test('a produção importa a TACO na subida e deixa o catálogo do wger desligado (DEV-0257)', () => {
+  assert.equal(resolved.config.services['nutrition-service'].environment.FITHUB_FOODS_IMPORT_ENABLED, 'true');
+  assert.notEqual(resolved.config.services['training-service'].environment.FITHUB_EXERCISES_IMPORT_ENABLED, 'true');
+});
+
 // DEV-0192: as regras de alerta sobem com o otel-lgtm e são avaliadas sempre; o e-mail só sai quando o .env liga.
 test('os alertas estão montados no Grafana, com o e-mail desligado por padrão (DEV-0192)', () => {
   const lgtm = resolved.config.services['otel-lgtm'];
@@ -295,6 +301,9 @@ test('o override do ambiente local só passa aos serviços variáveis que eles l
   );
   assert.equal(result.status, 0, result.stderr);
   const services = JSON.parse(result.stdout).services;
+  // DEV-0257: no ambiente local, a TACO e o catálogo provisório do wger entram na subida.
+  assert.equal(services['nutrition-service'].environment.FITHUB_FOODS_IMPORT_ENABLED, 'true');
+  assert.equal(services['training-service'].environment.FITHUB_EXERCISES_IMPORT_ENABLED, 'true');
   for (const service of Object.keys(SERVICES)) {
     const yml = read(`services/${service}/src/main/resources/application.yml`);
     for (const name of Object.keys(services[service].environment ?? {})) {
