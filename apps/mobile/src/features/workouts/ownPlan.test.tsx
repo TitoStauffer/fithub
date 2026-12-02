@@ -3,7 +3,7 @@ import { render, screen, userEvent, waitFor, within } from '@testing-library/rea
 import { ApiProblemError, type ActivePlan, type WorkoutPlan, type WorkoutPlanInput } from '../../lib/api';
 import { ClientArea } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
-import type { OwnPlanApi } from './ownPlanForm';
+import { followsPersonal, type OwnPlanApi } from './ownPlanForm';
 import { OwnPlanScreen } from './OwnPlanScreen';
 import type { WorkoutsApi } from './workoutsApi';
 
@@ -49,6 +49,7 @@ function api(overrides: Partial<OwnPlanApi> = {}): OwnPlanApi {
         publish: jest.fn(async () => ({ id: 'own-1', status: 'PUBLISHED' as const, version: 1 })),
         searchExercises: jest.fn(async () => [{ id: 'e-squat', name: 'Agachamento livre' }]),
         exerciseName: jest.fn(async () => 'Agachamento livre'),
+        followedByPersonal: jest.fn(async () => false),
         ...overrides,
     };
 }
@@ -185,6 +186,90 @@ describe('minha ficha', () => {
 
         expect(plans.update).toHaveBeenCalledWith('own-1', expect.objectContaining({ baseVersion: 2 }));
         expect(await screen.findByText('Ficha salva: versão 3 publicada.')).toBeOnTheScreen();
+    });
+
+    // DEV-0256: com personal ativo, a ficha que vale é a dele; a própria fica só para consulta.
+    it('com personal ativo, mostra a ficha só para consulta, sem editar nem publicar', async () => {
+        const published: WorkoutPlan = {
+            id: 'own-1',
+            status: 'PUBLISHED',
+            version: 2,
+            name: 'Força em casa',
+            startsOn: '2026-11-01',
+            validityWeeks: 8,
+            divisions: [
+                {
+                    letter: 'A',
+                    name: 'Pernas',
+                    items: [
+                        {
+                            exerciseId: 'e-squat',
+                            sets: 3,
+                            repsMin: 10,
+                            repsMax: 12,
+                            loadKg: 40,
+                            restSeconds: 60,
+                        },
+                    ],
+                },
+            ],
+        };
+        const plans = api({
+            list: jest.fn(async () => [published]),
+            followedByPersonal: jest.fn(async () => true),
+        });
+        await render(<OwnPlanScreen api={plans} now={NOW} onDone={jest.fn()} />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Com personal ativo, a ficha que vale é a dele. A sua fica aqui para consulta e volta a ser editável quando o vínculo terminar.',
+        );
+        expect(screen.getByText('Força em casa')).toBeOnTheScreen();
+        expect(screen.getByText('Treino A — Pernas')).toBeOnTheScreen();
+        expect(screen.getByText('Agachamento livre: 3 × 10–12, 40 kg, descanso de 60 s')).toBeOnTheScreen();
+        expect(screen.queryByLabelText('Nome da ficha')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Salvar ficha' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull();
+    });
+
+    it('com personal ativo e sem ficha própria, avisa e não oferece criar', async () => {
+        const plans = api({ followedByPersonal: jest.fn(async () => true) });
+        await render(<OwnPlanScreen api={plans} now={NOW} onDone={jest.fn()} />);
+
+        expect(await screen.findByText('Você não tem ficha própria.')).toBeOnTheScreen();
+        expect(screen.queryByLabelText('Nome da ficha')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Salvar ficha' })).toBeNull();
+    });
+
+    it('sem os vínculos, a ficha abre para editar e a API decide', async () => {
+        const plans = api({
+            followedByPersonal: jest.fn(async () => {
+                throw new Error('client-service fora do ar');
+            }),
+        });
+        await render(<OwnPlanScreen api={plans} now={NOW} onDone={jest.fn()} />);
+
+        expect(await screen.findByLabelText('Nome da ficha')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Salvar ficha' })).toBeOnTheScreen();
+    });
+
+    it('só o personal ativo com o acompanhamento em dia trava a ficha própria', () => {
+        const link = {
+            id: 'l-1',
+            professionalId: 'p-1',
+            professionalName: 'Paula',
+            professionalType: 'PERSONAL_TRAINER' as const,
+            status: 'ACTIVE' as const,
+            startedAt: '2026-11-01T12:00:00Z',
+            followUpUntil: '2026-12-31',
+            expired: false,
+            consentOutdated: false,
+            consentVersion: 'v3',
+        };
+        expect(followsPersonal([link])).toBe(true);
+        expect(followsPersonal([{ ...link, expired: true }])).toBe(false);
+        expect(followsPersonal([{ ...link, status: 'ENDED' }])).toBe(false);
+        expect(followsPersonal([{ ...link, professionalType: 'NUTRITIONIST' }])).toBe(false);
+        expect(followsPersonal([])).toBe(false);
     });
 
     it('do convite do treino de hoje à ficha publicada aparecendo nele', async () => {

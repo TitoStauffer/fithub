@@ -29,6 +29,12 @@ public interface LinkProjection {
     /** Se o cliente tem vínculo ativo com algum profissional deste serviço (DEV-0153). */
     boolean hasAnyActiveLink(UUID clientId);
 
+    /**
+     * Se o cliente tem vínculo ativo com algum personal, dentro da data do acompanhamento (DEV-0256): com ele, a ficha
+     * própria fica só para consulta.
+     */
+    boolean followedByPersonal(UUID clientId);
+
     /** Se o profissional tem vínculo ativo com o cliente, dentro da data do acompanhamento (DEV-0240). */
     boolean hasActiveLink(UUID professionalId, UUID clientId);
 

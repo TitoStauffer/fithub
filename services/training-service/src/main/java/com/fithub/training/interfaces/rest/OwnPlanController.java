@@ -3,6 +3,7 @@ package com.fithub.training.interfaces.rest;
 import com.fithub.training.application.ManageOwnPlans;
 import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.plan.InvalidPlanException;
+import com.fithub.training.domain.plan.OwnPlanLockedException;
 import com.fithub.training.domain.plan.PlanConflictException;
 import com.fithub.training.domain.plan.PlanNotFoundException;
 import com.fithub.training.domain.plan.PlanStateException;
@@ -72,7 +73,9 @@ class OwnPlanController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente, ou o cliente grátis já tem uma ficha própria.",
+                        description =
+                                "A conta não é de cliente, o cliente grátis já tem uma ficha própria ou há personal ativo, e a"
+                                        + " ficha própria fica só para consulta.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -147,7 +150,8 @@ class OwnPlanController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description =
+                                "A conta não é de cliente, ou há personal ativo, e a ficha própria fica só para consulta.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -190,7 +194,8 @@ class OwnPlanController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description =
+                                "A conta não é de cliente, ou há personal ativo, e a ficha própria fica só para consulta.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -248,6 +253,13 @@ class OwnPlanController {
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
         problem.setTitle("Limite do plano grátis");
+        return problem;
+    }
+
+    @ExceptionHandler(OwnPlanLockedException.class)
+    ProblemDetail locked(OwnPlanLockedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Ficha própria só para consulta");
         return problem;
     }
 }

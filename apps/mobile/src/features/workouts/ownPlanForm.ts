@@ -1,10 +1,12 @@
 import {
     createOwnPlan,
     fetchCatalogExercise,
+    fetchMyLinks,
     fetchOwnPlans,
     publishOwnPlan,
     searchCatalog,
     updateOwnPlan,
+    type ClientLink,
     type WorkoutPlan,
     type WorkoutPlanInput,
 } from '../../lib/api';
@@ -20,6 +22,11 @@ export interface OwnPlanApi {
     publish(planId: string): Promise<WorkoutPlan>;
     searchExercises(name: string): Promise<{ id?: string; name?: string }[]>;
     exerciseName(exerciseId: string): Promise<string | undefined>;
+    /**
+     * Se o aluno tem personal ativo, dentro do acompanhamento (DEV-0256): com ele, a ficha que vale é a do personal, e a
+     * própria fica só para consulta.
+     */
+    followedByPersonal(): Promise<boolean>;
 }
 
 export function ownPlanApiFrom(apiFetch: ApiFetch): OwnPlanApi {
@@ -30,7 +37,15 @@ export function ownPlanApiFrom(apiFetch: ApiFetch): OwnPlanApi {
         publish: (planId) => publishOwnPlan(apiFetch, planId),
         searchExercises: (name) => searchCatalog(apiFetch, name),
         exerciseName: async (exerciseId) => (await fetchCatalogExercise(apiFetch, exerciseId))?.name,
+        followedByPersonal: async () => followsPersonal(await fetchMyLinks(apiFetch)),
     };
+}
+
+/** Se há vínculo ativo de personal com o acompanhamento em dia (DEV-0256); o vencido e o encerrado não contam. */
+export function followsPersonal(links: ClientLink[]): boolean {
+    return links.some(
+        (link) => link.status === 'ACTIVE' && !link.expired && link.professionalType === 'PERSONAL_TRAINER',
+    );
 }
 
 export const MAX_DIVISIONS = 7;

@@ -97,6 +97,18 @@ class JdbcLinkProjection implements LinkProjection {
     }
 
     @Override
+    public boolean followedByPersonal(UUID clientId) {
+        // A projeção só tem vínculos de personal (BR-03).
+        String activeWithinDate =
+                "select exists (select 1 from client_link where client_id = :clientId and status = 'ACTIVE'"
+                        + WITHIN_FOLLOW_UP + ")";
+        return jdbc.sql(activeWithinDate)
+                .param("clientId", clientId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public boolean hasActiveLink(UUID professionalId, UUID clientId) {
         String activeWithinDate = "select exists (select 1 from client_link where professional_id = :professionalId"
                 + " and client_id = :clientId and status = 'ACTIVE'" + WITHIN_FOLLOW_UP + ")";

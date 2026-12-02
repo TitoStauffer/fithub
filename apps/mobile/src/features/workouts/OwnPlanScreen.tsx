@@ -33,6 +33,7 @@ function current(plans: WorkoutPlan[]): WorkoutPlan | undefined {
  * Minha ficha (DEV-0073, FR-52): o aluno monta a ficha própria com divisões e exercícios do catálogo, com séries,
  * repetições (ou faixa), carga e descanso. Sem técnica nem alternativas no app. Salvar grava o rascunho; "Publicar"
  * pede confirmação e exige exercício em cada divisão. Na ficha publicada, salvar cria a versão seguinte, e a tela avisa.
+ * Com personal ativo (DEV-0256), a ficha que vale é a dele: a própria aparece só para consulta, sem editar nem publicar.
  */
 export function OwnPlanScreen({
     api,
@@ -45,6 +46,7 @@ export function OwnPlanScreen({
 }) {
     const styles = useStyles(makeStyles);
     const [plan, setPlan] = useState<WorkoutPlan | null>();
+    const [locked, setLocked] = useState(false);
     const [form, setForm] = useState<PlanForm>();
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [message, setMessage] = useState<string>();
@@ -58,7 +60,13 @@ export function OwnPlanScreen({
     useEffect(() => {
         let active = true;
         const load = async () => {
-            const found = current(await api.list()) ?? null;
+            // Sem os vínculos (client-service fora do ar), a tela abre editável e a API decide: com personal ativo, ela
+            // responde 403 com a explicação (Code Review do PR #495).
+            const [plans, followed] = await Promise.all([
+                api.list(),
+                api.followedByPersonal().catch(() => false),
+            ]);
+            const found = current(plans) ?? null;
             const ids = new Set(
                 (found?.divisions ?? []).flatMap((division) =>
                     (division.items ?? []).map((item) => item.exerciseId ?? ''),
@@ -71,12 +79,13 @@ export function OwnPlanScreen({
                     if (name) names.set(id, name);
                 }),
             );
-            return { found, names };
+            return { found, names, followed };
         };
         load().then(
-            ({ found, names }) => {
+            ({ found, names, followed }) => {
                 if (!active) return;
                 setPlan(found);
+                setLocked(followed);
                 setForm(found ? fromPlan(found, names) : emptyForm(today));
             },
             (failure) => active && setMessage(messageOf(failure)),
@@ -109,6 +118,10 @@ export function OwnPlanScreen({
                 <BackButton onPress={onDone} />
             </Screen>
         );
+    }
+
+    if (locked) {
+        return <ReadOnlyPlan form={plan ? form : undefined} onDone={onDone} />;
     }
 
     const published = plan?.status === 'PUBLISHED';
@@ -422,6 +435,51 @@ function DivisionEditor({
                 <Button variant="destructive" onPress={onRemove}>{`Remover treino ${letter}`}</Button>
             ) : null}
         </View>
+    );
+}
+
+/** A prescrição de um exercício em uma linha: séries, repetições (ou faixa), carga e descanso, o que tiver. */
+function prescription(item: ItemForm): string {
+    const reps =
+        item.repsMax && item.repsMax !== item.repsMin ? `${item.repsMin}–${item.repsMax}` : item.repsMin;
+    const parts = [`${item.sets} × ${reps}`];
+    if (item.loadKg) parts.push(`${item.loadKg} kg`);
+    if (item.restSeconds) parts.push(`descanso de ${item.restSeconds} s`);
+    return parts.join(', ');
+}
+
+/**
+ * "Minha ficha" com personal ativo (DEV-0256): só consulta, com o aviso de que a ficha do personal é a que vale e de que
+ * a edição volta quando o vínculo terminar.
+ */
+function ReadOnlyPlan({ form, onDone }: { form: PlanForm | undefined; onDone: () => void }) {
+    return (
+        <Screen title="Minha ficha">
+            <Text accessibilityRole="alert" color="accentText">
+                Com personal ativo, a ficha que vale é a dele. A sua fica aqui para consulta e volta a ser
+                editável quando o vínculo terminar.
+            </Text>
+            {form ? (
+                <>
+                    <Text variant="subtitle">{form.name}</Text>
+                    {form.divisions.map((division, d) => (
+                        <View key={d}>
+                            <Text variant="bodyStrong">
+                                {division.name
+                                    ? `Treino ${letterOf(d)} — ${division.name}`
+                                    : `Treino ${letterOf(d)}`}
+                            </Text>
+                            {division.items.map((item, i) => (
+                                <Text key={i}>{`${item.exerciseName}: ${prescription(item)}`}</Text>
+                            ))}
+                        </View>
+                    ))}
+                </>
+            ) : (
+                <Text color="textSecondary">Você não tem ficha própria.</Text>
+            )}
+            <BackButton onPress={onDone} />
+        </Screen>
     );
 }
 

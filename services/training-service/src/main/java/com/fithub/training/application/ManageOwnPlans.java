@@ -1,6 +1,8 @@
 package com.fithub.training.application;
 
 import com.fithub.training.domain.access.FreePlanLimitException;
+import com.fithub.training.domain.access.LinkProjection;
+import com.fithub.training.domain.plan.OwnPlanLockedException;
 import com.fithub.training.domain.plan.PlanConflictException;
 import com.fithub.training.domain.plan.PlanNotFoundException;
 import com.fithub.training.domain.plan.PlanRepository;
@@ -24,12 +26,15 @@ public class ManageOwnPlans {
     private final PlanRepository plans;
     private final ManagePlans managePlans;
     private final ClientPlan clientPlan;
+    private final LinkProjection links;
     private final Clock clock;
 
-    public ManageOwnPlans(PlanRepository plans, ManagePlans managePlans, ClientPlan clientPlan, Clock clock) {
+    public ManageOwnPlans(
+            PlanRepository plans, ManagePlans managePlans, ClientPlan clientPlan, LinkProjection links, Clock clock) {
         this.plans = plans;
         this.managePlans = managePlans;
         this.clientPlan = clientPlan;
+        this.links = links;
         this.clock = clock;
     }
 
@@ -39,6 +44,7 @@ public class ManageOwnPlans {
      */
     public WorkoutPlan create(String clientAccount, ManagePlans.Draft draft) {
         UUID clientId = clientId(clientAccount);
+        requireNoPersonal(clientId);
         if (clientPlan.isFree(clientId)
                 && !plans.findByClientAndPersonal(clientId, null).isEmpty()) {
             throw FreePlanLimitException.ownPlan();
@@ -67,6 +73,7 @@ public class ManageOwnPlans {
      */
     public WorkoutPlan update(String clientAccount, UUID planId, ManagePlans.Draft draft) {
         WorkoutPlan plan = owned(clientAccount, planId);
+        requireNoPersonal(plan.clientId());
         WorkoutPlan edited = plan.edit(
                 draft.baseVersion(), draft.name(), draft.startsOn(), draft.weeks(), draft.divisions(), clock.instant());
         managePlans.requireUsableExercises(edited, plan.current().exerciseIds());
@@ -82,10 +89,21 @@ public class ManageOwnPlans {
     @Transactional
     public WorkoutPlan publish(String clientAccount, UUID planId) {
         WorkoutPlan plan = owned(clientAccount, planId);
+        requireNoPersonal(plan.clientId());
         WorkoutPlan published = plan.publish(clock.instant());
         plans.findPublished(plan.clientId(), null).ifPresent(active -> plans.save(active.replace(clock.instant())));
         plans.save(published);
         return published;
+    }
+
+    /**
+     * Com personal ativo, dentro do acompanhamento, a ficha própria fica só para consulta (DEV-0256): criar, editar e
+     * publicar respondem 403; listar e ver continuam. Encerrado ou vencido o vínculo, a edição volta.
+     */
+    private void requireNoPersonal(UUID clientId) {
+        if (links.followedByPersonal(clientId)) {
+            throw new OwnPlanLockedException();
+        }
     }
 
     /** A ficha própria do aluno; a do personal e a de outro aluno respondem como inexistentes. */

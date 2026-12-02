@@ -346,8 +346,16 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                 + "\", \"validityWeeks\": 4, \"divisions\": [{\"items\": [" + item(exercise, "") + "]}]}";
     }
 
-    /** Ficha própria do aluno com o agachamento do catálogo; publicada se {@code publish}. */
+    /**
+     * Ficha própria do aluno com o agachamento do catálogo; publicada se {@code publish}. É montada antes do vínculo com o
+     * personal: com personal ativo, ela fica só para consulta (DEV-0256).
+     */
     private String ownPlan(String token, String name, boolean publish) throws Exception {
+        UUID owner = UUID.fromString(token.substring("Bearer conta-".length()));
+        return BeforeThePersonal.run(jdbc, owner, () -> ownPlanNow(token, name, publish));
+    }
+
+    private String ownPlanNow(String token, String name, boolean publish) throws Exception {
         String location = mvc.perform(post("/me/own-plans")
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -366,6 +374,10 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
 
     @Test
     void alunoCriaEditaEPublicaAFichaPropriaSoComExercicioDoCatalogo() throws Exception {
+        // Sem personal ativo: com ele, a ficha própria fica só para consulta (DEV-0256).
+        jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where client_id = :client")
+                .param("client", client)
+                .update();
         // Exercício próprio do personal não entra na ficha do aluno.
         mvc.perform(post("/me/own-plans")
                         .header("Authorization", clientToken())
