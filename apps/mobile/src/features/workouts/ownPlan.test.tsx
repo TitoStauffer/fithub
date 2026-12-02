@@ -321,8 +321,8 @@ describe('minha ficha', () => {
             />,
         );
 
+        // O Treino abre na seção Hoje (DEV-0249).
         await user.press(await screen.findByRole('button', { name: 'Treino, aba 2 de 5' }));
-        await user.press(await screen.findByRole('button', { name: 'Treino de hoje' }));
         await user.press(await screen.findByRole('button', { name: 'Montar minha ficha' }));
         await user.type(await screen.findByLabelText('Nome da ficha'), 'Minha ficha');
         await addSquat(user);
@@ -334,7 +334,8 @@ describe('minha ficha', () => {
         await user.press(screen.getByRole('button', { name: 'Hoje, aba 1 de 5' }));
         await user.press(await screen.findByRole('button', { name: 'Ver exercícios' }));
 
-        expect(await screen.findByText('Minha ficha')).toBeOnTheScreen();
-        expect(screen.getByText('Próximo: Treino A')).toBeOnTheScreen();
+        // A ficha publicada (com o nome 'Minha ficha', o mesmo da aba) aparece na seção Hoje com o próximo treino.
+        expect(await screen.findByText('Próximo: Treino A')).toBeOnTheScreen();
+        expect(screen.getAllByText('Minha ficha')).toHaveLength(2);
     });
 });

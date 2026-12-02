@@ -115,10 +115,15 @@ está no ADR-007.
 `react-native-screens`). Cada aba tem a própria pilha, com o cabeçalho nativo: no iPhone, o título grande que encolhe
 ao rolar, e o voltar pela seta e pelo gesto do sistema.
 
+No Treino (DEV-0249), as seções ficam em abas no topo (`ui/SectionTabs.tsx`), no lugar do menu. Cada seção é a mesma
+tela de antes; as abas entram no topo dela pelo contexto `ScreenTop` do `Screen`, na mesma rolagem, e o cabeçalho fica
+"Treino". Abre em Hoje e lembra a última seção enquanto a sessão estiver aberta. Os atalhos de outras abas (Hoje,
+Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como aba, com o estado de selecionada.
+
 | Aba      | Pilha                                                                                                       |
 | -------- | ----------------------------------------------------------------------------------------------------------- |
 | Hoje     | Saudação, o aviso de serviço fora do ar (só quando falha) e os atalhos para o treino e as refeições de hoje |
-| Treino   | Menu: treino de hoje (e a sessão), minha ficha, histórico (e o treino aberto) e recordes                    |
+| Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes           |
 | Dieta    | Refeições de hoje e o registro da refeição                                                                  |
 | Evolução | Menu: minha evolução, avaliação online e comparar fotos                                                     |
 | Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"  |
@@ -200,7 +205,7 @@ ao rolar, e o voltar pela seta e pelo gesto do sistema.
 
 ## Minha ficha (DEV-0073)
 
-- "Minha ficha", no menu da aba Treino, ou "Montar minha ficha" no treino de hoje sem ficha: o aluno monta a ficha própria (DEV-0069)
+- "Minha ficha", nas abas do Treino, ou "Montar minha ficha" no treino de hoje sem ficha: o aluno monta a ficha própria (DEV-0069)
   com nome, início, validade e até 7 treinos, cada um com exercícios do catálogo (busca pelo nome), séries, repetições
   ou faixa, carga e descanso. Sem técnica nem alternativas no app (a API aceita).
 - A validação espelha a da API e o erro aparece no campo do item, inclusive o que a API devolver.

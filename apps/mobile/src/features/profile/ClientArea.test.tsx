@@ -41,6 +41,11 @@ function headerTitles(): string[] {
     );
 }
 
+/** A seção do Treino escolhida nas abas do topo (DEV-0249). */
+async function selectedSection(name: string) {
+    return screen.findByRole('tab', { name, selected: true });
+}
+
 /** Abre a aba pelo nome que o leitor de tela anuncia ("Perfil, aba 5 de 5"). */
 async function openTab(user: ReturnType<typeof userEvent.setup>, label: string, position: number) {
     await user.press(await screen.findByRole('button', { name: `${label}, aba ${position} de 5` }));
@@ -364,7 +369,7 @@ describe('HealthFormScreen', () => {
         await user.press(screen.getByRole('button', { name: 'Ver recordes' }));
         // O atalho troca para a aba Treino, nos recordes.
         expect(await screen.findByRole('button', { name: 'Lançar recorde' })).toBeOnTheScreen();
-        await waitFor(() => expect(headerTitles()).toContain('Recordes'));
+        expect(await selectedSection('Recordes')).toBeOnTheScreen();
     });
 });
 
@@ -419,9 +424,12 @@ describe('abas (DEV-0196)', () => {
         await render(<ClientArea api={withProfile()} linkSource={NO_LINK} onSignOut={onSignOut} />);
 
         await openTab(user, 'Treino', 2);
-        for (const item of ['Treino de hoje', 'Minha ficha', 'Histórico de treinos', 'Recordes']) {
-            expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
+        // DEV-0249: o Treino abre nas seções em abas, na primeira; a tela de botões saiu.
+        expect(await selectedSection('Hoje')).toBeOnTheScreen();
+        for (const item of ['Minha ficha', 'Histórico', 'Recordes']) {
+            expect(screen.getByRole('tab', { name: item, selected: false })).toBeOnTheScreen();
         }
+        expect(screen.queryByRole('button', { name: 'Treino de hoje' })).not.toBeOnTheScreen();
         await openTab(user, 'Evolução', 4);
         for (const item of ['Minha evolução', 'Avaliação online', 'Comparar fotos']) {
             expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
@@ -439,6 +447,22 @@ describe('abas (DEV-0196)', () => {
         }
         await user.press(screen.getByRole('button', { name: 'Sair' }));
         expect(onSignOut).toHaveBeenCalledTimes(1);
+    });
+
+    // DEV-0249: a seção escolhida no Treino fica enquanto a sessão estiver aberta, e o cabeçalho continua "Treino".
+    it('o Treino lembra a última seção ao sair da aba e voltar, com o título "Treino" no cabeçalho', async () => {
+        const user = userEvent.setup();
+        await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+        await openTab(user, 'Treino', 2);
+        await user.press(await screen.findByRole('tab', { name: 'Recordes' }));
+        expect(await selectedSection('Recordes')).toBeOnTheScreen();
+        await openTab(user, 'Perfil', 5);
+        await openTab(user, 'Treino', 2);
+
+        expect(await selectedSection('Recordes')).toBeOnTheScreen();
+        expect(headerTitles()).toContain('Treino');
+        expect(headerTitles()).not.toContain('Recordes');
     });
 
     it('nas pilhas, a tela não tem "Voltar" no fim: vale o voltar do sistema', async () => {
@@ -496,11 +520,15 @@ describe('abas (DEV-0196)', () => {
         );
 
         await openTab(user, 'Treino', 2);
-        await user.press(await screen.findByRole('button', { name: 'Histórico de treinos' }));
+        await user.press(await screen.findByRole('tab', { name: 'Histórico' }));
         await user.press(await screen.findByRole('button', { name: /Hipertrofia/ }));
 
         await waitFor(() => expect(headerTitles()).toContain('Treino A — Peito'));
-        expect(headerTitles()).toContain('Histórico de treinos');
+        // Embaixo, as seções do Treino, ainda no histórico.
+        expect(headerTitles()).toContain('Treino');
+        expect(
+            screen.getByRole('tab', { name: 'Histórico', selected: true, includeHiddenElements: true }),
+        ).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Voltar ao histórico' })).not.toBeOnTheScreen();
     });
 
@@ -553,7 +581,7 @@ describe('abas (DEV-0196)', () => {
         );
 
         await user.press(await screen.findByRole('button', { name: 'Ver exercícios' }));
-        await waitFor(() => expect(headerTitles()).toContain('Treino de hoje'));
+        expect(await selectedSection('Hoje')).toBeOnTheScreen();
 
         await openTab(user, 'Hoje', 1);
         await user.press(await screen.findByRole('button', { name: 'Começar treino' }));
@@ -588,7 +616,7 @@ describe('abas (DEV-0196)', () => {
         );
 
         await user.press(await screen.findByRole('button', { name: 'Montar minha ficha' }));
-        await waitFor(() => expect(headerTitles()).toContain('Minha ficha'));
+        expect(await selectedSection('Minha ficha')).toBeOnTheScreen();
 
         await openTab(user, 'Hoje', 1);
         await user.press(await screen.findByRole('button', { name: 'Aceitar convite' }));
