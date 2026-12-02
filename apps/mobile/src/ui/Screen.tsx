@@ -13,6 +13,12 @@ import { type ColorRoles, screenMargin, space, useStyles } from './theme';
 export const ScreenFooter = createContext<ReactNode>(null);
 
 /**
+ * Abas de seção no topo da tela (DEV-0249). Quem fornece é a tela que reúne as seções, que também é dona do título do
+ * cabeçalho: com abas, a tela de cada seção não troca o título e as desenha antes do próprio conteúdo, na mesma rolagem.
+ */
+export const ScreenTop = createContext<ReactNode>(null);
+
+/**
  * Tela do app: fundo areia, título, rolagem e a área segura do aparelho (entalhe, ilha e barra de início).
  *
  * Dentro de uma pilha das abas (DEV-0196), o título vai para o cabeçalho do navegador, que no iPhone é o título grande
@@ -24,10 +30,11 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
     const navigation = useContext(NavigationContext);
     const insets = useSafeAreaInsets();
     const footer = useContext(ScreenFooter);
+    const top = useContext(ScreenTop);
 
     useLayoutEffect(() => {
-        if (navigation && title) navigation.setOptions({ title });
-    }, [navigation, title]);
+        if (navigation && title && !top) navigation.setOptions({ title });
+    }, [navigation, title, top]);
 
     if (navigation) {
         return (
@@ -38,6 +45,7 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={[styles.content, styles.inStack]}
             >
+                {top}
                 {children}
                 {footer}
             </ScrollView>

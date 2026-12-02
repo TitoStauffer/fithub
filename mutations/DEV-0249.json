@@ -1,0 +1,141 @@
+{
+    "issue": "DEV-0249",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Abas: nenhuma aba é anunciada como selecionada",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/SectionTabs.tsx",
+            "find": "accessibilityState={{ selected: on }}",
+            "replace": "accessibilityState={{ selected: false }}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/SectionTabs.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Abas: tocar numa aba não troca a seção",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/SectionTabs.tsx",
+            "find": "onPress={() => onSelect(item.key)}",
+            "replace": "onPress={() => undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/SectionTabs.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Abas: a aba escolhida não fica no destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/SectionTabs.tsx",
+            "find": "color={on ? 'accentText' : 'textSecondary'}",
+            "replace": "color=\"textSecondary\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/SectionTabs.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Tela: com abas, a seção troca o título do cabeçalho",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "if (navigation && title && !top) navigation.setOptions({ title });",
+            "replace": "if (navigation && title) navigation.setOptions({ title });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Treino: abre em outra seção que não Hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "useState<WorkoutSection>('today')",
+            "replace": "useState<WorkoutSection>('history')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Treino: o atalho de outra aba não escolhe a seção pedida",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "        if (!requested) return;\n        onSelect(requested);\n",
+            "replace": "        if (!requested) return;\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Treino: \"Montar minha ficha\" fica na seção Hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "onBuildOwnPlan={() => onSelect('ownPlan')}",
+            "replace": "onBuildOwnPlan={() => onSelect('today')}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/ownPlan.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Evolução: \"Ver recordes\" abre o Treino em Hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "params: { section: 'records' },",
+            "replace": "params: { section: 'today' },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        }
+    ]
+}

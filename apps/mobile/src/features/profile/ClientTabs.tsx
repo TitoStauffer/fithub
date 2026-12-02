@@ -18,7 +18,18 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Reac
 import { StyleSheet } from 'react-native';
 
 import type { ClientProfile, MealPlanToday } from '../../lib/api';
-import { Button, Card, iconSize, ListItem, Screen, space, Text, useStyles } from '../../ui';
+import {
+    Button,
+    Card,
+    iconSize,
+    ListItem,
+    Screen,
+    ScreenTop,
+    SectionTabs,
+    space,
+    Text,
+    useStyles,
+} from '../../ui';
 import type { AccountApi } from '../account/accountApi';
 import { TodayScreen } from '../home/TodayScreen';
 import type { DataExportApi } from '../account/dataExport';
@@ -72,13 +83,9 @@ export interface ClientApis {
 // Rotas de cada pilha.
 type TodayStack = { Today: undefined };
 type WorkoutStack = {
-    WorkoutMenu: undefined;
-    TodayWorkout: undefined;
+    WorkoutHome: { section?: WorkoutSection } | undefined;
     WorkoutSession: { sessionId: string };
-    OwnPlan: undefined;
-    History: undefined;
     HistorySession: { sessionId: string };
-    Records: undefined;
 };
 type DietStack = {
     TodayMeals: undefined;
@@ -278,7 +285,8 @@ function TodayTab({
                                 }
                                 onOpenWorkout={() =>
                                     navigation.navigate('WorkoutTab', {
-                                        screen: 'TodayWorkout',
+                                        screen: 'WorkoutHome',
+                                        params: { section: 'today' },
                                         initial: false,
                                         pop: true,
                                     })
@@ -293,7 +301,8 @@ function TodayTab({
                                 }
                                 onBuildOwnPlan={() =>
                                     navigation.navigate('WorkoutTab', {
-                                        screen: 'OwnPlan',
+                                        screen: 'WorkoutHome',
+                                        params: { section: 'ownPlan' },
                                         initial: false,
                                         pop: true,
                                     })
@@ -315,36 +324,33 @@ function TodayTab({
     );
 }
 
+/** Seções da aba Treino (DEV-0249), na ordem da tela aprovada. */
+type WorkoutSection = 'today' | 'ownPlan' | 'history' | 'records';
+const WORKOUT_SECTIONS = [
+    { key: 'today', label: 'Hoje' },
+    { key: 'ownPlan', label: 'Minha ficha' },
+    { key: 'history', label: 'Histórico' },
+    { key: 'records', label: 'Recordes' },
+] as const satisfies readonly { key: WorkoutSection; label: string }[];
+
 function WorkoutTab({ apis }: { apis: ClientApis }) {
     const stackOptions = useStackOptions();
+    // A seção escolhida vive aqui, fora da tela: abrir um treino e voltar, ou passar por outra aba, mantém a escolha
+    // enquanto a sessão estiver aberta. Começa em Hoje.
+    const [section, setSection] = useState<WorkoutSection>('today');
     return (
         <Workout.Navigator screenOptions={stackOptions}>
-            <Workout.Screen name="WorkoutMenu" options={{ title: 'Treino' }}>
-                {({ navigation: stack }) => (
-                    <Menu
-                        title="Treino"
-                        items={[
-                            ['Treino de hoje', () => stack.navigate('TodayWorkout')],
-                            ['Minha ficha', () => stack.navigate('OwnPlan')],
-                            ['Histórico de treinos', () => stack.navigate('History')],
-                            ['Recordes', () => stack.navigate('Records')],
-                        ]}
+            <Workout.Screen name="WorkoutHome" options={{ title: 'Treino' }}>
+                {({ navigation: stack, route }) => (
+                    <WorkoutHome
+                        apis={apis}
+                        section={section}
+                        requested={route.params?.section}
+                        onSelect={setSection}
+                        onOpenSession={(sessionId) => stack.navigate('WorkoutSession', { sessionId })}
+                        onOpenHistorySession={(sessionId) => stack.navigate('HistorySession', { sessionId })}
+                        onRequestHandled={() => stack.setParams({ section: undefined })}
                     />
-                )}
-            </Workout.Screen>
-            <Workout.Screen name="TodayWorkout" options={{ title: 'Treino de hoje' }}>
-                {({ navigation: stack }) => (
-                    <ReloadOnFocus>
-                        {(key) => (
-                            <TodayWorkoutScreen
-                                key={key}
-                                api={apis.workouts}
-                                onOpenSession={(sessionId) => stack.navigate('WorkoutSession', { sessionId })}
-                                onBuildOwnPlan={() => stack.navigate('OwnPlan')}
-                                onDone={() => stack.goBack()}
-                            />
-                        )}
-                    </ReloadOnFocus>
                 )}
             </Workout.Screen>
             {/* A sessão tem a barra do descanso embaixo da rolagem: o título compacto, sem o grande que acompanha a rolagem. */}
@@ -353,24 +359,9 @@ function WorkoutTab({ apis }: { apis: ClientApis }) {
                     <WorkoutSessionScreen
                         api={apis.sessions}
                         sessionId={route.params.sessionId}
-                        // Ao finalizar, volta ao treino de hoje, que relê a ficha e mostra o próximo treino.
-                        onFinished={() => stack.popTo('TodayWorkout')}
+                        // Ao finalizar, volta às seções do treino, que relêem a ficha e mostram o próximo treino.
+                        onFinished={() => stack.popTo('WorkoutHome', { section: 'today' })}
                         onBack={() => stack.goBack()}
-                    />
-                )}
-            </Workout.Screen>
-            <Workout.Screen name="OwnPlan" options={{ title: 'Minha ficha' }}>
-                {({ navigation: stack }) => (
-                    <OwnPlanScreen api={apis.ownPlans} onDone={() => stack.goBack()} />
-                )}
-            </Workout.Screen>
-            <Workout.Screen name="History" options={{ title: 'Histórico de treinos' }}>
-                {({ navigation: stack }) => (
-                    <HistoryScreen
-                        api={apis.history}
-                        sessionApi={apis.sessions}
-                        onOpenSession={(sessionId) => stack.navigate('HistorySession', { sessionId })}
-                        onDone={() => stack.goBack()}
                     />
                 )}
             </Workout.Screen>
@@ -383,12 +374,79 @@ function WorkoutTab({ apis }: { apis: ClientApis }) {
                     />
                 )}
             </Workout.Screen>
-            <Workout.Screen name="Records" options={{ title: 'Recordes' }}>
-                {({ navigation: stack }) => (
-                    <RecordsScreen api={apis.history} onDone={() => stack.goBack()} />
-                )}
-            </Workout.Screen>
         </Workout.Navigator>
+    );
+}
+
+/**
+ * As seções do Treino em abas no topo (DEV-0249), no lugar da tela de botões. Cada seção é a mesma tela de antes; as abas
+ * entram no topo dela pelo `ScreenTop`, e o título do cabeçalho fica "Treino". Um atalho de outra aba (Hoje, Evolução)
+ * chega com a seção pedida em `requested`.
+ */
+function WorkoutHome({
+    apis,
+    section,
+    requested,
+    onSelect,
+    onOpenSession,
+    onOpenHistorySession,
+    onRequestHandled,
+}: {
+    apis: ClientApis;
+    section: WorkoutSection;
+    requested?: WorkoutSection;
+    onSelect: (section: WorkoutSection) => void;
+    onOpenSession: (sessionId: string) => void;
+    onOpenHistorySession: (sessionId: string) => void;
+    onRequestHandled: () => void;
+}) {
+    useEffect(() => {
+        if (!requested) return;
+        onSelect(requested);
+        onRequestHandled();
+    }, [requested, onSelect, onRequestHandled]);
+
+    const tabs = (
+        <SectionTabs
+            label="Seções do treino"
+            items={WORKOUT_SECTIONS}
+            selected={section}
+            onSelect={onSelect}
+        />
+    );
+    return (
+        <ScreenTop value={tabs}>
+            <ReloadOnFocus>
+                {(key) => {
+                    switch (section) {
+                        case 'today':
+                            return (
+                                <TodayWorkoutScreen
+                                    key={key}
+                                    api={apis.workouts}
+                                    onOpenSession={onOpenSession}
+                                    onBuildOwnPlan={() => onSelect('ownPlan')}
+                                    onDone={() => undefined}
+                                />
+                            );
+                        case 'ownPlan':
+                            return <OwnPlanScreen key={key} api={apis.ownPlans} onDone={() => undefined} />;
+                        case 'history':
+                            return (
+                                <HistoryScreen
+                                    key={key}
+                                    api={apis.history}
+                                    sessionApi={apis.sessions}
+                                    onOpenSession={onOpenHistorySession}
+                                    onDone={() => undefined}
+                                />
+                            );
+                        case 'records':
+                            return <RecordsScreen key={key} api={apis.history} onDone={() => undefined} />;
+                    }
+                }}
+            </ReloadOnFocus>
+        </ScreenTop>
     );
 }
 
@@ -447,7 +505,8 @@ function ProgressTab({ apis }: { apis: ClientApis }) {
                         api={apis.progress}
                         onRecords={() =>
                             navigation.navigate('WorkoutTab', {
-                                screen: 'Records',
+                                screen: 'WorkoutHome',
+                                params: { section: 'records' },
                                 initial: false,
                                 pop: true,
                             })
