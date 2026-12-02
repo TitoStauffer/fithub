@@ -89,3 +89,13 @@ ignorado com aviso de ids, nunca vira 500: o provedor reentrega sem fim.
     pagos os dois, voltavam as duas assinaturas.
   - **Correção:** `StartCheckout` transacional com `lockCheckouts` (lock consultivo do Postgres pelo profissional).
   - **Prevenção:** teste com dois pedidos em paralelo e o Asaas simulado lento; mutantes M66 e M67.
+- **Revisão:** Code Review do PR #490 (MEDIUM) — DEV-0233 (#435) · **PR:** #490
+  - **Impacto:** o direito do cliente era lido sobre todos os vínculos ativos sem trava; uma renovação simultânea a um
+    encerramento podia publicar um `linkedUntil` que ainda contava o vínculo encerrado, com o `occurredAt` mais
+    novo, e o consumidor ficaria com Plus a mais.
+  - **Correção:** `lockEntitlement` (lock consultivo pelo cliente) antes de ler o direito, e o instante do evento
+    tirado depois da trava; teste de concorrência e teste unitário da ordem, mutantes M13 a M15 de
+    `mutations/DEV-0233.json`.
+  - **Prevenção:** evento que resume várias linhas do mesmo dono (agregado lido, não a linha gravada) sai sob trava
+    por dono e com o instante de depois da trava, em todo caminho que o grava, inclusive a republicação em massa
+    (rodada 2 do mesmo Code Review: a republicação lia sem trava; mutantes M19 e M20).

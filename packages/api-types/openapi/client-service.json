@@ -209,6 +209,26 @@
         },
         "type" : "object"
       },
+      "ClientEntitlement" : {
+        "properties" : {
+          "linkedUntil" : {
+            "description" : "Último dia de acompanhamento entre os vínculos ativos; nulo sem vínculo ativo.",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "plan" : {
+            "description" : "FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.",
+            "enum" : [ "FREE", "PLUS" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.",
+            "enum" : [ "LINKED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ClientExport" : {
         "description" : "Todos os dados que o client-service tem do cliente.",
         "properties" : {
@@ -1488,6 +1508,35 @@
         },
         "summary" : "Exclui uma avaliação do cliente autenticado",
         "tags" : [ "Avaliações" ]
+      }
+    },
+    "/clients/me/entitlement" : {
+      "get" : {
+        "operationId" : "getMyEntitlement",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClientEntitlement"
+                }
+              }
+            },
+            "description" : "O plano de hoje e o motivo."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          }
+        },
+        "summary" : "Plano do cliente da conta autenticada: grátis ou Plus",
+        "tags" : [ "Direito do cliente" ]
       }
     },
     "/clients/me/export" : {
@@ -2867,6 +2916,9 @@
   }, {
     "description" : "Fotos de evolução das avaliações",
     "name" : "Fotos"
+  }, {
+    "description" : "Plano grátis ou Plus do cliente",
+    "name" : "Direito do cliente"
   }, {
     "description" : "Perfil de saúde do cliente da conta autenticada",
     "name" : "Perfil de saúde"

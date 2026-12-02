@@ -71,6 +71,7 @@ class EventContractsTest {
                         "ProfissionalCadastrado",
                         "AssinaturaAlterada",
                         "RegistroConferido",
+                        "DireitoDoClienteAlterado",
                         "ContaExcluida");
     }
 
