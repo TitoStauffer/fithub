@@ -9,6 +9,8 @@ interface KeycloakStub {
     isTokenExpired: ReturnType<typeof vi.fn<(minValidity?: number) => boolean>>;
     token: string | undefined;
     refreshToken: string | undefined;
+    login: ReturnType<typeof vi.fn<(options: { redirectUri: string }) => Promise<void>>>;
+    register: ReturnType<typeof vi.fn<(options: { redirectUri: string }) => Promise<void>>>;
 }
 
 const keycloak = vi.hoisted((): KeycloakStub => ({
@@ -16,6 +18,8 @@ const keycloak = vi.hoisted((): KeycloakStub => ({
     isTokenExpired: vi.fn<(minValidity?: number) => boolean>(),
     token: 'token-atual',
     refreshToken: 'refresh-atual',
+    login: vi.fn<(options: { redirectUri: string }) => Promise<void>>(),
+    register: vi.fn<(options: { redirectUri: string }) => Promise<void>>(),
 }));
 
 vi.mock('keycloak-js', () => ({
@@ -28,6 +32,8 @@ vi.mock('keycloak-js', () => ({
         }
         updateToken = keycloak.updateToken;
         isTokenExpired = keycloak.isTokenExpired;
+        login = keycloak.login;
+        register = keycloak.register;
     },
 }));
 
@@ -83,5 +89,20 @@ describe('renovação do token pelo keycloak-js', () => {
         keycloak.isTokenExpired.mockReturnValue(false);
         keycloak.token = undefined;
         expect(client.hasValidToken()).toBe(false);
+    });
+});
+
+describe('entrada pelo keycloak-js (DEV-0258)', () => {
+    it('"Entrar" vai ao login e "Criar conta" vai ao cadastro, os dois voltando para a página pedida', async () => {
+        keycloak.login.mockResolvedValue();
+        keycloak.register.mockResolvedValue();
+        const client = createKeycloakClient();
+
+        await client.login('http://localhost/');
+        await client.register('http://localhost/');
+
+        expect(keycloak.login).toHaveBeenCalledWith({ redirectUri: 'http://localhost/' });
+        expect(keycloak.register).toHaveBeenCalledWith({ redirectUri: 'http://localhost/' });
+        expect(keycloak.login).toHaveBeenCalledTimes(1);
     });
 });
