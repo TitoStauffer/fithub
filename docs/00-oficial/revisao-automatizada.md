@@ -119,7 +119,11 @@ o QA ou a publicação respondiam 403 até a hora virar (02/12/2026).
   pull-requests, checks, actions e issues), vale só para este repositório e expira em 1 hora.
 - O token nunca chega ao modelo: o Claude recebe só a lista fechada do `claudeEnvironment`
   ([claude-cli-agent.ts](../../tools/github-reviewer/src/claude-cli-agent.ts)), e um teste prova isso.
-- As **publicações** leem com o token de instalação que já geram para escrever.
+- As **publicações** leem com o token de instalação que já geram para escrever: sem `GITHUB_TOKEN` no passo, o
+  [agent-publish-cli.ts](../../tools/github-reviewer/src/agent-publish-cli.ts) usa
+  `contextToken = process.env.GITHUB_TOKEN?.trim() || session.installationToken`, e a sessão do App vem de
+  `createGitHubInstallationSession` no mesmo arquivo. Os segredos do App (`FITHUB_APP_ID`,
+  `FITHUB_APP_INSTALLATION_ID` e `FITHUB_APP_PRIVATE_KEY`) continuam nos três passos de publicação.
 - O **Quality Gate** continua com o `github.token`, porque o job dele não tem secrets (consolidação determinística
   isolada) e faz poucas leituras. O **Merge Readiness** também, porque o App não tem escrita em statuses.
 - Fonte: [agent-orchestration.yml](../../.github/workflows/agent-orchestration.yml) e o teste
