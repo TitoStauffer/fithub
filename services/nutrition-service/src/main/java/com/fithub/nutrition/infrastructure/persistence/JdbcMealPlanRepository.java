@@ -6,6 +6,7 @@ import com.fithub.nutrition.domain.plan.MealPlan;
 import com.fithub.nutrition.domain.plan.MealPlanRepository;
 import com.fithub.nutrition.domain.plan.MealPlanStateException;
 import com.fithub.nutrition.domain.plan.MealPlanVersion;
+import com.fithub.nutrition.domain.plan.NutritionTargets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
@@ -14,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,8 +64,10 @@ class JdbcMealPlanRepository implements MealPlanRepository {
     private void insertVersion(UUID planId, MealPlanVersion version) {
         jdbc.sql("""
                         insert into meal_plan_version
-                            (id, plan_id, number, name, starts_on, note, published_at, created_at)
-                        values (:id, :planId, :number, :name, :startsOn, :note, :publishedAt, :createdAt)
+                            (id, plan_id, number, name, starts_on, note, published_at, created_at,
+                             target_kcal, target_protein_g, target_carbs_g, target_fat_g)
+                        values (:id, :planId, :number, :name, :startsOn, :note, :publishedAt, :createdAt,
+                            :targetKcal, :targetProteinG, :targetCarbsG, :targetFatG)
                         """)
                 .param("id", version.id())
                 .param("planId", planId)
@@ -73,6 +77,7 @@ class JdbcMealPlanRepository implements MealPlanRepository {
                 .param("note", version.note())
                 .param("publishedAt", timestamp(version.publishedAt()))
                 .param("createdAt", Timestamp.from(version.createdAt()))
+                .params(targetParams(version.targets()))
                 .update();
         for (Meal meal : version.meals()) {
             insertMeal(version.id(), meal);
@@ -133,13 +138,16 @@ class JdbcMealPlanRepository implements MealPlanRepository {
         }
         MealPlanVersion version = plan.current();
         jdbc.sql("""
-                        update meal_plan_version set name = :name, starts_on = :startsOn, note = :note
+                        update meal_plan_version set name = :name, starts_on = :startsOn, note = :note,
+                            target_kcal = :targetKcal, target_protein_g = :targetProteinG,
+                            target_carbs_g = :targetCarbsG, target_fat_g = :targetFatG
                         where id = :id
                         """)
                 .param("id", version.id())
                 .param("name", version.name())
                 .param("startsOn", version.startsOn())
                 .param("note", version.note())
+                .params(targetParams(version.targets()))
                 .update();
         // As refeições do rascunho são regravadas inteiras; os itens vão junto pelo cascade.
         jdbc.sql("delete from meal where version_id = :versionId")
@@ -275,8 +283,10 @@ class JdbcMealPlanRepository implements MealPlanRepository {
                 LocalDate startsOn,
                 String note,
                 Instant publishedAt,
-                Instant createdAt) {}
-        var query = jdbc.sql("select id, number, name, starts_on, note, published_at, created_at"
+                Instant createdAt,
+                NutritionTargets targets) {}
+        var query = jdbc.sql("select id, number, name, starts_on, note, published_at, created_at,"
+                        + " target_kcal, target_protein_g, target_carbs_g, target_fat_g"
                         + " from meal_plan_version where plan_id = :planId " + filter
                         + " order by number desc limit 1")
                 .param("planId", planId);
@@ -290,7 +300,12 @@ class JdbcMealPlanRepository implements MealPlanRepository {
                         rs.getObject("starts_on", LocalDate.class),
                         rs.getString("note"),
                         instant(rs.getTimestamp("published_at")),
-                        rs.getTimestamp("created_at").toInstant()))
+                        rs.getTimestamp("created_at").toInstant(),
+                        NutritionTargets.of(
+                                rs.getObject("target_kcal", Integer.class),
+                                rs.getBigDecimal("target_protein_g"),
+                                rs.getBigDecimal("target_carbs_g"),
+                                rs.getBigDecimal("target_fat_g"))))
                 .optional()
                 .map(row -> new MealPlanVersion(
                         row.id(),
@@ -300,7 +315,18 @@ class JdbcMealPlanRepository implements MealPlanRepository {
                         row.note(),
                         meals(row.id()),
                         row.publishedAt(),
-                        row.createdAt()));
+                        row.createdAt(),
+                        row.targets()));
+    }
+
+    /** As metas da versão como parâmetros; sem meta, todas nulas (DEV-0277). */
+    private static Map<String, Object> targetParams(NutritionTargets targets) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("targetKcal", targets == null ? null : targets.kcal());
+        params.put("targetProteinG", targets == null ? null : targets.proteinG());
+        params.put("targetCarbsG", targets == null ? null : targets.carbsG());
+        params.put("targetFatG", targets == null ? null : targets.fatG());
+        return params;
     }
 
     private MealPlan withCurrentVersion(Header header) {

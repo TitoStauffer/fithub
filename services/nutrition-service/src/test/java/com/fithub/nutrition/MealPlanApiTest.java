@@ -539,6 +539,30 @@ class MealPlanApiTest extends ServiceIntegrationTest {
         expectViolation(() -> insertAlternative(version, 0, "5000.1"), "ck_meal_item_alternative_amount");
     }
 
+    // DEV-0277: o banco repete os limites das metas do domínio.
+    @Test
+    void databaseRejectsTargetsOutsideTheRules() {
+        UUID plan = UUID.randomUUID();
+        UUID version = UUID.randomUUID();
+        insertPlan(plan, client, "DRAFT");
+        insertVersion(version, plan, 1, "Plano");
+
+        expectViolation(() -> setTarget(version, "target_kcal", "0"), "ck_meal_plan_version_target_kcal");
+        expectViolation(() -> setTarget(version, "target_kcal", "10001"), "ck_meal_plan_version_target_kcal");
+        expectViolation(() -> setTarget(version, "target_protein_g", "0"), "ck_meal_plan_version_target_protein");
+        expectViolation(() -> setTarget(version, "target_carbs_g", "1000.1"), "ck_meal_plan_version_target_carbs");
+        expectViolation(() -> setTarget(version, "target_fat_g", "-1"), "ck_meal_plan_version_target_fat");
+        setTarget(version, "target_kcal", "1");
+        setTarget(version, "target_fat_g", "1000");
+    }
+
+    private void setTarget(UUID version, String column, String value) {
+        jdbc.sql("update meal_plan_version set " + column + " = cast(:value as numeric) where id = :id")
+                .param("value", value)
+                .param("id", version)
+                .update();
+    }
+
     private void insertAlternative(UUID version, int position, String amount) {
         jdbc.sql("""
                         insert into meal_item_alternative
@@ -863,5 +887,82 @@ class MealPlanApiTest extends ServiceIntegrationTest {
                 .param("amount", new BigDecimal(amount))
                 .param("measureCount", measureCount == null ? null : new BigDecimal(measureCount))
                 .update();
+    }
+
+    /** O plano com as metas do dia (DEV-0277). */
+    private static String withTargets(String targets, String planJson) {
+        return "{\"targets\": " + targets + ", " + planJson.substring(1);
+    }
+
+    // DEV-0277: as metas seguem a versão, como o resto do conteúdo, e só a nutricionista as vê.
+    @Test
+    void targetsFollowTheVersionAndOnlyTheNutritionistSeesThem() throws Exception {
+        String body = plan("Plano com meta", meal("Almoço", item(rice.id(), "100")));
+        String location = locationOf(
+                create(nutri(), client, withTargets("{\"kcal\": 2000, \"proteinG\": 120, \"carbsG\": 250.25}", body))
+                        .andExpect(jsonPath("$.targets.kcal").value(2000))
+                        .andExpect(jsonPath("$.targets.proteinG").value(120.0))
+                        .andExpect(jsonPath("$.targets.carbsG").value(250.3))
+                        .andExpect(jsonPath("$.targets.fatG").doesNotExist()));
+        String planId = location.substring(location.lastIndexOf('/') + 1);
+        // O rascunho troca as metas no lugar, e a publicação as mantém.
+        update(nutri(), location, withTargets("{\"kcal\": 1800, \"fatG\": 60}", body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targets.kcal").value(1800))
+                .andExpect(jsonPath("$.targets.proteinG").doesNotExist())
+                .andExpect(jsonPath("$.targets.fatG").value(60.0));
+        publish(nutri(), location)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targets.kcal").value(1800));
+        // Editar o publicado leva as metas novas para a versão 2; a 1 continua com as dela.
+        update(nutri(), location, basedOn(1, withTargets("{\"kcal\": 2200}", body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.targets.kcal").value(2200));
+        mvc.perform(get(location + "/versions/1").header("Authorization", nutri()))
+                .andExpect(jsonPath("$.targets.kcal").value(1800))
+                .andExpect(jsonPath("$.targets.fatG").value(60.0));
+        mvc.perform(get(location).header("Authorization", nutri()))
+                .andExpect(jsonPath("$.targets.kcal").value(2200));
+
+        // O paciente não vê as metas, nem no plano de hoje nem nas versões.
+        String patient = "Bearer conta-" + client;
+        mvc.perform(get("/me/meal-plan/today").header("Authorization", patient))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan.version").value(2))
+                .andExpect(jsonPath("$.plan.targets").doesNotExist());
+        mvc.perform(get("/me/meal-plans/" + planId + "/versions/1").header("Authorization", patient))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targets").doesNotExist());
+
+        // Sem o objeto, a versão nova fica sem meta.
+        update(nutri(), location, basedOn(2, body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.targets").doesNotExist());
+    }
+
+    @Test
+    void invalidTargetsPointToTheFieldAndAreNotSaved() throws Exception {
+        String body = plan("Plano com meta", meal("Almoço", item(rice.id(), "100")));
+        for (var invalid : List.of(
+                List.of("{\"kcal\": 0}", "targets.kcal"),
+                List.of("{\"kcal\": 10001}", "targets.kcal"),
+                List.of("{\"proteinG\": 0.04}", "targets.proteinG"),
+                List.of("{\"carbsG\": -1}", "targets.carbsG"),
+                List.of("{\"fatG\": 1000.1}", "targets.fatG"))) {
+            create(nutri(), client, withTargets(invalid.get(0), body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value(invalid.get(1)));
+        }
+        // Os limites valem: 1 e 10000 kcal, 1000 g.
+        create(nutri(), client, withTargets("{\"kcal\": 10000, \"proteinG\": 1000, \"fatG\": 0.05}", body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.targets.fatG").value(0.1));
+        create(nutri(), client, withTargets("{\"kcal\": 1}", body)).andExpect(status().isCreated());
+        // Objeto vazio é plano sem meta.
+        create(nutri(), client, withTargets("{}", body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.targets").doesNotExist());
     }
 }

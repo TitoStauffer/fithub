@@ -187,7 +187,7 @@ class MyMealLogController {
     TodayResponse today(@AuthenticationPrincipal Jwt jwt) {
         LogMeals.Today today = logMeals.today(jwt.getSubject());
         return new TodayResponse(
-                MealPlanController.PlanResponse.of(today.plan()),
+                MealPlanController.PlanResponse.forClient(today.plan()),
                 today.logs().stream().map(LogResponse::of).toList());
     }
 

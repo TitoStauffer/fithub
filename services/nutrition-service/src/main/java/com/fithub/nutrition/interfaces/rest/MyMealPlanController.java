@@ -85,7 +85,7 @@ class MyMealPlanController {
             })
     MealPlanController.PlanResponse version(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID planId, @PathVariable int number) {
-        return MealPlanController.PlanResponse.of(managePlans.clientVersion(jwt.getSubject(), planId, number));
+        return MealPlanController.PlanResponse.forClient(managePlans.clientVersion(jwt.getSubject(), planId, number));
     }
 
     @ExceptionHandler(MealPlanNotFoundException.class)
