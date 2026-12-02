@@ -66,6 +66,15 @@ class JdbcLinkRepository implements LinkRepository {
     }
 
     @Override
+    public void lockEntitlement(UUID clientId) {
+        // Lock consultivo do Postgres pela chave do cliente; solta sozinho no commit ou no rollback.
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "entitlement:" + clientId)
+                .query((row, index) -> 1)
+                .single();
+    }
+
+    @Override
     public List<UUID> clientsWithLinks() {
         return jdbc.sql("select distinct client_id from client_link order by client_id")
                 .query(UUID.class)

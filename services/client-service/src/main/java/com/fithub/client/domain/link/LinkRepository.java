@@ -78,6 +78,12 @@ public interface LinkRepository {
      */
     ClientEntitlement entitlementOf(UUID clientId, LocalDate today);
 
+    /**
+     * Trava o direito do cliente até o fim da transação (Code Review do PR #490): duas mudanças de vínculo do mesmo
+     * cliente leem o direito uma depois da outra, e a segunda vê a primeira já gravada.
+     */
+    void lockEntitlement(UUID clientId);
+
     /** Os clientes que já tiveram algum vínculo, para republicar o direito deles (DEV-0233). */
     List<UUID> clientsWithLinks();
 

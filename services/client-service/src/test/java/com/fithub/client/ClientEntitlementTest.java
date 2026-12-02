@@ -21,6 +21,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +34,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -54,6 +60,9 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
 
     @Autowired
     ClientEntitlements clientEntitlements;
+
+    @Autowired
+    TransactionOperations transaction;
 
     @Autowired
     Clock clock;
@@ -245,6 +254,48 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         assertThat((Boolean) JsonPath.read(lastEntitlement(client), "$.linked")).isTrue();
     }
 
+    // Code Review do PR #490: com o direito do cliente travado por outra transação, a mudança de vínculo espera, e só
+    // lê o direito depois que a outra confirma.
+    @Test
+    void aLinkChangeWaitsForAnotherChangeOfTheSameClient() throws Exception {
+        String client = client();
+        String personal = professional(ProfessionalType.PERSONAL_TRAINER);
+        String linkId = link(client, personal);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> holder = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                        .param("key", "entitlement:" + client)
+                        .query((row, index) -> 1)
+                        .single();
+                locked.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<?> ending = pool.submit(() -> {
+                mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
+                        .andExpect(status().is2xxSuccessful());
+                return null;
+            });
+            Thread.sleep(500);
+            assertThat(ending.isDone()).isFalse();
+
+            release.countDown();
+            holder.get(10, TimeUnit.SECONDS);
+            ending.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+        assertThat((Boolean) JsonPath.read(lastEntitlement(client), "$.linked")).isFalse();
+    }
+
     @Test
     void theDatabaseKeepsASinglePublicationRowWithAPositiveVersion() {
         assertThatThrownBy(() -> jdbc.sql(
@@ -256,5 +307,14 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_client_entitlement_publication_version");
+        // A versão nula passaria pela CHECK e travaria a republicação para sempre (Code Review do PR #490).
+        assertThatThrownBy(() -> jdbc.sql("update client_entitlement_publication set version = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("version");
+        assertThatThrownBy(() -> jdbc.sql("update client_entitlement_publication set published_at = null")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("published_at");
     }
 }

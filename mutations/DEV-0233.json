@@ -86,8 +86,8 @@
             "description": "O aceite não grava o direito",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
-            "find": "        entitlementOf(link.clientId(), link.startedAt());\n",
-            "replace": "",
+            "find": "                        link.startedAt()));\n        entitlementOf(link.clientId());\n",
+            "replace": "                        link.startedAt()));\n",
             "command": [
                 "mvn",
                 "-B",
@@ -106,8 +106,8 @@
             "description": "O encerramento não grava o direito",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
-            "find": "        entitlementOf(link.clientId(), link.endedAt());\n",
-            "replace": "",
+            "find": "                        link.endedAt()));\n        entitlementOf(link.clientId());\n",
+            "replace": "                        link.endedAt()));\n",
             "command": [
                 "mvn",
                 "-B",
@@ -126,8 +126,8 @@
             "description": "A renovação não grava o direito",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
-            "find": "        entitlementOf(link.clientId(), at);\n",
-            "replace": "",
+            "find": "                        at));\n        entitlementOf(link.clientId());\n",
+            "replace": "                        at));\n",
             "command": [
                 "mvn",
                 "-B",
@@ -227,6 +227,126 @@
             "area": "java",
             "file": "services/client-service/src/main/resources/db/migration/V21__publicacao_do_direito_do_cliente.sql",
             "find": ",\n    constraint ck_client_entitlement_publication_version check (version > 0)",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A mudança de vínculo lê o direito sem a trava por cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "        links.lockEntitlement(clientId);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A trava é por evento, não por cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": ".param(\"key\", \"entitlement:\" + clientId)",
+            "replace": ".param(\"key\", \"entitlement:\" + UUID.randomUUID())",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O direito sai com o instante do evento de vínculo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "        Instant now = clock.instant();\n",
+            "replace": "        Instant now = Instant.EPOCH;\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=OutboxLinkEventsEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A versão da publicação aceita nulo",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V21__publicacao_do_direito_do_cliente.sql",
+            "find": "    version integer not null,",
+            "replace": "    version integer,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A data da publicação aceita nulo",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V21__publicacao_do_direito_do_cliente.sql",
+            "find": "    published_at timestamptz not null,",
+            "replace": "    published_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Campo nulo sai no JSON do direito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxEntitlementEvents.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n",
             "replace": "",
             "command": [
                 "mvn",

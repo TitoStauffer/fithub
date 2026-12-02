@@ -86,6 +86,11 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `mutations/DEV-0153.json`.
   - **Prevenção:** migration de dados (`delete`, `update` em massa) é guarda também: cada condição do `where` entra na
     tabela de mutantes, com teste que lê o SQL do arquivo e roda numa transação desfeita.
+- **Revisão:** Code Review do PR #490 (MEDIUM) — DEV-0233 (#435) · **PR:** #490
+  - **Impacto:** os `not null` de `version` e `published_at` da V21 não tinham teste nem mutante; a CHECK
+    `version > 0` aceita nulo, e uma versão nula travaria a republicação do direito para sempre.
+  - **Correção:** escrita direta de nulo em cada coluna e os mutantes M16 e M17 de `mutations/DEV-0233.json`.
+  - **Prevenção:** `not null` conta como guarda: um mutante por coluna, mesmo com CHECK na mesma coluna.
 - **Revisão:** Code Review do PR #460, no SHA `9407db8` (MEDIUM) — DEV-0230 (#432) · **PR:** #460
   - **Impacto:** a V9 criou a `plan_catalog_state` (PK, CHECK de linha única e `not null`) sem teste de escrita
     direta nem mutante, e a nova lista do `ck_subscription_plan` e o `update` do fim do teste tinham teste mas não
