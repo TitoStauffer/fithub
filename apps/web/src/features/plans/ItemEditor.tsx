@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import type { WorkoutPlanAlert } from '@/lib/trainingApi';
 import { Alert } from '@/components/ui/alert';
-import { Input, Select } from '@/components/ui/field';
+import { Input, NumberInput, Select } from '@/components/ui/field';
 
 import { ExercisePicker } from './ExercisePicker';
 import { LIMITS, TECHNIQUES, regionLabel, type ItemForm } from './planForm';
@@ -35,18 +35,24 @@ export function ItemEditor({
     const set = <K extends keyof ItemForm>(field: K, value: ItemForm[K]) =>
         onChange({ ...item, [field]: value });
 
-    const field = (key: 'sets' | 'repsMin' | 'repsMax' | 'loadKg' | 'restSeconds', label: string) => {
+    // A carga aceita fração (passos de 0,5 kg); séries, repetições e descanso são inteiros.
+    const field = (
+        key: 'sets' | 'repsMin' | 'repsMax' | 'loadKg' | 'restSeconds',
+        label: string,
+        unit?: string,
+    ) => {
         const errorKey = `${path}.${key}`;
         return (
             <label className="space-y-1 text-sm">
                 <span className="block">{label}</span>
-                <Input
+                <NumberInput
                     aria-label={`${label} de ${name}`}
-                    inputMode="decimal"
+                    decimal={key === 'loadKg'}
+                    unit={unit}
                     className="w-24"
                     value={item[key]}
                     disabled={readOnly}
-                    onChange={(event) => set(key, event.target.value)}
+                    onValueChange={(value) => set(key, value)}
                     aria-invalid={errors[errorKey] ? true : undefined}
                     aria-describedby={errors[errorKey] ? `${errorKey}-erro` : undefined}
                 />
@@ -99,10 +105,10 @@ export function ItemEditor({
             ))}
             <div className="flex flex-wrap items-end gap-3">
                 {field('sets', 'Séries')}
-                {field('repsMin', 'Repetições')}
-                {field('repsMax', 'Até (faixa)')}
-                {field('loadKg', 'Carga (kg)')}
-                {field('restSeconds', 'Descanso (s)')}
+                {field('repsMin', 'Repetições', 'reps')}
+                {field('repsMax', 'Até (faixa)', 'reps')}
+                {field('loadKg', 'Carga (kg)', 'kg')}
+                {field('restSeconds', 'Descanso (s)', 's')}
                 <label className="space-y-1 text-sm">
                     <span className="block">Técnica</span>
                     <Select

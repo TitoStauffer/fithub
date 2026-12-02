@@ -237,10 +237,13 @@ describe('planos alimentares do paciente', () => {
             await within(rice).findByRole('button', { name: 'Adicionar Arroz, tipo 1, cozido' }),
         );
         await user.clear(within(rice).getByLabelText('Quantidade da alternativa Macarrão, trigo, cozido'));
-        await user.type(
-            within(rice).getByLabelText('Quantidade da alternativa Macarrão, trigo, cozido'),
-            '80',
+        const alternativeAmount = within(rice).getByLabelText(
+            'Quantidade da alternativa Macarrão, trigo, cozido',
         );
+        // A letra não entra (DEV-0260), e a unidade fica dentro do campo.
+        await user.type(alternativeAmount, '8o0');
+        expect(alternativeAmount).toHaveValue('80');
+        expect(alternativeAmount.parentElement).toHaveAttribute('data-unit', 'g');
         await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
 
         await waitFor(() => expect(sent(`POST /clients/${CLIENT}/meal-plans`)).toHaveLength(1));
@@ -303,13 +306,26 @@ describe('planos alimentares do paciente', () => {
         await user.type(screen.getByLabelText('Nome do plano'), 'P');
         await user.clear(amount);
         await user.type(amount, '0');
-        await user.clear(screen.getByLabelText('Horário da refeição 1'));
-        await user.type(screen.getByLabelText('Horário da refeição 1'), '7h');
+        // O horário é o campo de hora do navegador (DEV-0260): "7h" não entra, e o campo fica vazio.
+        const time = screen.getByLabelText('Horário da refeição 1');
+        expect(time).toHaveAttribute('type', 'time');
+        expect(time).toHaveAttribute('step', '60');
+        await user.clear(time);
+        await user.type(time, '7h');
+        expect(time).toHaveValue('');
+        // A quantidade não aceita letra: "1x0" vira "10".
+        await user.clear(amount);
+        await user.type(amount, '1x0');
+        expect(amount).toHaveValue('10');
+        expect(amount).toHaveAttribute('inputmode', 'decimal');
+        expect(amount.parentElement).toHaveAttribute('data-unit', 'g');
+        await user.clear(amount);
+        await user.type(amount, '0');
         await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
 
         expect(screen.getByText('O nome do plano precisa ter de 2 a 80 caracteres.')).toBeInTheDocument();
         expect(screen.getByText('A quantidade vai de 0,1 a 5000 g (ou ml).')).toBeInTheDocument();
-        expect(screen.getByText('Informe o horário no formato HH:MM.')).toBeInTheDocument();
+        expect(screen.queryByText('Informe o horário no formato HH:MM.')).not.toBeInTheDocument();
         expect(amount).toHaveAttribute('aria-invalid', 'true');
         expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(0);
 
@@ -435,7 +451,9 @@ describe('planos alimentares do paciente', () => {
             'm-ladle',
         );
         await user.clear(within(beans).getByLabelText('Quantas medidas de Feijão, carioca, cozido'));
-        await user.type(within(beans).getByLabelText('Quantas medidas de Feijão, carioca, cozido'), '2');
+        // A letra não entra (DEV-0260): "2x" fica "2".
+        await user.type(within(beans).getByLabelText('Quantas medidas de Feijão, carioca, cozido'), '2x');
+        expect(within(beans).getByLabelText('Quantas medidas de Feijão, carioca, cozido')).toHaveValue('2');
         await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
 
         await waitFor(() => expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(1));

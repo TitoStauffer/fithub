@@ -166,9 +166,32 @@ describe('editor de ficha', () => {
         await user.click(screen.getAllByRole('button', { name: 'Buscar' })[0]!);
         await user.click(await screen.findByRole('button', { name: 'Adicionar Agachamento livre' }));
         await user.clear(screen.getByLabelText('Séries de Agachamento livre'));
-        await user.type(screen.getByLabelText('Séries de Agachamento livre'), '4');
-        await user.type(screen.getByLabelText('Até (faixa) de Agachamento livre'), '12');
-        await user.type(screen.getByLabelText('Carga (kg) de Agachamento livre'), '60,5');
+        // Os campos numéricos não aceitam letra (DEV-0260); a carga aceita a vírgula, os inteiros não.
+        const sets = screen.getByLabelText('Séries de Agachamento livre');
+        const repsMax = screen.getByLabelText('Até (faixa) de Agachamento livre');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre');
+        const rest = screen.getByLabelText('Descanso (s) de Agachamento livre');
+        const weeks = screen.getByLabelText('Validade (semanas)');
+        await user.type(sets, '4s');
+        await user.type(repsMax, '1r,2');
+        await user.type(load, '60,5kg');
+        await user.type(rest, 'x');
+        await user.clear(weeks);
+        await user.type(weeks, '8 semanas');
+        expect(sets).toHaveValue('4');
+        expect(repsMax).toHaveValue('12');
+        expect(load).toHaveValue('60,5');
+        expect(rest).toHaveValue('');
+        expect(weeks).toHaveValue('8');
+        expect(sets).toHaveAttribute('inputmode', 'numeric');
+        expect(load).toHaveAttribute('inputmode', 'decimal');
+        expect(screen.getByLabelText('Repetições de Agachamento livre').parentElement).toHaveAttribute(
+            'data-unit',
+            'reps',
+        );
+        expect(repsMax.parentElement).toHaveAttribute('data-unit', 'reps');
+        expect(load.parentElement).toHaveAttribute('data-unit', 'kg');
+        expect(rest.parentElement).toHaveAttribute('data-unit', 's');
         await user.selectOptions(screen.getByLabelText('Técnica de Agachamento livre'), 'DROP_SET');
         await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
 

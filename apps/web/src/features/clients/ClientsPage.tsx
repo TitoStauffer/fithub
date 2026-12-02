@@ -4,20 +4,13 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { Alert } from '@/components/ui/alert';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Label } from '@/components/ui/field';
+import { Label, NumberInput } from '@/components/ui/field';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/authContext';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
-import {
-    activityOf,
-    inactiveThreshold,
-    latestActivity,
-    MAX_INACTIVE_DAYS,
-    parseThreshold,
-    type Activity,
-} from './inactivity';
+import { activityOf, inactiveThreshold, latestActivity, parseThreshold, type Activity } from './inactivity';
 import { FollowUpActions } from './FollowUpActions';
 import { formatDay, followUpStatus, isoDay, type FollowUpStatus } from './followUp';
 import { messageOf } from './messages';
@@ -104,16 +97,14 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
             <div className="flex flex-wrap items-center gap-6 text-sm">
                 <Label className="flex items-center gap-2 font-medium">
                     Inativo depois de (dias)
-                    <Input
-                        type="number"
-                        min={1}
-                        max={MAX_INACTIVE_DAYS}
-                        className="w-20"
+                    <NumberInput
+                        unit="dias"
+                        className="w-28"
                         value={draft}
                         aria-invalid={parseThreshold(draft) === undefined}
-                        onChange={(event) => {
-                            setDraft(event.target.value);
-                            const valid = parseThreshold(event.target.value);
+                        onValueChange={(value) => {
+                            setDraft(value);
+                            const valid = parseThreshold(value);
                             if (valid === undefined) return;
                             const next = new URLSearchParams(params);
                             next.set('inativos', String(valid));

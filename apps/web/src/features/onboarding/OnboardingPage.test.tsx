@@ -121,7 +121,10 @@ describe('onboarding do profissional', () => {
         renderOnboarding(fakeAuthClient({ user: userWith('client') }));
 
         await user.click(await screen.findByLabelText('Personal trainer (CREF)'));
-        await user.type(screen.getByLabelText('Número do registro'), '123');
+        // O número do registro só aceita dígitos (DEV-0260).
+        await user.type(screen.getByLabelText('Número do registro'), '1-2a3');
+        expect(screen.getByLabelText('Número do registro')).toHaveValue('123');
+        expect(screen.getByLabelText('Número do registro')).toHaveAttribute('inputmode', 'numeric');
         await user.selectOptions(screen.getByLabelText('UF do registro'), 'RJ');
         await user.click(screen.getByRole('button', { name: 'Concluir cadastro' }));
         expect(screen.getByText('Categoria do CREF: G ou P.')).toBeInTheDocument();
