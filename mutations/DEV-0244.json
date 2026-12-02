@@ -960,6 +960,26 @@
                 "-Dtest=FollowUpNoticeTest#theDatabaseKeepsNoticesOnlyForExistingLinksWithAKnownRecipientAndInstant",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M49",
+            "description": "A falha ao guardar o e-mail derruba o pedido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AccountContacts.java",
+            "find": "        try {\n            emails.remember(accountId, email.strip(), clock.instant());\n        } catch (RuntimeException failure) {",
+            "replace": "        try {\n            emails.remember(accountId, email.strip(), clock.instant());\n        } catch (IllegalArgumentException failure) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AccountContactsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

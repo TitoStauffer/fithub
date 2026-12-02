@@ -1,6 +1,7 @@
 package com.fithub.client.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.fithub.client.domain.account.ContactEmails;
 import java.time.Clock;
@@ -57,6 +58,27 @@ class AccountContactsTest {
         contacts.remember(tooLong.toString(), "a".repeat(AccountContacts.MAX_LENGTH - domain.length() + 1) + domain);
 
         assertThat(stored).containsOnlyKeys(fits);
+    }
+
+    /** A gravação roda depois do caso de uso: a falha dela não derruba o pedido (Code Review do PR #496). */
+    @Test
+    void aFailureToStoreTheEmailDoesNotFailTheRequest() {
+        AccountContacts failing = new AccountContacts(
+                new ContactEmails() {
+                    @Override
+                    public void remember(UUID accountId, String email, Instant at) {
+                        throw new IllegalStateException("banco fora do ar");
+                    }
+
+                    @Override
+                    public Optional<String> find(UUID accountId) {
+                        return Optional.empty();
+                    }
+                },
+                Clock.fixed(Instant.parse("2026-12-02T12:00:00Z"), ZoneOffset.UTC));
+
+        assertThatCode(() -> failing.remember(UUID.randomUUID().toString(), "ana@exemplo.com"))
+                .doesNotThrowAnyException();
     }
 
     @Test
