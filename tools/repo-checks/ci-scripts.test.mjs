@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 
 import { changedFiles, classifyChanges, classifyServices, discoverServices, formatOutputs } from './ci-changes.mjs';
 import { isNonRootUser } from './check-image-user.mjs';
+import { checkFragileAsserts, fitsInAUuid, inspectSource } from './check-fragile-asserts.mjs';
 import { checkSkippedTests, inspectReport } from './check-skipped-tests.mjs';
 
 // --- ci-changes ---
@@ -176,6 +177,82 @@ test('imagem que roda como root é recusada', () => {
 
 test('as saídas seguem o formato do GITHUB_OUTPUT', () => {
   assert.equal(formatOutputs({ java: true, apps: false, infra: false }), 'java=true\napps=false\ninfra=false');
+});
+
+// --- check-fragile-asserts (DEV-0273) ---
+
+test('doesNotContain com trecho que cabe num UUID é recusado', () => {
+  const source = [
+    'assertThat(payload).doesNotContain("165");',
+    '        .doesNotContain("012345")',
+    '        .doesNotContain("ab-12");',
+  ].join('\n');
+  assert.deepEqual(inspectSource(source), [
+    { line: 1, text: '165' },
+    { line: 2, text: '012345' },
+    { line: 3, text: 'ab-12' },
+  ]);
+});
+
+test('o trecho cabe num UUID só com hexadecimal minúsculo e os hífens onde os grupos permitem', () => {
+  assert.equal(fitsInAUuid('165'), true);
+  assert.equal(fitsInAUuid('55d2fcad-37b7'), true);
+  assert.equal(fitsInAUuid('ab-1234-cd'), true);
+  assert.equal(fitsInAUuid('abcdef012345'), true);
+  assert.equal(fitsInAUuid('1990-11-24'), false);
+  assert.equal(fitsInAUuid('abcdef0123456'), false);
+  assert.equal(fitsInAUuid('a-b-c-d-e-f'), false);
+  assert.equal(fitsInAUuid('ABC'), false);
+  assert.equal(fitsInAUuid(''), false);
+});
+
+test('doesNotContain com trecho que não aparece num UUID passa', () => {
+  const source = [
+    '.doesNotContain("HYPERTROPHY")',
+    '.doesNotContain("Ana").doesNotContain("null")',
+    '.doesNotContain("(id)=(1)").doesNotContain("\\r")',
+    '.doesNotContain("ABCD2345")',
+    '.doesNotContain("1990-11-24")',
+  ].join('\n');
+  assert.deepEqual(inspectSource(source), []);
+});
+
+test('o check só lê os testes Java e acusa o arquivo e a linha', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fragile-'));
+  try {
+    mkdirSync(join(root, 'svc', 'src', 'test', 'java'), { recursive: true });
+    mkdirSync(join(root, 'svc', 'src', 'main', 'java'), { recursive: true });
+    mkdirSync(join(root, 'svc', 'target', 'src', 'test'), { recursive: true });
+    writeFileSync(join(root, 'svc', 'src', 'test', 'java', 'ATest.java'), 'class A {\n  void t() { x.doesNotContain("165"); }\n}\n');
+    writeFileSync(join(root, 'svc', 'src', 'main', 'java', 'B.java'), 'x.doesNotContain("165");\n');
+    writeFileSync(join(root, 'svc', 'target', 'src', 'test', 'CTest.java'), 'x.doesNotContain("165");\n');
+    const { sources, errors } = checkFragileAsserts([root]);
+    assert.equal(sources, 1);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /ATest\.java:2: doesNotContain\("165"\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('o check sai com erro quando acha asserção frágil', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fragile-cli-'));
+  try {
+    mkdirSync(join(root, 'src', 'test'), { recursive: true });
+    writeFileSync(join(root, 'src', 'test', 'ATest.java'), 'x.doesNotContain("165");\n');
+    assert.throws(
+      () => execFileSync(process.execPath, ['tools/repo-checks/check-fragile-asserts.mjs', root], { stdio: 'pipe' }),
+      (error) => error.status === 1,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('os testes Java do repositório não têm asserção frágil', () => {
+  const { sources, errors } = checkFragileAsserts(['services', 'libs']);
+  assert.ok(sources > 100, 'achou os testes Java');
+  assert.deepEqual(errors, []);
 });
 
 // --- check-skipped-tests ---

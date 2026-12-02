@@ -236,5 +236,5 @@ aleatórios (UUID), e um número curto aparece neles por acaso: o teste falha à
     chance era de cerca de 0,7% por rodada em qualquer PR do client-service.
   - **Correção:** o teste confere as chaves exatas do payload e que nenhum valor além do id tem a altura; o mesmo no
     `ProfessionalRegistrationTest` do account-service, com o registro; mutante M1 de `mutations/DEV-0273.json`.
-  - **Prevenção:** `doesNotContain` com número ou trecho hexadecimal curto sobre um texto que tem UUID é sinal de
-    teste instável; troque pela conferência por campo.
+  - **Prevenção:** o `tools/repo-checks/check-fragile-asserts.mjs` roda no CI e reprova todo `doesNotContain` cujo trecho
+    cabe num UUID (hexadecimal minúsculo, com os hífens onde os grupos permitem), com mutantes M2 a M9.
