@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
@@ -162,17 +163,38 @@ class ClientEntitlementConsumerTest extends ServiceIntegrationTest {
         assertThat(rows(client)).isZero();
     }
 
-    /** O direito gravado ao encerrar os vínculos da exclusão, com o instante dela, não volta a guardar o id. */
+    /**
+     * O direito gravado ao encerrar os vínculos da exclusão, com o instante dela, não volta a guardar o id. Os instantes
+     * são relativos ao relógio real, porque o expurgo da lista de contas excluídas roda com ele (Code Review do PR
+     * #494).
+     */
     @Test
     void theEntitlementOfADeletedAccountIsErasedAndNotWrittenAgain() throws Exception {
         UUID client = UUID.randomUUID();
-        entitlement(client, today().plusDays(30), null, "2026-12-01T10:00:00Z");
-        eraseDeletedClient.accountDeleted(client, Instant.parse("2026-12-01T12:00:00Z"));
+        Instant deletedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        entitlement(
+                client,
+                today().plusDays(30),
+                null,
+                deletedAt.minus(1, ChronoUnit.HOURS).toString());
+        eraseDeletedClient.accountDeleted(client, deletedAt);
         assertThat(rows(client)).isZero();
 
-        entitlement(client, null, null, "2026-12-01T12:00:00Z");
+        entitlement(client, null, null, deletedAt.toString());
 
         assertThat(rows(client)).isZero();
+    }
+
+    /** Uma linha por cliente: é o alvo do on conflict da projeção (Code Review do PR #494). */
+    @Test
+    void theDatabaseKeepsOneEntitlementPerClient() {
+        UUID client = UUID.randomUUID();
+        String insert = "insert into client_entitlement (client_id, occurred_at) values (:id, now())";
+        jdbc.sql(insert).param("id", client).update();
+
+        assertThatThrownBy(() -> jdbc.sql(insert).param("id", client).update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("client_entitlement_pkey");
     }
 
     @Test

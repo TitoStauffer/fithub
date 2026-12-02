@@ -397,7 +397,7 @@
                 "services/training-service",
                 "-am",
                 "test",
-                "-Dtest=ClientEntitlementConsumerTest",
+                "-Dtest=ClientEventsListenerGuardsTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },
@@ -468,6 +468,66 @@
             "file": "services/training-service/src/main/resources/db/migration/V22__direito_do_cliente.sql",
             "find": "    occurred_at timestamptz not null",
             "replace": "    occurred_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O direito sem clientId entra",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "event.clientId() == null || event.linked() == null || event.occurredAt() == null",
+            "replace": "event.linked() == null || event.occurredAt() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O direito sem occurredAt entra",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/ClientEventsListener.java",
+            "find": "event.clientId() == null || event.linked() == null || event.occurredAt() == null",
+            "replace": "event.clientId() == null || event.linked() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O banco aceita duas linhas do mesmo cliente",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V22__direito_do_cliente.sql",
+            "find": "    client_id uuid primary key,",
+            "replace": "    client_id uuid,",
             "command": [
                 "mvn",
                 "-B",

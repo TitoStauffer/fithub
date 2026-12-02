@@ -70,6 +70,13 @@ microssegundos, a precisão do `timestamptz`. Data absoluta só com um relógio 
   - **Correção:** os vencimentos passaram a ser relativos a `LocalDate.now(ZONE)`, e o período esperado sai deles.
   - **Prevenção:** a regra vale para data de negócio (vencimento, validade), não só para instante: se o código compara
     com o agora, a data do teste é relativa ao agora.
+- **Revisão:** Code Review do PR #494, no SHA `e7d18c5` (LOW) — DEV-0234 (#436) · **PR:** #494
+  - **Impacto:** o `ClientEntitlementConsumerTest` do training semeava a exclusão em 01/12/2026. O expurgo de
+    `deleted_account` roda com o relógio real; a partir de 31/12/2026, uma rodada no meio do teste deixaria o segundo
+    evento ser gravado e faria o teste falhar às vezes.
+  - **Correção:** a exclusão e os eventos do teste são relativos a `Instant.now().truncatedTo(MICROS)`.
+  - **Prevenção:** teste novo que chama `accountDeleted` usa o mesmo molde do `ClientEventsConsumerTest`, com instantes
+    relativos, mesmo quando os outros testes da classe usam datas fixas que nada expurga.
 
 ## teste-nao-apaga-dado-do-banco-compartilhado
 

@@ -43,6 +43,22 @@ class ClientEventsListenerGuardsTest {
         assertRejected("não é JSON");
     }
 
+    // DireitoDoClienteAlterado sem um campo obrigatório (DEV-0234, Code Review do PR #494): sem a guarda, a mensagem
+    // chegaria ao consumo idempotente e voltaria à fila, em vez de ir direto para a de mensagens mortas.
+    @Test
+    void entitlementWithoutARequiredFieldIsRejectedWithoutRedelivery() {
+        String client = UUID.randomUUID().toString();
+        for (String payload : new String[] {
+            "{\"linked\": false, \"occurredAt\": \"2026-12-01T12:00:00Z\"}",
+            "{\"clientId\": \"" + client + "\", \"occurredAt\": \"2026-12-01T12:00:00Z\"}",
+            "{\"clientId\": \"" + client + "\", \"linked\": false}"
+        }) {
+            assertThatThrownBy(() -> listener.onMessage(message(ClientEventsListener.ENTITLEMENT_CHANGED, payload)))
+                    .as(payload)
+                    .isInstanceOf(AmqpRejectAndDontRequeueException.class);
+        }
+    }
+
     // VinculoRenovado sem a data não tem o que guardar (DEV-0240): vai direto para a fila de mensagens mortas.
     @Test
     void renewedLinkWithoutTheFollowUpDateIsRejectedWithoutRedelivery() {
