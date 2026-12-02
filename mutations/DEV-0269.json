@@ -1,0 +1,243 @@
+{
+    "issue": "DEV-0269",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "rota: quem não é admin abre a fila",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "<ProtectedRoute roles={['admin']}>",
+            "replace": "<ProtectedRoute roles={['admin', 'personal', 'nutritionist', 'client']}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "cabeçalho: o link aparece para quem não é admin",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{user.roles.includes('admin') ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "menu: o link aparece para o profissional sem admin",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{user?.roles.includes('admin') ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "entrada: quem é só admin vai para a área",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "onlyAdmin ? '/admin/registros' : '/app'",
+            "replace": "'/app'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "entrada: o admin profissional vai para a fila",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "            !user.roles.some((role) => role === 'personal' || role === 'nutritionist');",
+            "replace": "            true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "consulta: o CREF aponta outro endereço",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/councilLookup.ts",
+            "find": "CREF: 'https://www.confef.org.br/registrados/',",
+            "replace": "CREF: 'https://www.confef.org.br/',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "consulta: o CRN aponta outro endereço",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/councilLookup.ts",
+            "find": "CRN: 'https://cnn.cfn.org.br/application/index/consulta-nacional',",
+            "replace": "CRN: 'https://www.cfn.org.br/',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "consulta: o link abre na mesma aba",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "target=\"_blank\"",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "resultado: \"Confere\" grava REJECTED",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "situation: 'VERIFIED',",
+            "replace": "situation: 'REJECTED',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "resultado: \"Não confere\" grava VERIFIED",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "situation: 'REJECTED',",
+            "replace": "situation: 'VERIFIED',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "fila: não se atualiza depois do resultado",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "await queryClient.invalidateQueries({ queryKey: QUEUE_KEY });",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "fila: os botões ficam ligados enquanto grava",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "const locked = review.isPending;",
+            "replace": "const locked = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "aviso: troca conferido por não confere",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "situation === 'VERIFIED' ? 'registro conferido' : 'registro não confere'",
+            "replace": "situation === 'VERIFIED' ? 'registro não confere' : 'registro conferido'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "fila: pede todas as situações",
+            "area": "apps",
+            "file": "apps/web/src/lib/api.ts",
+            "find": "/admin/professionals?situation=DECLARED",
+            "replace": "/admin/professionals",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        }
+    ]
+}

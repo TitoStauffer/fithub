@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import { RegistrationsPage } from '@/features/admin/RegistrationsPage';
 import { StartPage } from '@/features/auth/StartPage';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
 import { ClientDetailPage } from '@/features/clients/ClientDetailPage';
@@ -66,6 +67,17 @@ export function App() {
                     }
                 />
                 {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
+                {/* Fila do admin para conferir os registros (DEV-0269); sem o papel, acesso negado. */}
+                <Route
+                    path="/admin/registros"
+                    element={
+                        <main className="mx-auto max-w-6xl space-y-4 px-6 py-10">
+                            <ProtectedRoute roles={['admin']}>
+                                <RegistrationsPage />
+                            </ProtectedRoute>
+                        </main>
+                    }
+                />
                 <Route path="/assinatura" element={<SubscriptionReturn />} />
                 <Route
                     path="*"
@@ -97,6 +109,11 @@ function Header() {
             </h1>
             {status === 'authenticated' && user ? (
                 <div className="flex items-center gap-3">
+                    {user.roles.includes('admin') ? (
+                        <Link to="/admin/registros" className="text-sm font-semibold">
+                            Registros a conferir
+                        </Link>
+                    ) : null}
                     <span className="text-sm text-muted-foreground">{user.name || user.email}</span>
                     <Button variant="outline" size="sm" onClick={() => void logout()}>
                         Sair
@@ -168,6 +185,9 @@ function ProfessionalArea() {
                     {personal ? <MenuLink to="/app/fichas-vencendo">Fichas vencendo</MenuLink> : null}
                     {nutritionist ? <MenuLink to="/app/alimentos">Alimentos</MenuLink> : null}
                     <MenuLink to="/app/assinatura">Assinatura</MenuLink>
+                    {user?.roles.includes('admin') ? (
+                        <MenuLink to="/admin/registros">Registros a conferir</MenuLink>
+                    ) : null}
                 </nav>
                 <div className="mt-auto space-y-2 border-t border-border px-3 pt-4">
                     <ThemeChoice />
