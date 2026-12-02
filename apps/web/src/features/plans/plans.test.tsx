@@ -165,6 +165,8 @@ describe('editor de ficha', () => {
         await user.type(screen.getByLabelText('Buscar exercício para o treino A'), 'agach');
         await user.click(screen.getAllByRole('button', { name: 'Buscar' })[0]!);
         await user.click(await screen.findByRole('button', { name: 'Adicionar Agachamento livre' }));
+        // O exercício escolhido entra na aba aberta e o foco vai para as séries dele (DEV-0264).
+        expect(screen.getByLabelText('Séries de Agachamento livre')).toHaveFocus();
         await user.clear(screen.getByLabelText('Séries de Agachamento livre'));
         // Os campos numéricos não aceitam letra (DEV-0260); a carga aceita a vírgula, os inteiros não.
         const sets = screen.getByLabelText('Séries de Agachamento livre');
@@ -192,6 +194,12 @@ describe('editor de ficha', () => {
         expect(repsMax.parentElement).toHaveAttribute('data-unit', 'reps');
         expect(load.parentElement).toHaveAttribute('data-unit', 'kg');
         expect(rest.parentElement).toHaveAttribute('data-unit', 's');
+        // A técnica fica nos detalhes da linha (DEV-0264).
+        await user.click(
+            within(screen.getByRole('article', { name: 'Agachamento livre' })).getByRole('button', {
+                name: 'Detalhes',
+            }),
+        );
         await user.selectOptions(screen.getByLabelText('Técnica de Agachamento livre'), 'DROP_SET');
         await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
 
@@ -367,6 +375,8 @@ describe('editor de ficha', () => {
         renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
 
         const squat = await screen.findByRole('article', { name: 'Agachamento livre' });
+        // As alternativas ficam nos detalhes da linha (DEV-0264).
+        await user.click(within(squat).getByRole('button', { name: 'Detalhes' }));
         expect(squat).toHaveTextContent('Leg press');
         // Os itens da divisão ficam em linhas com divisor, não em cartões soltos (DEV-0215).
         expect(squat).toHaveClass('border-t');
@@ -381,5 +391,205 @@ describe('editor de ficha', () => {
         };
         expect(body.divisions[0]?.items.map((it) => it.exerciseId)).toEqual([PRESS, SQUAT]);
         expect(body.divisions[0]?.items[1]?.alternatives).toEqual([]);
+    });
+});
+
+describe('ficha em abas por divisão (DEV-0264)', () => {
+    const twoDivisions = () =>
+        plan({
+            divisions: [
+                { letter: 'A', name: 'Pernas', items: [item(SQUAT, { loadKg: 60 })] },
+                { letter: 'B', name: 'Costas', items: [item(PRESS)] },
+            ],
+        });
+    const panel = () => screen.getByRole('tabpanel');
+
+    it('uma aba por divisão, com + para criar outra, remover e trocar de aba pelo teclado', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        const tabA = await screen.findByRole('tab', { name: 'Treino A' });
+        const tabB = screen.getByRole('tab', { name: 'Treino B' });
+        expect(screen.getByRole('tablist', { name: 'Divisões da ficha' })).toBeInTheDocument();
+        expect(tabA).toHaveAttribute('aria-selected', 'true');
+        expect(tabA).toHaveAttribute('tabindex', '0');
+        expect(tabB).toHaveAttribute('aria-selected', 'false');
+        expect(tabB).toHaveAttribute('tabindex', '-1');
+        // Só a divisão aberta aparece no painel, ligado à aba dela.
+        expect(panel()).toHaveAttribute('aria-labelledby', tabA.id);
+        expect(within(panel()).getByLabelText('Nome da divisão A')).toHaveValue('Pernas');
+        expect(screen.queryByLabelText('Nome da divisão B')).not.toBeInTheDocument();
+        expect(within(panel()).getByRole('article', { name: 'Agachamento livre' })).toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Leg press' })).not.toBeInTheDocument();
+
+        await user.click(tabB);
+        expect(tabB).toHaveAttribute('aria-selected', 'true');
+        expect(within(panel()).getByLabelText('Nome da divisão B')).toHaveValue('Costas');
+        expect(within(panel()).getByRole('article', { name: 'Leg press' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Nova divisão' }));
+        const tabC = screen.getByRole('tab', { name: 'Treino C' });
+        expect(tabC).toHaveAttribute('aria-selected', 'true');
+        expect(within(panel()).getByLabelText('Nome da divisão C')).toHaveValue('');
+        expect(panel()).toHaveTextContent('Nenhum exercício no treino C.');
+
+        // Setas, Home e End trocam de aba e levam o foco junto; a seta dá a volta.
+        tabC.focus();
+        await user.keyboard('{ArrowRight}');
+        expect(tabA).toHaveAttribute('aria-selected', 'true');
+        expect(tabA).toHaveFocus();
+        await user.keyboard('{ArrowLeft}');
+        expect(tabC).toHaveAttribute('aria-selected', 'true');
+        expect(tabC).toHaveFocus();
+        await user.keyboard('{Home}');
+        expect(tabA).toHaveFocus();
+        await user.keyboard('{End}');
+        expect(tabC).toHaveFocus();
+        expect(tabC).toHaveAttribute('aria-selected', 'true');
+
+        // Remover a divisão aberta abre a anterior: sai a B (Costas), abre a A, e a C vira B.
+        await user.click(screen.getByRole('tab', { name: 'Treino B' }));
+        await user.click(screen.getByRole('button', { name: 'Remover treino B' }));
+        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Treino A', 'Treino B']);
+        expect(screen.getByRole('tab', { name: 'Treino A' })).toHaveAttribute('aria-selected', 'true');
+        await user.click(screen.getByRole('tab', { name: 'Treino B' }));
+        expect(within(panel()).getByLabelText('Nome da divisão B')).toHaveValue('');
+    });
+
+    it('com 7 divisões, o + some e duplicar a divisão fica desligado', async () => {
+        replies.set(`GET /plans/${PLAN}`, {
+            status: 200,
+            body: plan({
+                divisions: Array.from({ length: 7 }, (_, index) => ({
+                    letter: String.fromCharCode(65 + index),
+                    name: `Treino ${index}`,
+                    items: [item(SQUAT)],
+                })),
+            }),
+        });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        expect(await screen.findByRole('tab', { name: 'Treino G' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Nova divisão' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Duplicar treino A' })).toBeDisabled();
+    });
+
+    it('duplica o exercício e a divisão, move a divisão e salva na ordem nova', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        replies.set(`PUT /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        replies.set(`GET /clients/${CLIENT}/plans`, { status: 200, body: [] });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        const squat = await screen.findByRole('article', { name: 'Agachamento livre' });
+        // O cabeçalho das colunas é só visual: cada campo já tem o nome completo.
+        expect(within(panel()).getByText('Exercício').parentElement).toHaveAttribute('aria-hidden', 'true');
+        await user.click(within(squat).getByRole('button', { name: 'Duplicar' }));
+        const copies = within(panel()).getAllByRole('article', { name: 'Agachamento livre' });
+        expect(copies).toHaveLength(2);
+        expect(within(copies[1]!).getByLabelText('Carga (kg) de Agachamento livre')).toHaveValue('60');
+
+        await user.click(screen.getByRole('button', { name: 'Duplicar treino A' }));
+        // A cópia entra logo depois e abre.
+        expect(screen.getAllByRole('tab')).toHaveLength(3);
+        expect(screen.getByRole('tab', { name: 'Treino B' })).toHaveAttribute('aria-selected', 'true');
+        expect(within(panel()).getByLabelText('Nome da divisão B')).toHaveValue('Pernas (cópia)');
+        expect(within(panel()).getAllByRole('article', { name: 'Agachamento livre' })).toHaveLength(2);
+        expect(screen.getByRole('button', { name: 'Mover treino B para antes' })).toBeEnabled();
+
+        await user.click(screen.getByRole('button', { name: 'Mover treino B para depois' }));
+        expect(screen.getByRole('tab', { name: 'Treino C' })).toHaveAttribute('aria-selected', 'true');
+        expect(within(panel()).getByLabelText('Nome da divisão C')).toHaveValue('Pernas (cópia)');
+        expect(screen.getByRole('button', { name: 'Mover treino C para depois' })).toBeDisabled();
+        await user.click(screen.getByRole('tab', { name: 'Treino A' }));
+        expect(screen.getByRole('button', { name: 'Mover treino A para antes' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
+
+        await waitFor(() => expect(sent(`PUT /plans/${PLAN}`)).toHaveLength(1));
+        const body = sent(`PUT /plans/${PLAN}`)[0]?.body as {
+            divisions: { name: string; items: { exerciseId: string; loadKg: number | null }[] }[];
+        };
+        expect(body.divisions.map((division) => division.name)).toEqual([
+            'Pernas',
+            'Costas',
+            'Pernas (cópia)',
+        ]);
+        expect(body.divisions.map((division) => division.items.map((it) => it.exerciseId))).toEqual([
+            [SQUAT, SQUAT],
+            [PRESS],
+            [SQUAT, SQUAT],
+        ]);
+        expect(body.divisions[2]?.items.map((it) => it.loadKg)).toEqual([60, 60]);
+    });
+
+    it('com 30 exercícios na divisão, duplicar o exercício fica desligado', async () => {
+        replies.set(`GET /plans/${PLAN}`, {
+            status: 200,
+            body: plan({
+                divisions: [
+                    { letter: 'A', name: 'Pernas', items: Array.from({ length: 30 }, () => item(SQUAT)) },
+                ],
+            }),
+        });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        const rows = await screen.findAllByRole('article', { name: 'Agachamento livre' });
+        expect(within(rows[0]!).getByRole('button', { name: 'Duplicar' })).toBeDisabled();
+    });
+
+    it('os detalhes da linha abrem e fecham; erro em outra divisão abre a aba dela e os detalhes do item', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        replies.set(`PUT /plans/${PLAN}`, {
+            status: 400,
+            body: {
+                detail: 'Um ou mais campos são inválidos.',
+                errors: [{ field: 'divisions[1].items[0].note', message: 'Observação recusada.' }],
+            },
+        });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        const squat = await screen.findByRole('article', { name: 'Agachamento livre' });
+        const details = within(squat).getByRole('button', { name: 'Detalhes' });
+        expect(details).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByLabelText('Observação de Agachamento livre')).not.toBeInTheDocument();
+        await user.click(details);
+        expect(details).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('Observação de Agachamento livre')).toBeInTheDocument();
+        await user.click(details);
+        expect(details).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByLabelText('Observação de Agachamento livre')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
+
+        // A API recusou a observação do Leg press, que está no treino B: a aba B abre e fica marcada.
+        const tabB = await screen.findByRole('tab', { name: 'Treino B (com erro)' });
+        expect(tabB).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', { name: 'Treino A' })).toBeInTheDocument();
+        const press = within(panel()).getByRole('article', { name: 'Leg press' });
+        expect(within(press).getByRole('button', { name: 'Detalhes' })).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+        expect(within(press).getByText('Observação recusada.')).toBeInTheDocument();
+    });
+
+    it('a validação da tela também abre a divisão com erro', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: twoDivisions() });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        await user.click(await screen.findByRole('tab', { name: 'Treino B' }));
+        await user.clear(screen.getByLabelText('Séries de Leg press'));
+        await user.click(screen.getByRole('tab', { name: 'Treino A' }));
+        await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
+
+        expect(screen.getByRole('tab', { name: 'Treino B (com erro)' })).toHaveAttribute(
+            'aria-selected',
+            'true',
+        );
+        expect(within(panel()).getByText('As séries vão de 1 a 20.')).toBeInTheDocument();
+        expect(sent(`PUT /plans/${PLAN}`)).toHaveLength(0);
     });
 });

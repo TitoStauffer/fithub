@@ -11,15 +11,22 @@ import { isSubscriptionExpired } from '@/features/subscription/subscription';
 import { SubscriptionExpiredNotice } from '@/features/subscription/SubscriptionExpiredNotice';
 import type { WorkoutPlan, WorkoutPlanAlert } from '@/lib/trainingApi';
 
+import { DivisionTabs } from './DivisionTabs';
 import { ExercisePicker } from './ExercisePicker';
 import { ItemEditor } from './ItemEditor';
 import {
+    ITEM_COLUMNS,
     LIMITS,
+    copyOfDivision,
+    copyOfItem,
+    divisionsWithErrors,
     emptyForm,
     emptyItem,
     exerciseIdsOf,
     formOf,
     letterOf,
+    panelId,
+    tabId,
     toInput,
     validate,
     validateForPublishing,
@@ -132,6 +139,13 @@ function PlanEditor({
     const [confirmingPublish, setConfirmingPublish] = useState(false);
     const [accessEnded, setAccessEnded] = useState<unknown>();
     const [blocked, setBlocked] = useState<string>();
+    // A aba aberta (DEV-0264) e o exercício recém-adicionado, que recebe o foco nas séries.
+    const [selected, setSelected] = useState(0);
+    const [added, setAdded] = useState<string>();
+    const shown = Math.max(0, Math.min(selected, form.divisions.length - 1));
+    const division = form.divisions[shown];
+    const letter = letterOf(shown);
+    const path = `divisions[${shown}]`;
 
     const published = current?.status === 'PUBLISHED';
     const readOnly = current?.status === 'REPLACED';
@@ -153,7 +167,7 @@ function PlanEditor({
             return;
         }
         if (error instanceof ApiProblemError && Object.keys(error.fieldErrors).length > 0) {
-            setErrors(error.fieldErrors);
+            showErrors(error.fieldErrors);
             return;
         }
         setNotice(messageOf(error));
@@ -219,19 +233,56 @@ function PlanEditor({
         items[target] = moved;
         updateDivision(position, { ...division, items });
     };
+    const duplicateItem = (position: number, index: number) => {
+        const division = form.divisions[position];
+        const item = division?.items[index];
+        if (!division || !item || division.items.length >= LIMITS.maxItems) return;
+        const items = [...division.items];
+        items.splice(index + 1, 0, copyOfItem(item));
+        updateDivision(position, { ...division, items });
+    };
+    const duplicateDivision = (position: number) => {
+        const division = form.divisions[position];
+        if (!division || form.divisions.length >= LIMITS.maxDivisions) return;
+        const divisions = [...form.divisions];
+        divisions.splice(position + 1, 0, copyOfDivision(division));
+        update({ ...form, divisions });
+        setSelected(position + 1);
+    };
+    const moveDivision = (position: number, offset: -1 | 1) => {
+        const divisions = [...form.divisions];
+        const moved = divisions[position];
+        const other = divisions[position + offset];
+        if (!moved || !other) return;
+        divisions[position] = other;
+        divisions[position + offset] = moved;
+        update({ ...form, divisions });
+        setSelected(position + offset);
+    };
+    const removeDivision = (position: number) => {
+        update({ ...form, divisions: form.divisions.filter((_, i) => i !== position) });
+        setSelected(Math.max(0, position - 1));
+    };
+    /** Mostra os erros e, se a aba aberta não tem nenhum, abre a primeira divisão que tem. */
+    const showErrors = (found: Record<string, string>) => {
+        setErrors(found);
+        const withErrors = divisionsWithErrors(found);
+        const first = withErrors[0];
+        if (first !== undefined && !withErrors.includes(shown)) setSelected(first);
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (save.isPending || readOnly) return;
         setNotice(undefined);
         const found = validate(form);
-        setErrors(found);
+        showErrors(found);
         if (Object.keys(found).length === 0) save.mutate();
     };
 
     const startPublishing = () => {
         const found = validateForPublishing(form);
-        setErrors(found);
+        showErrors(found);
         if (Object.keys(found).length === 0) setConfirmingPublish(true);
     };
 
@@ -267,7 +318,7 @@ function PlanEditor({
         ) : null;
 
     return (
-        <section className="max-w-3xl space-y-4">
+        <section className="max-w-5xl space-y-4">
             <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o aluno
             </Link>
@@ -297,96 +348,148 @@ function PlanEditor({
                 {errorOf('startsOn')}
                 {errorOf('validityWeeks')}
                 {errorOf('divisions')}
-                {form.divisions.map((division, position) => {
-                    const letter = letterOf(position);
-                    const path = `divisions[${position}]`;
-                    return (
-                        <fieldset
-                            key={position}
-                            className="space-y-2 rounded-lg border border-border bg-card p-4"
-                        >
-                            <legend className="font-medium">Treino {letter}</legend>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Input
-                                    aria-label={`Nome da divisão ${letter}`}
-                                    placeholder="Ex.: Peito e tríceps"
-                                    maxLength={LIMITS.maxDivisionName}
-                                    value={division.name}
-                                    disabled={readOnly}
-                                    onChange={(event) =>
-                                        updateDivision(position, { ...division, name: event.target.value })
-                                    }
-                                />
-                                {!readOnly && form.divisions.length > 1 ? (
+                <DivisionTabs
+                    form={form}
+                    selected={shown}
+                    withErrors={divisionsWithErrors(errors)}
+                    readOnly={readOnly}
+                    onSelect={setSelected}
+                    onAdd={() => {
+                        update({ ...form, divisions: [...form.divisions, { name: '', items: [] }] });
+                        setSelected(form.divisions.length);
+                    }}
+                />
+                {division ? (
+                    <div
+                        role="tabpanel"
+                        id={panelId(shown)}
+                        aria-labelledby={tabId(shown)}
+                        className="space-y-3 rounded-lg border border-border bg-card p-4"
+                    >
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                                aria-label={`Nome da divisão ${letter}`}
+                                placeholder="Ex.: Peito e tríceps"
+                                className="w-auto flex-1"
+                                maxLength={LIMITS.maxDivisionName}
+                                value={division.name}
+                                disabled={readOnly}
+                                onChange={(event) =>
+                                    updateDivision(shown, { ...division, name: event.target.value })
+                                }
+                            />
+                            {!readOnly ? (
+                                <>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={form.divisions.length >= LIMITS.maxDivisions}
+                                        onClick={() => duplicateDivision(shown)}
+                                    >
+                                        Duplicar treino {letter}
+                                    </Button>
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() =>
-                                            update({
-                                                ...form,
-                                                divisions: form.divisions.filter((_, i) => i !== position),
-                                            })
-                                        }
+                                        disabled={shown === 0}
+                                        onClick={() => moveDivision(shown, -1)}
                                     >
-                                        Remover treino {letter}
+                                        Mover treino {letter} para antes
                                     </Button>
-                                ) : null}
-                            </div>
-                            {errorOf(`${path}.name`)}
-                            {errorOf(`${path}.items`)}
-                            {division.items.map((item, index) => (
-                                <ItemEditor
-                                    key={`${item.exercise.id}-${index}`}
-                                    item={item}
-                                    path={`${path}.items[${index}]`}
-                                    errors={errors}
-                                    alerts={
-                                        dirty
-                                            ? []
-                                            : alerts.filter(
-                                                  (alert) =>
-                                                      alert.divisionPosition === position &&
-                                                      alert.itemPosition === index,
-                                              )
-                                    }
-                                    readOnly={readOnly}
-                                    first={index === 0}
-                                    last={index === division.items.length - 1}
-                                    onChange={(changed) => updateItem(position, index, changed)}
-                                    onMove={(offset) => moveItem(position, index, offset)}
-                                    onRemove={() =>
-                                        updateDivision(position, {
-                                            ...division,
-                                            items: division.items.filter((_, i) => i !== index),
-                                        })
-                                    }
-                                />
-                            ))}
-                            {!readOnly && division.items.length < LIMITS.maxItems ? (
-                                <ExercisePicker
-                                    label={`Buscar exercício para o treino ${letter}`}
-                                    onPick={(picked) =>
-                                        updateDivision(position, {
-                                            ...division,
-                                            items: [...division.items, emptyItem(picked)],
-                                        })
-                                    }
-                                />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={shown === form.divisions.length - 1}
+                                        onClick={() => moveDivision(shown, 1)}
+                                    >
+                                        Mover treino {letter} para depois
+                                    </Button>
+                                    {form.divisions.length > 1 ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-destructive"
+                                            onClick={() => removeDivision(shown)}
+                                        >
+                                            Remover treino {letter}
+                                        </Button>
+                                    ) : null}
+                                </>
                             ) : null}
-                        </fieldset>
-                    );
-                })}
-                {!readOnly && form.divisions.length < LIMITS.maxDivisions ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            update({ ...form, divisions: [...form.divisions, { name: '', items: [] }] })
-                        }
-                    >
-                        Adicionar treino {letterOf(form.divisions.length)}
-                    </Button>
+                        </div>
+                        {errorOf(`${path}.name`)}
+                        {errorOf(`${path}.items`)}
+                        {division.items.length > 0 ? (
+                            <div className="overflow-x-auto">
+                                <div className="min-w-[52rem]">
+                                    {/* Cabeçalho só visual: cada campo da linha tem o nome completo no aria-label. */}
+                                    <div
+                                        aria-hidden="true"
+                                        className={`${ITEM_COLUMNS} pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase`}
+                                    >
+                                        <span>Exercício</span>
+                                        <span>Séries</span>
+                                        <span>Repetições</span>
+                                        <span>Até</span>
+                                        <span>Carga</span>
+                                        <span>Descanso</span>
+                                        <span />
+                                    </div>
+                                    {division.items.map((item, index) => (
+                                        <ItemEditor
+                                            key={`${item.exercise.id}-${index}`}
+                                            item={item}
+                                            path={`${path}.items[${index}]`}
+                                            errors={errors}
+                                            alerts={
+                                                dirty
+                                                    ? []
+                                                    : alerts.filter(
+                                                          (alert) =>
+                                                              alert.divisionPosition === shown &&
+                                                              alert.itemPosition === index,
+                                                      )
+                                            }
+                                            readOnly={readOnly}
+                                            first={index === 0}
+                                            last={index === division.items.length - 1}
+                                            canDuplicate={division.items.length < LIMITS.maxItems}
+                                            focusSets={added === `${shown}-${index}`}
+                                            onChange={(changed) => updateItem(shown, index, changed)}
+                                            onMove={(offset) => moveItem(shown, index, offset)}
+                                            onDuplicate={() => duplicateItem(shown, index)}
+                                            onRemove={() =>
+                                                updateDivision(shown, {
+                                                    ...division,
+                                                    items: division.items.filter((_, i) => i !== index),
+                                                })
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Nenhum exercício no treino {letter}. Busque no catálogo para adicionar.
+                            </p>
+                        )}
+                        {!readOnly && division.items.length < LIMITS.maxItems ? (
+                            <ExercisePicker
+                                label={`Buscar exercício para o treino ${letter}`}
+                                onPick={(picked) => {
+                                    updateDivision(shown, {
+                                        ...division,
+                                        items: [...division.items, emptyItem(picked)],
+                                    });
+                                    setAdded(`${shown}-${division.items.length}`);
+                                }}
+                            />
+                        ) : null}
+                    </div>
                 ) : null}
                 {!readOnly ? (
                     <div className="flex flex-wrap items-center gap-2">
