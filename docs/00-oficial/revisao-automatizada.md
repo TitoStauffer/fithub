@@ -124,6 +124,13 @@ o QA ou a publicação respondiam 403 até a hora virar (02/12/2026).
   `contextToken = process.env.GITHUB_TOKEN?.trim() || session.installationToken`, e a sessão do App vem de
   `createGitHubInstallationSession` no mesmo arquivo. Os segredos do App (`FITHUB_APP_ID`,
   `FITHUB_APP_INSTALLATION_ID` e `FITHUB_APP_PRIVATE_KEY`) continuam nos três passos de publicação.
+  As mesmas credenciais, sem `contextToken`, vão para três pontos, e todos caem no token de instalação:
+  - o [github-report-publisher.ts](../../tools/github-reviewer/src/github-report-publisher.ts) (modo `report` do QA,
+    do Quality Gate e do Code Review INCONCLUSIVE): `contextToken = this.options.contextToken || installationToken`;
+  - o [approval-checklist.ts](../../tools/github-reviewer/src/approval-checklist.ts) (`syncApprovalCheckbox`):
+    `contextToken = options.credentials.contextToken?.trim() || session.installationToken`;
+  - o `createGitHubInstallationSession` do [github-api-client.ts](../../tools/github-reviewer/src/github-api-client.ts),
+    que gera a sessão só com `appId`, `privateKey` e `installationId` e não lê o `contextToken`.
 - O **Quality Gate** continua com o `github.token`, porque o job dele não tem secrets (consolidação determinística
   isolada) e faz poucas leituras. O **Merge Readiness** também, porque o App não tem escrita em statuses.
 - Fonte: [agent-orchestration.yml](../../.github/workflows/agent-orchestration.yml) e o teste
