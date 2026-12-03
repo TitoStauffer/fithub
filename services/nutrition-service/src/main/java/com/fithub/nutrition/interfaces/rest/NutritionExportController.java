@@ -62,7 +62,8 @@ class NutritionExportController {
             return new ExportResponse(
                     export.exportedAt(),
                     export.planVersions().stream()
-                            .map(MealPlanController.PlanResponse::of)
+                            // As metas são da nutricionista e não saem na exportação do paciente (DEV-0277).
+                            .map(MealPlanController.PlanResponse::forClient)
                             .toList(),
                     export.logs().stream()
                             .map(MyMealLogController.LogResponse::of)

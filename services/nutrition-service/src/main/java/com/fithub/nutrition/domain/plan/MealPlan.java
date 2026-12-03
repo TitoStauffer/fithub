@@ -53,8 +53,23 @@ public record MealPlan(
             String note,
             List<Meal.Draft> meals,
             Instant now) {
-        MealPlanVersion first =
-                new MealPlanVersion(versionId, 1, name, startsOn, note, MealPlanVersion.meals(meals), null, now);
+        return newDraft(id, versionId, clientId, nutritionistId, name, startsOn, note, meals, null, now);
+    }
+
+    /** Novo plano em rascunho, na versão 1, com as metas do dia (DEV-0277). */
+    public static MealPlan newDraft(
+            UUID id,
+            UUID versionId,
+            UUID clientId,
+            UUID nutritionistId,
+            String name,
+            LocalDate startsOn,
+            String note,
+            List<Meal.Draft> meals,
+            NutritionTargets targets,
+            Instant now) {
+        MealPlanVersion first = new MealPlanVersion(
+                versionId, 1, name, startsOn, note, MealPlanVersion.meals(meals), null, now, targets);
         return new MealPlan(id, clientId, nutritionistId, Status.DRAFT, first, now, now);
     }
 
@@ -68,6 +83,17 @@ public record MealPlan(
      * @throws MealPlanStateException se o plano já foi publicado (editar o publicado gera versão, DEV-0083)
      */
     public MealPlan editDraft(String name, LocalDate startsOn, String note, List<Meal.Draft> meals, Instant now) {
+        return editDraft(name, startsOn, note, meals, current.targets(), now);
+    }
+
+    /** O rascunho com o conteúdo e as metas novas (DEV-0277), na mesma versão. */
+    public MealPlan editDraft(
+            String name,
+            LocalDate startsOn,
+            String note,
+            List<Meal.Draft> meals,
+            NutritionTargets targets,
+            Instant now) {
         if (status != Status.DRAFT) {
             throw new MealPlanStateException("Só o rascunho pode ser editado assim.");
         }
@@ -79,7 +105,8 @@ public record MealPlan(
                 note,
                 MealPlanVersion.meals(meals),
                 null,
-                current.createdAt());
+                current.createdAt(),
+                targets);
         return new MealPlan(id, clientId, nutritionistId, status, content, createdAt, now);
     }
 
@@ -102,7 +129,8 @@ public record MealPlan(
                 current.note(),
                 current.meals(),
                 now,
-                current.createdAt());
+                current.createdAt(),
+                current.targets());
         return new MealPlan(id, clientId, nutritionistId, Status.PUBLISHED, published, createdAt, now);
     }
 
@@ -135,6 +163,19 @@ public record MealPlan(
             String note,
             List<Meal.Draft> meals,
             Instant now) {
+        return edit(baseVersion, nextVersionId, name, startsOn, note, meals, current.targets(), now);
+    }
+
+    /** Edita o plano com as metas novas (DEV-0277); as metas seguem a versão, como o resto do conteúdo. */
+    public MealPlan edit(
+            Integer baseVersion,
+            UUID nextVersionId,
+            String name,
+            LocalDate startsOn,
+            String note,
+            List<Meal.Draft> meals,
+            NutritionTargets targets,
+            Instant now) {
         if (status == Status.REPLACED) {
             throw new MealPlanStateException("Plano substituído não pode ser editado.");
         }
@@ -143,13 +184,21 @@ public record MealPlan(
                     "Outra edição chegou antes: o plano já está na versão " + current.number() + ". Recarregue.");
         }
         if (status == Status.DRAFT) {
-            return editDraft(name, startsOn, note, meals, now);
+            return editDraft(name, startsOn, note, meals, targets, now);
         }
         if (baseVersion == null) {
             throw new InvalidMealPlanException("baseVersion", "Informe a versão em que a edição se baseou.");
         }
         MealPlanVersion next = new MealPlanVersion(
-                nextVersionId, current.number() + 1, name, startsOn, note, MealPlanVersion.meals(meals), now, now);
+                nextVersionId,
+                current.number() + 1,
+                name,
+                startsOn,
+                note,
+                MealPlanVersion.meals(meals),
+                now,
+                now,
+                targets);
         requireFoodInEveryMeal(next);
         return new MealPlan(id, clientId, nutritionistId, status, next, createdAt, now);
     }
