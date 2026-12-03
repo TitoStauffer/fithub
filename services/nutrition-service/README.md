@@ -108,6 +108,11 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   substituído, 409. A gravação é otimista pelo `updated_at` lido, e a do rascunho só vale enquanto ele é rascunho.
   A autora lê `GET /meal-plans/{id}/versions` e `/versions/{n}`; o paciente lê as do plano que recebeu em
   `GET /me/meal-plans/{id}/versions` e `/versions/{n}` (o rascunho nunca aparece).
+- Metas do dia (DEV-0277, V19): `targets` opcional no `MealPlanInput` e no `MealPlan`, com `kcal` (1 a 10000) e
+  `proteinG`, `carbsG` e `fatG` (maiores que zero e até 1000 g, com uma casa). Ficam na versão, como o nome: publicar
+  ou editar sem o objeto mantém as atuais no domínio, e a edição pela API sem `targets` deixa a versão sem meta. Fora
+  das regras, 400 em `targets.<campo>`. Só a nutricionista vê: as rotas do paciente não trazem as metas (decisão de
+  02/12/2026, o PRD não trata do assunto).
 - Nutricionista com vínculo ativo (BR-02): `GET`/`POST /clients/{clientId}/meal-plans`, `PUT /meal-plans/{id}` e
   `POST /meal-plans/{id}/publish`. `GET /meal-plans/{id}` só para a autora, mesmo sem vínculo (BR-05). Sem vínculo ou
   plano de outra nutricionista, 404; campo fora das regras ou alimento indisponível, 400 com o caminho

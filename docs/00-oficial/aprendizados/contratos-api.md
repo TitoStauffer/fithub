@@ -53,6 +53,30 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
   - **Prevenção:** os testes conferem que o corpo não tem `null` nem os campos ausentes; mutantes M8 e M9 de
     `mutations/DEV-0104.json` tiram o `@JsonInclude`. Ao criar um DTO com `Optional` ou `.orElse(null)`, aplicar
     a regra desde o início.
+- **Revisão:** Code Review do PR #517, no SHA `d17e54f` (MEDIUM) — DEV-0277 (#508) · **PR:** #517
+  - **Impacto:** a ausência de `targets` no plano sem meta e nas rotas do paciente era conferida com
+    `jsonPath(...).doesNotExist()`, que também passa com `"targets": null`. Tirar o `@JsonInclude` não derrubava
+    nenhum teste, e os campos dentro de `MealPlanTargets` saíam como `null` quando a meta não era informada.
+  - **Correção:** `@JsonInclude(NON_NULL)` também no `TargetsBody`; os testes conferem a chave ausente no corpo
+    (`withoutKey`) ou no objeto (`not(hasKey(...))`, porque `fatG` também existe nos macros do dia); mutantes
+    M18 a M20 de `mutations/DEV-0277.json`.
+  - **Prevenção:** campo opcional novo na resposta já nasce com o teste de chave ausente, nunca com `doesNotExist()`.
+
+## resposta-do-profissional-reusada-para-o-paciente
+
+**Regra:** quando um DTO de resposta ganha um campo só do profissional, toda rota do paciente que usa o mesmo DTO
+passa a recebê-lo, inclusive as que não estão no diff, como a exportação (`/me/export`). Antes de acrescentar o
+campo, procure todos os usos do DTO (`grep` pelo nome do record) e dê ao paciente uma fábrica própria, com teste em
+cada rota dele.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #517, no SHA `d17e54f` (LOW, confirmado como bug) — DEV-0277 (#508) · **PR:** #517
+  - **Impacto:** as metas do plano, decididas como só da nutricionista, iriam ao paciente pela exportação, porque o
+    `NutritionExportController` monta `planVersions` com `PlanResponse::of`. O PR afirmava o contrário.
+  - **Correção:** a exportação usa `PlanResponse.forClient`; teste `exportLeavesOutTheNutritionistTargets` e mutante
+    M21 de `mutations/DEV-0277.json`.
+  - **Prevenção:** no PR, listar os usos do DTO alterado e citar o teste de cada rota do paciente.
 
 ## operation-id-explicito-quando-o-metodo-repete
 
