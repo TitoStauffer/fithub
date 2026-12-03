@@ -215,3 +215,20 @@ provoca o erro, faz cada operação e confere que a marca saiu.
     `mutations/DEV-0264.json`.
   - **Prevenção:** ao acrescentar uma operação que muda a ordem ou a quantidade de itens de um formulário com erros por
     posição, passar por um único ponto que trata os erros.
+
+## sem-o-dado-a-tela-nao-afirma-ausencia
+
+**Regra:** enquanto uma leitura não voltou, ou quando ela falhou, a tela diz "carregando" ou "não foi possível carregar" e
+nunca o texto de vazio ("nenhuma avaliação", "nenhuma ficha"). O vazio só aparece com a resposta em mãos. Número com
+regra de exibição (o esperado fracionado da DEV-0188) segue a mesma regra em todo lugar da tela que o mostra. O teste
+segura a resposta (pendente) e simula o erro, e confere o texto de cada cartão.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #516, no SHA `dbaa3f0` (dois LOWs, resolvidos na rodada) — DEV-0265 (#479) · **PR:** #516
+  - **Impacto:** os cartões de resumo da evolução diziam "Nenhuma avaliação com peso." e "Nenhuma ficha publicada no
+    mês." enquanto carregavam e com o vínculo encerrado; e "Treinos no mês" mostrava "0 de 0,4 esperados" no começo do
+    mês, quando o cartão de aderência ao lado já escondia a fração.
+  - **Correção:** o `Summary` recebe o estado da leitura; o cartão do mês só mostra o número com 1 treino esperado ou mais;
+    testes de carregamento, de erro e do começo do mês e mutantes M25 a M29 de `mutations/DEV-0265.json`.
+  - **Prevenção:** todo bloco de "vazio" é condicionado a `data` presente, não à falta de `data`.
