@@ -132,9 +132,20 @@ class JdbcFoodRepository implements FoodRepository {
                 .param("vegan", search.vegan())
                 .query(Long.class)
                 .single();
-        // Pelo nome; no empate, o próprio antes da TACO.
-        List<Food> items = jdbc.sql(SELECT.replace("from food", "") + matching
-                        + " order by f.search_name, (f.kind = 'TACO'), f.name, f.id limit :size offset :offset")
+        // Pelo nome; no empate, o próprio antes da TACO. Por relevância (DEV-0278), antes vêm os próprios dela e os
+        // mais
+        // usados nos planos dela; o uso de outra nutricionista não conta.
+        String order = search.sort() == FoodSearch.Sort.RELEVANCE
+                ? """
+                         order by (f.owner_id is not distinct from cast(:nutritionistId as uuid)) desc,
+                             (select count(*) from meal_item i
+                                 join meal_plan_version v on v.id = i.version_id
+                                 join meal_plan p on p.id = v.plan_id
+                                 where i.food_id = f.id and p.nutritionist_id = cast(:nutritionistId as uuid)) desc,
+                             f.search_name, (f.kind = 'TACO'), f.name, f.id
+                        """
+                : " order by f.search_name, (f.kind = 'TACO'), f.name, f.id";
+        List<Food> items = jdbc.sql(SELECT.replace("from food", "") + matching + order + " limit :size offset :offset")
                 .param("nutritionistId", nutritionistId)
                 .param("name", name)
                 .param("vegan", search.vegan())

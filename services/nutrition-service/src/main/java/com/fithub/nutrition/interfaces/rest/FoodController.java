@@ -308,15 +308,40 @@ class FoodController {
                     String page,
             @Parameter(description = "Itens por página, de 1 a 50.", schema = @Schema(defaultValue = "20"))
                     @RequestParam(required = false)
-                    String size) {
+                    String size,
+            @Parameter(
+                            description =
+                                    "name (padrão): pelo nome. relevance (DEV-0278): os próprios da nutricionista,"
+                                            + " depois os mais usados nos planos dela e então pelo nome.",
+                            schema =
+                                    @Schema(
+                                            allowableValues = {"name", "relevance"},
+                                            defaultValue = "name"))
+                    @RequestParam(required = false)
+                    String sort) {
         FoodSearch search = new FoodSearch(
-                name, parseBoolean(vegan), parseInt("page", page, 0), parseInt("size", size, FoodSearch.DEFAULT_SIZE));
+                name,
+                parseBoolean(vegan),
+                parseInt("page", page, 0),
+                parseInt("size", size, FoodSearch.DEFAULT_SIZE),
+                parseSort(sort));
         FoodSearch.Page result = searchFoods.search(jwt.getSubject(), search);
         return new FoodPageResponse(
                 result.items().stream().map(FoodSummaryResponse::of).toList(),
                 result.total(),
                 search.page(),
                 search.size());
+    }
+
+    private static FoodSearch.Sort parseSort(String value) {
+        if (value == null || value.isBlank()) {
+            return FoodSearch.Sort.NAME;
+        }
+        return switch (value.strip()) {
+            case "name" -> FoodSearch.Sort.NAME;
+            case "relevance" -> FoodSearch.Sort.RELEVANCE;
+            default -> throw new InvalidFoodException("sort", "Use name ou relevance.");
+        };
     }
 
     private static Boolean parseBoolean(String value) {

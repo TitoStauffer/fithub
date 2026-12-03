@@ -1,0 +1,125 @@
+{
+    "issue": "DEV-0278",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Os próprios não vêm primeiro na relevância",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcFoodRepository.java",
+            "find": " order by (f.owner_id is not distinct from cast(:nutritionistId as uuid)) desc,\n",
+            "replace": " order by\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O uso de outra nutricionista conta",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcFoodRepository.java",
+            "find": "                                 where i.food_id = f.id and p.nutritionist_id = cast(:nutritionistId as uuid)) desc,",
+            "replace": "                                 where i.food_id = f.id and cast(:nutritionistId as uuid) is not null) desc,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Os menos usados vêm primeiro",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcFoodRepository.java",
+            "find": "                                 where i.food_id = f.id and p.nutritionist_id = cast(:nutritionistId as uuid)) desc,",
+            "replace": "                                 where i.food_id = f.id and p.nutritionist_id = cast(:nutritionistId as uuid)) asc,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A relevância vale sem ser pedida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcFoodRepository.java",
+            "find": "String order = search.sort() == FoodSearch.Sort.RELEVANCE",
+            "replace": "String order = search.sort() != FoodSearch.Sort.NAME || search.sort() == FoodSearch.Sort.NAME",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "sort=relevance ordena pelo nome",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/FoodController.java",
+            "find": "            case \"relevance\" -> FoodSearch.Sort.RELEVANCE;",
+            "replace": "            case \"relevance\" -> FoodSearch.Sort.NAME;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Ordem desconhecida é aceita",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/FoodController.java",
+            "find": "            default -> throw new InvalidFoodException(\"sort\", \"Use name ou relevance.\");",
+            "replace": "            default -> FoodSearch.Sort.NAME;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FoodApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
