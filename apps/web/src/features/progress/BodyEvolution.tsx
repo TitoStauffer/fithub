@@ -10,6 +10,7 @@ import type { BodySeriesPoint } from '@/lib/clientApi';
 import type { ChartPoint } from './chartGeometry';
 import { LineChart } from './LineChart';
 import { formatDay } from './progressPeriod';
+import { bodySeriesKey } from './progressSummary';
 
 const CIRCUMFERENCES: Record<string, string> = {
     neck: 'Pescoço',
@@ -46,7 +47,7 @@ export function BodyEvolution({ clientId }: { clientId: string }) {
     const clients = useClientApi();
     const [metricKey, setMetricKey] = useState('weight');
     const body = useQuery({
-        queryKey: ['professional', 'client', clientId, 'body-series'],
+        queryKey: bodySeriesKey(clientId),
         queryFn: () => clients.clientBodySeries(clientId),
         retry: false,
     });
