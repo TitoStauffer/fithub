@@ -10,8 +10,18 @@ import java.util.List;
  * @param vegan {@code true} para só os veganos, {@code false} para só os não veganos, {@code null} para todos
  * @param page página, a partir de 0
  * @param size itens por página, de 1 a {@value #MAX_SIZE}
+ * @param sort a ordem; sem informar, pelo nome
  */
-public record FoodSearch(String name, Boolean vegan, int page, int size) {
+public record FoodSearch(String name, Boolean vegan, int page, int size, Sort sort) {
+
+    /**
+     * Pelo nome (no empate, o próprio antes da TACO), ou por relevância (DEV-0278): os próprios da nutricionista, depois
+     * os mais usados nos planos dela e então pelo nome.
+     */
+    public enum Sort {
+        NAME,
+        RELEVANCE
+    }
 
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 50;
@@ -27,6 +37,12 @@ public record FoodSearch(String name, Boolean vegan, int page, int size) {
         if (size < 1 || size > MAX_SIZE) {
             throw new InvalidFoodException("size", "O tamanho da página vai de 1 a 50.");
         }
+        sort = sort == null ? Sort.NAME : sort;
+    }
+
+    /** A busca pelo nome. */
+    public FoodSearch(String name, Boolean vegan, int page, int size) {
+        this(name, vegan, page, size, Sort.NAME);
     }
 
     /** Uma página do resultado, com o total de alimentos que atendem à busca. */

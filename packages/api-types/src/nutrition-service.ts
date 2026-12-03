@@ -1391,6 +1391,8 @@ export interface operations {
                 page?: string;
                 /** @description Itens por página, de 1 a 50. */
                 size?: string;
+                /** @description name (padrão): pelo nome. relevance (DEV-0278): os próprios da nutricionista, depois os mais usados nos planos dela e então pelo nome. */
+                sort?: "name" | "relevance";
             };
             header?: never;
             path?: never;

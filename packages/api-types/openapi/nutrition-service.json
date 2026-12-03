@@ -1660,6 +1660,16 @@
             "default" : "20",
             "type" : "string"
           }
+        }, {
+          "description" : "name (padrão): pelo nome. relevance (DEV-0278): os próprios da nutricionista, depois os mais usados nos planos dela e então pelo nome.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "name",
+            "enum" : [ "name", "relevance" ],
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
