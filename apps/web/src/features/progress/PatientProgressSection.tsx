@@ -5,6 +5,7 @@ import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
 import { BodyEvolution } from './BodyEvolution';
+import { DietCalendar } from './DietCalendar';
 import { LineChart } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
 import { formatDay, periodStart, type PeriodWeeks } from './progressPeriod';
@@ -14,7 +15,7 @@ const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 /**
  * Evolução do paciente vinculado para a nutricionista (DEV-0095, FR-57): aderência do período com a série diária, as
  * alternativas mais usadas, os desvios com o texto e a foto (pela URL temporária) e a evolução corporal. Cada bloco
- * diz o que falta quando não há dado.
+ * diz o que falta quando não há dado. O calendário do mês (DEV-0263) mostra a adesão dia a dia.
  */
 export function PatientProgressSection({ clientId, now = new Date() }: { clientId: string; now?: Date }) {
     const nutrition = useNutritionApi();
@@ -115,6 +116,8 @@ export function PatientProgressSection({ clientId, now = new Date() }: { clientI
                     )}
                 </div>
             ) : null}
+
+            <DietCalendar clientId={clientId} now={now} />
 
             <BodyEvolution clientId={clientId} />
         </section>

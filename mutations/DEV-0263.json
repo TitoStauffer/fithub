@@ -1,0 +1,294 @@
+{
+    "issue": "DEV-0263",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "estado: dia sem prescrição ganha estado",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "if (!day || prescribed === 0) return 'none';",
+            "replace": "if (!day) return 'none';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "estado: tudo feito vira parcial",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "if (done >= prescribed) return 'complete';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "estado: parcial vira não cumpriu",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "if (done > 0) return 'partial';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "estado: não cumpriu e sem registro se confundem",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "return (day.logged ?? 0) > 0 ? 'missed' : 'unlogged';",
+            "replace": "return 'unlogged';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "forma: sem registro sem a borda tracejada",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "className: 'border-2 border-dashed border-input bg-card text-muted-foreground',",
+            "replace": "className: 'border-2 border-input bg-card text-muted-foreground',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "mês: passa de hoje",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "return { from: iso(year, month, 1), to: end < now ? end : now };",
+            "replace": "return { from: iso(year, month, 1), to: end };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "mês: sem as casas vazias antes do dia 1º",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "        ...Array.from({ length: blanks }, () => null),",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "resumo: conta o dia sem prescrição",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "const states = days.map(dayState).filter((state) => state !== 'none');",
+            "replace": "const states = days.map(dayState);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "resumo: dias sem registro contam os não cumpridos",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/calendarRules.ts",
+            "find": "unlogged: states.filter((state) => state === 'unlogged').length,",
+            "replace": "unlogged: states.filter((state) => state === 'unlogged' || state === 'missed').length,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "calendário: o futuro se escolhe",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "disabled={future}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "calendário: o dia escolhido não fica marcado",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "aria-pressed={picked === day}",
+            "replace": "aria-pressed={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "calendário: passa para o mês seguinte ao atual",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "disabled={isCurrent}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "calendário: tocar no dia não abre as refeições",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "onClick={() => setPicked(day)}",
+            "replace": "onClick={() => undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "refeições: sem o nome da versão do plano",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "return plan?.meals?.find((meal) => meal.position === position)?.name;",
+            "replace": "return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "refeições: sem a alternativa",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "{(log.substitutions ?? []).length > 0 ? ', com alternativa' : ''}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "refeições: sem o desvio",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/DietCalendar.tsx",
+            "find": "{log.deviation ? ` — ${log.deviation}` : ''}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "api: o mês sem o fim",
+            "area": "apps",
+            "file": "apps/web/src/lib/nutritionApi.ts",
+            "find": "const until = to ? `&to=${encodeURIComponent(to)}` : '';",
+            "replace": "const until = '';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/calendar.test.tsx"
+            ]
+        }
+    ]
+}

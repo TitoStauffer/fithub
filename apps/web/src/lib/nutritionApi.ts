@@ -23,6 +23,8 @@ export type MealItemAlert = Schemas['MealItemAlert'];
 export type NutrientAmounts = Schemas['NutrientAmounts'];
 export type DietProgress = Schemas['DietProgress'];
 export type PatientActivity = Schemas['PatientActivity'];
+export type DietAdherenceDay = Schemas['DietAdherenceDay'];
+export type MealLog = Schemas['MealLog'];
 
 /** Filtros da busca (DEV-0078); campo vazio não filtra. */
 export interface FoodSearch {
@@ -177,15 +179,38 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
          * Aderência, alternativas mais usadas e desvios do paciente vinculado de `from` até hoje (DEV-0092), nos planos
          * da nutricionista; sem vínculo, o acesso acabou.
          */
-        async clientDietProgress(clientId: string, from: string): Promise<DietProgress> {
+        async clientDietProgress(clientId: string, from: string, to?: string): Promise<DietProgress> {
+            const until = to ? `&to=${encodeURIComponent(to)}` : '';
             const response = await apiFetch(
                 url(
-                    `/clients/${encodeURIComponent(clientId)}/progress/nutrition?from=${encodeURIComponent(from)}`,
+                    `/clients/${encodeURIComponent(clientId)}/progress/nutrition?from=${encodeURIComponent(from)}${until}`,
                 ),
                 { headers: { Accept: 'application/json' } },
             );
             if (response.status === 404) throw new AccessEndedError();
             return json(response);
+        },
+        /**
+         * Os registros de refeição do paciente vinculado de `from` a `to` (até 45 dias), só nos planos da nutricionista
+         * (DEV-0276, para o calendário da DEV-0263); sem vínculo, o acesso acabou.
+         */
+        async clientMealLogs(clientId: string, from: string, to: string): Promise<MealLog[]> {
+            const response = await apiFetch(
+                url(
+                    `/clients/${encodeURIComponent(clientId)}/meal-logs?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+                ),
+                { headers: { Accept: 'application/json' } },
+            );
+            if (response.status === 404) throw new AccessEndedError();
+            return json(response);
+        },
+        /** Uma versão do plano alimentar, com os nomes das refeições como eram naquela versão. */
+        async mealPlanVersion(planId: string, version: number): Promise<MealPlan> {
+            return json(
+                await apiFetch(`${mealPlanUrl(planId)}/versions/${version}`, {
+                    headers: { Accept: 'application/json' },
+                }),
+            );
         },
         /** O último registro de refeição de cada paciente vinculado, nos planos da nutricionista (DEV-0092). */
         async patientsActivity(): Promise<PatientActivity[]> {
