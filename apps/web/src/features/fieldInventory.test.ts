@@ -34,6 +34,7 @@ const PLAIN_FIELDS: Record<string, string[]> = {
         'observação da refeição',
     ],
     'features/onboarding/OnboardingPage.tsx': ['tipo de profissional (radio)'],
+    'features/progress/ClientProgressSection.tsx': ['busca de exercício nos recordes (search)'],
     'features/plans/ExercisePicker.tsx': ['busca de exercício'],
     'features/plans/ItemEditor.tsx': ['observação do exercício'],
     'features/plans/PlanEditorPage.tsx': ['nome e início da ficha (text e date)', 'nome da divisão'],

@@ -1,0 +1,498 @@
+{
+    "issue": "DEV-0265",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "abas: toda aba fica selecionada",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "aria-selected={open}",
+            "replace": "aria-selected={true}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "abas: toda aba entra na ordem do Tab",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "tabIndex={open ? 0 : -1}",
+            "replace": "tabIndex={0}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "abas: a aba fechada aponta um painel que não existe",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "aria-controls={open ? panelId(item.id) : undefined}",
+            "replace": "aria-controls={panelId(item.id)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "abas: a seta para a direita não dá a volta",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "ArrowRight: (index + 1) % count,",
+            "replace": "ArrowRight: Math.min(index + 1, count - 1),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "abas: a seta para a esquerda não dá a volta",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "ArrowLeft: (index - 1 + count) % count,",
+            "replace": "ArrowLeft: Math.max(index - 1, 0),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "abas: Home não vai para a primeira",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "Home: 0,",
+            "replace": "Home: index,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "abas: End não vai para a última",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "End: count - 1,",
+            "replace": "End: index,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "abas: o foco não acompanha a aba",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "tabs.current[target.id]?.focus();",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "abas: o painel não aponta a aba",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/tabs.tsx",
+            "find": "aria-labelledby={tabId(current.id)}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "painel: abre na aba Treino",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "useState('corpo')",
+            "replace": "useState('treino')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "painel: o corpo aparece em toda aba",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab === 'corpo' ? <BodyEvolution clientId={clientId} /> : null}",
+            "replace": "<BodyEvolution clientId={clientId} />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "painel: o treino aparece em toda aba",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab === 'treino' ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "painel: os recordes aparecem em toda aba",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab === 'recordes' ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "resumo: os treinos no mês usam o período",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "queryFn: () => training.clientProgress(clientId, month),",
+            "replace": "queryFn: () => training.clientProgress(clientId, from),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "resumo: a aderência aparece com menos de 1 treino esperado",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "adherence && adherence.percent !== undefined && (adherence.expected ?? 0) >= 1",
+            "replace": "adherence && adherence.percent !== undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "recordes: a busca não filtra",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "const found = (records.data ?? []).filter((record) => matchesExercise(record.exerciseName, search));",
+            "replace": "const found = records.data ?? [];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "peso: a variação usa todas as medidas",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "const inPeriod = all.filter((point) => point.date >= from);",
+            "replace": "const inPeriod = all;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "peso: sem o sinal de menos",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "return `${rounded > 0 ? '+' : '−'}${measureText(Math.abs(rounded))}`;",
+            "replace": "return `${rounded > 0 ? '+' : ''}${measureText(Math.abs(rounded))}`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "gordura: escolhe o método mais antigo",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "if (last && (!latest || last.date > (latest.points.at(-1)?.date ?? ''))) {",
+            "replace": "if (last && (!latest || last.date < (latest.points.at(-1)?.date ?? ''))) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "gordura: a variação usa todas as medidas do método",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "const inPeriod = latest.points.filter((point) => point.date >= from);",
+            "replace": "const inPeriod = latest.points;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "gordura: \"pontos\" no singular",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "${points === 1 ? 'ponto' : 'pontos'}",
+            "replace": "${'pontos'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "mês: o primeiro dia não é o 1º",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "-${String(now.getMonth() + 1).padStart(2, '0')}-01`;",
+            "replace": "-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "busca: o acento conta",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": ".replace(/\\p{Diacritic}/gu, '')",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "busca: a maiúscula conta",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "            .toLowerCase()",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "resumo: carregando afirma ausência",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "    const detail = read.isPending",
+            "replace": "    const detail = false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "resumo: com erro afirma ausência",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "        : read.isError",
+            "replace": "        : false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "resumo: treinos no mês com esperado fracionado",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "                        (monthAdherence.expected ?? 0) >= 1",
+            "replace": "                        true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "resumo: o mês com esperado fracionado diz que não há ficha",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "                        monthAdherence?.percent === undefined",
+            "replace": "                        true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "resumo: o cartão do mês não lê o estado do mês",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "read={monthProgress}",
+            "replace": "read={{ isPending: false, isError: false }}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/progress/progress.test.tsx"
+            ]
+        }
+    ]
+}
