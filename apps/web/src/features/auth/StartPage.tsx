@@ -12,7 +12,7 @@ import { useAuth } from './authContext';
  * como profissional é levado de lá para o onboarding pela guarda da área (`ProtectedRoute`), sem repetir a regra aqui.
  */
 export function StartPage() {
-    const { status, login, register } = useAuth();
+    const { status, user, login, register } = useAuth();
 
     if (status === 'loading') {
         return (
@@ -21,7 +21,13 @@ export function StartPage() {
             </p>
         );
     }
-    if (status === 'authenticated') return <Navigate to="/app" replace />;
+    if (status === 'authenticated') {
+        // Quem é só admin vai para a fila de registros (DEV-0269); quem é profissional, para a área dele.
+        const onlyAdmin =
+            user?.roles.includes('admin') &&
+            !user.roles.some((role) => role === 'personal' || role === 'nutritionist');
+        return <Navigate to={onlyAdmin ? '/admin/registros' : '/app'} replace />;
+    }
 
     return (
         <main className="flex min-h-screen flex-wrap bg-background">
