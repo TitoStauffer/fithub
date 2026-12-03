@@ -807,6 +807,10 @@
             "enum" : [ "DRAFT", "PUBLISHED", "REPLACED" ],
             "type" : "string"
           },
+          "targets" : {
+            "$ref" : "#/components/schemas/MealPlanTargets",
+            "description" : "As metas do dia; ausente sem meta e sempre ausente para o paciente (DEV-0277)."
+          },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -841,9 +845,32 @@
           "startsOn" : {
             "format" : "date",
             "type" : "string"
+          },
+          "targets" : {
+            "$ref" : "#/components/schemas/MealPlanTargets",
+            "description" : "As metas do dia (DEV-0277); sem o objeto, o plano fica sem meta."
           }
         },
         "required" : [ "meals", "name", "startsOn" ],
+        "type" : "object"
+      },
+      "MealPlanTargets" : {
+        "description" : "Metas do dia (DEV-0277), todas opcionais: kcal de 1 a 10000; gramas maiores que zero e até 1000, com uma casa. Só a nutricionista vê.",
+        "properties" : {
+          "carbsG" : {
+            "type" : "number"
+          },
+          "fatG" : {
+            "type" : "number"
+          },
+          "kcal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "proteinG" : {
+            "type" : "number"
+          }
+        },
         "type" : "object"
       },
       "MealPlanToday" : {

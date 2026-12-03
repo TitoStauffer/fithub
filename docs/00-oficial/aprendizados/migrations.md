@@ -118,3 +118,10 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `client_entitlement_pkey`; mutante M27 de `mutations/DEV-0234.json`.
   - **Prevenção:** nona ocorrência. A PK de uma tabela de projeção também é guarda, porque a idempotência do upsert
     depende dela; ela entra na tabela de mutantes junto com as colunas.
+- **Revisão:** Code Review do PR #517, no SHA `d17e54f` (MEDIUM) — DEV-0277 (#508) · **PR:** #517
+  - **Impacto:** a V19 do nutrition criou quatro CHECKs de metas (kcal de 1 a 10000 e gramas `> 0 and <= 1000`), com teste
+    de escrita direta, mas só o piso de kcal tinha mutante. Afrouxar qualquer outro termo passava pelo manifesto.
+  - **Correção:** `databaseRejectsTargetsOutsideTheRules` grava 0 e 1000,1 em cada coluna de gramas e 0 e 10001 em kcal,
+    e aceita as bordas; mutantes M10 a M17 de `mutations/DEV-0277.json`, um por termo.
+  - **Prevenção:** décima ocorrência. Um CHECK com dois termos (`> 0 and <= 1000`, `between`) são duas guardas: cada
+    termo tem o seu caso de borda no teste e o seu mutante.

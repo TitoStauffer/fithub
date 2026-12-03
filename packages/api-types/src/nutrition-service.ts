@@ -838,6 +838,8 @@ export interface components {
              * @enum {string}
              */
             status?: "DRAFT" | "PUBLISHED" | "REPLACED";
+            /** @description As metas do dia; ausente sem meta e sempre ausente para o paciente (DEV-0277). */
+            targets?: components["schemas"]["MealPlanTargets"];
             /** Format: date-time */
             updatedAt?: string;
             /** Format: int32 */
@@ -855,6 +857,16 @@ export interface components {
             note?: string;
             /** Format: date */
             startsOn: string;
+            /** @description As metas do dia (DEV-0277); sem o objeto, o plano fica sem meta. */
+            targets?: components["schemas"]["MealPlanTargets"];
+        };
+        /** @description Metas do dia (DEV-0277), todas opcionais: kcal de 1 a 10000; gramas maiores que zero e até 1000, com uma casa. Só a nutricionista vê. */
+        MealPlanTargets: {
+            carbsG?: number;
+            fatG?: number;
+            /** Format: int32 */
+            kcal?: number;
+            proteinG?: number;
         };
         /** @description O plano publicado do paciente e os registros de hoje. */
         MealPlanToday: {

@@ -10,6 +10,7 @@ import java.util.UUID;
  * O conteúdo de uma versão do plano (DEV-0081): nome, início, observação geral (FR-45) e as refeições (1 a 10).
  *
  * @param publishedAt quando a versão foi publicada; vazio no rascunho
+ * @param targets as metas do dia (DEV-0277), só para a nutricionista; vazio sem meta
  */
 public record MealPlanVersion(
         UUID id,
@@ -19,7 +20,8 @@ public record MealPlanVersion(
         String note,
         List<Meal> meals,
         Instant publishedAt,
-        Instant createdAt) {
+        Instant createdAt,
+        NutritionTargets targets) {
 
     public static final int MIN_NAME_LENGTH = 2;
     public static final int MAX_NAME_LENGTH = 80;
@@ -42,6 +44,19 @@ public record MealPlanVersion(
         }
         requireMealCount(meals);
         meals = List.copyOf(meals);
+    }
+
+    /** A versão sem metas. */
+    public MealPlanVersion(
+            UUID id,
+            int number,
+            String name,
+            LocalDate startsOn,
+            String note,
+            List<Meal> meals,
+            Instant publishedAt,
+            Instant createdAt) {
+        this(id, number, name, startsOn, note, meals, publishedAt, createdAt, null);
     }
 
     public boolean published() {

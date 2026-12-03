@@ -157,4 +157,20 @@ class NutritionExportTest extends ServiceIntegrationTest {
         mvc.perform(get("/me/export").header("Authorization", "Bearer sempapel-" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());
     }
+
+    // DEV-0277: as metas do plano são da nutricionista; a exportação do paciente não as leva.
+    @Test
+    void exportLeavesOutTheNutritionistTargets() throws Exception {
+        UUID client = seed("comi pizza");
+        jdbc.sql("""
+                        update meal_plan_version set target_kcal = 2000, target_protein_g = 120
+                        where plan_id in (select id from meal_plan where client_id = :client)
+                        """).param("client", client).update();
+
+        mvc.perform(get("/me/export").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planVersions", hasSize(1)))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(Matchers.not(Matchers.containsString("\"targets\""))));
+    }
 }

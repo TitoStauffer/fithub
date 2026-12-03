@@ -11,6 +11,7 @@ import com.fithub.nutrition.domain.plan.MealPlanNotFoundException;
 import com.fithub.nutrition.domain.plan.MealPlanRepository;
 import com.fithub.nutrition.domain.plan.MealPlanStateException;
 import com.fithub.nutrition.domain.plan.MealPlanVersion;
+import com.fithub.nutrition.domain.plan.NutritionTargets;
 import com.fithub.nutrition.domain.restriction.FoodRestriction;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -196,6 +197,25 @@ class MealPlanController {
         }
     }
 
+    @Schema(
+            name = "MealPlanTargets",
+            description =
+                    "Metas do dia (DEV-0277), todas opcionais: kcal de 1 a 10000; gramas maiores que zero e até 1000,"
+                            + " com uma casa. Só a nutricionista vê.")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record TargetsBody(Integer kcal, BigDecimal proteinG, BigDecimal carbsG, BigDecimal fatG) {
+
+        static TargetsBody of(NutritionTargets targets) {
+            return targets == null
+                    ? null
+                    : new TargetsBody(targets.kcal(), targets.proteinG(), targets.carbsG(), targets.fatG());
+        }
+
+        ManageMealPlans.TargetsDraft toDraft() {
+            return new ManageMealPlans.TargetsDraft(kcal, proteinG, carbsG, fatG);
+        }
+    }
+
     @Schema(name = "MealPlan", description = "Plano alimentar, com as refeições e os macros do dia.")
     record PlanResponse(
             UUID id,
@@ -216,10 +236,24 @@ class MealPlanController {
 
             @Schema(description = "A soma das refeições.") AmountsResponse day,
 
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "As metas do dia; ausente sem meta e sempre ausente para o paciente (DEV-0277).")
+            TargetsBody targets,
+
             Instant createdAt,
             Instant updatedAt) {
 
+        /** O plano para a nutricionista, com as metas. */
         static PlanResponse of(ManageMealPlans.PlanView view) {
+            return of(view, TargetsBody.of(view.version().targets()));
+        }
+
+        /** O plano para o paciente: as metas são instrumento da nutricionista e não saem (DEV-0277). */
+        static PlanResponse forClient(ManageMealPlans.PlanView view) {
+            return of(view, null);
+        }
+
+        private static PlanResponse of(ManageMealPlans.PlanView view, TargetsBody targets) {
             MealPlan plan = view.plan();
             MealPlanVersion current = view.version();
             return new PlanResponse(
@@ -233,6 +267,7 @@ class MealPlanController {
                     current.publishedAt(),
                     view.meals().stream().map(MealResponse::of).toList(),
                     AmountsResponse.of(view.day()),
+                    targets,
                     plan.createdAt(),
                     plan.updatedAt());
         }
@@ -286,18 +321,25 @@ class MealPlanController {
             List<MealRequest> meals,
 
             @Schema(description = "A versão em que a edição se baseou; obrigatória para editar o plano publicado.")
-            Integer baseVersion) {
+            Integer baseVersion,
+
+            @Schema(description = "As metas do dia (DEV-0277); sem o objeto, o plano fica sem meta.")
+            TargetsBody targets) {
 
         ManageMealPlans.Draft toDraft() {
             if (meals == null) {
-                return new ManageMealPlans.Draft(baseVersion, name, startsOn, note, null);
+                return new ManageMealPlans.Draft(baseVersion, name, startsOn, note, null, targetsDraft());
             }
             List<ManageMealPlans.MealDraft> drafts = new ArrayList<>();
             for (int index = 0; index < meals.size(); index++) {
                 MealRequest meal = meals.get(index);
                 drafts.add(meal == null ? null : mealDraft(meal, index));
             }
-            return new ManageMealPlans.Draft(baseVersion, name, startsOn, note, drafts);
+            return new ManageMealPlans.Draft(baseVersion, name, startsOn, note, drafts, targetsDraft());
+        }
+
+        private ManageMealPlans.TargetsDraft targetsDraft() {
+            return targets == null ? null : targets.toDraft();
         }
 
         private static ManageMealPlans.MealDraft mealDraft(MealRequest meal, int index) {
