@@ -202,6 +202,7 @@ class MealPlanController {
             description =
                     "Metas do dia (DEV-0277), todas opcionais: kcal de 1 a 10000; gramas maiores que zero e até 1000,"
                             + " com uma casa. Só a nutricionista vê.")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record TargetsBody(Integer kcal, BigDecimal proteinG, BigDecimal carbsG, BigDecimal fatG) {
 
         static TargetsBody of(NutritionTargets targets) {

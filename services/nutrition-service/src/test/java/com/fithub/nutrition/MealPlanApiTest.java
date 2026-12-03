@@ -547,13 +547,20 @@ class MealPlanApiTest extends ServiceIntegrationTest {
         insertPlan(plan, client, "DRAFT");
         insertVersion(version, plan, 1, "Plano");
 
+        // Cada termo de cada check tem o seu caso (Code Review do PR #517).
         expectViolation(() -> setTarget(version, "target_kcal", "0"), "ck_meal_plan_version_target_kcal");
         expectViolation(() -> setTarget(version, "target_kcal", "10001"), "ck_meal_plan_version_target_kcal");
-        expectViolation(() -> setTarget(version, "target_protein_g", "0"), "ck_meal_plan_version_target_protein");
-        expectViolation(() -> setTarget(version, "target_carbs_g", "1000.1"), "ck_meal_plan_version_target_carbs");
-        expectViolation(() -> setTarget(version, "target_fat_g", "-1"), "ck_meal_plan_version_target_fat");
+        for (var column : List.of(
+                List.of("target_protein_g", "ck_meal_plan_version_target_protein"),
+                List.of("target_carbs_g", "ck_meal_plan_version_target_carbs"),
+                List.of("target_fat_g", "ck_meal_plan_version_target_fat"))) {
+            expectViolation(() -> setTarget(version, column.get(0), "0"), column.get(1));
+            expectViolation(() -> setTarget(version, column.get(0), "1000.1"), column.get(1));
+            setTarget(version, column.get(0), "1000");
+            setTarget(version, column.get(0), "0.1");
+        }
         setTarget(version, "target_kcal", "1");
-        setTarget(version, "target_fat_g", "1000");
+        setTarget(version, "target_kcal", "10000");
     }
 
     private void setTarget(UUID version, String column, String value) {
@@ -889,6 +896,15 @@ class MealPlanApiTest extends ServiceIntegrationTest {
                 .update();
     }
 
+    /**
+     * A chave não está no corpo (DEV-0277): `jsonPath(...).doesNotExist()` também passa com `null`, e o contrato não
+     * admite `null` (aprendizado nulo-sobre-ref-no-openapi).
+     */
+    private static org.springframework.test.web.servlet.ResultMatcher withoutKey(String key) {
+        return org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("\"" + key + "\"")));
+    }
+
     /** O plano com as metas do dia (DEV-0277). */
     private static String withTargets(String targets, String planJson) {
         return "{\"targets\": " + targets + ", " + planJson.substring(1);
@@ -898,18 +914,18 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     @Test
     void targetsFollowTheVersionAndOnlyTheNutritionistSeesThem() throws Exception {
         String body = plan("Plano com meta", meal("Almoço", item(rice.id(), "100")));
-        String location = locationOf(
-                create(nutri(), client, withTargets("{\"kcal\": 2000, \"proteinG\": 120, \"carbsG\": 250.25}", body))
-                        .andExpect(jsonPath("$.targets.kcal").value(2000))
-                        .andExpect(jsonPath("$.targets.proteinG").value(120.0))
-                        .andExpect(jsonPath("$.targets.carbsG").value(250.3))
-                        .andExpect(jsonPath("$.targets.fatG").doesNotExist()));
+        String location = locationOf(create(
+                        nutri(), client, withTargets("{\"kcal\": 2000, \"proteinG\": 120, \"carbsG\": 250.25}", body))
+                .andExpect(jsonPath("$.targets.kcal").value(2000))
+                .andExpect(jsonPath("$.targets.proteinG").value(120.0))
+                .andExpect(jsonPath("$.targets.carbsG").value(250.3))
+                .andExpect(jsonPath("$.targets", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("fatG")))));
         String planId = location.substring(location.lastIndexOf('/') + 1);
         // O rascunho troca as metas no lugar, e a publicação as mantém.
         update(nutri(), location, withTargets("{\"kcal\": 1800, \"fatG\": 60}", body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.targets.kcal").value(1800))
-                .andExpect(jsonPath("$.targets.proteinG").doesNotExist())
+                .andExpect(jsonPath("$.targets", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("proteinG"))))
                 .andExpect(jsonPath("$.targets.fatG").value(60.0));
         publish(nutri(), location)
                 .andExpect(status().isOk())
@@ -930,16 +946,16 @@ class MealPlanApiTest extends ServiceIntegrationTest {
         mvc.perform(get("/me/meal-plan/today").header("Authorization", patient))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan.version").value(2))
-                .andExpect(jsonPath("$.plan.targets").doesNotExist());
+                .andExpect(withoutKey("targets"));
         mvc.perform(get("/me/meal-plans/" + planId + "/versions/1").header("Authorization", patient))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.targets").doesNotExist());
+                .andExpect(withoutKey("targets"));
 
         // Sem o objeto, a versão nova fica sem meta.
         update(nutri(), location, basedOn(2, body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(3))
-                .andExpect(jsonPath("$.targets").doesNotExist());
+                .andExpect(withoutKey("targets"));
     }
 
     @Test
@@ -963,6 +979,6 @@ class MealPlanApiTest extends ServiceIntegrationTest {
         // Objeto vazio é plano sem meta.
         create(nutri(), client, withTargets("{}", body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.targets").doesNotExist());
+                .andExpect(withoutKey("targets"));
     }
 }
