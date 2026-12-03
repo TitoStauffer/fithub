@@ -176,6 +176,43 @@ describe('admin confere os registros (DEV-0269)', () => {
         );
     });
 
+    it('a fila sai do cadastro mais antigo para o mais novo, mesmo se a API mandar em outra ordem', async () => {
+        replies.set(QUEUE, [{ status: 200, body: [MARINA, PAULA] }]);
+        renderAt('/admin/registros', 'admin');
+
+        const table = await screen.findByRole('table', { name: 'Registros a conferir' });
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(rows[0]).toHaveTextContent('Paula Souza');
+        expect(rows[1]).toHaveTextContent('Marina Costa');
+    });
+
+    it('se o resultado não grava, o erro da API aparece e não fica aviso de sucesso', async () => {
+        const user = userEvent.setup();
+        replies.set(QUEUE, [{ status: 200, body: [PAULA] }]);
+        replies.set(REVIEW('p-1'), [{ status: 409, body: { detail: 'Esse registro já foi conferido.' } }]);
+        renderAt('/admin/registros', 'admin');
+
+        await user.click(await screen.findByRole('button', { name: 'Confere: Paula Souza' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Esse registro já foi conferido.');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.getByText('Paula Souza')).toBeInTheDocument();
+    });
+
+    it('sem id não há botão, e o id vai codificado no endereço', async () => {
+        const user = userEvent.setup();
+        const odd = { ...PAULA, id: 'p/3', name: 'Rafael Nunes' };
+        replies.set(QUEUE, [{ status: 200, body: [{ ...MARINA, id: undefined }, odd] }]);
+        replies.set(`POST ${API}/admin/professionals/p%2F3/registration`, [{ status: 200, body: odd }]);
+        renderAt('/admin/registros', 'admin');
+
+        await user.click(await screen.findByRole('button', { name: 'Confere: Rafael Nunes' }));
+        expect(screen.queryByRole('button', { name: 'Confere: Marina Costa' })).not.toBeInTheDocument();
+        await waitFor(() =>
+            expect(sent(`POST ${API}/admin/professionals/p%2F3/registration`)).toHaveLength(1),
+        );
+    });
+
     it('o erro da API aparece na tela', async () => {
         replies.set(QUEUE, [{ status: 403, body: { detail: 'Só o admin confere os registros.' } }]);
         renderAt('/admin/registros', 'admin');

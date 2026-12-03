@@ -122,11 +122,14 @@ export async function reviewRegistration(
     professionalId: string,
     situation: RegistrationReview,
 ): Promise<AdminProfessional> {
-    const response = await apiFetch(`${baseUrl}/admin/professionals/${professionalId}/registration`, {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ situation }),
-    });
+    const response = await apiFetch(
+        `${baseUrl}/admin/professionals/${encodeURIComponent(professionalId)}/registration`,
+        {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ situation }),
+        },
+    );
     if (!response.ok) throw await problem(response);
     return (await response.json()) as AdminProfessional;
 }

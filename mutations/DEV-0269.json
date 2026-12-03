@@ -238,6 +238,57 @@
                 "run",
                 "src/features/admin/registrations.test.tsx"
             ]
+        },
+        {
+            "id": "M15",
+            "description": "fila: sem a ordem do cadastro",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "[...(queue.data ?? [])].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));",
+            "replace": "queue.data ?? [];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "resultado: botões sem id",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/RegistrationsPage.tsx",
+            "find": "{row.id ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "api: o id sem codificar no endereço",
+            "area": "apps",
+            "file": "apps/web/src/lib/api.ts",
+            "find": "encodeURIComponent(professionalId)",
+            "replace": "professionalId",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/registrations.test.tsx"
+            ]
         }
     ]
 }

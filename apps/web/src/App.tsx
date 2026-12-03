@@ -66,7 +66,6 @@ export function App() {
                         </Page>
                     }
                 />
-                {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
                 {/* Fila do admin para conferir os registros (DEV-0269); sem o papel, acesso negado. */}
                 <Route
                     path="/admin/registros"
@@ -78,6 +77,7 @@ export function App() {
                         </main>
                     }
                 />
+                {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
                 <Route path="/assinatura" element={<SubscriptionReturn />} />
                 <Route
                     path="*"

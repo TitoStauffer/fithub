@@ -41,7 +41,8 @@ export function RegistrationsPage() {
         },
         onError: () => setNotice(undefined),
     });
-    const rows = queue.data ?? [];
+    // A API já manda do cadastro mais antigo para o mais novo; a tela garante a ordem que promete.
+    const rows = [...(queue.data ?? [])].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
     // Enquanto um resultado grava, nenhum botão da fila manda outro (sem envio em dobro).
     const locked = review.isPending;
 
@@ -109,38 +110,41 @@ export function RegistrationsPage() {
                                             ) : null}
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap">
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    size="sm"
-                                                    disabled={locked}
-                                                    aria-label={`Confere: ${name}`}
-                                                    onClick={() =>
-                                                        review.mutate({
-                                                            id: row.id ?? '',
-                                                            name,
-                                                            situation: 'VERIFIED',
-                                                        })
-                                                    }
-                                                >
-                                                    {busy ? 'Gravando…' : 'Confere'}
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="text-destructive"
-                                                    disabled={locked}
-                                                    aria-label={`Não confere: ${name}`}
-                                                    onClick={() =>
-                                                        review.mutate({
-                                                            id: row.id ?? '',
-                                                            name,
-                                                            situation: 'REJECTED',
-                                                        })
-                                                    }
-                                                >
-                                                    Não confere
-                                                </Button>
-                                            </div>
+                                            {/* Sem id não há para onde mandar o resultado. */}
+                                            {row.id ? (
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        size="sm"
+                                                        disabled={locked}
+                                                        aria-label={`Confere: ${name}`}
+                                                        onClick={() =>
+                                                            review.mutate({
+                                                                id: row.id ?? '',
+                                                                name,
+                                                                situation: 'VERIFIED',
+                                                            })
+                                                        }
+                                                    >
+                                                        {busy ? 'Gravando…' : 'Confere'}
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="text-destructive"
+                                                        disabled={locked}
+                                                        aria-label={`Não confere: ${name}`}
+                                                        onClick={() =>
+                                                            review.mutate({
+                                                                id: row.id ?? '',
+                                                                name,
+                                                                situation: 'REJECTED',
+                                                            })
+                                                        }
+                                                    >
+                                                        Não confere
+                                                    </Button>
+                                                </div>
+                                            ) : null}
                                         </TableCell>
                                     </TableRow>
                                 );
