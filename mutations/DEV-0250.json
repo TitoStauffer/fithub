@@ -1,0 +1,107 @@
+{
+    "issue": "DEV-0250",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Evolução: abre em outra seção que não Treino",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "useState<ProgressSection>('training')",
+            "replace": "useState<ProgressSection>('diet')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Corpo: \"Avaliação online\" abre a comparação de fotos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "<Button onPress={onAssessment}>Avaliação online</Button>",
+            "replace": "<Button onPress={onCompare}>Avaliação online</Button>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Corpo: \"Comparar fotos\" abre a avaliação",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "<Button onPress={onCompare}>Comparar fotos</Button>",
+            "replace": "<Button onPress={onAssessment}>Comparar fotos</Button>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Corpo: mostra o período, que a API do corpo não usa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "{section === 'body' ? null : (",
+            "replace": "{false ? null : (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Treino: mostra também o bloco da dieta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "{section === 'diet' ? (",
+            "replace": "{section !== 'body' ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Seção pede o dado de outra",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/MyProgressScreen.tsx",
+            "find": "section === 'training' ? () => api.training(from) : idle",
+            "replace": "() => api.training(from)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        }
+    ]
+}

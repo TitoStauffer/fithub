@@ -1,8 +1,9 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { useState } from 'react';
 
 import { OfflineError, type BodySeries, type DietProgress, type TrainingProgress } from '../../lib/api';
-import { MyProgressScreen } from './MyProgressScreen';
-import { bodySummaries, periodStart, type ProgressApi } from './progressApi';
+import { MyProgressScreen, type ProgressSection } from './MyProgressScreen';
+import { bodySummaries, periodStart, type PeriodWeeks, type ProgressApi } from './progressApi';
 
 // Telas inteiras no Jest: com os testes em paralelo, o primeiro render passa dos 5 s padrão.
 jest.setTimeout(20_000);
@@ -58,8 +59,44 @@ function fakeApi(overrides: Partial<ProgressApi> = {}): ProgressApi {
     };
 }
 
+/** Uma seção da Evolução (DEV-0250) com o período guardado fora dela, como na aba. */
+function Section({
+    api,
+    section,
+    onRecords = jest.fn(),
+    onAssessment = jest.fn(),
+    onCompare = jest.fn(),
+}: {
+    api: ProgressApi;
+    section: ProgressSection;
+    onRecords?: () => void;
+    onAssessment?: () => void;
+    onCompare?: () => void;
+}) {
+    const [weeks, setWeeks] = useState<PeriodWeeks>(4);
+    return (
+        <MyProgressScreen
+            api={api}
+            section={section}
+            now={NOW}
+            weeks={weeks}
+            onWeeks={setWeeks}
+            onRecords={onRecords}
+            onAssessment={onAssessment}
+            onCompare={onCompare}
+        />
+    );
+}
+
+/** As três seções juntas, para conferir o conteúdo de cada uma. */
 function renderScreen(api: ProgressApi, onRecords = jest.fn()) {
-    return render(<MyProgressScreen api={api} now={NOW} onRecords={onRecords} onDone={jest.fn()} />);
+    return render(
+        <>
+            <Section api={api} section="training" onRecords={onRecords} />
+            <Section api={api} section="diet" />
+            <Section api={api} section="body" />
+        </>,
+    );
 }
 
 describe('tendências (DEV-0200)', () => {
@@ -117,19 +154,49 @@ describe('Minha evolução (DEV-0096)', () => {
         expect(onRecords).toHaveBeenCalled();
     });
 
-    it('troca o período pedindo o treino e a dieta do novo início', async () => {
+    it('cada seção troca o próprio período, sem pedir o dado das outras (DEV-0250)', async () => {
         const user = userEvent.setup();
         const api = fakeApi();
-        await renderScreen(api);
+        await render(<Section api={api} section="training" />);
         await screen.findByText('Aderência: 5 de 6,5 treinos esperados (76,9%)');
         expect(api.training).toHaveBeenLastCalledWith('2026-10-29');
 
         await user.press(screen.getByRole('checkbox', { name: '12 semanas' }));
         await screen.findByText('Aderência: 5 de 6,5 treinos esperados (76,9%)');
         expect(api.training).toHaveBeenLastCalledWith('2026-09-03');
-        expect(api.diet).toHaveBeenLastCalledWith('2026-09-03');
-        // O corpo é de todo o histórico: não recarrega com o período.
-        expect(api.body).toHaveBeenCalledTimes(1);
+        // A seção do treino não pede a dieta nem o corpo, nem mostra os blocos deles.
+        expect(api.diet).not.toHaveBeenCalled();
+        expect(api.body).not.toHaveBeenCalled();
+        expect(screen.queryByLabelText('Dieta')).toBeNull();
+        expect(screen.queryByLabelText('Corpo')).toBeNull();
+    });
+
+    it('a dieta tem o período dela', async () => {
+        const user = userEvent.setup();
+        const api = fakeApi();
+        await render(<Section api={api} section="diet" />);
+        await screen.findByText('Aderência: 3 de 8 refeições (37,5%)');
+
+        await user.press(screen.getByRole('checkbox', { name: '8 semanas' }));
+        await screen.findByText('Aderência: 3 de 8 refeições (37,5%)');
+        expect(api.diet).toHaveBeenLastCalledWith('2026-10-01');
+        expect(api.training).not.toHaveBeenCalled();
+    });
+
+    it('o corpo é de todo o histórico, sem período, e leva à avaliação online e à comparação de fotos', async () => {
+        const user = userEvent.setup();
+        const api = fakeApi();
+        const onAssessment = jest.fn();
+        const onCompare = jest.fn();
+        await render(<Section api={api} section="body" onAssessment={onAssessment} onCompare={onCompare} />);
+
+        expect(await screen.findByText('Peso: 72,5 kg → 71 kg (−1,5 kg)')).toBeOnTheScreen();
+        expect(screen.queryByLabelText('Período')).toBeNull();
+        expect(api.training).not.toHaveBeenCalled();
+        await user.press(screen.getByRole('button', { name: 'Avaliação online' }));
+        expect(onAssessment).toHaveBeenCalledTimes(1);
+        await user.press(screen.getByRole('button', { name: 'Comparar fotos' }));
+        expect(onCompare).toHaveBeenCalledTimes(1);
     });
 
     // DEV-0191: ficha publicada há poucos dias espera menos de 1 treino no período (1 divisão × 1 dia / 7).
