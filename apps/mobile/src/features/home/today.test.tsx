@@ -1,11 +1,20 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 
-import type { ActivePlan, ClientProfile, MealPlanToday } from '../../lib/api';
+import type { ActivePlan, ClientProfile, MealPlanToday, TrainingProgress } from '../../lib/api';
 import { OfflineError } from '../../lib/api';
 import type { MealsApi } from '../meals/mealsApi';
 import type { ProgressApi } from '../progress/progressApi';
 import type { HistoryApi, WorkoutsApi } from '../workouts/workoutsApi';
-import { greeting, mealTimeline, trainedDays, weekDays } from './today';
+import {
+    lastLoads,
+    lastWorkoutText,
+    setsText,
+    workoutLines,
+    greeting,
+    mealTimeline,
+    trainedDays,
+    weekDays,
+} from './today';
 import { TodayScreen } from './TodayScreen';
 
 jest.setTimeout(20_000);
@@ -42,14 +51,19 @@ const MEALS: MealPlanToday = {
 function apis({
     plans = [PLAN],
     meals = MEALS,
-    sessions = [] as { finishedAt: string }[],
+    sessions = [] as { finishedAt: string; divisionLetter?: string }[],
+    training = undefined as TrainingProgress | undefined,
+    trainingFails = false,
     dietPercent = 80 as number | undefined,
     weekFails = false,
     noDiet = false,
 }: {
     plans?: ActivePlan[];
     meals?: MealPlanToday | null;
-    sessions?: { finishedAt: string }[];
+    sessions?: { finishedAt: string; divisionLetter?: string }[];
+    /** A evolução do treino, de onde sai a carga da última vez (DEV-0251). */
+    training?: TrainingProgress;
+    trainingFails?: boolean;
     dietPercent?: number;
     weekFails?: boolean;
     /** Sem refeição prescrita na semana: a aderência vem sem a porcentagem. */
@@ -76,7 +90,10 @@ function apis({
         searchExercises: jest.fn(),
     };
     const progress: ProgressApi = {
-        training: jest.fn(),
+        training: jest.fn(async () => {
+            if (trainingFails) throw new OfflineError();
+            return training as TrainingProgress;
+        }),
         diet: jest.fn(async () => ({ adherence: noDiet ? {} : { percent: dietPercent } })),
         body: jest.fn(),
     };
@@ -306,6 +323,96 @@ describe('TodayScreen (DEV-0197)', () => {
         expect(await screen.findByText('Hipertrofia')).toBeOnTheScreen();
         await waitFor(() => expect(screen.queryByText('Sua semana')).not.toBeOnTheScreen());
         expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    });
+});
+
+// DEV-0251: o cartão de hoje traz os exercícios com as séries, a carga da última vez e quando foi o último treino.
+const DETAILED: ActivePlan = {
+    ...PLAN,
+    divisions: [
+        { position: 0, name: 'Peito', items: [] },
+        {
+            position: 1,
+            name: 'Costas',
+            items: [
+                { exercise: { id: 'e1', name: 'Puxada na frente' }, sets: 4, repsMin: 10, repsMax: 12 },
+                { exercise: { id: 'e2', name: 'Remada baixa' }, sets: 3, repsMin: 12, repsMax: 12 },
+            ],
+        },
+    ],
+};
+const TRAINING: TrainingProgress = {
+    exercises: [
+        {
+            exerciseId: 'e1',
+            name: 'Puxada na frente',
+            points: [
+                { date: '2026-11-10', maxLoadKg: 40 },
+                { date: '2026-11-17', maxLoadKg: 42.5 },
+                { date: '2026-11-20' },
+            ],
+        },
+    ],
+};
+
+describe('resumo do treino de hoje (DEV-0251)', () => {
+    it('mostra cada exercício com as séries, a carga da última vez e quando foi o último treino', async () => {
+        const deps = apis({
+            plans: [DETAILED],
+            training: TRAINING,
+            sessions: [{ finishedAt: '2026-11-24T22:30:00Z', divisionLetter: 'A' }],
+        });
+        await renderToday(deps);
+
+        expect(
+            await screen.findByLabelText('Puxada na frente, 4 × 10–12, última vez 42,5 kg'),
+        ).toBeOnTheScreen();
+        expect(screen.getByLabelText('Remada baixa, 3 × 12')).toBeOnTheScreen();
+        // A carga também está escrita no cartão, não só no rótulo do leitor de tela.
+        expect(screen.getByText('42,5 kg')).toBeOnTheScreen();
+        expect(screen.getAllByText('última vez')).toHaveLength(1);
+        expect(await screen.findByText('Último treino: ontem (Treino A)')).toBeOnTheScreen();
+        // A evolução pedida é a das últimas 12 semanas.
+        expect(deps.progress.training).toHaveBeenCalledWith('2026-09-03');
+    });
+
+    it('sem a evolução do treino, os exercícios aparecem sem a carga, e o resto do cartão segue', async () => {
+        await renderToday(apis({ plans: [DETAILED], trainingFails: true }));
+
+        expect(await screen.findByLabelText('Puxada na frente, 4 × 10–12')).toBeOnTheScreen();
+        expect(await screen.findByText('Nenhum treino finalizado ainda.')).toBeOnTheScreen();
+        expect(screen.queryByText('última vez')).not.toBeOnTheScreen();
+    });
+
+    it('as séries e as repetições ficam no formato do cartão', () => {
+        expect(setsText({ sets: 4, repsMin: 10, repsMax: 12 })).toBe('4 × 10–12');
+        expect(setsText({ sets: 3, repsMin: 12, repsMax: 12 })).toBe('3 × 12');
+        expect(setsText({ sets: 3, repsMin: 8 })).toBe('3 × 8');
+        expect(setsText({ sets: 3 })).toBe('3 séries');
+        expect(setsText({})).toBe('');
+    });
+
+    it('a carga da última vez é a do último treino com carga de cada exercício', () => {
+        expect(lastLoads(TRAINING)).toEqual({ e1: 42.5 });
+        expect(lastLoads(undefined)).toEqual({});
+        expect(workoutLines(DETAILED, { e1: 42.5 }).map((line) => line.lastLoadKg)).toEqual([
+            42.5,
+            undefined,
+        ]);
+    });
+
+    it('o último treino diz hoje, ontem ou a data, e o treino sem fim não conta', () => {
+        expect(lastWorkoutText([{ finishedAt: '2026-11-25T08:00:00' }], NOW)).toBe('Último treino: hoje');
+        expect(
+            lastWorkoutText(
+                [
+                    { startedAt: '2026-11-25T08:00:00' },
+                    { finishedAt: '2026-11-20T08:00:00', divisionLetter: 'C' },
+                ],
+                NOW,
+            ),
+        ).toBe('Último treino: 20/11 (Treino C)');
+        expect(lastWorkoutText([], NOW)).toBe('Nenhum treino finalizado ainda.');
     });
 });
 
