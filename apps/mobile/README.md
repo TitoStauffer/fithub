@@ -125,7 +125,7 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 | Hoje     | Saudação, o resumo do treino (DEV-0251), o aviso de serviço fora do ar e os atalhos do treino e das refeições |
 | Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes             |
 | Dieta    | Refeições de hoje e o registro da refeição                                                                    |
-| Evolução | Menu: minha evolução, avaliação online e comparar fotos                                                       |
+| Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo        |
 | Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"    |
 
 - O link de convite abre o aceite na aba Perfil. Se chegar antes do cadastro do perfil, abre depois dele.

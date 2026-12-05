@@ -10,7 +10,19 @@ import type { MealPlan } from '@/lib/nutritionApi';
 
 import { MealPlanEditorPage } from './MealPlanEditorPage';
 import { MealPlansSection } from './MealPlansSection';
-import { emptyItem, toInput, validate, type MealPlanForm } from './mealPlanForm';
+import type { Food } from '@/lib/nutritionApi';
+
+import {
+    NO_TARGETS,
+    dayTotals,
+    emptyItem,
+    macroShares,
+    targetsInput,
+    toInput,
+    validate,
+    type ItemForm,
+    type MealPlanForm,
+} from './mealPlanForm';
 
 const API = 'http://localhost:8084';
 const CLIENT = '0193a1b2-0000-7000-8000-00000000000c';
@@ -264,8 +276,8 @@ describe('planos alimentares do paciente', () => {
         await waitFor(() => expect(sent(`GET /meal-plans/${PLAN}`).length).toBeGreaterThan(0));
         const publishButton = await screen.findByRole('button', { name: 'Publicar' });
         // Os macros e o alerta vêm da API; o alerta não impede publicar (BR-11).
-        // O total do dia vai no destaque suave, e cada refeição é um cartão (DEV-0216).
-        expect(screen.getByText(/Total do dia: 192,0 kcal · P 3,8 g/)).toHaveClass('bg-accent');
+        // O total do dia fica no painel ao lado, calculado na tela (DEV-0262), e cada refeição é um cartão (DEV-0216).
+        expect(screen.getByRole('complementary', { name: 'Total do dia' })).toHaveClass('bg-card');
         expect(screen.getByRole('group', { name: 'Refeição 1' })).toHaveClass('bg-card');
         expect(screen.getByText(/Total da refeição: 192,0 kcal/)).toBeInTheDocument();
         expect(
@@ -372,7 +384,9 @@ describe('planos alimentares do paciente', () => {
         expect(screen.queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument();
         await user.clear(screen.getByLabelText('Nome do plano'));
         await user.type(screen.getByLabelText('Nome do plano'), 'Plano revisado');
-        expect(screen.getByText('Salve para recalcular os macros e os alertas.')).toBeInTheDocument();
+        expect(
+            screen.getByText('Salve para recalcular os macros de cada refeição e os alertas.'),
+        ).toBeInTheDocument();
 
         replies.set(`GET /meal-plans/${PLAN}`, {
             status: 200,
@@ -519,6 +533,7 @@ describe('validação do plano', () => {
         name: 'Plano',
         startsOn: '2026-12-01',
         note: '',
+        targets: NO_TARGETS,
         meals: [
             {
                 name: 'Café',
@@ -598,5 +613,216 @@ describe('validação do plano', () => {
             measureCount: 1.5,
             alternatives: [],
         });
+    });
+});
+
+describe('calorias e macros do plano (DEV-0262)', () => {
+    const RICE_FOOD = {
+        id: RICE,
+        name: 'Arroz, tipo 1, cozido',
+        baseUnit: 'G',
+        energyKcal: 128,
+        proteinG: 2.5,
+        carbsG: 28.1,
+        fatG: 0.2,
+        measures: [{ id: 'm-spoon', name: 'Colher', amount: 25 }],
+    };
+    const summary = () => screen.getByRole('complementary', { name: 'Total do dia' });
+
+    it('mostra o total do dia em rosca, com as gramas e o percentual escritos, e o quanto falta para cada meta', async () => {
+        replies.set(`GET /meal-plans/${PLAN}`, {
+            status: 200,
+            body: plan({ targets: { kcal: 300, proteinG: 10 } }),
+        });
+        replies.set(`GET /foods/${RICE}`, { status: 200, body: RICE_FOOD });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        // 100 g de arroz: 128 kcal, P 2,5 g, C 28,1 g, G 0,2 g. Calorias dos macros: 10 + 112,4 + 1,8 = 124,2.
+        await waitFor(() => expect(summary()).toHaveTextContent('128de 300 kcal'));
+        const donut = within(summary()).getByRole('img');
+        expect(donut).toHaveAccessibleName('Proteína 8%, Carboidrato 90%, Gordura 1%; 128 kcal de 300');
+        const macros = within(summary()).getByRole('list', { name: 'Macros do dia' });
+        expect(
+            within(macros)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Proteína2,5 g de 10 g8%', 'Carboidrato28,1 g90%', 'Gordura0,2 g1%']);
+        const goals = within(summary()).getByRole('list', { name: 'Metas do dia' });
+        expect(goals).toHaveTextContent('Calorias: faltam 172 kcal');
+        expect(goals).toHaveTextContent('Proteína: faltam 7,5 g');
+        expect(goals).not.toHaveTextContent('Carboidrato');
+        // As metas carregam no formulário.
+        expect(screen.getByLabelText('Meta de calorias (kcal)')).toHaveValue('300');
+        expect(screen.getByLabelText('Meta de proteína (g)')).toHaveValue('10');
+        expect(screen.getByLabelText('Meta de gordura (g)')).toHaveValue('');
+    });
+
+    it('atualiza enquanto a nutricionista monta: mudar a quantidade muda o total e o quanto falta', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ targets: { kcal: 300 } }) });
+        replies.set(`GET /foods/${RICE}`, { status: 200, body: RICE_FOOD });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        const amount = await screen.findByLabelText('Quantidade de Arroz, tipo 1, cozido');
+        await waitFor(() => expect(summary()).toHaveTextContent('Calorias: faltam 172 kcal'));
+        await user.clear(amount);
+        await user.type(amount, '250');
+
+        // 250 g: 320 kcal.
+        expect(summary()).toHaveTextContent('320de 300 kcal');
+        expect(summary()).toHaveTextContent('Calorias: 20 kcal acima da meta');
+        await user.clear(amount);
+        await user.type(amount, '234,375');
+        expect(summary()).toHaveTextContent('Calorias: meta atingida');
+    });
+
+    it('a medida caseira entra pela quantidade dela, e a alternativa não soma', async () => {
+        replies.set(`GET /meal-plans/${PLAN}`, {
+            status: 200,
+            body: plan({
+                meals: [
+                    {
+                        position: 0,
+                        name: 'Almoço',
+                        items: [
+                            savedItem({
+                                amount: 50,
+                                measureId: 'm-spoon',
+                                measureName: 'Colher',
+                                measureCount: 2,
+                                alternatives: [
+                                    { foodId: PASTA, foodName: 'Macarrão', baseUnit: 'G', amount: 80 },
+                                ],
+                            }),
+                        ],
+                        total: amounts(64, 1.3, 14.1, 0.1),
+                    },
+                ],
+            }),
+        });
+        replies.set(`GET /foods/${RICE}`, { status: 200, body: RICE_FOOD });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        // 2 colheres de 25 g: 50 g de arroz, 64 kcal; o macarrão da alternativa fica de fora.
+        await waitFor(() => expect(summary()).toHaveTextContent('64kcal'));
+        expect(summary()).toHaveTextContent('Sem meta definida');
+        expect(within(summary()).queryByRole('list', { name: 'Metas do dia' })).not.toBeInTheDocument();
+    });
+
+    it('se um alimento não carrega, o painel diz que o total está incompleto e não mostra o quanto falta', async () => {
+        replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ targets: { kcal: 300 } }) });
+        replies.set(`GET /foods/${RICE}`, { status: 500, body: { detail: 'Fora do ar.' } });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        expect(
+            await within(await screen.findByRole('complementary', { name: 'Total do dia' })).findByRole(
+                'alert',
+            ),
+        ).toHaveTextContent('Não foi possível carregar todos os alimentos: o total está incompleto.');
+        expect(summary()).not.toHaveTextContent('Carregando os alimentos');
+        expect(within(summary()).queryByRole('list', { name: 'Metas do dia' })).not.toBeInTheDocument();
+        expect(summary()).toHaveTextContent('O quanto falta para a meta aparece com o total completo.');
+    });
+
+    it('salva as metas no plano, valida os limites e, sem meta, não manda o campo', async () => {
+        const user = userEvent.setup();
+        replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ targets: { kcal: 1800 } }) });
+        replies.set(`GET /foods/${RICE}`, { status: 200, body: RICE_FOOD });
+        replies.set(`PUT /meal-plans/${PLAN}`, { status: 200, body: plan() });
+        replies.set(`GET /clients/${CLIENT}/meal-plans`, { status: 200, body: [] });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        const kcal = await screen.findByLabelText('Meta de calorias (kcal)');
+        const fat = screen.getByLabelText('Meta de gordura (g)');
+        expect(kcal).toHaveAttribute('inputmode', 'numeric');
+        expect(fat).toHaveAttribute('inputmode', 'decimal');
+        await user.clear(kcal);
+        await user.type(kcal, '0');
+        await user.type(fat, '1000,5');
+        await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
+        expect(screen.getByText('A meta de calorias vai de 1 a 10000 kcal.')).toBeInTheDocument();
+        expect(screen.getByText('A meta de gordura vai de 0,1 a 1000 g, com uma casa.')).toBeInTheDocument();
+        expect(kcal).toHaveAttribute('aria-invalid', 'true');
+        expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(0);
+
+        // Editar sem mexer na meta manda a meta de volta: o PUT sem metas apagaria a meta (DEV-0277).
+        await user.clear(kcal);
+        await user.type(kcal, '1800');
+        await user.clear(fat);
+        await user.type(fat, '60,5');
+        await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
+        await waitFor(() => expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(1));
+        expect((sent(`PUT /meal-plans/${PLAN}`)[0]?.body as { targets?: unknown }).targets).toEqual({
+            kcal: 1800,
+            fatG: 60.5,
+        });
+
+        // Sem nenhuma meta, o campo não vai.
+        await user.clear(screen.getByLabelText('Meta de calorias (kcal)'));
+        await user.clear(screen.getByLabelText('Meta de gordura (g)'));
+        await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
+        await waitFor(() => expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(2));
+        expect(sent(`PUT /meal-plans/${PLAN}`)[1]?.body).not.toHaveProperty('targets');
+    });
+
+    it('as regras do total e das metas', () => {
+        const form = (items: ItemForm[]): MealPlanForm => ({
+            name: 'Plano',
+            startsOn: '2026-12-01',
+            note: '',
+            targets: NO_TARGETS,
+            meals: [{ name: 'Almoço', suggestedTime: '', note: '', items }],
+        });
+        const rice = { id: RICE, name: 'Arroz', baseUnit: 'G' };
+        const foods = new Map([[RICE, RICE_FOOD as unknown as Food]]);
+
+        expect(dayTotals(form([{ ...emptyItem(rice), amount: '200' }]), foods)).toEqual({
+            kcal: 256,
+            proteinG: 5,
+            carbsG: 56.2,
+            fatG: 0.4,
+            complete: true,
+        });
+        // Quantidade inválida não soma; alimento que não chegou deixa o total incompleto.
+        expect(dayTotals(form([{ ...emptyItem(rice), amount: '' }]), foods).kcal).toBe(0);
+        expect(
+            dayTotals(form([emptyItem({ id: 'outro', name: 'Outro', baseUnit: 'G' })]), foods).complete,
+        ).toBe(false);
+        // Medida que não existe no alimento não soma.
+        expect(
+            dayTotals(
+                form([{ ...emptyItem(rice), measure: { id: 'sumiu', name: 'Sumiu' }, measureCount: '2' }]),
+                foods,
+            ).kcal,
+        ).toBe(0);
+
+        expect(macroShares({ kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, complete: true })).toEqual({
+            protein: 0,
+            carbs: 0,
+            fat: 0,
+        });
+        const shares = macroShares({ kcal: 0, proteinG: 25, carbsG: 25, fatG: 0, complete: true });
+        expect(shares.protein).toBeCloseTo(50);
+        expect(shares.fat).toBe(0);
+
+        expect(targetsInput(NO_TARGETS)).toBeUndefined();
+        expect(targetsInput({ kcal: '1800', proteinG: '', carbsG: '200,5', fatG: '' })).toEqual({
+            kcal: 1800,
+            proteinG: undefined,
+            carbsG: 200.5,
+            fatG: undefined,
+        });
+        const errors = validate({
+            ...form([]),
+            targets: { kcal: '10001', proteinG: '0', carbsG: '12,34', fatG: '1000' },
+        });
+        expect(errors['targets.kcal']).toBeDefined();
+        expect(errors['targets.proteinG']).toBeDefined();
+        expect(errors['targets.carbsG']).toBeDefined();
+        expect(errors['targets.fatG']).toBeUndefined();
+        // A meta de calorias é inteira.
+        expect(
+            validate({ ...form([]), targets: { ...NO_TARGETS, kcal: '1800.5' } })['targets.kcal'],
+        ).toBeDefined();
     });
 });

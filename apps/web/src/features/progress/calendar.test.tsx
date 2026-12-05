@@ -202,6 +202,19 @@ describe('calendário de adesão à dieta (DEV-0263)', () => {
         expect(screen.getByText('Novembro de 2026')).toBeInTheDocument();
     });
 
+    it('se o vínculo acabar ao abrir o dia, as refeições avisam que o acesso acabou', async () => {
+        const user = userEvent.setup();
+        replies.set(PROGRESS('2026-11-01', '2026-11-25'), { status: 200, body: NOVEMBER });
+        replies.set(LOGS('2026-11-02'), { status: 404, body: { detail: 'Sem vínculo.' } });
+        renderCalendar();
+
+        await user.click(await screen.findByRole('button', { name: '2 de novembro, parcial' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+        );
+    });
+
     it('sem vínculo, avisa que o acesso acabou', async () => {
         replies.set(PROGRESS('2026-11-01', '2026-11-25'), { status: 404, body: { detail: 'Sem vínculo.' } });
         renderCalendar();
