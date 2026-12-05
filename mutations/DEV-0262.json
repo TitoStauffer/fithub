@@ -1,0 +1,413 @@
+{
+    "issue": "DEV-0262",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "metas: a validação não roda",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "    validateTargets(errors, form.targets);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "metas: aceita 0 kcal",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "Number(kcal) < 1 || Number(kcal) > 10000",
+            "replace": "Number(kcal) > 10000",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "metas: aceita grama acima de 1000",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "Number(value) <= 0 || Number(value) > 1000",
+            "replace": "Number(value) <= 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "metas: aceita mais de uma casa",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "!/^\\d+(\\.\\d)?$/.test(value)",
+            "replace": "!/^\\d+(\\.\\d+)?$/.test(value)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "metas: o PUT não manda as metas",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "        targets: targetsInput(form.targets),",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "metas: sem meta manda o objeto vazio",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "return Object.values(input).some((part) => part !== undefined) ? input : undefined;",
+            "replace": "return input;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "metas: o plano não carrega a meta de calorias",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "kcal: text(plan.targets?.kcal),",
+            "replace": "kcal: '',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "total: a medida caseira conta como grama",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "? (measure?.amount ?? Number.NaN) * toNumber(item.measureCount)",
+            "replace": "? toNumber(item.measureCount)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "total: quantidade inválida soma",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "if (!Number.isFinite(amount) || amount <= 0) continue;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "total: alimento que não chegou deixa o total completo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "                totals.complete = false;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "total: os valores não são por 100",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "const factor = amount / 100;",
+            "replace": "const factor = amount / 10;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "rosca: a gordura com 4 kcal/g",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "const fat = totals.fatG * 9;",
+            "replace": "const fat = totals.fatG * 4;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "rosca: sem macro divide por zero",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "    if (sum === 0) return { protein: 0, carbs: 0, fat: 0 };",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "meta: acima da meta vira faltam",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "        : `${format.format(-diff)} ${unit} acima da meta`;",
+            "replace": "        : `faltam ${format.format(-diff)} ${unit}`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "meta: sem o meta atingida",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "    if (diff === 0) return 'meta atingida';",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "rosca: o centro sem a meta de calorias",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{goal?.kcal ? `de ${KCAL.format(goal.kcal)} kcal` : 'kcal'}",
+            "replace": "{'kcal'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "legenda: sem a meta da grama",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{slice.target ? ` de ${GRAMS.format(slice.target)} g` : ''}",
+            "replace": "{''}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "rosca: o nome acessível sem o percentual",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "`${slice.name} ${PERCENT.format(slice.pct)}%`",
+            "replace": "`${slice.name}`",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "editor: os alimentos não entram no total",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "if (id && query.data) foodById.set(id, query.data);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "editor: o painel não recebe as metas",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "<DaySummary totals={totals} targets={form.targets} failed={foodsFailed} />",
+            "replace": "<DaySummary totals={totals} targets={{ kcal: '', proteinG: '', carbsG: '', fatG: '' }} failed={foodsFailed} />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "metas: aceita kcal com fração",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "!/^\\d+$/.test(kcal)",
+            "replace": "!/^\\d+(\\.\\d+)?$/.test(kcal)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "painel: a leitura que falha passa por carregando",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "const foodsFailed = foods.some((query) => query.isError);",
+            "replace": "const foodsFailed = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "painel: o quanto falta com o total incompleto",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{goal && totals.complete ? (",
+            "replace": "{goal ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "painel: sem o aviso de que falta o total completo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{goal && !totals.complete ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        }
+    ]
+}

@@ -232,6 +232,12 @@ segura a resposta (pendente) e simula o erro, e confere o texto de cada cartão.
   - **Correção:** o `Summary` recebe o estado da leitura; o cartão do mês só mostra o número com 1 treino esperado ou mais;
     testes de carregamento, de erro e do começo do mês e mutantes M25 a M29 de `mutations/DEV-0265.json`.
   - **Prevenção:** todo bloco de "vazio" é condicionado a `data` presente, não à falta de `data`.
+- **Revisão:** Code Review do PR #522, no SHA `3230a3e` (LOW, resolvido na rodada) — DEV-0262 (#476) · **PR:** #522
+  - **Impacto:** se a leitura de um alimento falhasse, o painel do total do dia dizia "Carregando…" para sempre e mostrava
+    o "faltam N" calculado com o total parcial.
+  - **Correção:** o painel recebe a falha (`foods.some(isError)`), diz que o total está incompleto e só mostra o quanto
+    falta com o total completo; teste com o alimento respondendo 500 e mutantes M22 a M24 de `mutations/DEV-0262.json`.
+  - **Prevenção:** "carregando" só enquanto a leitura está pendente; falhou, a tela diz que falhou.
 
 ## a-tela-garante-o-que-escreve
 
