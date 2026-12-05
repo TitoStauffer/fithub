@@ -232,3 +232,18 @@ segura a resposta (pendente) e simula o erro, e confere o texto de cada cartão.
   - **Correção:** o `Summary` recebe o estado da leitura; o cartão do mês só mostra o número com 1 treino esperado ou mais;
     testes de carregamento, de erro e do começo do mês e mutantes M25 a M29 de `mutations/DEV-0265.json`.
   - **Prevenção:** todo bloco de "vazio" é condicionado a `data` presente, não à falta de `data`.
+
+## a-tela-garante-o-que-escreve
+
+**Regra:** texto da tela que promete uma ordem ou uma condição ("mais antigo primeiro") vem garantido pela própria tela
+(ordenar) ou pelo teste de contrato da API citado no PR. Id que entra num caminho de URL vai codificado
+(`encodeURIComponent`), e ação que precisa do id não aparece sem ele.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #518, no SHA `87d4ccf` (LOWs, resolvidos na rodada) — DEV-0269 (#486) · **PR:** #518
+  - **Impacto:** a fila do admin dizia "mais antigo primeiro" usando a ordem da resposta sem conferir; o id do profissional
+    ia cru no caminho do POST e virava `//registration` sem id; e o erro do POST não tinha teste.
+  - **Correção:** a fila ordena por `createdAt`, o id vai com `encodeURIComponent`, os botões somem sem id, e há teste do
+    POST com erro; mutantes M15 a M17 de `mutations/DEV-0269.json`.
+  - **Prevenção:** ao escrever na tela uma promessa sobre os dados, apontar no código ou no teste quem a cumpre.
