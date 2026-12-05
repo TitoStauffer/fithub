@@ -238,6 +238,40 @@
                 "run",
                 "src/features/mealPlans/foodPicker.test.tsx"
             ]
+        },
+        {
+            "id": "M15",
+            "description": "Esc: com a lista aberta, o navegador também apaga o campo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "if (expanded) event.preventDefault();",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Esc: cancela o padrão mesmo com a lista fechada",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "if (expanded) event.preventDefault();",
+            "replace": "event.preventDefault();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
         }
     ]
 }

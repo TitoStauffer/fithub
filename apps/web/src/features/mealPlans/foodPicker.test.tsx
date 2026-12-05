@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -149,8 +149,12 @@ describe('busca de alimento com autocomplete (DEV-0261)', () => {
         await screen.findByRole('listbox', { name: 'Sugestões' });
         await user.keyboard('{Enter}');
         expect(onPick).not.toHaveBeenCalled();
-        await user.keyboard('{Escape}');
+        // Com a lista aberta, o Esc só fecha: o padrão do navegador (apagar o campo de busca) fica cancelado.
+        expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(false);
         expect(field()).toHaveAttribute('aria-expanded', 'false');
+        expect(field()).toHaveValue('arroz');
+        // Já fechada, o Esc segue o navegador.
+        expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(true);
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
         await user.keyboard('{ArrowDown}');

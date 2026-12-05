@@ -83,6 +83,8 @@ export function FoodPicker({
             const food = options[active];
             if (expanded && food) pick(food);
         } else if (event.key === 'Escape') {
+            // Com a lista aberta, o Esc só a fecha: sem isso, o navegador também apaga o campo de busca (type=search).
+            if (expanded) event.preventDefault();
             setOpen(false);
             setActive(-1);
         }
