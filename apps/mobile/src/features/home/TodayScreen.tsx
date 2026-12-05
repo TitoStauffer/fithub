@@ -19,11 +19,13 @@ import {
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import type { MealsApi } from '../meals/mealsApi';
 import { messageOf } from '../profile/profileApi';
-import type { ProgressApi } from '../progress/progressApi';
-import { newSessionId, type HistoryApi, type WorkoutsApi } from '../workouts/workoutsApi';
+import { periodStart, type ProgressApi } from '../progress/progressApi';
+import { formatKg, newSessionId, type HistoryApi, type WorkoutsApi } from '../workouts/workoutsApi';
 import {
     featuredPlan,
     greeting,
+    lastLoads,
+    lastWorkoutText,
     mealDetail,
     mealTimeline,
     nextWorkout,
@@ -31,7 +33,9 @@ import {
     WEEKDAY_LETTERS,
     WEEKDAY_NAMES,
     weekDays,
+    workoutLines,
     workoutPhrase,
+    type WorkoutLine,
     type MealState,
     type TimelineMeal,
 } from './today';
@@ -45,6 +49,12 @@ const decorative = {
 interface Week {
     trained: Set<string>;
     dietPercent?: number;
+}
+
+/** O resumo do treino (DEV-0251): a carga da última vez de cada exercício e quando foi o último treino. */
+interface Recent {
+    loads: Record<string, number>;
+    lastWorkout: string;
 }
 
 /**
@@ -87,6 +97,7 @@ export function TodayScreen({
     // `null` é "sem plano alimentar"; `undefined`, ainda não carregado.
     const [mealPlan, setMealPlan] = useState<MealPlanToday | null>();
     const [week, setWeek] = useState<Week>();
+    const [recent, setRecent] = useState<Recent>();
     const [error, setError] = useState<string>();
     const [starting, setStarting] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -112,18 +123,37 @@ export function TodayScreen({
     const monday = days[0] ?? '';
     useEffect(() => {
         let active = true;
-        Promise.all([history.history(0), progress.diet(monday)])
-            .then(([page, diet]) => ({
-                trained: trainedDays(page.items ?? [], weekOf(monday)),
-                dietPercent: diet.adherence?.percent,
-            }))
-            .then(
-                (found) => active && setWeek(found),
-                () => active && setWeek(undefined),
+        // O resumo do treino usa a mesma página do histórico e a evolução das últimas 12 semanas (DEV-0251); falhar
+        // um deles tira só a parte dele.
+        void Promise.allSettled([
+            history.history(0),
+            progress.diet(monday),
+            progress.training(periodStart(today, 12)),
+        ]).then(([page, diet, training]) => {
+            if (!active) return;
+            const sessions = page.status === 'fulfilled' ? (page.value?.items ?? []) : undefined;
+            setWeek(
+                sessions && diet.status === 'fulfilled'
+                    ? {
+                          trained: trainedDays(sessions, weekOf(monday)),
+                          dietPercent: diet.value?.adherence?.percent,
+                      }
+                    : undefined,
             );
+            setRecent(
+                sessions
+                    ? {
+                          loads: lastLoads(training.status === 'fulfilled' ? training.value : undefined),
+                          lastWorkout: lastWorkoutText(sessions, today),
+                      }
+                    : undefined,
+            );
+        });
         return () => {
             active = false;
         };
+        // `today` muda a cada render; o dia que importa já está em `monday`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [history, progress, monday, attempt]);
 
     const retry = () => {
@@ -171,6 +201,8 @@ export function TodayScreen({
             {plan ? (
                 <WorkoutCard
                     plan={plan}
+                    lines={workoutLines(plan, recent?.loads ?? {})}
+                    lastWorkout={recent?.lastWorkout}
                     starting={starting}
                     onStart={() => void start(plan)}
                     onContinue={() => onOpenSession(plan.openSessionId ?? '')}
@@ -240,12 +272,16 @@ function Loading() {
 
 function WorkoutCard({
     plan,
+    lines,
+    lastWorkout,
     starting,
     onStart,
     onContinue,
     onOpenWorkout,
 }: {
     plan: ActivePlan;
+    lines: WorkoutLine[];
+    lastWorkout?: string;
     starting: boolean;
     onStart: () => void;
     onContinue: () => void;
@@ -267,6 +303,52 @@ function WorkoutCard({
             <Text variant="secondary" color="onAccent">
                 {exercises === 1 ? '1 exercício' : `${exercises} exercícios`}
             </Text>
+            {lastWorkout ? (
+                <Text variant="secondary" color="onAccent">
+                    {lastWorkout}
+                </Text>
+            ) : null}
+            {lines.length > 0 ? (
+                <View style={styles.exercises}>
+                    {lines.map((line) => (
+                        <View
+                            key={line.key}
+                            style={styles.exercise}
+                            accessible
+                            accessibilityLabel={[
+                                line.name,
+                                line.sets,
+                                line.lastLoadKg === undefined
+                                    ? ''
+                                    : `última vez ${formatKg(line.lastLoadKg)}`,
+                            ]
+                                .filter(Boolean)
+                                .join(', ')}
+                        >
+                            <View style={styles.exerciseName}>
+                                <Text variant="bodyStrong" color="onAccent">
+                                    {line.name}
+                                </Text>
+                                {line.sets ? (
+                                    <Text variant="secondary" color="onAccent">
+                                        {line.sets}
+                                    </Text>
+                                ) : null}
+                            </View>
+                            {line.lastLoadKg === undefined ? null : (
+                                <View style={styles.exerciseLast}>
+                                    <Text variant="secondary" color="onAccent">
+                                        última vez
+                                    </Text>
+                                    <Text variant="bodyStrong" color="onAccent" tabular>
+                                        {formatKg(line.lastLoadKg)}
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+                    ))}
+                </View>
+            ) : null}
             <View style={styles.workoutActions}>
                 {plan.openSessionId ? (
                     <Button variant="inverse" onPress={onContinue}>
@@ -415,6 +497,10 @@ const makeStyles = (colors: ColorRoles) =>
             gap: space[1],
         },
         workoutActions: { marginTop: space[3], gap: space[1] },
+        exercises: { marginTop: space[2], gap: space[2] },
+        exercise: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
+        exerciseName: { flex: 1 },
+        exerciseLast: { alignItems: 'flex-end' },
         link: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
         pressed: { opacity: pressedOpacity },
         timeline: { gap: 0 },
