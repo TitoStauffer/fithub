@@ -139,6 +139,7 @@ function MealPlanEditor({
         if (id && query.data) foodById.set(id, query.data);
     });
     const totals = dayTotals(form, foodById);
+    const foodsFailed = foods.some((query) => query.isError);
 
     const handleError = async (error: unknown) => {
         // DEV-0102: sem assinatura válida, nada se cria, edita ou publica (BR-14).
@@ -512,7 +513,7 @@ function MealPlanEditor({
                     ) : null}
                 </form>
                 <div className="w-full flex-[1_1_18rem] lg:max-w-sm">
-                    <DaySummary totals={totals} targets={form.targets} />
+                    <DaySummary totals={totals} targets={form.targets} failed={foodsFailed} />
                 </div>
             </div>
             {confirmingPublish ? (

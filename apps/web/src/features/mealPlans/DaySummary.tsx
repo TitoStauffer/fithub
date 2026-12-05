@@ -28,7 +28,16 @@ function remaining(
  * calorias, as calorias no centro e, na legenda, as gramas e o percentual escritos (o número não fica só na cor).
  * Com meta, diz o quanto falta para cada uma. Atualiza a cada mudança no plano.
  */
-export function DaySummary({ totals, targets }: { totals: DayTotals; targets: TargetsForm }) {
+export function DaySummary({
+    totals,
+    targets,
+    failed = false,
+}: {
+    totals: DayTotals;
+    targets: TargetsForm;
+    /** A leitura de algum alimento falhou: o total fica incompleto e a tela diz isso. */
+    failed?: boolean;
+}) {
     const goal = targetsInput(targets);
     const shares = macroShares(totals);
     // Classes escritas por inteiro, para o Tailwind gerá-las; três luminosidades diferentes, além da cor.
@@ -75,7 +84,13 @@ export function DaySummary({ totals, targets }: { totals: DayTotals; targets: Ta
             className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 lg:sticky lg:top-4"
         >
             <h4 className="text-lg font-bold">Total do dia</h4>
-            {!totals.complete ? (
+            {/* Sem todos os alimentos, a tela não afirma o total: diz que carrega ou que não carregou. */}
+            {!totals.complete && failed ? (
+                <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar todos os alimentos: o total está incompleto.
+                </p>
+            ) : null}
+            {!totals.complete && !failed ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     Carregando os alimentos para somar…
                 </p>
@@ -123,7 +138,12 @@ export function DaySummary({ totals, targets }: { totals: DayTotals; targets: Ta
                     </li>
                 ))}
             </ul>
-            {goal ? (
+            {goal && !totals.complete ? (
+                <p className="text-sm text-muted-foreground">
+                    O quanto falta para a meta aparece com o total completo.
+                </p>
+            ) : null}
+            {goal && totals.complete ? (
                 <ul
                     aria-label="Metas do dia"
                     className="space-y-1 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground"
@@ -139,11 +159,12 @@ export function DaySummary({ totals, targets }: { totals: DayTotals; targets: Ta
                             </li>
                         ))}
                 </ul>
-            ) : (
+            ) : null}
+            {!goal ? (
                 <p className="text-sm text-muted-foreground">
                     Sem meta definida: o total do dia não tem com o que comparar.
                 </p>
-            )}
+            ) : null}
         </aside>
     );
 }

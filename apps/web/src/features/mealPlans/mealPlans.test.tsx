@@ -709,6 +709,21 @@ describe('calorias e macros do plano (DEV-0262)', () => {
         expect(within(summary()).queryByRole('list', { name: 'Metas do dia' })).not.toBeInTheDocument();
     });
 
+    it('se um alimento não carrega, o painel diz que o total está incompleto e não mostra o quanto falta', async () => {
+        replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ targets: { kcal: 300 } }) });
+        replies.set(`GET /foods/${RICE}`, { status: 500, body: { detail: 'Fora do ar.' } });
+        renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+        expect(
+            await within(await screen.findByRole('complementary', { name: 'Total do dia' })).findByRole(
+                'alert',
+            ),
+        ).toHaveTextContent('Não foi possível carregar todos os alimentos: o total está incompleto.');
+        expect(summary()).not.toHaveTextContent('Carregando os alimentos');
+        expect(within(summary()).queryByRole('list', { name: 'Metas do dia' })).not.toBeInTheDocument();
+        expect(summary()).toHaveTextContent('O quanto falta para a meta aparece com o total completo.');
+    });
+
     it('salva as metas no plano, valida os limites e, sem meta, não manda o campo', async () => {
         const user = userEvent.setup();
         replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ targets: { kcal: 1800 } }) });
@@ -805,5 +820,9 @@ describe('calorias e macros do plano (DEV-0262)', () => {
         expect(errors['targets.proteinG']).toBeDefined();
         expect(errors['targets.carbsG']).toBeDefined();
         expect(errors['targets.fatG']).toBeUndefined();
+        // A meta de calorias é inteira.
+        expect(
+            validate({ ...form([]), targets: { ...NO_TARGETS, kcal: '1800.5' } })['targets.kcal'],
+        ).toBeDefined();
     });
 });

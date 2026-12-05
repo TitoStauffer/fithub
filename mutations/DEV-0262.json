@@ -329,8 +329,76 @@
             "description": "editor: o painel não recebe as metas",
             "area": "apps",
             "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
-            "find": "<DaySummary totals={totals} targets={form.targets} />",
-            "replace": "<DaySummary totals={totals} targets={{ kcal: '', proteinG: '', carbsG: '', fatG: '' }} />",
+            "find": "<DaySummary totals={totals} targets={form.targets} failed={foodsFailed} />",
+            "replace": "<DaySummary totals={totals} targets={{ kcal: '', proteinG: '', carbsG: '', fatG: '' }} failed={foodsFailed} />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "metas: aceita kcal com fração",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/mealPlanForm.ts",
+            "find": "!/^\\d+$/.test(kcal)",
+            "replace": "!/^\\d+(\\.\\d+)?$/.test(kcal)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "painel: a leitura que falha passa por carregando",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/MealPlanEditorPage.tsx",
+            "find": "const foodsFailed = foods.some((query) => query.isError);",
+            "replace": "const foodsFailed = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "painel: o quanto falta com o total incompleto",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{goal && totals.complete ? (",
+            "replace": "{goal ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/mealPlans.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "painel: sem o aviso de que falta o total completo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/DaySummary.tsx",
+            "find": "{goal && !totals.complete ? (",
+            "replace": "{false ? (",
             "command": [
                 "pnpm",
                 "--filter",
