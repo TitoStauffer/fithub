@@ -363,8 +363,8 @@ describe('HealthFormScreen', () => {
             />,
         );
 
+        // DEV-0250: a Evolução abre na seção Treino, sem a tela de botões.
         await openTab(user, 'Evolução', 4);
-        await user.press(await screen.findByRole('button', { name: 'Minha evolução' }));
         expect(await screen.findByText('Aderência: 1 de 2 treinos esperados (50%)')).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Ver recordes' }));
         // O atalho troca para a aba Treino, nos recordes.
@@ -431,7 +431,11 @@ describe('abas (DEV-0196)', () => {
         }
         expect(screen.queryByRole('button', { name: 'Treino de hoje' })).not.toBeOnTheScreen();
         await openTab(user, 'Evolução', 4);
-        for (const item of ['Minha evolução', 'Avaliação online', 'Comparar fotos']) {
+        // DEV-0250: a Evolução abre nas seções em abas, no Treino; a avaliação e as fotos ficam na aba Corpo.
+        expect(await screen.findByRole('tab', { name: 'Treino', selected: true })).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Minha evolução' })).not.toBeOnTheScreen();
+        await user.press(screen.getByRole('tab', { name: 'Corpo' }));
+        for (const item of ['Avaliação online', 'Comparar fotos']) {
             expect(await screen.findByRole('button', { name: item })).toBeOnTheScreen();
         }
         await openTab(user, 'Perfil', 5);
@@ -463,6 +467,22 @@ describe('abas (DEV-0196)', () => {
         expect(await selectedSection('Recordes')).toBeOnTheScreen();
         expect(headerTitles()).toContain('Treino');
         expect(headerTitles()).not.toContain('Recordes');
+    });
+
+    // DEV-0250: a Evolução lembra a seção ao sair da aba e voltar, com o título "Evolução" no cabeçalho.
+    it('a Evolução lembra a última seção ao sair da aba e voltar', async () => {
+        const user = userEvent.setup();
+        await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+        await openTab(user, 'Evolução', 4);
+        await user.press(await screen.findByRole('tab', { name: 'Dieta' }));
+        expect(await screen.findByRole('tab', { name: 'Dieta', selected: true })).toBeOnTheScreen();
+        await openTab(user, 'Perfil', 5);
+        await openTab(user, 'Evolução', 4);
+
+        expect(await screen.findByRole('tab', { name: 'Dieta', selected: true })).toBeOnTheScreen();
+        expect(headerTitles()).toContain('Evolução');
+        expect(headerTitles()).not.toContain('Minha evolução');
     });
 
     it('nas pilhas, a tela não tem "Voltar" no fim: vale o voltar do sistema', async () => {

@@ -45,8 +45,8 @@ import { MealLogScreen } from '../meals/MealLogScreen';
 import type { MealPhotoSource } from '../meals/mealPhotoSource';
 import type { MealsApi } from '../meals/mealsApi';
 import { TodayMealsScreen } from '../meals/TodayMealsScreen';
-import { MyProgressScreen } from '../progress/MyProgressScreen';
-import type { ProgressApi } from '../progress/progressApi';
+import { MyProgressScreen, type ProgressSection } from '../progress/MyProgressScreen';
+import type { PeriodWeeks, ProgressApi } from '../progress/progressApi';
 import { HistoryScreen, SessionDetail } from '../workouts/HistoryScreen';
 import { OwnPlanScreen } from '../workouts/OwnPlanScreen';
 import type { OwnPlanApi } from '../workouts/ownPlanForm';
@@ -92,8 +92,7 @@ type DietStack = {
     MealLog: { today: MealPlanToday; position: number };
 };
 type ProgressStack = {
-    ProgressMenu: undefined;
-    MyProgress: undefined;
+    ProgressHome: undefined;
     Assessment: undefined;
     Compare: undefined;
 };
@@ -234,19 +233,6 @@ function ReloadOnFocus({ children }: { children: (key: number) => ReactNode }) {
         }, []),
     );
     return children(key);
-}
-
-/** Menu de uma aba: as telas dela como linhas de um cartão. */
-function Menu({ title, items }: { title: string; items: [string, () => void][] }) {
-    return (
-        <Screen title={title}>
-            <Card style={styles.list}>
-                {items.map(([label, open], index) => (
-                    <ListItem key={label} title={label} divider={index > 0} onPress={open} />
-                ))}
-            </Card>
-        </Screen>
-    );
 }
 
 function TodayTab({
@@ -483,36 +469,55 @@ function DietTab({ apis }: { apis: ClientApis }) {
     );
 }
 
+/** Seções da aba Evolução (DEV-0250), na ordem da tela aprovada. */
+const PROGRESS_SECTIONS = [
+    { key: 'training', label: 'Treino' },
+    { key: 'diet', label: 'Dieta' },
+    { key: 'body', label: 'Corpo' },
+] as const satisfies readonly { key: ProgressSection; label: string }[];
+
 function ProgressTab({ apis }: { apis: ClientApis }) {
     const stackOptions = useStackOptions();
+    // A seção e o período de cada seção vivem aqui, fora da tela: abrir a avaliação e voltar, ou passar por outra aba,
+    // mantém as escolhas enquanto a sessão estiver aberta. Começa no Treino, com 4 semanas.
+    const [section, setSection] = useState<ProgressSection>('training');
+    const [weeks, setWeeks] = useState<Record<ProgressSection, PeriodWeeks>>({
+        training: 4,
+        diet: 4,
+        body: 4,
+    });
     return (
         <Progress.Navigator screenOptions={stackOptions}>
-            <Progress.Screen name="ProgressMenu" options={{ title: 'Evolução' }}>
+            <Progress.Screen name="ProgressHome" options={{ title: 'Evolução' }}>
                 {({ navigation: stack }) => (
-                    <Menu
-                        title="Evolução"
-                        items={[
-                            ['Minha evolução', () => stack.navigate('MyProgress')],
-                            ['Avaliação online', () => stack.navigate('Assessment')],
-                            ['Comparar fotos', () => stack.navigate('Compare')],
-                        ]}
-                    />
-                )}
-            </Progress.Screen>
-            <Progress.Screen name="MyProgress" options={{ title: 'Minha evolução' }}>
-                {({ navigation: stack }) => (
-                    <MyProgressScreen
-                        api={apis.progress}
-                        onRecords={() =>
-                            navigation.navigate('WorkoutTab', {
-                                screen: 'WorkoutHome',
-                                params: { section: 'records' },
-                                initial: false,
-                                pop: true,
-                            })
+                    <ScreenTop
+                        value={
+                            <SectionTabs
+                                label="Seções da evolução"
+                                items={PROGRESS_SECTIONS}
+                                selected={section}
+                                onSelect={setSection}
+                            />
                         }
-                        onDone={() => stack.goBack()}
-                    />
+                    >
+                        <MyProgressScreen
+                            key={section}
+                            api={apis.progress}
+                            section={section}
+                            weeks={weeks[section]}
+                            onWeeks={(chosen) => setWeeks((current) => ({ ...current, [section]: chosen }))}
+                            onRecords={() =>
+                                navigation.navigate('WorkoutTab', {
+                                    screen: 'WorkoutHome',
+                                    params: { section: 'records' },
+                                    initial: false,
+                                    pop: true,
+                                })
+                            }
+                            onAssessment={() => stack.navigate('Assessment')}
+                            onCompare={() => stack.navigate('Compare')}
+                        />
+                    </ScreenTop>
                 )}
             </Progress.Screen>
             <Progress.Screen name="Assessment" options={{ title: 'Avaliação online' }}>
