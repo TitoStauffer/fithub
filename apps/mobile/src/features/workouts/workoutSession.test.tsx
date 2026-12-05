@@ -5,7 +5,7 @@ import { ClientArea } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
 import { colors } from '@fithub/design-tokens';
 import { clockText } from './RestBar';
-import { nudgeLoad, nudgeReps, parseLoad, prefill } from './sessionForm';
+import { exerciseDetail, exerciseState, nudgeLoad, nudgeReps, parseLoad, prefill } from './sessionForm';
 import type { SessionApi, WorkoutsApi } from './workoutsApi';
 import { WorkoutSessionScreen } from './WorkoutSessionScreen';
 
@@ -319,7 +319,8 @@ describe('um exercício por vez (DEV-0198)', () => {
 
         await user.press(screen.getByRole('button', { name: 'Próximo exercício' }));
         expect(screen.getByText('Exercício 2 de 2')).toBeOnTheScreen();
-        expect(screen.getByText('Panturrilha')).toBeOnTheScreen();
+        // O nome também está na lista dos exercícios (DEV-0252); o cartão é o do exercício da vez.
+        expect(screen.getByLabelText('Panturrilha')).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Ver vídeo' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Próximo exercício' })).toBeNull();
         expect(screen.getByRole('button', { name: 'Finalizar treino' })).toBeOnTheScreen();
@@ -571,5 +572,91 @@ describe('correção e comentário (revisão do PR #255)', () => {
         for (const text of ['', 'Infinity', '-5', '1e3', '4,', 'abc']) {
             expect(parseLoad(text)).toBeUndefined();
         }
+    });
+});
+
+// DEV-0252: o estado de cada exercício tem forma e texto além da cor, e o leitor de tela anuncia cada um.
+describe('estado de cada exercício (DEV-0252)', () => {
+    const DONE_SETS = [1, 2, 3].map((setNumber) => ({
+        id: `s${setNumber}`,
+        setNumber,
+        loadKg: 45,
+        reps: 10,
+    }));
+    const twoExercises = (first: Partial<NonNullable<SessionView['items']>[number]> = {}): SessionView => {
+        const session = view({}, first);
+        return {
+            ...session,
+            items: [
+                ...(session.items ?? []),
+                {
+                    position: 1,
+                    exercise: { id: 'e-calf', name: 'Panturrilha' },
+                    sets: 2,
+                    repsMin: 15,
+                    repsMax: 15,
+                    loadKg: 20,
+                    recorded: [],
+                    last: [],
+                },
+            ],
+        };
+    };
+
+    it('o feito tem o check e a etiqueta, o da vez diz "Agora", e o contador mostra quantos foram feitos', async () => {
+        await renderScreen(api({}, twoExercises({ recorded: DONE_SETS })));
+
+        expect(await screen.findByText('1 de 2 exercícios feitos')).toBeOnTheScreen();
+        expect(
+            screen.getByRole('button', { name: 'Agachamento livre, feito, 3 de 3 séries' }),
+        ).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Panturrilha, agora, série 1 de 2' })).toBeOnTheScreen();
+        expect(screen.getByText('Feito')).toBeOnTheScreen();
+        expect(screen.getByText('Agora')).toBeOnTheScreen();
+        // A forma, além da cor: o feito é um círculo cheio de confirmação, o da vez um anel no destaque.
+        expect(screen.getByTestId('exercise-mark-done', { includeHiddenElements: true })).toHaveStyle({
+            backgroundColor: colors.success,
+        });
+        expect(screen.getByTestId('exercise-mark-current', { includeHiddenElements: true })).toHaveStyle({
+            borderColor: colors.accent,
+        });
+    });
+
+    it('o a fazer tem o círculo vazio e o prescrito, e tocar nele leva ao exercício', async () => {
+        const user = userEvent.setup();
+        await renderScreen(api({}, twoExercises()));
+
+        expect(await screen.findByText('0 de 2 exercícios feitos')).toBeOnTheScreen();
+        expect(
+            screen.getByRole('button', { name: 'Agachamento livre, agora, série 1 de 3' }),
+        ).toBeOnTheScreen();
+        const todo = screen.getByRole('button', { name: 'Panturrilha, a fazer, 2 × 15 · 20 kg' });
+        expect(screen.getByText('A fazer')).toBeOnTheScreen();
+        expect(screen.getByTestId('exercise-mark-todo', { includeHiddenElements: true })).toHaveStyle({
+            borderColor: colors.controlBorder,
+        });
+
+        await user.press(todo);
+        expect(screen.getByText('Exercício 2 de 2')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Panturrilha, agora, série 1 de 2' })).toBeOnTheScreen();
+    });
+
+    it('com um exercício só, a lista não aparece', async () => {
+        await renderScreen(api());
+
+        expect(await screen.findByText('Exercício 1 de 1')).toBeOnTheScreen();
+        expect(screen.queryByText(/exercícios feitos/)).toBeNull();
+    });
+
+    it('o estado e o detalhe saem das séries registradas e do prescrito', () => {
+        const item = { sets: 3, repsMin: 10, repsMax: 12, loadKg: 40, recorded: [] };
+        expect(exerciseState(item, false)).toBe('todo');
+        expect(exerciseState(item, true)).toBe('current');
+        expect(exerciseState({ ...item, recorded: DONE_SETS }, true)).toBe('done');
+        expect(exerciseState({ ...item, sets: 0 }, false)).toBe('todo');
+        expect(exerciseDetail(item, 'todo')).toBe('3 × 10–12 · 40 kg');
+        expect(exerciseDetail({ ...item, loadKg: null }, 'todo')).toBe('3 × 10–12');
+        expect(exerciseDetail({ ...item, recorded: DONE_SETS.slice(0, 1) }, 'current')).toBe('série 2 de 3');
+        expect(exerciseDetail({ ...item, recorded: DONE_SETS }, 'done')).toBe('3 de 3 séries');
     });
 });
