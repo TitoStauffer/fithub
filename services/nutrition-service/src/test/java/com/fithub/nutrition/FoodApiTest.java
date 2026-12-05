@@ -596,6 +596,72 @@ class FoodApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(2));
     }
 
+    /** Um plano da nutricionista com os alimentos, um item por alimento (o uso que a relevância conta). */
+    private void planWith(UUID nutritionist, Food... items) {
+        UUID plan = UUID.randomUUID();
+        UUID version = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into meal_plan (id, client_id, nutritionist_id, status, created_at, updated_at)
+                        values (:id, :client, :nutritionist, 'DRAFT', now(), now())
+                        """)
+                .param("id", plan)
+                .param("client", UUID.randomUUID())
+                .param("nutritionist", nutritionist)
+                .update();
+        jdbc.sql("""
+                        insert into meal_plan_version (id, plan_id, number, name, starts_on, created_at)
+                        values (:id, :plan, 1, 'Plano', date '2026-12-01', now())
+                        """).param("id", version).param("plan", plan).update();
+        jdbc.sql("insert into meal (version_id, position, name) values (:v, 0, 'Almoço')")
+                .param("v", version)
+                .update();
+        for (int position = 0; position < items.length; position++) {
+            jdbc.sql("""
+                            insert into meal_item (version_id, meal_position, position, food_id, amount)
+                            values (:v, 0, :position, :food, 100)
+                            """)
+                    .param("v", version)
+                    .param("position", position)
+                    .param("food", items[position].id())
+                    .update();
+        }
+    }
+
+    // DEV-0278: por relevância, os próprios dela, depois os mais usados nos planos dela e então o nome.
+    @Test
+    void relevanceSortPutsOwnFoodsThenTheMostUsedInHerPlans() throws Exception {
+        String tag = "zr" + UUID.randomUUID().toString().substring(0, 8);
+        UUID me = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        Food a = tacoWith(tag + " A", "1", true);
+        Food b = tacoWith(tag + " B", "1", true);
+        Food c = tacoWith(tag + " C", "1", true);
+        idOf(createFood("nutri-" + me, GRANOLA.replace("Granola da casa", tag + " D")));
+        planWith(me, c, b);
+        planWith(me, c);
+        // O uso de outra nutricionista não conta para mim.
+        planWith(other, a, a, a);
+
+        searchAs("nutri-" + me, "name=" + tag + "&sort=relevance")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.items[*].name")
+                        .value(Matchers.contains(tag + " D", tag + " C", tag + " B", tag + " A")));
+        // Sem o parâmetro (ou com name), a ordem continua pelo nome.
+        searchAs("nutri-" + me, "name=" + tag)
+                .andExpect(jsonPath("$.items[*].name")
+                        .value(Matchers.contains(tag + " A", tag + " B", tag + " C", tag + " D")));
+        searchAs("nutri-" + me, "name=" + tag + "&sort=name")
+                .andExpect(jsonPath("$.items[0].name").value(tag + " A"));
+        // Para a outra, o mais usado é o A, e o próprio da primeira não aparece.
+        searchAs("nutri-" + other, "name=" + tag + "&sort=relevance")
+                .andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.items[*].name").value(Matchers.contains(tag + " A", tag + " B", tag + " C")));
+        // A página segue a mesma ordem.
+        searchAs("nutri-" + me, "name=" + tag + "&sort=relevance&size=2&page=1")
+                .andExpect(jsonPath("$.items[*].name").value(Matchers.contains(tag + " B", tag + " A")));
+    }
+
     @Test
     void parametrosDaBuscaForaDasRegrasApontamOCampo() throws Exception {
         String token = "nutri-" + UUID.randomUUID();
@@ -605,6 +671,7 @@ class FoodApiTest extends ServiceIntegrationTest {
             {"size=0", "size"},
             {"size=51", "size"},
             {"vegan=talvez", "vegan"},
+            {"sort=popular", "sort"},
             {"name=" + "a".repeat(121), "name"}
         }) {
             searchAs(token, query[0])

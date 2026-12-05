@@ -69,6 +69,9 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   (`fold_search` da migration V6, aplicada ao nome gravado e ao texto buscado; `%` e `_` são literais).
   `vegan=true` traz só os veganos e `vegan=false` só os não veganos. Página a partir de 0, 20 por padrão e até 50.
 - Ordem pelo nome; no empate, o próprio antes da TACO. Parâmetro fora das regras responde 400 com o campo.
+- `sort=relevance` (DEV-0278): primeiro os próprios da nutricionista, depois os mais usados nos planos dela (quantos
+  itens de refeição dos planos dela usam o alimento; o uso de outra nutricionista não conta) e então a ordem pelo nome.
+  `sort=name`, ou sem o parâmetro, mantém a ordem pelo nome. É a ordem do autocomplete da web (DEV-0261).
 
 ## Restrições alimentares (DEV-0080)
 
