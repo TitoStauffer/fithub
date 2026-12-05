@@ -1,21 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input, Textarea, TimeInput } from '@/components/ui/field';
+import { Input, NumberInput, Textarea, TimeInput } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
 import { isSubscriptionExpired } from '@/features/subscription/subscription';
 import { SubscriptionExpiredNotice } from '@/features/subscription/SubscriptionExpiredNotice';
-import type { MealPlan } from '@/lib/nutritionApi';
+import type { Food, MealPlan } from '@/lib/nutritionApi';
 
+import { DaySummary } from './DaySummary';
 import { FoodPicker } from './FoodPicker';
 import { MealItemEditor } from './MealItemEditor';
 import {
     LIMITS,
     STATUS_LABELS,
+    dayTotals,
     emptyForm,
     emptyItem,
     emptyMeal,
@@ -122,6 +124,21 @@ function MealPlanEditor({
     const readOnly = current?.status === 'REPLACED';
     // Os macros e os alertas são da API: com edição pendente, eles não valem mais e somem até salvar.
     const saved = dirty ? undefined : current;
+    // O total do dia é da tela (DEV-0262): os valores por 100 de cada alimento, na mesma chave do editor do item.
+    const foodIds = [...new Set(form.meals.flatMap((meal) => meal.items.map((item) => item.food.id)))];
+    const foods = useQueries({
+        queries: foodIds.map((id) => ({
+            queryKey: ['nutritionist', 'foods', 'one', id],
+            queryFn: () => api.food(id),
+            staleTime: Infinity,
+        })),
+    });
+    const foodById = new Map<string, Food>();
+    foods.forEach((query, index) => {
+        const id = foodIds[index];
+        if (id && query.data) foodById.set(id, query.data);
+    });
+    const totals = dayTotals(form, foodById);
 
     const handleError = async (error: unknown) => {
         // DEV-0102: sem assinatura válida, nada se cria, edita ou publica (BR-14).
@@ -238,7 +255,7 @@ function MealPlanEditor({
     });
 
     return (
-        <section className="max-w-3xl space-y-4">
+        <section className="max-w-6xl space-y-4">
             <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
                 Voltar para o paciente
             </Link>
@@ -258,208 +275,246 @@ function MealPlanEditor({
             ) : null}
             {blocked ? <SubscriptionExpiredNotice message={blocked} /> : null}
             {notice ? <p role="status">{notice}</p> : null}
-            <form noValidate onSubmit={submit} className="space-y-4">
-                <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-start gap-6">
+                <form noValidate onSubmit={submit} className="min-w-0 flex-[999_1_32rem] space-y-4">
+                    <div className="flex flex-wrap gap-3">
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium">Nome do plano</span>
+                            <Input
+                                className="block"
+                                value={form.name}
+                                disabled={readOnly}
+                                onChange={(event) => update({ ...form, name: event.target.value })}
+                                {...invalid('name')}
+                            />
+                        </label>
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium">Início</span>
+                            <Input
+                                type="date"
+                                className="block"
+                                value={form.startsOn}
+                                disabled={readOnly}
+                                onChange={(event) => update({ ...form, startsOn: event.target.value })}
+                                {...invalid('startsOn')}
+                            />
+                        </label>
+                    </div>
+                    {errorOf('name')}
+                    {errorOf('startsOn')}
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Nome do plano</span>
-                        <Input
-                            className="block"
-                            value={form.name}
+                        <span className="text-sm font-medium">Observação geral</span>
+                        <Textarea
+                            className="block w-full"
+                            maxLength={LIMITS.maxNote}
+                            value={form.note}
                             disabled={readOnly}
-                            onChange={(event) => update({ ...form, name: event.target.value })}
-                            {...invalid('name')}
+                            onChange={(event) => update({ ...form, note: event.target.value })}
+                            {...invalid('note')}
                         />
                     </label>
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium">Início</span>
-                        <Input
-                            type="date"
-                            className="block"
-                            value={form.startsOn}
-                            disabled={readOnly}
-                            onChange={(event) => update({ ...form, startsOn: event.target.value })}
-                            {...invalid('startsOn')}
-                        />
-                    </label>
-                </div>
-                {errorOf('name')}
-                {errorOf('startsOn')}
-                <label className="block space-y-1">
-                    <span className="text-sm font-medium">Observação geral</span>
-                    <Textarea
-                        className="block w-full"
-                        maxLength={LIMITS.maxNote}
-                        value={form.note}
-                        disabled={readOnly}
-                        onChange={(event) => update({ ...form, note: event.target.value })}
-                        {...invalid('note')}
-                    />
-                </label>
-                {errorOf('note')}
-                {errorOf('meals')}
-                {form.meals.map((meal, position) => {
-                    const path = `meals[${position}]`;
-                    const number = position + 1;
-                    const savedMeal = saved?.meals?.[position];
-                    return (
-                        <fieldset
-                            key={position}
-                            className="space-y-2 rounded-lg border border-border bg-card p-4"
-                        >
-                            <legend className="font-medium">Refeição {number}</legend>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Input
-                                    aria-label={`Nome da refeição ${number}`}
-                                    placeholder="Ex.: Café da manhã"
-                                    maxLength={LIMITS.maxMealName}
-                                    value={meal.name}
-                                    disabled={readOnly}
-                                    onChange={(event) =>
-                                        updateMeal(position, { ...meal, name: event.target.value })
-                                    }
-                                    {...invalid(`${path}.name`)}
-                                />
-                                <TimeInput
-                                    aria-label={`Horário da refeição ${number}`}
-                                    className="w-32"
-                                    value={meal.suggestedTime}
-                                    disabled={readOnly}
-                                    onChange={(event) =>
-                                        updateMeal(position, { ...meal, suggestedTime: event.target.value })
-                                    }
-                                    {...invalid(`${path}.suggestedTime`)}
-                                />
-                                {!readOnly ? (
-                                    <>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={position === 0}
-                                            onClick={() => moveMeal(position, -1)}
-                                        >
-                                            Subir refeição {number}
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={position === form.meals.length - 1}
-                                            onClick={() => moveMeal(position, 1)}
-                                        >
-                                            Descer refeição {number}
-                                        </Button>
-                                    </>
-                                ) : null}
-                                {!readOnly && form.meals.length > 1 ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                            update({
-                                                ...form,
-                                                meals: form.meals.filter((_, i) => i !== position),
+                    {errorOf('note')}
+                    <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">
+                        <legend className="font-medium">Metas do dia (opcional)</legend>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {(
+                                [
+                                    ['kcal', 'Calorias', 'kcal', false],
+                                    ['proteinG', 'Proteína', 'g', true],
+                                    ['carbsG', 'Carboidrato', 'g', true],
+                                    ['fatG', 'Gordura', 'g', true],
+                                ] as const
+                            ).map(([key, label, unit, decimal]) => (
+                                <label key={key} className="space-y-1 text-sm">
+                                    <span className="block">{label}</span>
+                                    <NumberInput
+                                        aria-label={`Meta de ${label.toLowerCase()} (${unit})`}
+                                        decimal={decimal}
+                                        unit={unit}
+                                        value={form.targets[key]}
+                                        disabled={readOnly}
+                                        onValueChange={(value) =>
+                                            update({ ...form, targets: { ...form.targets, [key]: value } })
+                                        }
+                                        {...invalid(`targets.${key}`)}
+                                    />
+                                </label>
+                            ))}
+                        </div>
+                        {errorOf('targets.kcal')}
+                        {errorOf('targets.proteinG')}
+                        {errorOf('targets.carbsG')}
+                        {errorOf('targets.fatG')}
+                    </fieldset>
+                    {errorOf('meals')}
+                    {form.meals.map((meal, position) => {
+                        const path = `meals[${position}]`;
+                        const number = position + 1;
+                        const savedMeal = saved?.meals?.[position];
+                        return (
+                            <fieldset
+                                key={position}
+                                className="space-y-2 rounded-lg border border-border bg-card p-4"
+                            >
+                                <legend className="font-medium">Refeição {number}</legend>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Input
+                                        aria-label={`Nome da refeição ${number}`}
+                                        placeholder="Ex.: Café da manhã"
+                                        maxLength={LIMITS.maxMealName}
+                                        value={meal.name}
+                                        disabled={readOnly}
+                                        onChange={(event) =>
+                                            updateMeal(position, { ...meal, name: event.target.value })
+                                        }
+                                        {...invalid(`${path}.name`)}
+                                    />
+                                    <TimeInput
+                                        aria-label={`Horário da refeição ${number}`}
+                                        className="w-32"
+                                        value={meal.suggestedTime}
+                                        disabled={readOnly}
+                                        onChange={(event) =>
+                                            updateMeal(position, {
+                                                ...meal,
+                                                suggestedTime: event.target.value,
                                             })
                                         }
-                                    >
-                                        Remover refeição {number}
-                                    </Button>
+                                        {...invalid(`${path}.suggestedTime`)}
+                                    />
+                                    {!readOnly ? (
+                                        <>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={position === 0}
+                                                onClick={() => moveMeal(position, -1)}
+                                            >
+                                                Subir refeição {number}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={position === form.meals.length - 1}
+                                                onClick={() => moveMeal(position, 1)}
+                                            >
+                                                Descer refeição {number}
+                                            </Button>
+                                        </>
+                                    ) : null}
+                                    {!readOnly && form.meals.length > 1 ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                update({
+                                                    ...form,
+                                                    meals: form.meals.filter((_, i) => i !== position),
+                                                })
+                                            }
+                                        >
+                                            Remover refeição {number}
+                                        </Button>
+                                    ) : null}
+                                </div>
+                                {errorOf(`${path}.name`)}
+                                {errorOf(`${path}.suggestedTime`)}
+                                <Input
+                                    aria-label={`Observação da refeição ${number}`}
+                                    className="w-full"
+                                    placeholder="Observação (opcional)"
+                                    maxLength={LIMITS.maxNote}
+                                    value={meal.note}
+                                    disabled={readOnly}
+                                    onChange={(event) =>
+                                        updateMeal(position, { ...meal, note: event.target.value })
+                                    }
+                                />
+                                {errorOf(`${path}.note`)}
+                                {errorOf(`${path}.items`)}
+                                {meal.items.map((item, index) => (
+                                    <MealItemEditor
+                                        key={`${item.food.id}-${index}`}
+                                        item={item}
+                                        path={`${path}.items[${index}]`}
+                                        errors={errors}
+                                        saved={savedMeal?.items?.[index]}
+                                        readOnly={readOnly}
+                                        first={index === 0}
+                                        last={index === meal.items.length - 1}
+                                        onChange={(changed) => updateItem(position, index, changed)}
+                                        onMove={(offset) => moveItem(position, index, offset)}
+                                        onRemove={() =>
+                                            updateMeal(position, {
+                                                ...meal,
+                                                items: meal.items.filter((_, i) => i !== index),
+                                            })
+                                        }
+                                    />
+                                ))}
+                                {savedMeal ? (
+                                    <p className="text-sm font-medium">
+                                        Total da refeição: {macrosText(savedMeal.total)}
+                                    </p>
                                 ) : null}
-                            </div>
-                            {errorOf(`${path}.name`)}
-                            {errorOf(`${path}.suggestedTime`)}
-                            <Input
-                                aria-label={`Observação da refeição ${number}`}
-                                className="w-full"
-                                placeholder="Observação (opcional)"
-                                maxLength={LIMITS.maxNote}
-                                value={meal.note}
-                                disabled={readOnly}
-                                onChange={(event) =>
-                                    updateMeal(position, { ...meal, note: event.target.value })
-                                }
-                            />
-                            {errorOf(`${path}.note`)}
-                            {errorOf(`${path}.items`)}
-                            {meal.items.map((item, index) => (
-                                <MealItemEditor
-                                    key={`${item.food.id}-${index}`}
-                                    item={item}
-                                    path={`${path}.items[${index}]`}
-                                    errors={errors}
-                                    saved={savedMeal?.items?.[index]}
-                                    readOnly={readOnly}
-                                    first={index === 0}
-                                    last={index === meal.items.length - 1}
-                                    onChange={(changed) => updateItem(position, index, changed)}
-                                    onMove={(offset) => moveItem(position, index, offset)}
-                                    onRemove={() =>
-                                        updateMeal(position, {
-                                            ...meal,
-                                            items: meal.items.filter((_, i) => i !== index),
-                                        })
-                                    }
-                                />
-                            ))}
-                            {savedMeal ? (
-                                <p className="text-sm font-medium">
-                                    Total da refeição: {macrosText(savedMeal.total)}
-                                </p>
-                            ) : null}
-                            {!readOnly && meal.items.length < LIMITS.maxItems ? (
-                                <FoodPicker
-                                    label={`Buscar alimento para a refeição ${number}`}
-                                    onPick={(picked) =>
-                                        updateMeal(position, {
-                                            ...meal,
-                                            items: [...meal.items, emptyItem(picked)],
-                                        })
-                                    }
-                                />
-                            ) : null}
-                        </fieldset>
-                    );
-                })}
-                {!readOnly && form.meals.length < LIMITS.maxMeals ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => update({ ...form, meals: [...form.meals, emptyMeal()] })}
-                    >
-                        Adicionar refeição
-                    </Button>
-                ) : null}
-                {saved ? (
-                    <p className="rounded-md bg-accent px-4 py-3 font-semibold text-accent-foreground">
-                        Total do dia: {macrosText(saved.day)}
-                    </p>
-                ) : current ? (
-                    <p className="text-sm text-muted-foreground">
-                        Salve para recalcular os macros e os alertas.
-                    </p>
-                ) : null}
-                {!readOnly ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button type="submit" disabled={save.isPending}>
-                            {save.isPending ? 'Salvando…' : 'Salvar plano'}
+                                {!readOnly && meal.items.length < LIMITS.maxItems ? (
+                                    <FoodPicker
+                                        label={`Buscar alimento para a refeição ${number}`}
+                                        onPick={(picked) =>
+                                            updateMeal(position, {
+                                                ...meal,
+                                                items: [...meal.items, emptyItem(picked)],
+                                            })
+                                        }
+                                    />
+                                ) : null}
+                            </fieldset>
+                        );
+                    })}
+                    {!readOnly && form.meals.length < LIMITS.maxMeals ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => update({ ...form, meals: [...form.meals, emptyMeal()] })}
+                        >
+                            Adicionar refeição
                         </Button>
-                        {current?.status === 'DRAFT' && !confirmingPublish ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={dirty}
-                                onClick={startPublishing}
-                            >
-                                Publicar
+                    ) : null}
+                    {current && !saved ? (
+                        <p className="text-sm text-muted-foreground">
+                            Salve para recalcular os macros de cada refeição e os alertas.
+                        </p>
+                    ) : null}
+                    {!readOnly ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button type="submit" disabled={save.isPending}>
+                                {save.isPending ? 'Salvando…' : 'Salvar plano'}
                             </Button>
-                        ) : null}
-                        {current?.status === 'DRAFT' && dirty ? (
-                            <span className="text-sm text-muted-foreground">Salve antes de publicar.</span>
-                        ) : null}
-                    </div>
-                ) : null}
-            </form>
+                            {current?.status === 'DRAFT' && !confirmingPublish ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={dirty}
+                                    onClick={startPublishing}
+                                >
+                                    Publicar
+                                </Button>
+                            ) : null}
+                            {current?.status === 'DRAFT' && dirty ? (
+                                <span className="text-sm text-muted-foreground">
+                                    Salve antes de publicar.
+                                </span>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </form>
+                <div className="w-full flex-[1_1_18rem] lg:max-w-sm">
+                    <DaySummary totals={totals} targets={form.targets} />
+                </div>
+            </div>
             {confirmingPublish ? (
                 <div role="group" aria-label="Confirmar publicação" className="space-y-2">
                     <p>
