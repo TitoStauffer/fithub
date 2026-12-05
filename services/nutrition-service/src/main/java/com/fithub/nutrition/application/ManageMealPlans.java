@@ -13,6 +13,7 @@ import com.fithub.nutrition.domain.plan.MealPlanNotFoundException;
 import com.fithub.nutrition.domain.plan.MealPlanRepository;
 import com.fithub.nutrition.domain.plan.MealPlanStateException;
 import com.fithub.nutrition.domain.plan.MealPlanVersion;
+import com.fithub.nutrition.domain.plan.NutritionTargets;
 import com.fithub.nutrition.domain.restriction.FoodRestriction;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -66,7 +67,26 @@ public class ManageMealPlans {
     }
 
     /** O que a nutricionista informa para o plano. */
-    public record Draft(Integer baseVersion, String name, LocalDate startsOn, String note, List<MealDraft> meals) {}
+    public record Draft(
+            Integer baseVersion,
+            String name,
+            LocalDate startsOn,
+            String note,
+            List<MealDraft> meals,
+            TargetsDraft targets) {}
+
+    /** As metas do dia como chegam (DEV-0277); todas opcionais. */
+    public record TargetsDraft(Integer kcal, BigDecimal proteinG, BigDecimal carbsG, BigDecimal fatG) {
+
+        NutritionTargets resolve() {
+            return NutritionTargets.of(kcal, proteinG, carbsG, fatG);
+        }
+    }
+
+    /** As metas do rascunho, conferidas depois do acesso; sem o objeto, sem meta. */
+    private static NutritionTargets targetsOf(Draft draft) {
+        return draft.targets() == null ? null : draft.targets().resolve();
+    }
 
     /** Uma refeição como chega; os alimentos ainda sem a quantidade resolvida. */
     public record MealDraft(String name, LocalTime suggestedTime, String note, List<ItemDraft> items) {}
@@ -123,6 +143,7 @@ public class ManageMealPlans {
                 draft.startsOn(),
                 draft.note(),
                 resolveMeals(draft.meals(), nutritionistId, Set.of()),
+                targetsOf(draft),
                 clock.instant());
         plans.add(plan);
         return view(plan);
@@ -157,6 +178,7 @@ public class ManageMealPlans {
                 draft.startsOn(),
                 draft.note(),
                 resolveMeals(draft.meals(), plan.nutritionistId(), foodsIn(plan)),
+                targetsOf(draft),
                 clock.instant());
         if (edited.current().number() == plan.current().number()) {
             plans.saveDraft(edited, plan.updatedAt());
