@@ -97,3 +97,39 @@ export async function startSubscriptionCheckout(
     if (!response.ok) throw await problem(response);
     return (await response.json()) as SubscriptionCheckout;
 }
+
+/** Registro de profissional na fila do admin (DEV-0231, DEV-0269). */
+export type AdminProfessional = AccountSchemas['AdminProfessional'];
+/** O resultado da conferência na consulta pública do conselho. */
+export type RegistrationReview = 'VERIFIED' | 'REJECTED';
+
+/** A fila de registros a conferir (situação DECLARED), do cadastro mais antigo para o mais novo; só para o papel admin. */
+export async function fetchRegistrationsToReview(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+): Promise<AdminProfessional[]> {
+    const response = await apiFetch(`${baseUrl}/admin/professionals?situation=DECLARED`, {
+        headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as AdminProfessional[];
+}
+
+/** Marca o registro como conferido (VERIFIED) ou não (REJECTED). */
+export async function reviewRegistration(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    professionalId: string,
+    situation: RegistrationReview,
+): Promise<AdminProfessional> {
+    const response = await apiFetch(
+        `${baseUrl}/admin/professionals/${encodeURIComponent(professionalId)}/registration`,
+        {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ situation }),
+        },
+    );
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as AdminProfessional;
+}
