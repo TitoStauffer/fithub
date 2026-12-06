@@ -54,6 +54,14 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     `mutations/DEV-0260.json`).
   - **Prevenção:** critério com "todos", "nenhum" ou "toda tela" leva um teste que varre o código inteiro da área, e o
     PR traz o inventário. A prova precisa estar dentro do diff, não na busca que o autor fez.
+- **Validação:** QA do PR #525, no SHA `215e71e` (critério 1 reprovado) — DEV-0252 (#466) · **PR:** #525
+  - **Impacto:** o critério listava, para cada estado do exercício, a forma e o texto. A marca de cada estado tinha
+    asserção e mutante, mas o nome riscado e esmaecido do feito e a borda em destaque do cartão do atual, também
+    citados no critério, só existiam no código.
+  - **Correção:** asserções do riscado, da cor apagada e da borda do cartão atual (e da ausência dela no feito) e
+    mutantes M10 a M12 de `mutations/DEV-0252.json`.
+  - **Prevenção:** cada efeito visual citado no critério (riscado, esmaecido, borda, destaque) tem a própria asserção
+    de estilo e o próprio mutante, além da marca principal do estado.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

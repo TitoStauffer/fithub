@@ -23,6 +23,9 @@ import { BackButton } from '../../ui/Button';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
 import { RestBar, useRestTimer } from './RestBar';
 import {
+    EXERCISE_STATE_LABELS,
+    exerciseDetail,
+    exerciseState,
     FEELING_LABELS,
     loadText,
     nudgeLoad,
@@ -254,6 +257,9 @@ export function WorkoutSessionScreen({
                     </Text>
                 )}
                 {error ? <Alert>{error}</Alert> : null}
+                {items.length > 1 ? (
+                    <ExerciseOverview items={items} currentIndex={currentIndex} onSelect={goTo} />
+                ) : null}
                 {item ? (
                     <ExerciseCard
                         key={item.position}
@@ -457,6 +463,103 @@ function ExerciseCard({
     );
 }
 
+/** Desenho que o leitor de tela pula; o rótulo do item já diz o estado. */
+const decorative = {
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+} as const;
+
+/**
+ * Os exercícios da sessão com o estado de cada um (DEV-0252), na tela aprovada: o feito com o check e o nome riscado
+ * e esmaecido, o da vez no cartão com borda no destaque e o a fazer com o círculo vazio, sempre com a etiqueta escrita.
+ * O leitor de tela anuncia, por exemplo, "Remada curvada, agora, série 2 de 4"; tocar leva ao exercício.
+ */
+function ExerciseOverview({
+    items,
+    currentIndex,
+    onSelect,
+}: {
+    items: SessionItem[];
+    currentIndex: number;
+    onSelect: (index: number) => void;
+}) {
+    const styles = useStyles(makeStyles);
+    const colors = useColors();
+    const states = items.map((each, index) => exerciseState(each, index === currentIndex));
+    const done = states.filter((state) => state === 'done').length;
+    return (
+        <View style={styles.overview}>
+            <Text variant="secondary" color="textSecondary">
+                {done} de {items.length} exercícios feitos
+            </Text>
+            {items.map((each, index) => {
+                const state = states[index] ?? 'todo';
+                const name = each.exercise?.name ?? 'Exercício';
+                const detail = exerciseDetail(each, state);
+                const label = EXERCISE_STATE_LABELS[state];
+                return (
+                    <Pressable
+                        key={each.position ?? index}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${name}, ${label.toLocaleLowerCase('pt-BR')}, ${detail}`}
+                        accessibilityState={{ selected: index === currentIndex }}
+                        onPress={() => onSelect(index)}
+                        style={({ pressed }) => [
+                            styles.overviewItem,
+                            state === 'current' ? styles.overviewCurrent : null,
+                            state === 'done' ? styles.overviewDone : null,
+                            pressed ? styles.pressed : null,
+                        ]}
+                    >
+                        <View
+                            testID={`exercise-mark-${state}`}
+                            style={[
+                                styles.mark,
+                                state === 'done'
+                                    ? styles.checkDone
+                                    : state === 'current'
+                                      ? styles.markCurrent
+                                      : styles.checkLater,
+                            ]}
+                            {...decorative}
+                        >
+                            {state === 'done' ? (
+                                <Check size={iconSize.small} color={colors.onAccent} />
+                            ) : null}
+                        </View>
+                        <View style={styles.overviewText}>
+                            <Text
+                                variant="bodyStrong"
+                                color={state === 'done' ? 'textSecondary' : 'text'}
+                                style={state === 'done' ? styles.struck : null}
+                            >
+                                {name}
+                            </Text>
+                            <Text variant="secondary" color="textSecondary">
+                                {detail}
+                            </Text>
+                        </View>
+                        <View style={[styles.tag, styles[`tag_${state}`]]}>
+                            <Text
+                                variant="secondary"
+                                color={
+                                    state === 'current'
+                                        ? 'onAccent'
+                                        : state === 'done'
+                                          ? 'text'
+                                          : 'textSecondary'
+                                }
+                            >
+                                {label}
+                            </Text>
+                        </View>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
 function SetRow({
     setNumber,
     label,
@@ -649,6 +752,34 @@ const makeStyles = (colors: ColorRoles) =>
             justifyContent: 'center',
         },
         paging: { flexDirection: 'row', gap: space[2] },
+        overview: { gap: space[2] },
+        overviewItem: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[3],
+            minHeight: minTouchTarget,
+            padding: space[3],
+            borderRadius: radius.lg,
+            borderWidth: borderWidth.control,
+            borderColor: colors.divider,
+            backgroundColor: colors.surface,
+        },
+        overviewCurrent: { borderWidth: borderWidth.focus, borderColor: colors.accent },
+        overviewDone: { backgroundColor: colors.background },
+        overviewText: { flex: 1 },
+        struck: { textDecorationLine: 'line-through' },
+        mark: {
+            width: space[6],
+            height: space[6],
+            borderRadius: radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        markCurrent: { borderWidth: space[1] + 2, borderColor: colors.accent },
+        tag: { paddingHorizontal: space[2], paddingVertical: space[1] / 2, borderRadius: radius.full },
+        tag_done: { borderWidth: borderWidth.control, borderColor: colors.success },
+        tag_current: { backgroundColor: colors.accent },
+        tag_todo: { borderWidth: borderWidth.control, borderColor: colors.controlBorder },
         pagingButton: { flex: 1 },
         pressed: { opacity: pressedOpacity },
     });
