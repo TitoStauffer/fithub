@@ -104,7 +104,8 @@ export function FoodPicker({
                 id={`${id}-campo`}
                 type="search"
                 role="combobox"
-                aria-label={label}
+                // O nome acessível começa pelo rótulo visível (WCAG 2.5.3), e o resto diz qual refeição ou alimento.
+                aria-label={`Alimento: ${label}`}
                 aria-autocomplete="list"
                 aria-expanded={expanded}
                 aria-controls={listId}

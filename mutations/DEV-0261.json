@@ -272,6 +272,23 @@
                 "run",
                 "src/features/mealPlans/foodPicker.test.tsx"
             ]
+        },
+        {
+            "id": "M17",
+            "description": "nome: o rótulo visível sai do nome acessível",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "aria-label={`Alimento: ${label}`}",
+            "replace": "aria-label={label}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
         }
     ]
 }

@@ -63,7 +63,7 @@ function renderPicker() {
     return onPick;
 }
 
-const field = () => screen.getByRole('combobox', { name: 'Buscar alimento para a refeição 1' });
+const field = () => screen.getByRole('combobox', { name: 'Alimento: Buscar alimento para a refeição 1' });
 
 describe('busca de alimento com autocomplete (DEV-0261)', () => {
     it('campo "Alimento" com o placeholder; a lista só aparece a partir de 2 letras, depois da pausa', async () => {
