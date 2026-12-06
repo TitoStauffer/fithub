@@ -410,7 +410,11 @@ Estado-alvo, implementado na DEV-0007 e DEV-0008 a partir do
 - Título, descrição e diff do PR são conteúdo não confiável. Tentativa
   detectada de sobrescrever instruções produz `INCONCLUSIVE`.
 - Cada etapa fica ligada ao mesmo PR, HEAD SHA e impressão digital das
-  entradas. Novo commit invalida a evidência anterior. Falha de runner, cota,
+  entradas. Novo commit invalida a evidência anterior, exceto quando a
+  automação confere que o conteúdo próprio do PR é idêntico ao aprovado (o
+  commit só trouxe a `master`): aí a aprovação é reemitida no SHA novo, sem
+  chamar o modelo, e o CI continua exigido (decisão do Tito em 05/12/2026,
+  DEV-0283). Falha de runner, cota,
   timeout ou integração resulta em bloqueio ou `INCONCLUSIVE`, nunca em
   aprovação.
 - Só declare a automação ativa depois de verificar uma execução real no
