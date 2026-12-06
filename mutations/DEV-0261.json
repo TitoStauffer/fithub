@@ -1,0 +1,294 @@
+{
+    "issue": "DEV-0261",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "busca: sem a ordem de relevância",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "api.searchFoods({ name: query, size: 10, sort: 'relevance' })",
+            "replace": "api.searchFoods({ name: query, size: 10 })",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "api: o sort não vai na busca",
+            "area": "apps",
+            "file": "apps/web/src/lib/nutritionApi.ts",
+            "find": "if (search.sort) params.set('sort', search.sort);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "busca: a lista abre com 1 letra",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "enabled: query.length >= MIN_QUERY,",
+            "replace": "enabled: query.length >= 1,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "busca: sem a pausa na digitação",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "const timer = setTimeout(() => setQuery(draft.trim()), DEBOUNCE_MS);",
+            "replace": "const timer = setTimeout(() => setQuery(draft.trim()), 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "lista: os próprios saem do primeiro grupo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "{ title: 'Seus alimentos', foods: own },",
+            "replace": "{ title: 'Seus alimentos', foods: taco },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "lista: sem a origem do alimento",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "{food.kind === 'TACO' ? 'TACO' : 'Próprio'}",
+            "replace": "{'TACO'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "lista: kcal sempre por 100 g",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "{food.baseUnit === 'ML' ? 'ml' : 'g'}",
+            "replace": "{'g'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "teclado: as setas não dão a volta",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "setActive((current) => (current + step + options.length) % options.length);",
+            "replace": "setActive((current) => Math.min(Math.max(current + step, 0), options.length - 1));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "teclado: Enter sem escolha adiciona o primeiro",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "if (expanded && food) pick(food);",
+            "replace": "if (expanded && options[0]) pick(food ?? options[0]);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "teclado: Esc não fecha",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "} else if (event.key === 'Escape') {",
+            "replace": "} else if (event.key === 'Esc') {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "escolha: a busca não volta vazia",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "        setDraft('');",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "aria: o campo não aponta a opção ativa",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}",
+            "replace": "aria-activedescendant={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "aria: nenhuma opção fica selecionada",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "aria-selected={selected}",
+            "replace": "aria-selected={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "aria: o campo sempre diz aberto",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "aria-expanded={expanded}",
+            "replace": "aria-expanded={true}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Esc: com a lista aberta, o navegador também apaga o campo",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "if (expanded) event.preventDefault();",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Esc: cancela o padrão mesmo com a lista fechada",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "if (expanded) event.preventDefault();",
+            "replace": "event.preventDefault();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "nome: o rótulo visível sai do nome acessível",
+            "area": "apps",
+            "file": "apps/web/src/features/mealPlans/FoodPicker.tsx",
+            "find": "aria-label={`Alimento: ${label}`}",
+            "replace": "aria-label={label}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/mealPlans/foodPicker.test.tsx"
+            ]
+        }
+    ]
+}

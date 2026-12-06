@@ -31,6 +31,11 @@ export interface AgentEvaluationEvidence {
   riskAreas: Array<{ area: ReviewRiskArea; status: ReviewCoverageStatus; evidence: string }>;
   findings: AgentFinding[];
   acceptanceCriteria: Array<{ criterion: string; status: AcceptanceCriterionStatus; evidence: string }>;
+  /**
+   * DEV-0283: a impressão digital do conteúdo próprio do PR em que a etapa aprovou. Gravada pela automação, nunca
+   * pelo modelo; é o que permite reaproveitar a aprovação num commit que só trouxe a master.
+   */
+  contentHash?: string;
 }
 
 export interface AgentResultExpectation {
@@ -147,7 +152,8 @@ export function isAgentEvaluationEvidence(value: unknown): value is AgentEvaluat
     || value.changedFilesReviewed.length > MAX_REVIEW_COVERAGE_FILES
     || value.riskAreas.length > REVIEW_RISK_AREAS.length
     || value.findings.length > 100
-    || value.acceptanceCriteria.length > 100) return false;
+    || value.acceptanceCriteria.length > 100
+    || (value.contentHash !== undefined && (typeof value.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(value.contentHash)))) return false;
   return value.riskAreas.every((entry) => isRecord(entry)
       && REVIEW_RISK_AREAS.includes(entry.area as ReviewRiskArea)
       && ['REVIEWED', 'NOT_APPLICABLE', 'INCONCLUSIVE'].includes(String(entry.status))

@@ -73,3 +73,16 @@ test('retries the pull request diff read and preserves its media type', async ()
   assert.equal(diff, 'diff contents');
   assert.equal(calls, 2);
 });
+
+// DEV-0283: o contador soma cada consulta, inclusive as novas tentativas, para o log da etapa.
+test('the request counter adds every attempt', async () => {
+  const { gitHubRequestCount } = await import('../dist/github-api-client.js');
+  const before = gitHubRequestCount();
+  let calls = 0;
+  await requestGitHubApi(async () => {
+    calls += 1;
+    return calls < 2 ? response({}, 503) : response({ ok: true });
+  }, '/repos/TitoStauffer/fithub', 'test-token');
+  await requestGitHubText(async () => new Response('diff'), '/repos/TitoStauffer/fithub/pulls/1', 'test-token', 'application/vnd.github.diff');
+  assert.equal(gitHubRequestCount() - before, 3);
+});

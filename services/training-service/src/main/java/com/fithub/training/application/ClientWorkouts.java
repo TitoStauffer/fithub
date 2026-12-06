@@ -6,6 +6,7 @@ import com.fithub.training.domain.plan.InvalidPlanException;
 import com.fithub.training.domain.plan.PlanNotFoundException;
 import com.fithub.training.domain.plan.PlanRepository;
 import com.fithub.training.domain.plan.WorkoutPlan;
+import com.fithub.training.domain.session.HistoryFilter;
 import com.fithub.training.domain.session.SessionConflictException;
 import com.fithub.training.domain.session.SessionNotFoundException;
 import com.fithub.training.domain.session.SessionRepository;
@@ -138,7 +139,7 @@ public class ClientWorkouts {
      * Os treinos finalizados do aluno, do mais novo para o mais antigo, em páginas de {@value #HISTORY_PAGE_SIZE}
      * (DEV-0072). O histórico é do aluno: continua depois que o vínculo acaba (BR-06).
      */
-    public History history(String clientAccount, Integer page) {
+    public History history(String clientAccount, Integer page, HistoryFilter filter) {
         int number = page == null ? 0 : page;
         if (number < 0) {
             throw new InvalidPlanException("page", "A página começa em 0.");
@@ -148,8 +149,8 @@ public class ClientWorkouts {
             return new History(List.of(), 0, number, HISTORY_PAGE_SIZE);
         }
         return new History(
-                sessions.finished(clientId, number * HISTORY_PAGE_SIZE, HISTORY_PAGE_SIZE),
-                sessions.countFinished(clientId),
+                sessions.finished(clientId, filter, number * HISTORY_PAGE_SIZE, HISTORY_PAGE_SIZE),
+                sessions.countFinished(clientId, filter),
                 number,
                 HISTORY_PAGE_SIZE);
     }

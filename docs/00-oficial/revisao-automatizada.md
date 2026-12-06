@@ -112,6 +112,48 @@ nas evidências.
   `summarizePnpmLockfile`; teto do diff em
   [agent-stage-cli.ts](../../tools/github-reviewer/src/agent-stage-cli.ts).
 
+## Aprovação reaproveitada (DEV-0283)
+
+Decisão do Tito em 05/12/2026: commit que só traz a `master` não roda o modelo de novo.
+
+- Cada etapa calcula, além do `contextHash`, a `contentHash` do conteúdo próprio do PR
+  ([agent-evidence.ts](../../tools/github-reviewer/src/agent-evidence.ts), `computeAgentContentHash`): título,
+  descrição (com os checkboxes normalizados), diff do PR contra a `master`, lista e conteúdo dos arquivos alterados e
+  AGENTS.md. Commit, base, vault e CI ficam de fora, então ela não muda quando a branch só recebe a `master`.
+- A `contentHash` vai no bloco de evidências do resultado publicado, sempre a calculada pela automação: a que viesse
+  do modelo é descartada (`withContentHash`).
+- Antes de chamar o modelo, o Code Review e o QA procuram o último resultado do bot da etapa num commit anterior
+  ([agent-stage-policy.ts](../../tools/github-reviewer/src/agent-stage-policy.ts), `selectCarriedStageResult`).
+  Ele só é reaproveitado se for aprovação, tiver a mesma `contentHash`, nenhum pedido de ajustes tiver vindo depois
+  e passar na validação de completude do commit atual. Nesse caso, é reemitido no commit novo com o `contextHash`
+  novo e a nota "Aprovação reaproveitada do commit …", e o job registra `model_calls = 0`.
+- Qualquer outra situação roda a revisão completa. Os checks obrigatórios do CI continuam exigidos antes de qualquer
+  etapa.
+- Cada etapa escreve no log "GitHub API: N consultas nesta etapa" (`gitHubRequestCount` do
+  [github-api-client.ts](../../tools/github-reviewer/src/github-api-client.ts)).
+
+## Leituras reaproveitadas pelo QA (DEV-0284)
+
+Decisão do Tito em 05/12/2026: o QA não relê da API o que o Code Review do mesmo run já leu.
+
+- O Code Review grava `agent-review-inputs.json` no próprio artefato (`agent-code-review-<run>`), ao lado do
+  `agent-result.json`. O pacote leva o repositório, o número do PR, o HEAD, a base, o `contextHash`, o sha256 das
+  entradas e as entradas lidas (diff, arquivos, vault, checks e configuração do CI)
+  ([agent-review-inputs-pack.ts](../../tools/github-reviewer/src/agent-review-inputs-pack.ts)). Nada de token ou
+  credencial: só o que já vai ao modelo.
+- O QA recebe o caminho em `REVIEW_INPUTS_PACK_PATH` e relê só o Pull Request. Ele usa o pacote quando o
+  repositório, o PR, o HEAD e a base batem, as entradas estão íntegras e o `contextHash` recalculado com o PR atual é
+  o mesmo do Code Review (`acceptReviewInputsPack`). Descrição alterada depois do Code Review muda a impressão.
+- Sem o pacote, ou com qualquer divergência, o QA lê tudo da API como antes e escreve o motivo no log ("Entradas do
+  Code Review recusadas (outro HEAD): leitura da API."). A conferência da revisão formal do Code Review no mesmo HEAD
+  continua igual.
+- O ganho aparece no "GitHub API: N consultas nesta etapa" do QA.
+- DEV-0286: todas as leituras de entradas passam por `loadReviewInputsReusing`. O Quality Gate e as três publicações
+  recebem o mesmo pacote (`REVIEW_INPUTS_PACK_PATH`), e a conferência final de cada etapa ou publicação reaproveita a
+  leitura feita no início da mesma execução quando o PR, o HEAD e a base são os mesmos. O `contextHash` continua
+  recalculado com o Pull Request relido, então mudança de título, descrição, HEAD ou base é detectada como antes. As
+  publicações também escrevem "GitHub API: N consultas nesta publicação".
+
 ## Cota da API dos agentes (DEV-0274)
 
 O `github.token` do Actions tem 1.000 requisições por hora para o repositório inteiro, divididas com o CI, o

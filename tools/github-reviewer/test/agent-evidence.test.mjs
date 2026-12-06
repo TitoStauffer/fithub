@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentReportMarker, computeAgentContextHash, formatFormalReviewEvidence, hasLaterChangeRequest, latestCurrentFormalReview, parseStoredAgentComment, parseStoredFormalReview } from '../dist/agent-evidence.js';
+import { agentReportMarker, computeAgentContentHash, computeAgentContextHash, storedReportMarker, formatFormalReviewEvidence, hasLaterChangeRequest, latestCurrentFormalReview, parseStoredAgentComment, parseStoredFormalReview } from '../dist/agent-evidence.js';
 import { formatPullRequestReport } from '../dist/github-report-publisher.js';
 
 const sha = 'a'.repeat(40);
@@ -64,4 +64,32 @@ test('checkbox updates preserve evidence while changes to acceptance text invali
   const current = computeAgentContextHash('owner/repo', 1, pr, inputs);
   assert.equal(computeAgentContextHash('owner/repo', 1, { ...pr, body: '- [x] QA aprovado\n- [x] Validar precisão' }, inputs), current);
   assert.notEqual(computeAgentContextHash('owner/repo', 1, { ...pr, body: '- [x] QA aprovado\n- [x] Remover precisão' }, inputs), current);
+});
+
+// DEV-0283: a impressão do conteúdo próprio do PR não muda quando a branch só recebe a master.
+test('the content hash ignores the commit, the base and the context, and follows the PR content', () => {
+  const pr = { title: 'T', body: '- [x] item\nTexto', head: { sha: 'a'.repeat(40) }, base: { ref: 'master', sha: 'b'.repeat(40) } };
+  const inputs = { diff: 'diff A', changedFiles: ['a.ts'], repositoryInstructions: 'rules', sourceFiles: [{ path: 'a.ts', revision: 'a'.repeat(40), content: 'x' }], vaultContext: [{ path: 'v.md', revision: 'r', content: 'v1' }] };
+  const current = computeAgentContentHash('owner/repo', 1, pr, inputs);
+  assert.match(current, /^[a-f0-9]{64}$/);
+  const merged = { ...pr, head: { sha: 'c'.repeat(40) }, base: { ref: 'master', sha: 'd'.repeat(40) }, body: '- [ ] item\nTexto' };
+  const mergedInputs = { ...inputs, sourceFiles: [{ path: 'a.ts', revision: 'c'.repeat(40), content: 'x' }], vaultContext: [{ path: 'v.md', revision: 's', content: 'v2' }] };
+  assert.equal(computeAgentContentHash('owner/repo', 1, merged, mergedInputs), current);
+  for (const [label, changedPr, changedInputs] of [
+    ['título', { ...pr, title: 'U' }, inputs],
+    ['descrição', { ...pr, body: 'outra' }, inputs],
+    ['diff', pr, { ...inputs, diff: 'diff B' }],
+    ['arquivos', pr, { ...inputs, changedFiles: ['b.ts'] }],
+    ['conteúdo', pr, { ...inputs, sourceFiles: [{ path: 'a.ts', revision: 'a'.repeat(40), content: 'y' }] }],
+    ['regras', pr, { ...inputs, repositoryInstructions: 'other' }],
+  ]) assert.notEqual(computeAgentContentHash('owner/repo', 1, changedPr, changedInputs), current, label);
+  assert.notEqual(computeAgentContentHash('owner/repo', 2, pr, inputs), current, 'outro PR');
+});
+
+test('the stored report marker gives the stage, the commit and the context of the first line only', () => {
+  const marker = agentReportMarker('qa', 'a'.repeat(40), 'b'.repeat(64));
+  assert.deepEqual(storedReportMarker(`${marker}\nresto`), { stage: 'qa', sha: 'a'.repeat(40), ctx: 'b'.repeat(64) });
+  assert.equal(storedReportMarker(`texto\n${marker}\n`), undefined);
+  assert.equal(storedReportMarker(agentReportMarker('qa', 'a'.repeat(40)) + '\n'), undefined);
+  assert.equal(storedReportMarker(undefined), undefined);
 });

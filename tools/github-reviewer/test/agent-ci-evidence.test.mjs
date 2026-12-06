@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { loadActionsEvidence, loadCiSnapshots, projectCiSnapshot } from '../dist/agent-ci-evidence.js';
+import { loadActionsEvidence, loadCiSnapshots, MISSING_CI_SNAPSHOT, projectCiSnapshot } from '../dist/agent-ci-evidence.js';
 import { fingerprintAgentReviewInputs, loadAgentReviewInputs } from '../dist/agent-review-inputs.js';
 import { buildPrompt } from '../dist/codex-cli-agent.js';
 import { detectPullRequestPromptInjection } from '../dist/prompt-injection-guard.js';
@@ -351,5 +351,39 @@ test('projects only known CI snapshot kinds and refuses the rest', () => {
   assert.deepEqual(JSON.parse(projectCiSnapshot('package.json', JSON.stringify({ scripts: { test: 'x' }, dependencies: { a: '1' } }))), { scripts: { test: 'x' } });
   for (const path of ['pom.xml', 'tools/repo-checks/sub/x.mjs', 'tools/github-reviewer/src/cli.mjs', 'tools/repo-checks/x.js', '.env']) {
     assert.throws(() => projectCiSnapshot(path, 'conteúdo'), /no projection/, path);
+  }
+});
+
+// DEV-0275: branch anterior à inclusão de um arquivo na lista de snapshots não aborta o Code Review.
+function withContentStatus(path, status) {
+  const base = fakeFetch();
+  return async (url, options) => (new URL(url).pathname.endsWith(`/contents/${path}`)
+    ? new Response('sensitive response body', { status })
+    : base(url, options));
+}
+
+test('a snapshot file missing at the PR head enters as missing, explicitly, and the others still load', async () => {
+  const missingPath = 'tools/repo-checks/check-fragile-asserts.mjs';
+  const snapshots = await loadCiSnapshots(withContentStatus(missingPath, 404), 'owner/repo', sha, 'not-a-real-token');
+  const missing = snapshots.find(({ path }) => path === missingPath);
+  assert.equal(missing.missing, true);
+  assert.equal(missing.content, MISSING_CI_SNAPSHOT);
+  assert.match(missing.content, /ARQUIVO AUSENTE NESTE HEAD/);
+  assert.equal(missing.originalSha256, 'missing');
+  assert.equal(missing.headSha, sha);
+  // O ausente não carrega conteúdo de outro arquivo nem do corpo da resposta.
+  assert.doesNotMatch(JSON.stringify(missing), /sensitive response body|script de CI/);
+  const present = snapshots.filter(({ path }) => path !== missingPath);
+  assert.equal(present.length, snapshots.length - 1);
+  assert.ok(present.every((snapshot) => snapshot.missing === undefined && /^[a-f0-9]{64}$/.test(snapshot.originalSha256)));
+});
+
+test('other errors reading a snapshot still fail closed', async () => {
+  for (const status of [401, 403, 422]) {
+    await assert.rejects(
+      loadCiSnapshots(withContentStatus('tools/repo-checks/mutations.mjs', status), 'owner/repo', sha, 'not-a-real-token'),
+      { name: 'GitHubApiError', status },
+      String(status),
+    );
   }
 });

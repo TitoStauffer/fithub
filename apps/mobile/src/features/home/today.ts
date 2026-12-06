@@ -1,4 +1,70 @@
-import type { ActivePlan, MealPlanToday, SessionSummary } from '../../lib/api';
+import type {
+    ActivePlan,
+    ClientWorkoutItem,
+    MealPlanToday,
+    SessionSummary,
+    TrainingProgress,
+} from '../../lib/api';
+
+/** Um exercício do treino de hoje no cartão (DEV-0251): o nome, as séries e a carga da última vez, quando houver. */
+export interface WorkoutLine {
+    key: string;
+    name: string;
+    sets: string;
+    lastLoadKg?: number;
+}
+
+/** Os exercícios da próxima divisão da ficha, na ordem dela, com a carga da última vez de cada um. */
+export function workoutLines(plan: ActivePlan, loads: Record<string, number>): WorkoutLine[] {
+    const division = plan.divisions?.find((each) => each.position === plan.nextDivision);
+    return (division?.items ?? []).map((item, index) => {
+        const id = item.exercise?.id ?? '';
+        return {
+            key: `${index}:${id}`,
+            name: item.exercise?.name ?? 'Exercício',
+            sets: setsText(item),
+            lastLoadKg: id ? loads[id] : undefined,
+        };
+    });
+}
+
+/** As séries e as repetições prescritas: "4 × 10–12", "3 × 12" ou, sem repetições, "3 séries". */
+export function setsText(item: ClientWorkoutItem): string {
+    if (!item.sets) return '';
+    const { repsMin, repsMax } = item;
+    if (repsMin === undefined) return `${item.sets} séries`;
+    const reps = repsMax === undefined || repsMax === repsMin ? `${repsMin}` : `${repsMin}–${repsMax}`;
+    return `${item.sets} × ${reps}`;
+}
+
+/** A carga máxima do último treino de cada exercício no período, pelo id dele. */
+export function lastLoads(progress: TrainingProgress | undefined): Record<string, number> {
+    const loads: Record<string, number> = {};
+    for (const exercise of progress?.exercises ?? []) {
+        const withLoad = (exercise.points ?? []).filter((point) => point.maxLoadKg !== undefined);
+        const last = withLoad[withLoad.length - 1];
+        if (exercise.exerciseId && last?.maxLoadKg !== undefined) loads[exercise.exerciseId] = last.maxLoadKg;
+    }
+    return loads;
+}
+
+/** Quando foi o último treino finalizado: hoje, ontem ou a data, com a letra da divisão. */
+export function lastWorkoutText(sessions: SessionSummary[], now: Date): string {
+    const last = sessions.find((session) => session.finishedAt);
+    if (!last?.finishedAt) return 'Nenhum treino finalizado ainda.';
+    const finished = new Date(last.finishedAt);
+    const dayOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const days = Math.round((dayOf(now) - dayOf(finished)) / 86_400_000);
+    const pad = (value: number) => String(value).padStart(2, '0');
+    const when =
+        days === 0
+            ? 'hoje'
+            : days === 1
+              ? 'ontem'
+              : `${pad(finished.getDate())}/${pad(finished.getMonth() + 1)}`;
+    const which = last.divisionLetter ? ` (Treino ${last.divisionLetter})` : '';
+    return `Último treino: ${when}${which}`;
+}
 
 /** Saudação pelo período do dia, no fuso do aparelho: manhã até 11h59, tarde até 17h59, noite no resto. */
 export function greeting(now: Date, fullName: string | undefined): string {

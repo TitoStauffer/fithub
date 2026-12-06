@@ -162,11 +162,11 @@ describe('planos alimentares do paciente', () => {
 
     it('monta o plano com refeição, alimento e alternativa, mostra os macros e o alerta e publica', async () => {
         const user = userEvent.setup();
-        replies.set('GET /foods?name=arroz&size=10', {
+        replies.set('GET /foods?name=arroz&size=10&sort=relevance', {
             status: 200,
             body: page([{ id: RICE, name: 'Arroz, tipo 1, cozido' }]),
         });
-        replies.set('GET /foods?name=macarr%C3%A3o&size=10', {
+        replies.set('GET /foods?name=macarr%C3%A3o&size=10&sort=relevance', {
             status: 200,
             body: page([{ id: PASTA, name: 'Macarrão, trigo, cozido' }]),
         });
@@ -223,9 +223,9 @@ describe('planos alimentares do paciente', () => {
         await user.type(screen.getByLabelText('Nome do plano'), 'Plano de dezembro');
         await user.type(screen.getByLabelText('Nome da refeição 1'), 'Almoço');
         await user.type(screen.getByLabelText('Horário da refeição 1'), '12:30');
-        await user.type(screen.getByLabelText('Buscar alimento para a refeição 1'), 'arroz');
-        await user.click(screen.getByRole('button', { name: 'Buscar' }));
-        await user.click(await screen.findByRole('button', { name: 'Adicionar Arroz, tipo 1, cozido' }));
+        // A lista aparece enquanto digita (DEV-0261), sem botão de buscar.
+        await user.type(screen.getByLabelText('Alimento: Buscar alimento para a refeição 1'), 'arroz');
+        await user.click(await screen.findByRole('option', { name: /Arroz, tipo 1, cozido/ }));
         const rice = screen.getByRole('article', { name: 'Arroz, tipo 1, cozido' });
         // O alimento é uma linha com divisor dentro da refeição, não um cartão solto (DEV-0216).
         expect(rice).toHaveClass('border-t');
@@ -233,21 +233,17 @@ describe('planos alimentares do paciente', () => {
         await user.clear(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'));
         await user.type(within(rice).getByLabelText('Quantidade de Arroz, tipo 1, cozido'), '150');
         await user.type(
-            within(rice).getByLabelText('Buscar alternativa para Arroz, tipo 1, cozido'),
+            within(rice).getByLabelText('Alimento: Buscar alternativa para Arroz, tipo 1, cozido'),
             'macarrão',
         );
-        await user.click(within(rice).getByRole('button', { name: 'Buscar' }));
-        await user.click(
-            await within(rice).findByRole('button', { name: 'Adicionar Macarrão, trigo, cozido' }),
-        );
+        await user.click(await within(rice).findByRole('option', { name: /Macarrão, trigo, cozido/ }));
         // O próprio alimento principal não entra como alternativa dele.
-        const altSearch = within(rice).getByLabelText('Buscar alternativa para Arroz, tipo 1, cozido');
+        const altSearch = within(rice).getByLabelText(
+            'Alimento: Buscar alternativa para Arroz, tipo 1, cozido',
+        );
         await user.clear(altSearch);
         await user.type(altSearch, 'arroz');
-        await user.click(within(rice).getByRole('button', { name: 'Buscar' }));
-        await user.click(
-            await within(rice).findByRole('button', { name: 'Adicionar Arroz, tipo 1, cozido' }),
-        );
+        await user.click(await within(rice).findByRole('option', { name: /Arroz, tipo 1, cozido/ }));
         await user.clear(within(rice).getByLabelText('Quantidade da alternativa Macarrão, trigo, cozido'));
         const alternativeAmount = within(rice).getByLabelText(
             'Quantidade da alternativa Macarrão, trigo, cozido',

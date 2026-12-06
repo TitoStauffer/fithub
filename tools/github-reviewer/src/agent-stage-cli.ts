@@ -1,14 +1,14 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { AgentStageResult } from './agent-orchestrator.js';
-import { requestGitHubApi } from './github-api-client.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { gitHubRequestCount, requestGitHubApi } from './github-api-client.js';
+import { createReviewInputsPack, loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { extractAcceptanceCriteria, isAgentStageResult, validateAgentResultCompleteness } from './agent-result-validation.js';
-import { computeAgentContextHash, hasLaterChangeRequest, latestCurrentFormalReview } from './agent-evidence.js';
+import { computeAgentContentHash, computeAgentContextHash, hasLaterChangeRequest, latestCurrentFormalReview } from './agent-evidence.js';
 import { executeCodexAgent, type CheckSummary, type FormalCodeReviewEvidence } from './codex-cli-agent.js';
 import { executeClaudeAgent } from './claude-cli-agent.js';
 import { resolveAgentRuntime } from './agent-runtime.js';
-import { evaluateDeterministicQualityGate, mayRetryInconclusive, selectReusableStageResult, type StageEvidenceContext } from './agent-stage-policy.js';
+import { evaluateDeterministicQualityGate, mayRetryInconclusive, normalizeCodeReviewHeading, selectCarriedStageResult, selectReusableStageResult, withContentHash, type StageEvidenceContext } from './agent-stage-policy.js';
 import { resolveWorkflowEvent } from './workflow-event.js';
 import { createInjectionBlockedResult, detectPullRequestPromptInjection } from './prompt-injection-guard.js';
 import { assertPullRequestContainsBase } from './branch-freshness.js';
@@ -20,6 +20,9 @@ try {
   const message = error instanceof Error ? error.message : 'Agent stage could not complete.';
   process.stderr.write(`${message}\n`);
   process.exitCode = 2;
+} finally {
+  // DEV-0283: a cota do App é por hora; o log de cada etapa diz quanto ela gastou.
+  process.stdout.write(`GitHub API: ${gitHubRequestCount()} consultas nesta etapa.\n`);
 }
 
 async function main(): Promise<void> {
@@ -53,7 +56,9 @@ async function main(): Promise<void> {
   }
   await assertPullRequestContainsBase(fetch, repository, pullRequest, token);
 
-  const reviewInputs = await loadAgentReviewInputs(fetch, repository, prNumber, pullRequest, token);
+  // DEV-0284/DEV-0286: QA e Quality Gate usam as entradas que o Code Review deste run já leu, conferidas contra o PR
+  // relido acima; a conferência final da etapa reaproveita a leitura desta execução.
+  const reviewInputs = await loadReviewInputsReusing(fetch, repository, prNumber, pullRequest, token);
   const { diff, changedFiles, reviewCoverageFiles, checks, checkRuns, repositoryInstructions, sourceFiles, vaultContext, ciConfiguration } = reviewInputs;
   const acceptanceCriteria = extractAcceptanceCriteria(stringValue(pullRequest.body) ?? '');
   // Classified from the API's changed-file list inside the privileged job. The light track skips QA,
@@ -65,6 +70,11 @@ async function main(): Promise<void> {
   assertRequiredChecksPassed(checks);
 
   const contextHash = computeAgentContextHash(repository, prNumber, pullRequest, reviewInputs);
+  const contentHash = computeAgentContentHash(repository, prNumber, pullRequest, reviewInputs);
+  if (stage === 'codeReview') {
+    const pack = createReviewInputsPack(repository, prNumber, pullRequest, reviewInputs, contextHash);
+    await writeFile(resolve(required('GITHUB_WORKSPACE'), 'agent-review-inputs.json'), JSON.stringify(pack), 'utf8');
+  }
   if (detectPullRequestPromptInjection({
     title: stringValue(pullRequest.title) ?? '',
     body: stringValue(pullRequest.body) ?? '',
@@ -113,6 +123,17 @@ async function main(): Promise<void> {
     return;
   }
 
+  // DEV-0283: commit que só trouxe a master reaproveita a aprovação do conteúdo idêntico, sem chamar o modelo.
+  const carriedResult = await readCarriedResult(stage, prNumber, repository, token, { ...evidenceContext, contentHash });
+  if (carriedResult) {
+    await verifyHeadUnchanged(prNumber, resolution.headSha, repository, token);
+    await verifyContextUnchanged(prNumber, repository, token, pullRequest, resolution.headSha, contextHash);
+    if (stage !== 'codeReview') await readFormalReviewEvidence(prNumber, resolution.headSha, repository, token, contextHash, reviewCoverageFiles, acceptanceCriteria);
+    await writeStageResult(carriedResult, prNumber, 'carried');
+    process.exitCode = 0;
+    return;
+  }
+
   const context = {
     repository,
     pullRequestNumber: prNumber,
@@ -145,7 +166,9 @@ async function main(): Promise<void> {
     vaultContext,
     sourceFiles,
   });
-  const result = { ...modelResult, contextHash };
+  // A impressão do conteúdo é sempre a calculada aqui: a que viesse do modelo é descartada.
+  // DEV-0285: título com dois-pontos e a mesma decisão não trava a publicação da revisão formal.
+  const result = normalizeCodeReviewHeading(withContentHash({ ...modelResult, contextHash }, contentHash));
   await verifyHeadUnchanged(prNumber, resolution.headSha, repository, token);
   await verifyContextUnchanged(prNumber, repository, token, pullRequest, resolution.headSha, contextHash);
   if (stage !== 'codeReview') await readFormalReviewEvidence(prNumber, resolution.headSha, repository, token, contextHash, reviewCoverageFiles, acceptanceCriteria);
@@ -153,7 +176,7 @@ async function main(): Promise<void> {
   process.exitCode = result.decision === 'APPROVED' ? 0 : result.decision === 'CHANGES_REQUESTED' ? 1 : 2;
 }
 
-async function writeStageResult(result: AgentStageResult, prNumber: number, source: 'model' | 'reused' | 'deterministic'): Promise<void> {
+async function writeStageResult(result: AgentStageResult, prNumber: number, source: 'model' | 'reused' | 'carried' | 'deterministic'): Promise<void> {
   await writeFile(resolve(required('GITHUB_WORKSPACE'), 'agent-result.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8');
   await writeWorkflowOutput('decision', result.decision);
   await writeWorkflowOutput('commit_sha', result.commitSha);
@@ -169,6 +192,16 @@ async function readReusableResult(stage: 'codeReview' | 'qa', prNumber: number, 
     ? await githubJsonPages<Array<Record<string, unknown>>>(`/repos/${repository}/pulls/${prNumber}/reviews`, token) : [];
   const comments = await githubJsonPages<Array<Record<string, unknown>>>(`/repos/${repository}/issues/${prNumber}/comments`, token);
   return selectReusableStageResult(stage, context, reviews, comments);
+}
+
+async function readCarriedResult(stage: 'codeReview' | 'qa', prNumber: number, repository: string, token: string, context: StageEvidenceContext & { contentHash: string }): Promise<AgentStageResult | undefined> {
+  const [reviews, comments] = await Promise.all([
+    githubJsonPages<Array<Record<string, unknown>>>(`/repos/${repository}/pulls/${prNumber}/reviews`, token),
+    stage === 'qa'
+      ? githubJsonPages<Array<Record<string, unknown>>>(`/repos/${repository}/issues/${prNumber}/comments`, token)
+      : Promise.resolve([]),
+  ]);
+  return selectCarriedStageResult(stage, context, reviews, comments);
 }
 
 async function readPriorResults(
@@ -228,7 +261,7 @@ async function verifyContextUnchanged(
     || stringValue(asRecord(currentPr.base)?.sha) !== stringValue(asRecord(initialPr.base)?.sha)) {
     throw new Error('Pull Request metadata changed during agent evaluation.');
   }
-  const currentInputs = await loadAgentReviewInputs(fetch, repository, prNumber, currentPr, token);
+  const currentInputs = await loadReviewInputsReusing(fetch, repository, prNumber, currentPr, token);
   if (computeAgentContextHash(repository, prNumber, currentPr, currentInputs) !== expectedContextHash) {
     throw new Error('Pull Request review inputs changed during agent evaluation.');
   }

@@ -120,13 +120,13 @@ tela de antes; as abas entram no topo dela pelo contexto `ScreenTop` do `Screen`
 "Treino". Abre em Hoje e lembra a última seção enquanto a sessão estiver aberta. Os atalhos de outras abas (Hoje,
 Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como aba, com o estado de selecionada.
 
-| Aba      | Pilha                                                                                                       |
-| -------- | ----------------------------------------------------------------------------------------------------------- |
-| Hoje     | Saudação, o aviso de serviço fora do ar (só quando falha) e os atalhos para o treino e as refeições de hoje |
-| Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes           |
-| Dieta    | Refeições de hoje e o registro da refeição                                                                  |
-| Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo      |
-| Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"  |
+| Aba      | Pilha                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| Hoje     | Saudação, o resumo do treino (DEV-0251), o aviso de serviço fora do ar e os atalhos do treino e das refeições |
+| Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes             |
+| Dieta    | Refeições de hoje e o registro da refeição                                                                    |
+| Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo        |
+| Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"    |
 
 - O link de convite abre o aceite na aba Perfil. Se chegar antes do cadastro do perfil, abre depois dele.
 - O treino de hoje e as refeições de hoje remontam quando voltam a ficar visíveis, para reler a API depois da sessão,
@@ -183,6 +183,9 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 ## Registro por série (DEV-0071)
 
+- No topo, a lista dos exercícios com o estado de cada um (DEV-0252): "Feito" (check e nome riscado), "Agora" (cartão
+  com borda no destaque) e "A fazer" (círculo vazio), sempre com a etiqueta escrita e o rótulo para o leitor de tela
+  ("Remada curvada, agora, série 2 de 4"). Tocar num exercício leva até ele.
 - "Começar" ou "Continuar treino" abre o registro: cada série vem preenchida com o último treino do exercício (a mesma
   série, ou a última feita) ou, sem ele, com o prescrito (na faixa 8–12, o mínimo; sem carga sugerida, 0). "Confirmar"
   grava com um toque; os campos permitem ajustar antes.

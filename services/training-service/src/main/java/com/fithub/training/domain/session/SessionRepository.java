@@ -25,11 +25,14 @@ public interface SessionRepository {
     /** A sessão aberta da ficha, se houver. */
     Optional<WorkoutSession> open(UUID planId);
 
-    /** As sessões finalizadas do aluno, da mais nova para a mais antiga, a partir de {@code offset} (DEV-0072). */
-    List<FinishedSummary> finished(UUID clientId, int offset, int limit);
+    /**
+     * As sessões finalizadas do aluno que passam no filtro (DEV-0282), da mais nova para a mais antiga, a partir de
+     * {@code offset} (DEV-0072).
+     */
+    List<FinishedSummary> finished(UUID clientId, HistoryFilter filter, int offset, int limit);
 
-    /** Quantas sessões finalizadas o aluno tem. */
-    long countFinished(UUID clientId);
+    /** Quantas sessões finalizadas do aluno passam no filtro. */
+    long countFinished(UUID clientId, HistoryFilter filter);
 
     /**
      * Resumo de um treino feito, para o histórico: a ficha e o treino na versão da sessão, e quantas séries teve.

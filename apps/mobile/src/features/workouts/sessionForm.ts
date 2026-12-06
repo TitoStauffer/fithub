@@ -1,4 +1,33 @@
 import type { RecordedSet, SessionItem } from '../../lib/api';
+import { formatKg, setsAndReps } from './workoutsApi';
+
+/**
+ * O estado de um exercício na sessão (DEV-0252): feito (todas as séries registradas), agora (o que está na tela) ou a
+ * fazer. A tela mostra cada um com forma e texto, não só com a cor.
+ */
+export type ExerciseState = 'done' | 'current' | 'todo';
+
+/** A etiqueta de cada estado, também lida pelo leitor de tela. */
+export const EXERCISE_STATE_LABELS: Record<ExerciseState, string> = {
+    done: 'Feito',
+    current: 'Agora',
+    todo: 'A fazer',
+};
+
+export function exerciseState(item: SessionItem, current: boolean): ExerciseState {
+    const sets = item.sets ?? 0;
+    if (sets > 0 && (item.recorded?.length ?? 0) >= sets) return 'done';
+    return current ? 'current' : 'todo';
+}
+
+/** O detalhe do exercício no estado: as séries feitas, a série da vez ou o prescrito, com a carga quando houver. */
+export function exerciseDetail(item: SessionItem, state: ExerciseState): string {
+    const sets = item.sets ?? 0;
+    const recorded = item.recorded?.length ?? 0;
+    if (state === 'done') return `${recorded} de ${sets} séries`;
+    if (state === 'current') return `série ${Math.min(recorded + 1, sets)} de ${sets}`;
+    return [setsAndReps(item), item.loadKg == null ? '' : formatKg(item.loadKg)].filter(Boolean).join(' · ');
+}
 
 /** Valores da série como a tela mostra: texto, para o aluno poder ajustar. */
 export interface SetDraft {
