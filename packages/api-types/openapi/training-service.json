@@ -341,6 +341,13 @@
           },
           "maxLoad" : {
             "$ref" : "#/components/schemas/RecordMark"
+          },
+          "previousMaxLoads" : {
+            "description" : "As maiores cargas anteriores (DEV-0282): cada dia em que a maior carga subiu antes da atual, da mais nova para a mais antiga, até 5; vazia na primeira marca.",
+            "items" : {
+              "$ref" : "#/components/schemas/RecordMark"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -2970,7 +2977,7 @@
     },
     "/me/sessions" : {
       "get" : {
-        "description" : "Páginas de 20, a partir de 0. Continua depois que o vínculo acaba (BR-06).",
+        "description" : "Páginas de 20, a partir de 0, com filtros opcionais pela divisão e por um exercício registrado (DEV-0282). Continua depois que o vínculo acaba (BR-06).",
         "operationId" : "listMySessions",
         "parameters" : [ {
           "description" : "Página, a partir de 0.",
@@ -2979,6 +2986,22 @@
           "required" : false,
           "schema" : {
             "default" : "0",
+            "type" : "string"
+          }
+        }, {
+          "description" : "A letra da divisão (A a Z).",
+          "in" : "query",
+          "name" : "division",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Trecho do nome de um exercício registrado no treino, sem diferenciar acentos.",
+          "in" : "query",
+          "name" : "exercise",
+          "required" : false,
+          "schema" : {
             "type" : "string"
           }
         } ],
@@ -3001,7 +3024,7 @@
                 }
               }
             },
-            "description" : "Página negativa."
+            "description" : "Página negativa, divisão que não é uma letra ou nome buscado acima de 120 caracteres; o campo vem em errors."
           },
           "403" : {
             "content" : {

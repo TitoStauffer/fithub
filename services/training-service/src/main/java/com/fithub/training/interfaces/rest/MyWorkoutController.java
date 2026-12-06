@@ -8,6 +8,7 @@ import com.fithub.training.domain.plan.PlanItem;
 import com.fithub.training.domain.plan.PlanNotFoundException;
 import com.fithub.training.domain.plan.PlanVersion;
 import com.fithub.training.domain.plan.WorkoutPlan;
+import com.fithub.training.domain.session.HistoryFilter;
 import com.fithub.training.domain.session.SessionConflictException;
 import com.fithub.training.domain.session.SessionNotFoundException;
 import com.fithub.training.domain.session.SessionRepository;
@@ -263,12 +264,16 @@ class MyWorkoutController {
     @Operation(
             operationId = "listMySessions",
             summary = "Histórico: os treinos finalizados do aluno, do mais novo para o mais antigo",
-            description = "Páginas de 20, a partir de 0. Continua depois que o vínculo acaba (BR-06).",
+            description =
+                    "Páginas de 20, a partir de 0, com filtros opcionais pela divisão e por um exercício registrado"
+                            + " (DEV-0282). Continua depois que o vínculo acaba (BR-06).",
             responses = {
                 @ApiResponse(responseCode = "200", description = "Página do histórico."),
                 @ApiResponse(
                         responseCode = "400",
-                        description = "Página negativa.",
+                        description =
+                                "Página negativa, divisão que não é uma letra ou nome buscado acima de 120 caracteres;"
+                                        + " o campo vem em errors.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -285,8 +290,13 @@ class MyWorkoutController {
             @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Página, a partir de 0.", schema = @Schema(defaultValue = "0"))
                     @RequestParam(required = false)
-                    Integer page) {
-        ClientWorkouts.History history = clientWorkouts.history(jwt.getSubject(), page);
+                    Integer page,
+            @Parameter(description = "A letra da divisão (A a Z).") @RequestParam(required = false) String division,
+            @Parameter(description = "Trecho do nome de um exercício registrado no treino, sem diferenciar acentos.")
+                    @RequestParam(required = false)
+                    String exercise) {
+        ClientWorkouts.History history =
+                clientWorkouts.history(jwt.getSubject(), page, new HistoryFilter(division, exercise));
         return new HistoryResponse(
                 history.items().stream().map(SessionSummaryResponse::of).toList(),
                 history.total(),

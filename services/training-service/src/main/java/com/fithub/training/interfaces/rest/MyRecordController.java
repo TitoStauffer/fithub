@@ -81,7 +81,13 @@ class MyRecordController {
 
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Por Epley, só de 1 a 12 repetições; ausente sem marca nessa faixa.")
-            MarkResponse estimatedOneRepMax) {
+            MarkResponse estimatedOneRepMax,
+
+            @Schema(
+                    description =
+                            "As maiores cargas anteriores (DEV-0282): cada dia em que a maior carga subiu antes da"
+                                    + " atual, da mais nova para a mais antiga, até 5; vazia na primeira marca.")
+            List<MarkResponse> previousMaxLoads) {
 
         static List<ExerciseRecordsResponse> of(ClientRecords.Records records) {
             Map<UUID, Exercise> exercises = records.exercises();
@@ -92,7 +98,10 @@ class MyRecordController {
                                     ? exercises.get(entry.exerciseId()).name()
                                     : "Exercício indisponível",
                             MarkResponse.of(entry.maxLoad()),
-                            entry.estimatedOneRepMax().map(MarkResponse::of).orElse(null)))
+                            entry.estimatedOneRepMax().map(MarkResponse::of).orElse(null),
+                            entry.previousMaxLoads().stream()
+                                    .map(MarkResponse::of)
+                                    .toList()))
                     .toList();
         }
     }

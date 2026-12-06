@@ -351,7 +351,7 @@ export interface paths {
         };
         /**
          * Histórico: os treinos finalizados do aluno, do mais novo para o mais antigo
-         * @description Páginas de 20, a partir de 0. Continua depois que o vínculo acaba (BR-06).
+         * @description Páginas de 20, a partir de 0, com filtros opcionais pela divisão e por um exercício registrado (DEV-0282). Continua depois que o vínculo acaba (BR-06).
          */
         get: operations["listMySessions"];
         put?: never;
@@ -715,6 +715,8 @@ export interface components {
             exerciseId?: string;
             exerciseName?: string;
             maxLoad?: components["schemas"]["RecordMark"];
+            /** @description As maiores cargas anteriores (DEV-0282): cada dia em que a maior carga subiu antes da atual, da mais nova para a mais antiga, até 5; vazia na primeira marca. */
+            previousMaxLoads?: components["schemas"]["RecordMark"][];
         };
         /** @description Ficha publicada que vence no período ou já venceu. */
         ExpiringPlan: {
@@ -2529,6 +2531,10 @@ export interface operations {
             query?: {
                 /** @description Página, a partir de 0. */
                 page?: string;
+                /** @description A letra da divisão (A a Z). */
+                division?: string;
+                /** @description Trecho do nome de um exercício registrado no treino, sem diferenciar acentos. */
+                exercise?: string;
             };
             header?: never;
             path?: never;
@@ -2545,7 +2551,7 @@ export interface operations {
                     "application/json": components["schemas"]["SessionHistoryPage"];
                 };
             };
-            /** @description Página negativa. */
+            /** @description Página negativa, divisão que não é uma letra ou nome buscado acima de 120 caracteres; o campo vem em errors. */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -764,4 +764,28 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
                     .hasMessageContaining(row.constraint());
         }
     }
+
+    // DEV-0282: cada recorde traz as maiores cargas anteriores, da mais nova para a mais antiga.
+    @Test
+    void recordsCarryThePreviousMaxLoadsFromNewestToOldest() throws Exception {
+        for (String[] earlier : new String[][] {{"90", "10"}, {"85", "7"}, {"95", "5"}}) {
+            mvc.perform(post("/me/records")
+                            .header("Authorization", clientToken())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(manualRecord(squat, earlier[0], 1, TODAY.minusDays(Integer.parseInt(earlier[1])))))
+                    .andExpect(status().isCreated());
+        }
+        UUID session = startSession(publishedPlan());
+        record(session, UUID.randomUUID(), set(0, 1, "100", 1));
+
+        mvc.perform(get("/me/records").header("Authorization", clientToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].maxLoad.valueKg").value(100.0))
+                // 85 kg veio depois dos 90 e não subiu a maior carga: fica de fora.
+                .andExpect(jsonPath("$[0].previousMaxLoads.length()").value(2))
+                .andExpect(jsonPath("$[0].previousMaxLoads[0].valueKg").value(95.0))
+                .andExpect(jsonPath("$[0].previousMaxLoads[0].date")
+                        .value(TODAY.minusDays(5).toString()))
+                .andExpect(jsonPath("$[0].previousMaxLoads[1].valueKg").value(90.0));
+    }
 }
