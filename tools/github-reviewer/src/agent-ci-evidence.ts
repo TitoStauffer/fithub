@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { requestGitHubApi } from './github-api-client.js';
+import { GitHubApiError, requestGitHubApi } from './github-api-client.js';
 import { CI_SNAPSHOT_PATHS, CI_WORKFLOW_PATH } from './repository-policy.js';
 
 export const ACTIONS_APP_ID = 15368;
@@ -37,7 +37,12 @@ export interface AgentCiSnapshot {
   headSha: string;
   originalSha256: string;
   content: string;
+  /** DEV-0275: o arquivo da lista não existe neste HEAD (branch anterior à inclusão dele na lista). */
+  missing?: true;
 }
+
+/** Texto que o modelo vê no lugar do arquivo ausente: o snapshot falta, e o CI do próprio HEAD é a prova do que rodou. */
+export const MISSING_CI_SNAPSHOT = 'ARQUIVO AUSENTE NESTE HEAD: a branch é anterior à inclusão deste arquivo na lista de snapshots. Não há conteúdo para avaliar; a prova do que rodou é só o CI deste HEAD.';
 
 export function unavailableActionsEvidence(): AgentActionsEvidence {
   return { availability: 'unavailable', reason: 'Verified GitHub Actions job evidence is unavailable.' };
@@ -117,9 +122,17 @@ export async function loadCiSnapshots(fetchImpl: typeof fetch, repository: strin
   const snapshots: AgentCiSnapshot[] = [];
   // FitHub (DEV-0118): só os arquivos que existem neste repositório (repository-policy.ts).
   for (const path of CI_SNAPSHOT_PATHS) {
-    const payload = await requestGitHubApi<Record<string, unknown>>(
-      fetchImpl, `/repos/${repository}/contents/${path}?ref=${headSha}`, token, { maxResponseBytes: MAX_RESPONSE_BYTES },
-    );
+    let payload: Record<string, unknown>;
+    try {
+      payload = await requestGitHubApi<Record<string, unknown>>(
+        fetchImpl, `/repos/${repository}/contents/${path}?ref=${headSha}`, token, { maxResponseBytes: MAX_RESPONSE_BYTES },
+      );
+    } catch (error) {
+      // Só o 404 do arquivo vira "ausente"; cota, permissão, 5xx e o resto continuam falhando fechado.
+      if (!(error instanceof GitHubApiError) || error.status !== 404) throw error;
+      snapshots.push({ path, headSha, originalSha256: 'missing', content: MISSING_CI_SNAPSHOT, missing: true });
+      continue;
+    }
     if (payload.encoding !== 'base64' || typeof payload.content !== 'string') throw new Error('Could not read the CI configuration snapshot.');
     const original = Buffer.from(payload.content.replace(/\s/g, ''), 'base64').toString('utf8');
     if (Buffer.byteLength(original, 'utf8') > MAX_SNAPSHOT_BYTES || original.includes('\0')) throw new Error('CI configuration snapshot exceeds the supported source size or format.');
