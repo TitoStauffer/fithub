@@ -2,7 +2,8 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { AgentStageResult } from './agent-orchestrator.js';
 import { gitHubRequestCount, requestGitHubApi } from './github-api-client.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { loadAgentReviewInputs, type AgentReviewInputs } from './agent-review-inputs.js';
+import { acceptReviewInputsPack, createReviewInputsPack } from './agent-review-inputs-pack.js';
 import { extractAcceptanceCriteria, isAgentStageResult, validateAgentResultCompleteness } from './agent-result-validation.js';
 import { computeAgentContentHash, computeAgentContextHash, hasLaterChangeRequest, latestCurrentFormalReview } from './agent-evidence.js';
 import { executeCodexAgent, type CheckSummary, type FormalCodeReviewEvidence } from './codex-cli-agent.js';
@@ -56,7 +57,9 @@ async function main(): Promise<void> {
   }
   await assertPullRequestContainsBase(fetch, repository, pullRequest, token);
 
-  const reviewInputs = await loadAgentReviewInputs(fetch, repository, prNumber, pullRequest, token);
+  // DEV-0284: o QA usa as entradas que o Code Review deste run já leu, conferidas contra o PR relido acima.
+  const reviewInputs = (stage === 'qa' ? await readReviewInputsPack(repository, prNumber, pullRequest) : undefined)
+    ?? await loadAgentReviewInputs(fetch, repository, prNumber, pullRequest, token);
   const { diff, changedFiles, reviewCoverageFiles, checks, checkRuns, repositoryInstructions, sourceFiles, vaultContext, ciConfiguration } = reviewInputs;
   const acceptanceCriteria = extractAcceptanceCriteria(stringValue(pullRequest.body) ?? '');
   // Classified from the API's changed-file list inside the privileged job. The light track skips QA,
@@ -69,6 +72,10 @@ async function main(): Promise<void> {
 
   const contextHash = computeAgentContextHash(repository, prNumber, pullRequest, reviewInputs);
   const contentHash = computeAgentContentHash(repository, prNumber, pullRequest, reviewInputs);
+  if (stage === 'codeReview') {
+    const pack = createReviewInputsPack(repository, prNumber, pullRequest, reviewInputs, contextHash);
+    await writeFile(resolve(required('GITHUB_WORKSPACE'), 'agent-review-inputs.json'), JSON.stringify(pack), 'utf8');
+  }
   if (detectPullRequestPromptInjection({
     title: stringValue(pullRequest.title) ?? '',
     body: stringValue(pullRequest.body) ?? '',
@@ -178,6 +185,27 @@ async function writeStageResult(result: AgentStageResult, prNumber: number, sour
   await writeWorkflowOutput('model_calls', source === 'model' ? '1' : '0');
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Agent execution\n- Stage: ${result.stage}\n- Result: ${result.decision}\n- Source: ${source}\n- Model calls: ${source === 'model' ? 1 : 0}\n`);
   process.stdout.write(`Prepared ${result.stage} ${result.decision} result for PR #${prNumber} at the expected SHA.\n`);
+}
+
+async function readReviewInputsPack(repository: string, prNumber: number, pullRequest: Record<string, unknown>): Promise<AgentReviewInputs | undefined> {
+  const path = process.env.REVIEW_INPUTS_PACK_PATH;
+  let raw: unknown;
+  try {
+    raw = path ? JSON.parse(await readFile(path, 'utf8')) : undefined;
+  } catch {
+    raw = undefined;
+  }
+  if (raw === undefined) {
+    process.stdout.write('Entradas do Code Review indisponíveis: leitura da API.\n');
+    return undefined;
+  }
+  const accepted = acceptReviewInputsPack(raw, repository, prNumber, pullRequest);
+  if ('reason' in accepted) {
+    process.stdout.write(`Entradas do Code Review recusadas (${accepted.reason}): leitura da API.\n`);
+    return undefined;
+  }
+  process.stdout.write('Entradas do Code Review reaproveitadas no mesmo commit.\n');
+  return accepted.inputs;
 }
 
 async function readReusableResult(stage: 'codeReview' | 'qa', prNumber: number, repository: string, token: string, context: StageEvidenceContext): Promise<AgentStageResult | undefined> {

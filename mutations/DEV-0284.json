@@ -1,0 +1,159 @@
+{
+    "issue": "DEV-0284",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Pacote de outra versão é aceito",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (!pack || pack.version !== 1) return { reason: 'versão desconhecida' };",
+            "replace": "if (!pack) return { reason: 'versão desconhecida' };",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Pacote de outro repositório é aceito",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (pack.repository !== repository || pack.pullRequestNumber !== pullRequestNumber)",
+            "replace": "if (pack.pullRequestNumber !== pullRequestNumber)",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Pacote de outro PR é aceito",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (pack.repository !== repository || pack.pullRequestNumber !== pullRequestNumber)",
+            "replace": "if (pack.repository !== repository)",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Pacote de outro HEAD é aceito",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (!headSha || pack.headSha !== headSha) return { reason: 'outro HEAD' };",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Pacote de outra base é aceito",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (!baseSha || pack.baseSha !== baseSha) return { reason: 'outra base' };",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Entradas mal formadas são aceitas",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (!isReviewInputs(pack.reviewInputs)) return { reason: 'entradas mal formadas' };",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Arquivo com revisão desconhecida passa na forma",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "\n      && (snapshot.revision === 'head' || snapshot.revision === 'base');",
+            "replace": ";",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Entradas alteradas depois de gravadas são aceitas",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "if (pack.inputsSha256 !== sha256(JSON.stringify(pack.reviewInputs))) return { reason: 'entradas alteradas' };",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Impressão diferente do PR atual é aceita",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "\n    || computeAgentContextHash(repository, pullRequestNumber, pullRequest, pack.reviewInputs) !== pack.contextHash) {",
+            "replace": ") {",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O Code Review não envia o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "            agent-result.json\n            agent-review-inputs.json\n",
+            "replace": "            agent-result.json\n",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O QA não recebe o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}
