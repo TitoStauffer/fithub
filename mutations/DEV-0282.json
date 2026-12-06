@@ -1,0 +1,285 @@
+{
+    "issue": "DEV-0282",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Divisão que não é uma letra passa",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/session/HistoryFilter.java",
+            "find": "if (division != null && !division.matches(\"[A-Z]\")) {",
+            "replace": "if (division != null && division.isEmpty()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Divisão em minúscula não é aceita",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/session/HistoryFilter.java",
+            "find": "division.strip().toUpperCase(java.util.Locale.ROOT)",
+            "replace": "division.strip()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Nome buscado sem limite",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/session/HistoryFilter.java",
+            "find": "if (exercise != null && exercise.length() > MAX_EXERCISE_LENGTH) {",
+            "replace": "if (exercise != null && exercise.length() > Integer.MAX_VALUE) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Limite recusa 120 caracteres",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/session/HistoryFilter.java",
+            "find": "if (exercise != null && exercise.length() > MAX_EXERCISE_LENGTH) {",
+            "replace": "if (exercise != null && exercise.length() >= MAX_EXERCISE_LENGTH) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Filtro de divisão ignorado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSessionRepository.java",
+            "find": "and (cast(:division as text) is null or d.letter = cast(:division as text))",
+            "replace": "and (cast(:division as text) is null or d.letter is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Filtro de exercício ignorado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSessionRepository.java",
+            "find": "                    and e.search_name like '%' || fold_search(cast(:exercise as text)) || '%' escape",
+            "replace": "                    and (cast(:exercise as text) is not null or e.search_name like '%' || fold_search(cast(:exercise as text)) || '%') and '' like '' escape",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Busca diferencia acento",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSessionRepository.java",
+            "find": "e.search_name like '%' || fold_search(cast(:exercise as text)) || '%'",
+            "replace": "e.search_name like '%' || lower(cast(:exercise as text)) || '%'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "% vira curinga",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSessionRepository.java",
+            "find": ".replace(\"%\", \"\\\\%\")",
+            "replace": ".replace(\"%\", \"%\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O total ignora o filtro",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcSessionRepository.java",
+            "find": "                        where ws.client_id = :clientId and ws.finished_at is not null\n                        \"\"\" + FILTER)",
+            "replace": "                        where ws.client_id = :clientId and ws.finished_at is not null\n                        \"\"\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A marca atual entra nas anteriores",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/record/PersonalRecords.java",
+            "find": "new ArrayList<>(rises.subList(0, rises.size() - 1))",
+            "replace": "new ArrayList<>(rises)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PersonalRecordsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Marca que não subiu a maior carga entra",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/record/PersonalRecords.java",
+            "find": "if (top == null || performance.loadKg().compareTo(top) > 0) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PersonalRecordsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "As anteriores ficam da mais antiga para a mais nova",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/record/PersonalRecords.java",
+            "find": "        Collections.reverse(previous);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PersonalRecordsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem o limite de 5",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/record/PersonalRecords.java",
+            "find": "return previous.subList(0, Math.min(previous.size(), MAX_PREVIOUS));",
+            "replace": "return previous;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PersonalRecordsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "No mesmo dia vale a primeira, não a maior",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/record/PersonalRecords.java",
+            "find": "(kept, other) -> other.loadKg().compareTo(kept.loadKg()) > 0 ? other : kept);",
+            "replace": "(kept, other) -> kept);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PersonalRecordsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
