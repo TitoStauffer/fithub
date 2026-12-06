@@ -1,6 +1,7 @@
 package com.fithub.nutrition.application;
 
 import com.fithub.nutrition.domain.access.LinkProjection;
+import com.fithub.nutrition.domain.access.ProfessionalAccessAudit;
 import com.fithub.nutrition.domain.log.MealLogRepository;
 import com.fithub.nutrition.domain.log.MealPhotoStorage;
 import com.fithub.nutrition.domain.progress.DietAdherence;
@@ -41,6 +42,7 @@ public class DietProgress {
     private final MealPhotoStorage storage;
     private final MealLogRepository mealLogs;
     private final MealLogPhotos photos;
+    private final ProfessionalAccessAudit audit;
     private final Clock clock;
 
     public DietProgress(
@@ -50,6 +52,7 @@ public class DietProgress {
             MealPhotoStorage storage,
             MealLogRepository mealLogs,
             MealLogPhotos photos,
+            ProfessionalAccessAudit audit,
             Clock clock) {
         this.progress = progress;
         this.links = links;
@@ -57,6 +60,7 @@ public class DietProgress {
         this.storage = storage;
         this.mealLogs = mealLogs;
         this.photos = photos;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -73,15 +77,23 @@ public class DietProgress {
     /** A última atividade de um paciente vinculado; vazia se ele nunca registrou refeição nos planos da nutricionista. */
     public record Activity(UUID clientId, Instant lastActivityAt) {}
 
-    /** A evolução do paciente vinculado, nos planos da nutricionista. Sem vínculo ativo, 404. */
+    /**
+     * A evolução do paciente vinculado, nos planos da nutricionista. Sem vínculo ativo, 404. Os desvios (texto e foto do
+     * prato) são dado sensível (DEV-0280, NFR-02, NFR-03): a leitura que devolve algum desvio fica registrada.
+     */
     public View ofClient(String nutritionistAccount, UUID clientId, LocalDate from, LocalDate to) {
         clientAccess.requireActiveLink(nutritionistAccount, clientId);
-        return view(clientId, ViewFood.accountId(nutritionistAccount), from, to);
+        View view = view(clientId, ViewFood.accountId(nutritionistAccount), from, to);
+        if (!view.deviations().isEmpty()) {
+            recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.MEAL_DEVIATIONS);
+        }
+        return view;
     }
 
     /**
      * Os registros de refeição do paciente vinculado no período, só nos planos da nutricionista (DEV-0276, BR-02), com a
-     * URL temporária da foto. Sem vínculo ativo, 404; período invertido ou acima de {@link #MAX_LOG_DAYS} dias, 400.
+     * URL temporária da foto. Sem vínculo ativo, 404; período invertido ou acima de {@link #MAX_LOG_DAYS} dias, 400. A
+     * leitura que devolve foto do prato ou desvio em texto fica registrada (DEV-0280, NFR-03).
      */
     public List<MealLogPhotos.LogView> logsOfClient(
             String nutritionistAccount, UUID clientId, LocalDate from, LocalDate to) {
@@ -90,11 +102,21 @@ public class DietProgress {
         if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_LOG_DAYS) {
             throw new InvalidProgressException("from", "O período dos registros vai até " + MAX_LOG_DAYS + " dias.");
         }
-        return mealLogs
+        List<MealLogPhotos.LogView> logs = mealLogs
                 .findByClientInPeriod(clientId, ViewFood.accountId(nutritionistAccount), period.from(), period.to())
                 .stream()
                 .map(photos::view)
                 .toList();
+        if (logs.stream()
+                .anyMatch(each -> each.log().photo() != null || each.log().deviation() != null)) {
+            recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.MEAL_LOGS);
+        }
+        return logs;
+    }
+
+    /** Quem leu, de quem, o quê e quando; nunca o conteúdo (DEV-0171). */
+    private void recordAccess(String nutritionistAccount, UUID clientId, ProfessionalAccessAudit.Resource resource) {
+        audit.record(UUID.fromString(nutritionistAccount), clientId, resource, clock.instant());
     }
 
     /** A evolução do próprio paciente, em todos os planos dele. */

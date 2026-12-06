@@ -1,0 +1,145 @@
+{
+    "issue": "DEV-0280",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A leitura sem desvio também é registrada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!view.deviations().isEmpty()) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A leitura dos desvios não é registrada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "            recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.MEAL_DEVIATIONS);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Registro só com foto não é registrado",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": ".anyMatch(each -> each.log().photo() != null || each.log().deviation() != null)) {",
+            "replace": ".anyMatch(each -> each.log().deviation() != null)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Registro só com desvio em texto não é registrado",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": ".anyMatch(each -> each.log().photo() != null || each.log().deviation() != null)) {",
+            "replace": ".anyMatch(each -> each.log().photo() != null)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A leitura dos registros de refeição não é registrada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "            recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.MEAL_LOGS);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DietProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O banco recusa os recursos novos",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V20__auditoria_dos_desvios.sql",
+            "find": "check (resource in ('FOOD_RESTRICTIONS', 'MEAL_DEVIATIONS', 'MEAL_LOGS'));",
+            "replace": "check (resource in ('FOOD_RESTRICTIONS'));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=NutritionAccessAuditTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O banco aceita qualquer recurso",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V20__auditoria_dos_desvios.sql",
+            "find": "check (resource in ('FOOD_RESTRICTIONS', 'MEAL_DEVIATIONS', 'MEAL_LOGS'));",
+            "replace": "check (resource is not null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=NutritionAccessAuditTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

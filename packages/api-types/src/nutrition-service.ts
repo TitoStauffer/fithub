@@ -912,7 +912,7 @@ export interface components {
             /** Format: uuid */
             professionalId?: string;
             /** @enum {string} */
-            resource?: "FOOD_RESTRICTIONS";
+            resource?: "FOOD_RESTRICTIONS" | "MEAL_DEVIATIONS" | "MEAL_LOGS";
         };
         /** @description A última atividade de um paciente vinculado. */
         PatientActivity: {

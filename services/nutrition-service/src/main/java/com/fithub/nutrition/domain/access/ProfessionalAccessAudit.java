@@ -12,7 +12,11 @@ public interface ProfessionalAccessAudit {
 
     /** O que foi lido. */
     enum Resource {
-        FOOD_RESTRICTIONS
+        FOOD_RESTRICTIONS,
+        /** Os desvios da evolução da dieta, com o texto e a foto do prato (DEV-0280). */
+        MEAL_DEVIATIONS,
+        /** Os registros de refeição com foto do prato ou desvio em texto (DEV-0280). */
+        MEAL_LOGS
     }
 
     /** Uma leitura registrada, para a exportação dos dados do paciente. */

@@ -1,5 +1,6 @@
 package com.fithub.nutrition;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -377,5 +378,85 @@ class DietProgressApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.adherence.days[1].done").value(0.0))
                 .andExpect(jsonPath("$.adherence.days[1].logged").value(0))
                 .andExpect(jsonPath("$.adherence.days[2].logged").value(1));
+    }
+
+    // DEV-0280: a foto do prato e o desvio em texto são dado sensível (NFR-02, NFR-03); a leitura pela nutricionista
+    // fica
+    // registrada em professional_access_log, sem o conteúdo, e a do próprio paciente não.
+    private List<String> accessLog() {
+        return jdbc.sql("select resource from professional_access_log where client_id = :c order by accessed_at")
+                .param("c", client)
+                .query(String.class)
+                .list();
+    }
+
+    @Test
+    void readingDeviationsIsRecordedOnlyWhenTheResponseHasOne() throws Exception {
+        UUID plan = publishedPlan(nutritionist);
+        logged(plan, 0, 0, "DONE", null, null, null);
+
+        mvc.perform(get("/clients/" + client + "/progress/nutrition" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deviations.length()").value(0));
+        assertThat(accessLog()).isEmpty();
+
+        logged(plan, 0, 2, "SKIPPED", null, "Pulei o lanche", null);
+        mvc.perform(get("/clients/" + client + "/progress/nutrition" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deviations.length()").value(1));
+        mvc.perform(get("/me/progress/nutrition" + period()).header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk());
+        mvc.perform(get("/clients/" + client + "/progress/nutrition" + period())
+                        .header("Authorization", "Bearer nutri-" + UUID.randomUUID()))
+                .andExpect(status().isNotFound());
+
+        assertThat(accessLog()).containsExactly("MEAL_DEVIATIONS");
+        assertThat(jdbc.sql("select professional_id from professional_access_log where client_id = :c")
+                        .param("c", client)
+                        .query(UUID.class)
+                        .single())
+                .isEqualTo(nutritionist);
+    }
+
+    @Test
+    void readingMealLogsIsRecordedWhenALogHasAPhoto() throws Exception {
+        UUID plan = publishedPlan(nutritionist);
+        logged(plan, 0, 0, "DONE", null, null, null);
+
+        mvc.perform(get("/clients/" + client + "/meal-logs" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        assertThat(accessLog()).isEmpty();
+
+        // Só a foto, sem texto de desvio.
+        logged(plan, 0, 1, "DONE", null, null, "meal-logs/" + client + "/x/photo-2");
+        mvc.perform(get("/clients/" + client + "/meal-logs" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].photoUrl").exists());
+
+        assertThat(accessLog()).containsExactly("MEAL_LOGS");
+        mvc.perform(get("/me/export").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessLog.length()").value(1))
+                .andExpect(jsonPath("$.accessLog[0].resource").value("MEAL_LOGS"))
+                .andExpect(jsonPath("$.accessLog[0].professionalId").value(nutritionist.toString()));
+    }
+
+    @Test
+    void readingMealLogsIsRecordedWhenALogHasADeviationText() throws Exception {
+        UUID plan = publishedPlan(nutritionist);
+        // Só o texto de desvio, sem foto.
+        logged(plan, 0, 2, "SKIPPED", null, "Pulei o lanche", null);
+
+        mvc.perform(get("/clients/" + client + "/meal-logs" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].deviation").value("Pulei o lanche"));
+
+        assertThat(accessLog()).containsExactly("MEAL_LOGS");
     }
 }
