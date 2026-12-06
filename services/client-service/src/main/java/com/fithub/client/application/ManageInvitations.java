@@ -50,11 +50,16 @@ public class ManageInvitations {
     /** Convite criado, com o link e o código em claro: a única vez que eles existem fora do e-mail. */
     public record Created(Invitation invitation, String link, String code, boolean emailSent) {}
 
-    /** O que a tela de aceite mostra: quem convida e o que será compartilhado (BR-04). */
+    /**
+     * O que a tela de aceite mostra: quem convida e o que será compartilhado (BR-04).
+     *
+     * @param professionalRegistrationVerified o registro de quem convida foi conferido (DEV-0268, FR-60)
+     */
     public record Preview(
             Kind kind,
             String professionalName,
             ProfessionalType professionalType,
+            boolean professionalRegistrationVerified,
             Set<SharedData> sharedData,
             Instant expiresAt,
             int followUpMonths) {
@@ -147,6 +152,7 @@ public class ManageInvitations {
                 Preview.Kind.PROFESSIONAL_CODE,
                 professional.name(),
                 professional.type(),
+                professional.registrationVerified(),
                 ConsentTerms.SCOPE,
                 null,
                 Invitation.DEFAULT_FOLLOW_UP_MONTHS);
@@ -162,6 +168,7 @@ public class ManageInvitations {
                 Preview.Kind.INVITATION,
                 professional.name(),
                 professional.type(),
+                professional.registrationVerified(),
                 ConsentTerms.SCOPE,
                 invitation.expiresAt(),
                 invitation.followUpMonths());

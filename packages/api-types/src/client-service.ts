@@ -682,6 +682,8 @@ export interface components {
             /** Format: uuid */
             professionalId?: string;
             professionalName?: string;
+            /** @description O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false. */
+            professionalRegistrationVerified?: boolean;
             /** @enum {string} */
             professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
             /** Format: date-time */
@@ -825,6 +827,8 @@ export interface components {
             /** @enum {string} */
             kind?: "INVITATION" | "PROFESSIONAL_CODE";
             professionalName?: string;
+            /** @description O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false e nada aparece. */
+            professionalRegistrationVerified?: boolean;
             /** @enum {string} */
             professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
             sharedData?: ("PROFILE" | "HEALTH" | "ASSESSMENTS" | "PHOTOS")[];
@@ -860,6 +864,8 @@ export interface components {
             /** Format: uuid */
             professionalId?: string;
             professionalName?: string;
+            /** @description O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false. */
+            professionalRegistrationVerified?: boolean;
             /** @enum {string} */
             professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
             sharedData?: ("PROFILE" | "HEALTH" | "ASSESSMENTS" | "PHOTOS")[];

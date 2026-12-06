@@ -5,6 +5,7 @@ import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { monthsLabel } from './followUp';
 import { PROFESSIONAL_LABELS, SHARED_DATA_LABELS, type LinksApi } from './linksApi';
+import { RegistrationBadge } from './RegistrationBadge';
 
 type Target = { token: string } | { code: string };
 
@@ -121,6 +122,14 @@ export function AcceptInvitationScreen({
     return (
         <Screen title={`${preview.professionalName} quer acompanhar você`}>
             <Text color="textSecondary">{PROFESSIONAL_LABELS[preview.professionalType ?? ''] ?? ''}</Text>
+            {preview.professionalRegistrationVerified ? (
+                <Card>
+                    <RegistrationBadge verified />
+                    <Text variant="secondary" color="textSecondary">
+                        O FitHub conferiu o registro no conselho.
+                    </Text>
+                </Card>
+            ) : null}
             <Card>
                 <Text variant="bodyStrong">Ao aceitar, este profissional vai ver:</Text>
                 {(preview.sharedData ?? []).map((item) => (

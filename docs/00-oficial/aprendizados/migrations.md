@@ -136,3 +136,11 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
   - **Prevenção:** décima primeira ocorrência. Ao criar tabela, a FK e o `on delete cascade` são duas guardas distintas
     (uma recusa o órfão, a outra deixa apagar o pai), cada uma com teste e mutante. O `not null` de coluna da PK é
     redundante (a PK já recusa nulo) e não precisa de mutante próprio.
+- **Revisão:** Code Review do PR #547, no SHA `5048fdf` (MEDIUM) — DEV-0268 (#485) · **PR:** #547
+  - **Impacto:** a V23 do client-service criou `professional_registration_review` com CHECK da situação, PK (alvo do
+    `on conflict` do upsert) e três `not null`, sem teste de escrita direta nem mutante. Sem o `not null` de
+    `reviewed_at`, a comparação de ordem do upsert daria nulo e nenhuma conferência posterior seria aplicada.
+  - **Correção:** `databaseRejectsReviewsOutsideTheRules` grava situação fora da lista, a mesma chave duas vezes e cada
+    coluna nula, esperando o nome da constraint ou da coluna; mutantes M9 a M13 de `mutations/DEV-0268.json`.
+  - **Prevenção:** décima segunda ocorrência, no PR seguinte à décima primeira. A tabela de projeção de um consumidor
+    novo entra na mesma lista: antes do PR, percorrer cada linha do `create table` e pôr teste e mutante em cada uma.

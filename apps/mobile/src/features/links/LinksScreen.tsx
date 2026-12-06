@@ -7,6 +7,7 @@ import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { followUpNotice, formatDay, isoDay, type FollowUpNotice } from './followUp';
 import { PROFESSIONAL_LABELS, type LinksApi } from './linksApi';
+import { RegistrationBadge } from './RegistrationBadge';
 
 /**
  * Vínculos do cliente (DEV-0042, FR-12): ativos e encerrados. Encerrar pede confirmação na própria tela e corta o
@@ -83,6 +84,7 @@ export function LinksScreen({ api, onDone, now }: { api: LinksApi; onDone: () =>
             {links.map((link) => (
                 <Card key={link.id}>
                     <Text variant="subtitle">{link.professionalName}</Text>
+                    <RegistrationBadge verified={link.professionalRegistrationVerified} />
                     <Text color="textSecondary">
                         {PROFESSIONAL_LABELS[link.professionalType ?? ''] ?? ''} ·{' '}
                         {link.status !== 'ACTIVE' ? 'Encerrado' : link.expired ? 'Vencido' : 'Ativo'}

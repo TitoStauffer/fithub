@@ -4,6 +4,7 @@ import com.fithub.client.domain.invitation.InviteSecrets;
 import com.fithub.client.domain.professional.Professional;
 import com.fithub.client.domain.professional.ProfessionalDirectory;
 import com.fithub.client.domain.professional.ProfessionalType;
+import com.fithub.client.domain.professional.RegistrationSituation;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -14,11 +15,17 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Projeção dos profissionais no Postgres do client-service (migration V4). */
+/** Projeção dos profissionais no Postgres do client-service (migrations V4 e V23). */
 @Repository
 class JdbcProfessionalDirectory implements ProfessionalDirectory {
 
-    private static final String COLUMNS = "id, professional_type, name, invite_code";
+    /** O profissional com a conferência do registro (DEV-0268): só VERIFIED vira selo. */
+    private static final String SELECT = """
+            select p.id, p.professional_type, p.name, p.invite_code,
+                coalesce(r.situation = 'VERIFIED', false) as registration_verified
+            from professional p left join professional_registration_review r on r.professional_id = p.id
+            """;
+
     private static final int MAX_ATTEMPTS = 3;
 
     private final JdbcClient jdbc;
@@ -29,7 +36,7 @@ class JdbcProfessionalDirectory implements ProfessionalDirectory {
 
     @Override
     public Optional<Professional> findById(UUID id) {
-        return jdbc.sql("select " + COLUMNS + " from professional where id = :id")
+        return jdbc.sql(SELECT + "where p.id = :id")
                 .param("id", id)
                 .query(JdbcProfessionalDirectory::map)
                 .optional();
@@ -37,7 +44,7 @@ class JdbcProfessionalDirectory implements ProfessionalDirectory {
 
     @Override
     public Optional<Professional> findByInviteCode(String code) {
-        return jdbc.sql("select " + COLUMNS + " from professional where invite_code = :code")
+        return jdbc.sql(SELECT + "where p.invite_code = :code")
                 .param("code", code)
                 .query(JdbcProfessionalDirectory::map)
                 .optional();
@@ -61,6 +68,24 @@ class JdbcProfessionalDirectory implements ProfessionalDirectory {
                 .param("name", name)
                 .param("code", InviteSecrets.newCode())
                 .param("at", Timestamp.from(registeredAt))
+                .update();
+    }
+
+    @Override
+    public void reviewRegistration(UUID id, RegistrationSituation situation, Instant reviewedAt) {
+        // O mais novo vence: a conferência mais antiga que chega depois (fora de ordem) não sobrescreve.
+        jdbc.sql("""
+                        insert into professional_registration_review (professional_id, situation, reviewed_at, updated_at)
+                        values (:id, :situation, :at, now())
+                        on conflict (professional_id) do update set
+                            situation = excluded.situation,
+                            reviewed_at = excluded.reviewed_at,
+                            updated_at = excluded.updated_at
+                        where excluded.reviewed_at > professional_registration_review.reviewed_at
+                        """)
+                .param("id", id)
+                .param("situation", situation.name())
+                .param("at", Timestamp.from(reviewedAt))
                 .update();
     }
 
@@ -97,6 +122,7 @@ class JdbcProfessionalDirectory implements ProfessionalDirectory {
                 row.getObject("id", UUID.class),
                 ProfessionalType.valueOf(row.getString("professional_type")),
                 row.getString("name"),
-                row.getString("invite_code"));
+                row.getString("invite_code"),
+                row.getBoolean("registration_verified"));
     }
 }

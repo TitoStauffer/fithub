@@ -58,6 +58,15 @@ recusa (campo faltando, valor fora do enum, texto em branco) e declare o mutante
     um payload por campo faltando; mutantes M20, M25 e M26 de `mutations/DEV-0234.json` rodando esse teste.
   - **Prevenção:** quarta ocorrência. Ao criar um `parse` novo no listener, o teste de guardas sem broker entra junto,
     com um caso e um mutante por condição do `if`, antes do PR.
+- **Revisão:** Code Review do PR #547, no SHA `5048fdf` (MEDIUM) — DEV-0268 (#485) · **PR:** #547
+  - **Impacto:** o `parse` do consumidor do `RegistroConferido` validava a situação com `fromContract`, mas a prova era
+    só pelo broker (chegar à `.dlq` e o caso de uso não ser chamado). Sem a linha, a situação inválida lançava ao montar
+    os argumentos dentro do `processOnce`, ia para as retentativas e também acabava na `.dlq`, com o teste verde.
+  - **Correção:** `ProfessionalRegistrationReviewedListenerGuardsTest`, sem broker, exige
+    `AmqpRejectAndDontRequeueException` para situação desconhecida, ausente, sem profissional, sem data e JSON inválido;
+    mutante M14 de `mutations/DEV-0268.json`.
+  - **Prevenção:** quinta ocorrência. Um spy que prova "o caso de uso não rodou" não substitui o teste sem broker:
+    a validação que lança antes do caso de uso também deixa o spy limpo.
 
 ## dado-de-evento-tem-retencao
 
