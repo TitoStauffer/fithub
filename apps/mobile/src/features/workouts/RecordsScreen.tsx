@@ -40,6 +40,20 @@ export function matchingRecords(records: ExerciseRecords[], query: string): Exer
     return records.filter((record) => searchKey(record.exerciseName ?? '').includes(key));
 }
 
+/**
+ * O nome que o leitor de tela lê no botão do cartão: o exercício e os melhores valores (DEV-0253). O rótulo do botão
+ * substitui o texto de dentro dele, por isso os valores entram aqui e o histórico aberto fica fora do botão.
+ */
+export function recordLabel(record: ExerciseRecords, open = false): string {
+    const parts = [record.exerciseName ?? ''];
+    if (record.maxLoad) parts.push(`maior carga ${formatKg(record.maxLoad.valueKg ?? 0)}`);
+    if (record.estimatedOneRepMax)
+        parts.push(`1RM estimado ${formatKg(record.estimatedOneRepMax.valueKg ?? 0)}`);
+    // Fechado, o resumo das marcas anteriores está dentro do botão e entra no nome; aberto, o histórico fica fora.
+    if (!open) parts.push(previousSummary(record));
+    return parts.join(', ');
+}
+
 /** "Antes: 95 kg (14/11/2026), 90 kg (31/10/2026)"; sem marca anterior, "Primeira marca". */
 export function previousSummary(record: ExerciseRecords): string {
     const previous = (record.previousMaxLoads ?? []).slice(0, 2);
@@ -145,43 +159,45 @@ export function RecordsScreen({
             {matchingRecords(records ?? [], query).map((record) => {
                 const open = expanded === record.exerciseId;
                 return (
-                    <Pressable
-                        key={record.exerciseId}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: open }}
-                        accessibilityLabel={record.exerciseName}
-                        accessibilityHint={
-                            open ? 'Fecha o histórico do exercício' : 'Abre o histórico do exercício'
-                        }
-                        onPress={() => setExpanded(open ? undefined : record.exerciseId)}
-                        style={styles.card}
-                    >
-                        <View style={styles.header}>
-                            <Text variant="bodyStrong" style={styles.name}>
-                                {record.exerciseName}
-                            </Text>
-                            {record.maxLoad?.date ? (
-                                <Text variant="secondary">em {formatDate(record.maxLoad.date)}</Text>
-                            ) : null}
-                        </View>
-                        <View style={styles.tiles}>
-                            <View style={[styles.tile, styles.tileBest]}>
-                                <Text variant="secondary" color="onAccentSoft">
-                                    Maior carga
+                    <View key={record.exerciseId} style={styles.card}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: open }}
+                            accessibilityLabel={recordLabel(record, open)}
+                            accessibilityHint={
+                                open ? 'Fecha o histórico do exercício' : 'Abre o histórico do exercício'
+                            }
+                            onPress={() => setExpanded(open ? undefined : record.exerciseId)}
+                            style={styles.cardButton}
+                        >
+                            <View style={styles.header}>
+                                <Text variant="bodyStrong" style={styles.name}>
+                                    {record.exerciseName}
                                 </Text>
-                                <Text variant="title">
-                                    {record.maxLoad ? formatKg(record.maxLoad.valueKg ?? 0) : '—'}
-                                </Text>
+                                {record.maxLoad?.date ? (
+                                    <Text variant="secondary">em {formatDate(record.maxLoad.date)}</Text>
+                                ) : null}
                             </View>
-                            <View style={styles.tile}>
-                                <Text variant="secondary">1RM estimado</Text>
-                                <Text variant="title">
-                                    {record.estimatedOneRepMax
-                                        ? formatKg(record.estimatedOneRepMax.valueKg ?? 0)
-                                        : '—'}
-                                </Text>
+                            <View style={styles.tiles}>
+                                <View style={[styles.tile, styles.tileBest]}>
+                                    <Text variant="secondary" color="onAccentSoft">
+                                        Maior carga
+                                    </Text>
+                                    <Text variant="title">
+                                        {record.maxLoad ? formatKg(record.maxLoad.valueKg ?? 0) : '—'}
+                                    </Text>
+                                </View>
+                                <View style={styles.tile}>
+                                    <Text variant="secondary">1RM estimado</Text>
+                                    <Text variant="title">
+                                        {record.estimatedOneRepMax
+                                            ? formatKg(record.estimatedOneRepMax.valueKg ?? 0)
+                                            : '—'}
+                                    </Text>
+                                </View>
                             </View>
-                        </View>
+                            {open ? null : <Text color="textSecondary">{previousSummary(record)}</Text>}
+                        </Pressable>
                         {open ? (
                             <View style={styles.details}>
                                 {record.maxLoad ? <Text>Maior carga: {markText(record.maxLoad)}</Text> : null}
@@ -201,10 +217,8 @@ export function RecordsScreen({
                                     </>
                                 )}
                             </View>
-                        ) : (
-                            <Text color="textSecondary">{previousSummary(record)}</Text>
-                        )}
-                    </Pressable>
+                        ) : null}
+                    </View>
                 );
             })}
             <BackButton onPress={onDone} />
@@ -333,6 +347,7 @@ function ManualRecordForm({
 const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
+        cardButton: { gap: space[2] },
         row: { gap: space[2] },
         header: {
             flexDirection: 'row',

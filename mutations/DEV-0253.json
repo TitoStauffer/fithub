@@ -108,8 +108,8 @@
             "description": "A lista do filtro anterior fica até a nova chegar",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
-            "find": "const items = loadedKey === key ? loaded : undefined;",
-            "replace": "const items = loaded;",
+            "find": "const current = result?.key === key ? result : undefined;",
+            "replace": "const current = result;",
             "command": [
                 "pnpm",
                 "--filter",
@@ -122,6 +122,23 @@
         },
         {
             "id": "M8",
+            "description": "A página atrasada de outro filtro entra na lista nova",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "latest?.key === key",
+            "replace": "latest",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
             "description": "A busca dos recordes diferencia acento",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
@@ -138,7 +155,7 @@
             ]
         },
         {
-            "id": "M9",
+            "id": "M10",
             "description": "A busca dos recordes não filtra",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
@@ -155,7 +172,7 @@
             ]
         },
         {
-            "id": "M10",
+            "id": "M11",
             "description": "O resumo mostra todas as marcas anteriores",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
@@ -172,7 +189,41 @@
             ]
         },
         {
-            "id": "M11",
+            "id": "M12",
+            "description": "O botão do cartão só diz o nome do exercício",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "accessibilityLabel={recordLabel(record, open)}",
+            "replace": "accessibilityLabel={record.exerciseName}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Fechado, o resumo das marcas anteriores não entra no nome",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "    if (!open) parts.push(previousSummary(record));\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
             "description": "Tocar não fecha nem troca o cartão aberto",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",

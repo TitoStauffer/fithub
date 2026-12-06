@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
 import {
     ApiProblemError,
@@ -195,6 +195,45 @@ describe('histórico de treinos', () => {
         expect(await screen.findByText('Treino B — Costas')).toBeOnTheScreen();
     });
 
+    it('a página seguinte que chega depois da troca de filtro não entra na lista nova', async () => {
+        const user = userEvent.setup();
+        let deliverLate: (page: SessionHistoryPage) => void = () => undefined;
+        const history = jest.fn((page: number, filter?: { division?: string }) => {
+            if (page === 1)
+                return new Promise<SessionHistoryPage>((resolve) => {
+                    deliverLate = resolve;
+                });
+            return Promise.resolve(
+                filter?.division === 'B'
+                    ? {
+                          items: [summary(9, { divisionLetter: 'B', divisionName: 'Costas' })],
+                          total: 2,
+                          page: 0,
+                          size: 20,
+                      }
+                    : {
+                          items: [summary(1), summary(2, { divisionLetter: 'B', divisionName: 'Costas' })],
+                          total: 3,
+                          page: 0,
+                          size: 20,
+                      },
+            );
+        });
+        await render(
+            <HistoryScreen api={historyApi({ history })} sessionApi={sessionApi} onDone={jest.fn()} />,
+        );
+
+        await user.press(await screen.findByRole('button', { name: 'Carregar mais' }));
+        await user.press(screen.getByRole('radio', { name: 'Treino B' }));
+        expect(await screen.findByText('Treino B — Costas')).toBeOnTheScreen();
+        deliverLate({ items: [summary(3, { divisionName: 'Antiga' })], total: 3, page: 1, size: 20 });
+
+        // Com a resposta atrasada processada, o botão do filtro B volta a dizer Carregar mais.
+        expect(await screen.findByRole('button', { name: 'Carregar mais' })).toBeOnTheScreen();
+        expect(screen.queryByText('Treino A — Antiga')).toBeNull();
+        expect(screen.getAllByRole('button', { name: /Treino B — Costas/ })).toHaveLength(1);
+    });
+
     it('busca pelo exercício na API a partir de 2 letras e avisa quando nada bate', async () => {
         const user = userEvent.setup();
         const history = jest.fn(async (_page: number, filter?: { exercise?: string }) =>
@@ -291,7 +330,7 @@ describe('recordes', () => {
             <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
         );
 
-        const card = await screen.findByRole('button', { name: 'Agachamento livre' });
+        const card = await screen.findByRole('button', { name: /^Agachamento livre, / });
         expect(card).toBeCollapsed();
         await user.press(card);
 
@@ -306,14 +345,39 @@ describe('recordes', () => {
         expect(screen.getByText('90 kg — 5 × 90 kg em 10/10/2026, lançado à mão')).toBeOnTheScreen();
         expect(screen.queryByText(/^Antes:/)).toBeNull();
 
-        await user.press(screen.getByRole('button', { name: 'Supino reto' }));
+        await user.press(screen.getByRole('button', { name: /^Supino reto, / }));
         expect(screen.getByText('Primeira marca deste exercício.')).toBeOnTheScreen();
         // Um aberto por vez: o do agachamento fechou.
         expect(screen.queryByText('Marcas anteriores')).toBeNull();
         // Tocar de novo fecha e volta ao resumo.
-        await user.press(screen.getByRole('button', { name: 'Supino reto' }));
+        await user.press(screen.getByRole('button', { name: /^Supino reto, / }));
         expect(screen.queryByText('Primeira marca deste exercício.')).toBeNull();
         expect(screen.getByText('Primeira marca')).toBeOnTheScreen();
+    });
+
+    it('o leitor de tela lê os melhores valores no botão, e o histórico aberto fica fora dele', async () => {
+        const user = userEvent.setup();
+        await render(
+            <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
+        );
+
+        const card = await screen.findByRole('button', {
+            name: 'Agachamento livre, maior carga 110 kg, 1RM estimado 115,5 kg, Antes: 100 kg (14/11/2026), 95 kg (31/10/2026)',
+        });
+        await user.press(card);
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Agachamento livre, maior carga 110 kg, 1RM estimado 115,5 kg',
+            }),
+        ).toBeExpanded();
+        // O rótulo do botão engole o texto de dentro: cada marca precisa estar fora dele para ser lida.
+        expect(screen.getByText('Marcas anteriores')).toBeOnTheScreen();
+        expect(within(card).queryByText('Marcas anteriores')).toBeNull();
+        expect(within(card).queryByText(/^90 kg — /)).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Supino reto, maior carga 60 kg, Primeira marca' }),
+        ).toBeOnTheScreen();
     });
 
     it('a busca filtra os cartões pelo nome, sem acento nem maiúscula', async () => {
@@ -363,7 +427,7 @@ describe('recordes', () => {
             performedOn: '2026-11-20',
         });
         expect(await screen.findByText('Recorde lançado.')).toBeOnTheScreen();
-        await user.press(await screen.findByRole('button', { name: 'Agachamento livre' }));
+        await user.press(await screen.findByRole('button', { name: /^Agachamento livre, / }));
         expect(screen.getByText(/^Maior carga: .*lançado à mão/)).toBeOnTheScreen();
     });
 

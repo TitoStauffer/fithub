@@ -102,11 +102,14 @@ export function HistoryScreen({
     onOpenSession?: (sessionId: string) => void;
 }) {
     const styles = useStyles(makeStyles);
-    const [loaded, setLoaded] = useState<SessionSummary[]>();
-    // O filtro com que a lista foi carregada: trocado o filtro, a lista antiga some até a nova chegar.
-    const [loadedKey, setLoadedKey] = useState<string>();
-    const [total, setTotal] = useState(0);
-    const [page, setPage] = useState(0);
+    // A lista com o filtro com que foi carregada: trocado o filtro, a lista antiga some até a nova chegar, e uma
+    // página atrasada do filtro anterior não entra na lista nova.
+    const [result, setResult] = useState<{
+        key: string;
+        items: SessionSummary[];
+        total: number;
+        page: number;
+    }>();
     const [error, setError] = useState<string>();
     const [loadingMore, setLoadingMore] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -126,7 +129,10 @@ export function HistoryScreen({
 
     const filter: HistoryFilter = { division, exercise };
     const key = JSON.stringify([division ?? '', exercise ?? '', attempt]);
-    const items = loadedKey === key ? loaded : undefined;
+    const current = result?.key === key ? result : undefined;
+    const items = current?.items;
+    const total = current?.total ?? 0;
+    const page = current?.page ?? 0;
 
     useEffect(() => {
         let active = true;
@@ -134,10 +140,7 @@ export function HistoryScreen({
         api.history(0, { division, exercise }).then(
             (found) => {
                 if (!active) return;
-                setLoaded(found.items ?? []);
-                setLoadedKey(requested);
-                setTotal(found.total ?? 0);
-                setPage(0);
+                setResult({ key: requested, items: found.items ?? [], total: found.total ?? 0, page: 0 });
                 setLetters((current) => withLetters(current, found.items ?? []));
             },
             (failure) => active && setError(messageOf(failure)),
@@ -155,9 +158,16 @@ export function HistoryScreen({
         setError(undefined);
         try {
             const found = await api.history(page + 1, filter);
-            setLoaded((current) => [...(current ?? []), ...(found.items ?? [])]);
-            setTotal(found.total ?? 0);
-            setPage(page + 1);
+            setResult((latest) =>
+                latest?.key === key
+                    ? {
+                          key,
+                          items: [...latest.items, ...(found.items ?? [])],
+                          total: found.total ?? 0,
+                          page: page + 1,
+                      }
+                    : latest,
+            );
             setLetters((current) => withLetters(current, found.items ?? []));
         } catch (failure) {
             setError(messageOf(failure));
