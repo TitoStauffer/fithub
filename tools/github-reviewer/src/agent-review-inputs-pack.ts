@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { AgentReviewInputs } from './agent-review-inputs.js';
+import { readFile } from 'node:fs/promises';
+import { loadAgentReviewInputs, type AgentReviewInputs } from './agent-review-inputs.js';
 import { computeAgentContextHash } from './agent-evidence.js';
 
 /**
@@ -103,4 +104,51 @@ function sha256(value: string): string {
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+const loadedInputs = new Map<string, AgentReviewInputs>();
+
+/**
+ * DEV-0286: o leitor único das entradas. Na mesma execução, a segunda leitura do mesmo PR, HEAD e base devolve as
+ * entradas já lidas; com `REVIEW_INPUTS_PACK_PATH`, usa o pacote do Code Review do mesmo run quando ele passa em
+ * `acceptReviewInputsPack`. Sem nenhum dos dois, lê da API como antes. Quem chama continua recalculando o `contextHash`
+ * com o Pull Request relido, então mudança de título, descrição, HEAD ou base é detectada do mesmo jeito.
+ */
+export async function loadReviewInputsReusing(
+  fetchImpl: typeof fetch,
+  repository: string,
+  pullRequestNumber: number,
+  pullRequest: Record<string, unknown>,
+  token: string,
+  log: (message: string) => void = (message) => process.stdout.write(`${message}\n`),
+): Promise<AgentReviewInputs> {
+  const headSha = commitOf(pullRequest.head);
+  const baseSha = commitOf(pullRequest.base);
+  const key = `${repository}#${pullRequestNumber}@${headSha}..${baseSha}`;
+  const loaded = headSha && baseSha ? loadedInputs.get(key) : undefined;
+  if (loaded) return loaded;
+  const packPath = process.env.REVIEW_INPUTS_PACK_PATH;
+  if (packPath && headSha && baseSha) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await readFile(packPath, 'utf8'));
+    } catch {
+      raw = undefined;
+    }
+    const accepted = raw === undefined ? { reason: 'pacote indisponível' } : acceptReviewInputsPack(raw, repository, pullRequestNumber, pullRequest);
+    if ('inputs' in accepted) {
+      log('Entradas do Code Review reaproveitadas no mesmo commit.');
+      loadedInputs.set(key, accepted.inputs);
+      return accepted.inputs;
+    }
+    log(`Entradas do Code Review recusadas (${accepted.reason}): leitura da API.`);
+  }
+  const inputs = await loadAgentReviewInputs(fetchImpl, repository, pullRequestNumber, pullRequest, token);
+  if (headSha && baseSha) loadedInputs.set(key, inputs);
+  return inputs;
+}
+
+/** Só para os testes: esquece as leituras desta execução. */
+export function forgetLoadedReviewInputs(): void {
+  loadedInputs.clear();
 }

@@ -1,0 +1,117 @@
+{
+    "issue": "DEV-0286",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A leitura desta execução não é reaproveitada",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "const loaded = headSha && baseSha ? loadedInputs.get(key) : undefined;",
+            "replace": "const loaded = undefined;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Outro HEAD reaproveita a leitura desta execução",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "const key = `${repository}#${pullRequestNumber}@${headSha}..${baseSha}`;",
+            "replace": "const key = `${repository}#${pullRequestNumber}@${baseSha}`;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O pacote aceito não fica para a conferência final",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "      loadedInputs.set(key, accepted.inputs);\n      return accepted.inputs;",
+            "replace": "      return accepted.inputs;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O pacote do run nunca é usado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs-pack.ts",
+            "find": "    if ('inputs' in accepted) {",
+            "replace": "    if (false) {",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A publicação da revisão formal não recebe o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          REVIEW_INPUTS_PACK_PATH: agent-result/agent-review-inputs.json\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O Quality Gate não recebe o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "          QA_RESULT_PATH: prior-qa/agent-result.json\n          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json\n",
+            "replace": "          QA_RESULT_PATH: prior-qa/agent-result.json\n",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A publicação do QA não recebe o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "      - name: Publish QA report\n        working-directory: tools/github-reviewer\n        env:\n          AGENT_PUBLISH_MODE: report\n          AGENT_RESULT_PATH: agent-result/agent-result.json\n          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json\n",
+            "replace": "      - name: Publish QA report\n        working-directory: tools/github-reviewer\n        env:\n          AGENT_PUBLISH_MODE: report\n          AGENT_RESULT_PATH: agent-result/agent-result.json\n",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A publicação do Quality Gate não recebe o pacote",
+            "area": "tools",
+            "file": ".github/workflows/agent-orchestration.yml",
+            "find": "      - name: Publish Quality Gate report\n        working-directory: tools/github-reviewer\n        env:\n          AGENT_PUBLISH_MODE: report\n          AGENT_RESULT_PATH: agent-result/agent-result.json\n          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json\n",
+            "replace": "      - name: Publish Quality Gate report\n        working-directory: tools/github-reviewer\n        env:\n          AGENT_PUBLISH_MODE: report\n          AGENT_RESULT_PATH: agent-result/agent-result.json\n",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}

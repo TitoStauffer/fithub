@@ -148,6 +148,11 @@ Decisão do Tito em 05/12/2026: o QA não relê da API o que o Code Review do me
   Code Review recusadas (outro HEAD): leitura da API."). A conferência da revisão formal do Code Review no mesmo HEAD
   continua igual.
 - O ganho aparece no "GitHub API: N consultas nesta etapa" do QA.
+- DEV-0286: todas as leituras de entradas passam por `loadReviewInputsReusing`. O Quality Gate e as três publicações
+  recebem o mesmo pacote (`REVIEW_INPUTS_PACK_PATH`), e a conferência final de cada etapa ou publicação reaproveita a
+  leitura feita no início da mesma execução quando o PR, o HEAD e a base são os mesmos. O `contextHash` continua
+  recalculado com o Pull Request relido, então mudança de título, descrição, HEAD ou base é detectada como antes. As
+  publicações também escrevem "GitHub API: N consultas nesta publicação".
 
 ## Cota da API dos agentes (DEV-0274)
 
