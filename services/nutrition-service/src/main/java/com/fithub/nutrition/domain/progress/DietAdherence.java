@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Aderência à dieta (DEV-0092, FR-57): refeições feitas contra prescritas no período. Cada refeição prescrita num dia
- * conta 1; a feita vale 1, a parcial 0,5, a não feita ou sem registro 0. As prescritas de um dia são as refeições da
+ * conta 1; a feita vale 1, a parcial a proporção comida (DEV-0255; sem proporção, 0,5), a não feita ou sem registro 0. As prescritas de um dia são as refeições da
  * versão do plano em vigor nele, enquanto o plano estava publicado.
  *
  * <p>Num dia prescreve um plano só: no dia da troca, o substituído e o novo valem os dois, e conta o mais novo (o que
@@ -38,8 +38,12 @@ public final class DietAdherence {
      */
     public record PlanWindow(UUID planId, LocalDate to, List<Version> versions) {}
 
-    /** Um registro: o dia, o plano e como foi (DONE, PARTIAL ou SKIPPED). */
-    public record Log(LocalDate day, UUID planId, String status) {}
+    /**
+     * Um registro: o dia, o plano e como foi (DONE, PARTIAL ou SKIPPED).
+     *
+     * @param eatenFraction na parcial, a proporção comida (DEV-0255); vazia nos registros sem porção, que valem metade
+     */
+    public record Log(LocalDate day, UUID planId, String status, BigDecimal eatenFraction) {}
 
     /**
      * Um dia do período: o feito (uma casa), as refeições prescritas e quantas foram registradas. Com {@code logged}, o
@@ -110,7 +114,7 @@ public final class DietAdherence {
         BigDecimal done = BigDecimal.ZERO;
         for (Log log : logs) {
             if (log.planId().equals(planId) && log.day().equals(day)) {
-                done = done.add(valueOf(log.status()));
+                done = done.add(valueOf(log.status(), log.eatenFraction()));
             }
         }
         return done;
@@ -127,11 +131,11 @@ public final class DietAdherence {
         return logged;
     }
 
-    /** A feita vale 1, a parcial 0,5 e a não feita 0. */
-    static BigDecimal valueOf(String status) {
+    /** A feita vale 1, a parcial a proporção comida (0,5 sem porção, como antes da DEV-0255) e a não feita 0. */
+    static BigDecimal valueOf(String status, BigDecimal eatenFraction) {
         return switch (status) {
             case "DONE" -> BigDecimal.ONE;
-            case "PARTIAL" -> HALF;
+            case "PARTIAL" -> eatenFraction == null ? HALF : eatenFraction;
             default -> BigDecimal.ZERO;
         };
     }

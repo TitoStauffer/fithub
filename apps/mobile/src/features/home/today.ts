@@ -108,14 +108,14 @@ export interface TimelineMeal {
 }
 
 const STATE_LABELS: Record<MealState, string | undefined> = {
-    DONE: 'feita',
+    DONE: 'comi tudo',
     PARTIAL: 'parcial',
-    SKIPPED: 'não feita',
+    SKIPPED: 'não comi',
     NEXT: 'próxima',
     LATER: undefined,
 };
 
-/** O apoio da linha da refeição: "12:30 · próxima", "feita" ou só o horário. */
+/** O apoio da linha da refeição: "12:30 · próxima", "comi tudo" ou só o horário. */
 export function mealDetail(meal: TimelineMeal): string {
     return [meal.time, STATE_LABELS[meal.state]].filter(Boolean).join(' · ');
 }
