@@ -581,4 +581,62 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
         mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
                 .andExpect(jsonPath("$[0].planId").value(planId));
     }
+
+    /** Um treino finalizado da próxima divisão, com uma série no primeiro item quando {@code withSet}. */
+    private UUID finishedSession(String planId, boolean withSet) throws Exception {
+        UUID session = UUID.randomUUID();
+        start(session, planId);
+        if (withSet) {
+            mvc.perform(put("/me/sessions/" + session + "/sets/" + UUID.randomUUID())
+                            .header("Authorization", clientToken())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"itemPosition\": 0, \"setNumber\": 1, \"loadKg\": 40, \"reps\": 10}"))
+                    .andExpect(status().isOk());
+        }
+        finish(session);
+        return session;
+    }
+
+    // DEV-0282: o histórico filtra pela divisão e por um exercício registrado, e o total acompanha o filtro.
+    @Test
+    void historyFiltersByDivisionAndByARecordedExercise() throws Exception {
+        String planId = publishedPlan(TODAY, 8);
+        UUID legs = finishedSession(planId, true); // A: Agachamento livre
+        UUID bench = finishedSession(planId, true); // B: Agachamento no banco
+        finishedSession(planId, false); // C: sem série
+
+        mvc.perform(get("/me/sessions").param("division", "b").header("Authorization", clientToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(bench.toString()));
+        mvc.perform(get("/me/sessions").param("exercise", "AGACHAMENTO").header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(bench.toString()))
+                .andExpect(jsonPath("$.items[1].id").value(legs.toString()));
+        mvc.perform(get("/me/sessions").param("exercise", "livré").header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(legs.toString()));
+        mvc.perform(get("/me/sessions")
+                        .param("division", "A")
+                        .param("exercise", "banco")
+                        .header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items").isEmpty());
+        // O texto buscado é literal: % não vira curinga.
+        mvc.perform(get("/me/sessions").param("exercise", "%").header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/me/sessions").param("exercise", " ").header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.total").value(3));
+    }
+
+    @Test
+    void historyFiltersOutsideTheRulesPointToTheField() throws Exception {
+        for (String[] query : new String[][] {{"division", "AB"}, {"division", "1"}, {"exercise", "a".repeat(121)}}) {
+            mvc.perform(get("/me/sessions").param(query[0], query[1]).header("Authorization", clientToken()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value(query[0]));
+        }
+        mvc.perform(get("/me/sessions").param("exercise", "a".repeat(120)).header("Authorization", clientToken()))
+                .andExpect(status().isOk());
+    }
 }
