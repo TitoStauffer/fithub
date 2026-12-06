@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -143,6 +144,53 @@ class DietProgressController {
     List<ActivityResponse> activity(@AuthenticationPrincipal Jwt jwt) {
         return progress.activity(jwt.getSubject()).stream()
                 .map(each -> new ActivityResponse(each.clientId(), each.lastActivityAt()))
+                .toList();
+    }
+
+    @Schema(name = "PatientDietAdherence", description = "A adesão de um paciente vinculado no período.")
+    record ClientAdherenceResponse(
+            UUID clientId,
+
+            @Schema(description = "Feita vale 1, parcial 0,5.")
+            BigDecimal done,
+
+            int prescribed,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "Ausente sem refeição prescrita.")
+            BigDecimal percent) {}
+
+    @GetMapping(path = "/professionals/me/clients/adherence", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listPatientDietAdherence",
+            summary = "A adesão de cada paciente com vínculo ativo no período, nos planos da nutricionista"
+                    + " (padrão: últimas 4 semanas; no máximo 31 dias)",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Um item por paciente vinculado."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Período invertido ou maior que 31 dias; o campo vem em errors.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é nutricionista.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class)))
+            })
+    List<ClientAdherenceResponse> adherence(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return progress.adherence(jwt.getSubject(), from, to).stream()
+                .map(each -> new ClientAdherenceResponse(
+                        each.clientId(),
+                        each.adherence().done(),
+                        each.adherence().prescribed(),
+                        each.adherence().percent()))
                 .toList();
     }
 
