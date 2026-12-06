@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type ExerciseRecords, type RecordMark } from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
@@ -24,6 +24,29 @@ function todayText(now: Date): string {
     return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
 }
 
+/** Nome sem acento e em minúscula, para a busca achar "supino" em "Supino reto" e "remada" em "Remada". */
+export function searchKey(text: string): string {
+    return text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+/** Os recordes cujo exercício contém o texto buscado; busca vazia mostra todos. */
+export function matchingRecords(records: ExerciseRecords[], query: string): ExerciseRecords[] {
+    const key = searchKey(query);
+    if (!key) return records;
+    return records.filter((record) => searchKey(record.exerciseName ?? '').includes(key));
+}
+
+/** "Antes: 95 kg (14/11/2026), 90 kg (31/10/2026)"; sem marca anterior, "Primeira marca". */
+export function previousSummary(record: ExerciseRecords): string {
+    const previous = (record.previousMaxLoads ?? []).slice(0, 2);
+    if (previous.length === 0) return 'Primeira marca';
+    return `Antes: ${previous.map((mark) => `${formatKg(mark.valueKg ?? 0)} (${formatDate(mark.date)})`).join(', ')}`;
+}
+
 function markText(mark: RecordMark): string {
     return `${formatKg(mark.valueKg ?? 0)} — ${mark.reps} × ${formatKg(mark.loadKg ?? 0)} em ${formatDate(mark.date)}, ${
         SOURCE_LABELS[mark.source ?? ''] ?? ''
@@ -31,8 +54,10 @@ function markText(mark: RecordMark): string {
 }
 
 /**
- * Recordes pessoais (DEV-0072, FR-53, FR-54): por exercício, a maior carga e o 1RM estimado, com a data e a origem
- * (série do treino ou lançamento manual). "Lançar recorde" abre o formulário manual; quem valida é a API.
+ * Recordes pessoais (DEV-0072, FR-53, FR-54; DEV-0253): um cartão por exercício, com a maior carga e o 1RM estimado em
+ * destaque e as marcas anteriores resumidas. Tocar no cartão abre o histórico do exercício: cada marca com a data e a
+ * origem (série do treino ou lançamento manual). A busca pelo nome filtra os cartões no aparelho, porque a resposta já
+ * vem com um item por exercício. "Lançar recorde" abre o formulário manual; quem valida é a API.
  */
 export function RecordsScreen({
     api,
@@ -49,6 +74,8 @@ export function RecordsScreen({
     const [notice, setNotice] = useState<string>();
     const [attempt, setAttempt] = useState(0);
     const [adding, setAdding] = useState(false);
+    const [query, setQuery] = useState('');
+    const [expanded, setExpanded] = useState<string>();
 
     useEffect(() => {
         let active = true;
@@ -97,21 +124,89 @@ export function RecordsScreen({
                     Carregando os recordes…
                 </Text>
             ) : null}
-            {records?.length === 0 ? (
-                <Text>Ainda não há recordes. Eles aparecem com as séries registradas.</Text>
-            ) : null}
-            {records?.map((record) => (
-                <View key={record.exerciseId} style={styles.card} accessibilityLabel={record.exerciseName}>
-                    <Text variant="bodyStrong">{record.exerciseName}</Text>
-                    {record.maxLoad ? <Text>Maior carga: {markText(record.maxLoad)}</Text> : null}
-                    {record.estimatedOneRepMax ? (
-                        <Text>1RM estimado: {markText(record.estimatedOneRepMax)}</Text>
-                    ) : null}
-                </View>
-            ))}
             <Button variant="primary" onPress={() => setAdding(true)}>
                 Lançar recorde
             </Button>
+            {records?.length === 0 ? (
+                <Text>Ainda não há recordes. Eles aparecem com as séries registradas.</Text>
+            ) : null}
+            {records && records.length > 0 ? (
+                <Field
+                    label="Buscar exercício"
+                    value={query}
+                    onChangeText={setQuery}
+                    autoCorrect={false}
+                    returnKeyType="search"
+                />
+            ) : null}
+            {records && records.length > 0 && matchingRecords(records, query).length === 0 ? (
+                <Text accessibilityLiveRegion="polite">Nenhum exercício com esse nome.</Text>
+            ) : null}
+            {matchingRecords(records ?? [], query).map((record) => {
+                const open = expanded === record.exerciseId;
+                return (
+                    <Pressable
+                        key={record.exerciseId}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open }}
+                        accessibilityLabel={record.exerciseName}
+                        accessibilityHint={
+                            open ? 'Fecha o histórico do exercício' : 'Abre o histórico do exercício'
+                        }
+                        onPress={() => setExpanded(open ? undefined : record.exerciseId)}
+                        style={styles.card}
+                    >
+                        <View style={styles.header}>
+                            <Text variant="bodyStrong" style={styles.name}>
+                                {record.exerciseName}
+                            </Text>
+                            {record.maxLoad?.date ? (
+                                <Text variant="secondary">em {formatDate(record.maxLoad.date)}</Text>
+                            ) : null}
+                        </View>
+                        <View style={styles.tiles}>
+                            <View style={[styles.tile, styles.tileBest]}>
+                                <Text variant="secondary" color="onAccentSoft">
+                                    Maior carga
+                                </Text>
+                                <Text variant="title">
+                                    {record.maxLoad ? formatKg(record.maxLoad.valueKg ?? 0) : '—'}
+                                </Text>
+                            </View>
+                            <View style={styles.tile}>
+                                <Text variant="secondary">1RM estimado</Text>
+                                <Text variant="title">
+                                    {record.estimatedOneRepMax
+                                        ? formatKg(record.estimatedOneRepMax.valueKg ?? 0)
+                                        : '—'}
+                                </Text>
+                            </View>
+                        </View>
+                        {open ? (
+                            <View style={styles.details}>
+                                {record.maxLoad ? <Text>Maior carga: {markText(record.maxLoad)}</Text> : null}
+                                {record.estimatedOneRepMax ? (
+                                    <Text>1RM estimado: {markText(record.estimatedOneRepMax)}</Text>
+                                ) : null}
+                                {(record.previousMaxLoads ?? []).length === 0 ? (
+                                    <Text color="textSecondary">Primeira marca deste exercício.</Text>
+                                ) : (
+                                    <>
+                                        <Text variant="bodyStrong">Marcas anteriores</Text>
+                                        {(record.previousMaxLoads ?? []).map((mark) => (
+                                            <Text key={`${mark.date}-${mark.sourceId}`}>
+                                                {markText(mark)}
+                                            </Text>
+                                        ))}
+                                    </>
+                                )}
+                            </View>
+                        ) : (
+                            <Text color="textSecondary">{previousSummary(record)}</Text>
+                        )}
+                    </Pressable>
+                );
+            })}
             <BackButton onPress={onDone} />
         </Screen>
     );
@@ -239,4 +334,15 @@ const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[2] },
         row: { gap: space[2] },
+        header: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            gap: space[2],
+        },
+        name: { flexShrink: 1 },
+        tiles: { flexDirection: 'row', gap: space[2] },
+        tile: { flex: 1, backgroundColor: colors.background, borderRadius: radius.md, padding: space[3] },
+        tileBest: { backgroundColor: colors.accentSoft },
+        details: { gap: space[1] },
     });

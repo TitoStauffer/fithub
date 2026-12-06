@@ -6,8 +6,8 @@ import {
     type SessionHistoryPage,
     type SessionSummary,
 } from '../../lib/api';
-import { HistoryScreen } from './HistoryScreen';
-import { isoDate, RecordsScreen } from './RecordsScreen';
+import { groupByMonth, HistoryScreen } from './HistoryScreen';
+import { isoDate, matchingRecords, RecordsScreen } from './RecordsScreen';
 import type { HistoryApi, SessionApi } from './workoutsApi';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id-do-aparelho' }));
@@ -87,13 +87,14 @@ describe('histórico de treinos', () => {
         const api = historyApi();
         await render(<HistoryScreen api={api} sessionApi={sessionApi} onDone={jest.fn()} />);
 
-        expect(await screen.findAllByText('ABC · Treino A — Pernas')).toHaveLength(20);
-        expect(screen.getAllByText('3 séries')).toHaveLength(20);
+        expect(await screen.findAllByText('Treino A — Pernas')).toHaveLength(20);
+        expect(screen.getAllByText('24/11/2026 · ABC · 3 séries')).toHaveLength(20);
         await user.press(screen.getByRole('button', { name: 'Carregar mais' }));
 
-        expect(api.history).toHaveBeenLastCalledWith(1);
-        expect(await screen.findByText('ABC · Treino B')).toBeOnTheScreen();
-        expect(screen.getByText('1 série · Difícil')).toBeOnTheScreen();
+        expect(api.history).toHaveBeenLastCalledWith(1, { division: undefined, exercise: undefined });
+        expect(await screen.findByText('24/11/2026 · ABC · 1 série · Difícil')).toBeOnTheScreen();
+        // A divisão B só apareceu na página 2; agora vira opção de filtro.
+        expect(screen.getByRole('radio', { name: 'Treino B' })).toBeOnTheScreen();
         // Com tudo carregado, não há mais o que pedir.
         expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull();
     });
@@ -110,7 +111,112 @@ describe('histórico de treinos', () => {
         expect(screen.getByText('Comentário: Joelho bem.')).toBeOnTheScreen();
         expect(screen.getByText('Sensação: Moderado')).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Voltar ao histórico' }));
-        expect(await screen.findAllByText('ABC · Treino A — Pernas')).toHaveLength(20);
+        expect(await screen.findAllByText('Treino A — Pernas')).toHaveLength(20);
+    });
+
+    it('agrupa por mês, com o cabeçalho de cada mês, e o mês que continua fica no mesmo grupo', async () => {
+        const items = [
+            summary(1, { startedAt: '2026-12-02T12:00:00Z' }),
+            summary(2, { startedAt: '2026-11-29T12:00:00Z' }),
+            summary(3, { startedAt: '2026-11-25T12:00:00Z' }),
+        ];
+        await render(
+            <HistoryScreen
+                api={historyApi({ history: jest.fn(async () => ({ items, total: 3, page: 0, size: 20 })) })}
+                sessionApi={sessionApi}
+                onDone={jest.fn()}
+            />,
+        );
+
+        expect(await screen.findByRole('header', { name: 'Dezembro de 2026' })).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Novembro de 2026' })).toBeOnTheScreen();
+        expect(groupByMonth(items).map((group) => [group.title, group.items.length])).toEqual([
+            ['Dezembro de 2026', 1],
+            ['Novembro de 2026', 2],
+        ]);
+    });
+
+    it('filtra pela divisão na API e volta a todos', async () => {
+        const user = userEvent.setup();
+        const history = jest.fn(async (_page: number, filter?: { division?: string }) => ({
+            items:
+                filter?.division === 'B'
+                    ? [summary(9, { divisionLetter: 'B', divisionName: 'Costas' })]
+                    : [summary(1), summary(2, { divisionLetter: 'B', divisionName: 'Costas' })],
+            total: filter?.division === 'B' ? 1 : 2,
+            page: 0,
+            size: 20,
+        }));
+        await render(
+            <HistoryScreen api={historyApi({ history })} sessionApi={sessionApi} onDone={jest.fn()} />,
+        );
+
+        await user.press(await screen.findByRole('radio', { name: 'Treino B' }));
+
+        expect(history).toHaveBeenLastCalledWith(0, { division: 'B', exercise: undefined });
+        await waitFor(() => expect(screen.queryByText('Treino A — Pernas')).toBeNull());
+        expect(screen.getByText('Treino B — Costas')).toBeOnTheScreen();
+        expect(screen.getByRole('radio', { name: 'Treino B' })).toBeChecked();
+        // Com o filtro, as outras divisões continuam como opção.
+        await user.press(screen.getByRole('radio', { name: 'Todos' }));
+        expect(history).toHaveBeenLastCalledWith(0, { division: undefined, exercise: undefined });
+        expect(await screen.findByText('Treino A — Pernas')).toBeOnTheScreen();
+    });
+
+    it('trocado o filtro, a lista anterior some até a nova chegar', async () => {
+        const user = userEvent.setup();
+        let deliver: (page: SessionHistoryPage) => void = () => undefined;
+        const history = jest.fn((_page: number, filter?: { division?: string }) =>
+            filter?.division
+                ? new Promise<SessionHistoryPage>((resolve) => {
+                      deliver = resolve;
+                  })
+                : Promise.resolve({
+                      items: [summary(1), summary(2, { divisionLetter: 'B', divisionName: 'Costas' })],
+                      total: 2,
+                      page: 0,
+                      size: 20,
+                  }),
+        );
+        await render(
+            <HistoryScreen api={historyApi({ history })} sessionApi={sessionApi} onDone={jest.fn()} />,
+        );
+
+        await user.press(await screen.findByRole('radio', { name: 'Treino B' }));
+
+        expect(await screen.findByText('Carregando o histórico…')).toBeOnTheScreen();
+        expect(screen.queryByText('Treino A — Pernas')).toBeNull();
+        deliver({
+            items: [summary(9, { divisionLetter: 'B', divisionName: 'Costas' })],
+            total: 1,
+            page: 0,
+            size: 20,
+        });
+        expect(await screen.findByText('Treino B — Costas')).toBeOnTheScreen();
+    });
+
+    it('busca pelo exercício na API a partir de 2 letras e avisa quando nada bate', async () => {
+        const user = userEvent.setup();
+        const history = jest.fn(async (_page: number, filter?: { exercise?: string }) =>
+            filter?.exercise
+                ? { items: [], total: 0, page: 0, size: 20 }
+                : { items: [summary(1)], total: 1, page: 0, size: 20 },
+        );
+        await render(
+            <HistoryScreen api={historyApi({ history })} sessionApi={sessionApi} onDone={jest.fn()} />,
+        );
+        await screen.findByText('Treino A — Pernas');
+
+        await user.type(screen.getByLabelText('Buscar exercício'), 's');
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(history).toHaveBeenCalledTimes(1);
+
+        await user.type(screen.getByLabelText('Buscar exercício'), 'up');
+        await waitFor(() =>
+            expect(history).toHaveBeenLastCalledWith(0, { division: undefined, exercise: 'sup' }),
+        );
+        expect(await screen.findByText('Nenhum treino com esse filtro.')).toBeOnTheScreen();
+        expect(screen.queryByText('Você ainda não finalizou nenhum treino.')).toBeNull();
     });
 
     it('sem treinos finalizados, avisa', async () => {
@@ -149,22 +255,84 @@ const RECORDS: ExerciseRecords[] = [
             source: 'SET',
             sourceId: 'x-1',
         },
+        previousMaxLoads: [
+            { valueKg: 100, loadKg: 100, reps: 3, date: '2026-11-14', source: 'SET', sourceId: 'x-0' },
+            { valueKg: 95, loadKg: 95, reps: 5, date: '2026-10-31', source: 'SET', sourceId: 'x-00' },
+            { valueKg: 90, loadKg: 90, reps: 5, date: '2026-10-10', source: 'MANUAL', sourceId: 'r-0' },
+        ],
+    },
+    {
+        exerciseId: 'e-bench',
+        exerciseName: 'Supino reto',
+        maxLoad: { valueKg: 60, loadKg: 60, reps: 6, date: '2026-12-01', source: 'SET', sourceId: 'x-9' },
+        previousMaxLoads: [],
     },
 ];
 
 describe('recordes', () => {
-    it('mostra por exercício a maior carga e o 1RM com a data e a origem', async () => {
+    it('um cartão por exercício com o melhor atual e as marcas anteriores resumidas', async () => {
         await render(
             <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
         );
 
         expect(await screen.findByText('Agachamento livre')).toBeOnTheScreen();
+        expect(screen.getByText('110 kg')).toBeOnTheScreen();
+        expect(screen.getByText('115,5 kg')).toBeOnTheScreen();
+        expect(screen.getByText('em 20/11/2026')).toBeOnTheScreen();
+        // Só as duas mais novas no resumo; a primeira marca diz que é a primeira.
+        expect(screen.getByText('Antes: 100 kg (14/11/2026), 95 kg (31/10/2026)')).toBeOnTheScreen();
+        expect(screen.getByText('Primeira marca')).toBeOnTheScreen();
+        expect(screen.queryByText(/lançado à mão/)).toBeNull();
+    });
+
+    it('tocar no cartão abre o histórico do exercício com a data e a origem de cada marca', async () => {
+        const user = userEvent.setup();
+        await render(
+            <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
+        );
+
+        const card = await screen.findByRole('button', { name: 'Agachamento livre' });
+        expect(card).toBeCollapsed();
+        await user.press(card);
+
+        expect(card).toBeExpanded();
         expect(
             screen.getByText('Maior carga: 110 kg — 1 × 110 kg em 20/11/2026, lançado à mão'),
         ).toBeOnTheScreen();
         expect(
             screen.getByText('1RM estimado: 115,5 kg — 5 × 99 kg em 24/11/2026, registrada no treino'),
         ).toBeOnTheScreen();
+        expect(screen.getByText('Marcas anteriores')).toBeOnTheScreen();
+        expect(screen.getByText('90 kg — 5 × 90 kg em 10/10/2026, lançado à mão')).toBeOnTheScreen();
+        expect(screen.queryByText(/^Antes:/)).toBeNull();
+
+        await user.press(screen.getByRole('button', { name: 'Supino reto' }));
+        expect(screen.getByText('Primeira marca deste exercício.')).toBeOnTheScreen();
+        // Um aberto por vez: o do agachamento fechou.
+        expect(screen.queryByText('Marcas anteriores')).toBeNull();
+        // Tocar de novo fecha e volta ao resumo.
+        await user.press(screen.getByRole('button', { name: 'Supino reto' }));
+        expect(screen.queryByText('Primeira marca deste exercício.')).toBeNull();
+        expect(screen.getByText('Primeira marca')).toBeOnTheScreen();
+    });
+
+    it('a busca filtra os cartões pelo nome, sem acento nem maiúscula', async () => {
+        const user = userEvent.setup();
+        await render(
+            <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
+        );
+
+        await user.type(await screen.findByLabelText('Buscar exercício'), 'SUPINO');
+        expect(screen.queryByText('Agachamento livre')).toBeNull();
+        expect(screen.getByText('Supino reto')).toBeOnTheScreen();
+
+        await user.clear(screen.getByLabelText('Buscar exercício'));
+        await user.type(screen.getByLabelText('Buscar exercício'), 'remada');
+        expect(screen.getByText('Nenhum exercício com esse nome.')).toBeOnTheScreen();
+        expect(matchingRecords(RECORDS, ' agáchamento ').map((record) => record.exerciseId)).toEqual([
+            'e-squat',
+        ]);
+        expect(matchingRecords(RECORDS, '')).toHaveLength(2);
     });
 
     it('lança o recorde manual e ele aparece marcado como manual', async () => {
@@ -195,7 +363,8 @@ describe('recordes', () => {
             performedOn: '2026-11-20',
         });
         expect(await screen.findByText('Recorde lançado.')).toBeOnTheScreen();
-        expect(await screen.findByText(/lançado à mão/)).toBeOnTheScreen();
+        await user.press(await screen.findByRole('button', { name: 'Agachamento livre' }));
+        expect(screen.getByText(/^Maior carga: .*lançado à mão/)).toBeOnTheScreen();
     });
 
     it('a validação da API aparece no campo e o digitado fica', async () => {
