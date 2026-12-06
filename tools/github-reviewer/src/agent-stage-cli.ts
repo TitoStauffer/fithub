@@ -2,7 +2,7 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { AgentStageResult } from './agent-orchestrator.js';
 import { gitHubRequestCount, requestGitHubApi } from './github-api-client.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { createReviewInputsPack, loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { extractAcceptanceCriteria, isAgentStageResult, validateAgentResultCompleteness } from './agent-result-validation.js';
 import { computeAgentContentHash, computeAgentContextHash, hasLaterChangeRequest, latestCurrentFormalReview } from './agent-evidence.js';
 import { executeCodexAgent, type CheckSummary, type FormalCodeReviewEvidence } from './codex-cli-agent.js';
@@ -56,7 +56,9 @@ async function main(): Promise<void> {
   }
   await assertPullRequestContainsBase(fetch, repository, pullRequest, token);
 
-  const reviewInputs = await loadAgentReviewInputs(fetch, repository, prNumber, pullRequest, token);
+  // DEV-0284/DEV-0286: QA e Quality Gate usam as entradas que o Code Review deste run já leu, conferidas contra o PR
+  // relido acima; a conferência final da etapa reaproveita a leitura desta execução.
+  const reviewInputs = await loadReviewInputsReusing(fetch, repository, prNumber, pullRequest, token);
   const { diff, changedFiles, reviewCoverageFiles, checks, checkRuns, repositoryInstructions, sourceFiles, vaultContext, ciConfiguration } = reviewInputs;
   const acceptanceCriteria = extractAcceptanceCriteria(stringValue(pullRequest.body) ?? '');
   // Classified from the API's changed-file list inside the privileged job. The light track skips QA,
@@ -69,6 +71,10 @@ async function main(): Promise<void> {
 
   const contextHash = computeAgentContextHash(repository, prNumber, pullRequest, reviewInputs);
   const contentHash = computeAgentContentHash(repository, prNumber, pullRequest, reviewInputs);
+  if (stage === 'codeReview') {
+    const pack = createReviewInputsPack(repository, prNumber, pullRequest, reviewInputs, contextHash);
+    await writeFile(resolve(required('GITHUB_WORKSPACE'), 'agent-review-inputs.json'), JSON.stringify(pack), 'utf8');
+  }
   if (detectPullRequestPromptInjection({
     title: stringValue(pullRequest.title) ?? '',
     body: stringValue(pullRequest.body) ?? '',
@@ -255,7 +261,7 @@ async function verifyContextUnchanged(
     || stringValue(asRecord(currentPr.base)?.sha) !== stringValue(asRecord(initialPr.base)?.sha)) {
     throw new Error('Pull Request metadata changed during agent evaluation.');
   }
-  const currentInputs = await loadAgentReviewInputs(fetch, repository, prNumber, currentPr, token);
+  const currentInputs = await loadReviewInputsReusing(fetch, repository, prNumber, currentPr, token);
   if (computeAgentContextHash(repository, prNumber, currentPr, currentInputs) !== expectedContextHash) {
     throw new Error('Pull Request review inputs changed during agent evaluation.');
   }

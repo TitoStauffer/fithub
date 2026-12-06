@@ -1,0 +1,75 @@
+{
+    "issue": "DEV-0275",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Qualquer erro vira arquivo ausente",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-ci-evidence.ts",
+            "find": "if (!(error instanceof GitHubApiError) || error.status !== 404) throw error;",
+            "replace": "if (!(error instanceof GitHubApiError)) throw error;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O 404 do snapshot volta a abortar",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-ci-evidence.ts",
+            "find": "if (!(error instanceof GitHubApiError) || error.status !== 404) throw error;",
+            "replace": "throw error;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O ausente não é marcado como ausente",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-ci-evidence.ts",
+            "find": "content: MISSING_CI_SNAPSHOT, missing: true });",
+            "replace": "content: MISSING_CI_SNAPSHOT });",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O modelo não vê que o snapshot falta",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-ci-evidence.ts",
+            "find": "content: MISSING_CI_SNAPSHOT, missing: true });",
+            "replace": "content: '', missing: true });",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O ausente ganha uma impressão de arquivo",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-ci-evidence.ts",
+            "find": "originalSha256: 'missing',",
+            "replace": "originalSha256: createHash('sha256').update('').digest('hex'),",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}

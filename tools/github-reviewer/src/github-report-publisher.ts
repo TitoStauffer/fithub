@@ -1,7 +1,7 @@
 import type { createAppAuth } from '@octokit/auth-app';
 import { createGitHubInstallationSession, getRepositoryPath, requestGitHubApi, requestGitHubApiPages } from './github-api-client.js';
 import { agentEvidenceMarker, computeAgentContextHash } from './agent-evidence.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { extractAcceptanceCriteria, validateAgentResultCompleteness, type AgentEvaluationEvidence } from './agent-result-validation.js';
 
 export const REPORT_AGENT_SIGNATURES = {
@@ -64,7 +64,7 @@ export class GitHubReportPublisher {
       throw new Error(`Pull request #${report.pullRequestNumber} no longer points to the supplied commit SHA.`);
     }
     const contextToken = this.options.contextToken || installationToken;
-    const reviewInputs = await loadAgentReviewInputs(this.fetchImpl, `${this.options.owner}/${this.options.repository}`, report.pullRequestNumber, pullRequest, contextToken);
+    const reviewInputs = await loadReviewInputsReusing(this.fetchImpl, `${this.options.owner}/${this.options.repository}`, report.pullRequestNumber, pullRequest, contextToken);
     if (report.agentName !== 'pm') {
       const completeness = validateAgentResultCompleteness({
         stage: report.agentName === 'qualityGate' ? 'qualityGate' : report.agentName,
@@ -97,7 +97,7 @@ export class GitHubReportPublisher {
       .sort((left, right) => String(left.updated_at ?? '').localeCompare(String(right.updated_at ?? '')))
       .at(-1);
     const latestPullRequest = await requestGitHubApi(this.fetchImpl, pullRequestPath, installationToken);
-    const latestReviewInputs = await loadAgentReviewInputs(this.fetchImpl, `${this.options.owner}/${this.options.repository}`, report.pullRequestNumber, latestPullRequest, contextToken);
+    const latestReviewInputs = await loadReviewInputsReusing(this.fetchImpl, `${this.options.owner}/${this.options.repository}`, report.pullRequestNumber, latestPullRequest, contextToken);
     const latestContextHash = computeAgentContextHash(`${this.options.owner}/${this.options.repository}`, report.pullRequestNumber, latestPullRequest, latestReviewInputs);
     if (latestPullRequest.state !== 'open'
       || !isRecord(latestPullRequest.head)

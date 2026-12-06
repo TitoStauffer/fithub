@@ -408,3 +408,22 @@ modelo não pode travar a publicação; divergência de conteúdo (outra decisã
     do título é a mesma do resultado; testes e mutantes M1 a M6 de `mutations/DEV-0285.json`.
   - **Prevenção:** antes de exigir um texto exato no relatório do modelo, normalize na automação ou compare pelo
     campo estruturado.
+
+## lista-de-snapshots-afeta-prs-abertos
+
+**Regra:** a orquestração roda o código da `master`, mas lê cada arquivo de `CI_SNAPSHOT_PATHS` no HEAD do PR.
+Arquivo acrescentado à lista não existe nas branches abertas antes disso. O 404 dessa leitura entra como snapshot
+ausente, explícito para o modelo; qualquer outro erro continua falhando fechado.
+
+### Ocorrências
+
+- **Bug de validação:** Agent Orchestration do PR #499 em 02/12/2026, runs 46939930456 e 46948630345 — DEV-0275
+  (#503) · **PR:** #532
+  - **Impacto:** depois que a DEV-0273 pôs `tools/repo-checks/check-fragile-asserts.mjs` na lista, todo PR com
+    branch anterior ao merge recebia 404, o Code Review abortava sem analisar nada e o Merge Readiness ficava em
+    `INCONCLUSIVE` até alguém atualizar a branch com a `master`.
+  - **Correção:** `loadCiSnapshots` transforma só o 404 do arquivo em snapshot `missing`, com o texto
+    `MISSING_CI_SNAPSHOT` no lugar do conteúdo; testes do ausente e dos outros erros e mutantes M1 a M5 de
+    `mutations/DEV-0275.json`.
+  - **Prevenção:** ao mudar a lista de snapshots, lembre que ela vale para os PRs já abertos; o que o modelo recebe
+    de um arquivo ausente é o aviso, e a prova do que rodou continua sendo o CI do próprio HEAD.

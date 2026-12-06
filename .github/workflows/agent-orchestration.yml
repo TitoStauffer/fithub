@@ -109,7 +109,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: agent-code-review-${{ github.run_id }}
-          path: agent-result.json
+          # DEV-0284: o pacote das entradas lidas vai junto; o QA deste run o reaproveita no mesmo commit.
+          path: |
+            agent-result.json
+            agent-review-inputs.json
           if-no-files-found: error
           retention-days: 1
 
@@ -165,6 +168,7 @@ jobs:
         env:
           AGENT_PUBLISH_MODE: formalReview
           AGENT_RESULT_PATH: agent-result/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: agent-result/agent-review-inputs.json
           PR_NUMBER: ${{ needs.code-review.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}
@@ -252,6 +256,7 @@ jobs:
           AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}
           AGENT_STAGE: qa
           CODE_REVIEW_RESULT_PATH: prior-code-review/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json
         run: node dist/agent-stage-cli.js
 
       - name: Upload QA result
@@ -306,11 +311,18 @@ jobs:
           name: agent-qa-${{ github.run_id }}
           path: tools/github-reviewer/agent-result
 
+      - name: Download Code Review inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-code-review-${{ github.run_id }}
+          path: tools/github-reviewer/prior-code-review
+
       - name: Publish QA report
         working-directory: tools/github-reviewer
         env:
           AGENT_PUBLISH_MODE: report
           AGENT_RESULT_PATH: agent-result/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json
           PR_NUMBER: ${{ needs.qa.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}
@@ -390,6 +402,7 @@ jobs:
           AGENT_STAGE: qualityGate
           CODE_REVIEW_RESULT_PATH: prior-code-review/agent-result.json
           QA_RESULT_PATH: prior-qa/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json
         run: node dist/agent-stage-cli.js
 
       - name: Upload Quality Gate result
@@ -447,11 +460,18 @@ jobs:
           name: agent-quality-gate-${{ github.run_id }}
           path: tools/github-reviewer/agent-result
 
+      - name: Download Code Review inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-code-review-${{ github.run_id }}
+          path: tools/github-reviewer/prior-code-review
+
       - name: Publish Quality Gate report
         working-directory: tools/github-reviewer
         env:
           AGENT_PUBLISH_MODE: report
           AGENT_RESULT_PATH: agent-result/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json
           PR_NUMBER: ${{ needs.quality-gate.outputs.pr_number }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FITHUB_APP_ID: ${{ secrets.FITHUB_APP_ID }}

@@ -1,5 +1,5 @@
 import { computeAgentContextHash } from './agent-evidence.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { createGitHubInstallationSession, getRepositoryPath, requestGitHubApi, type GitHubApiClientOptions } from './github-api-client.js';
 
 export type ApprovalChecklistStage = 'codeReview' | 'qa';
@@ -21,7 +21,7 @@ export interface ApprovalChecklistUpdate {
 }
 
 interface ApprovalChecklistDependencies {
-  loadReviewInputs?: typeof loadAgentReviewInputs;
+  loadReviewInputs?: typeof loadReviewInputsReusing;
 }
 
 export async function syncApprovalCheckbox(
@@ -29,7 +29,7 @@ export async function syncApprovalCheckbox(
   dependencies: ApprovalChecklistDependencies = {},
 ): Promise<boolean> {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const loadReviewInputs = dependencies.loadReviewInputs ?? loadAgentReviewInputs;
+  const loadReviewInputs = dependencies.loadReviewInputs ?? loadReviewInputsReusing;
   const session = await createGitHubInstallationSession({ ...options.credentials, fetchImpl }, true);
   const repositoryPath = getRepositoryPath(options.credentials.owner, options.credentials.repository);
   const pullRequestPath = `${repositoryPath}/pulls/${options.pullRequestNumber}`;
