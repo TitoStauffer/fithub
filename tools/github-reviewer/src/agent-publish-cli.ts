@@ -1,9 +1,9 @@
 import { appendFile, readFile } from 'node:fs/promises';
-import { createGitHubInstallationSession, getRepositoryPath, requestGitHubApi, requestGitHubApiPages } from './github-api-client.js';
+import { createGitHubInstallationSession, getRepositoryPath, gitHubRequestCount, requestGitHubApi, requestGitHubApiPages } from './github-api-client.js';
 import { GitHubReportPublisher } from './github-report-publisher.js';
 import type { AgentStageResult } from './agent-orchestrator.js';
 import { computeAgentContextHash, formatFormalReviewEvidence, latestCurrentFormalReview } from './agent-evidence.js';
-import { loadAgentReviewInputs } from './agent-review-inputs.js';
+import { loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { syncApprovalCheckbox } from './approval-checklist.js';
 import { extractAcceptanceCriteria, isAgentEvaluationEvidence, validateAgentResultCompleteness } from './agent-result-validation.js';
 
@@ -13,6 +13,9 @@ try {
   const message = error instanceof Error ? error.message : 'Agent result could not be published.';
   process.stderr.write(`${message}\n`);
   process.exitCode = 1;
+} finally {
+  // DEV-0286: como nas etapas, o log da publicação diz quanto ela gastou da cota do App.
+  process.stdout.write(`GitHub API: ${gitHubRequestCount()} consultas nesta publicação.\n`);
 }
 
 async function main(): Promise<void> {
@@ -50,7 +53,7 @@ async function main(): Promise<void> {
     const author = asRecord(pr.user)?.login;
     if (pr.state !== 'open' || headSha !== result.commitSha) throw new Error('Pull Request HEAD changed before formal review publication.');
     const contextToken = process.env.GITHUB_TOKEN?.trim() || session.installationToken;
-    const initialReviewInputs = await loadAgentReviewInputs(fetch, repository, positivePrNumber(), pr, contextToken);
+    const initialReviewInputs = await loadReviewInputsReusing(fetch, repository, positivePrNumber(), pr, contextToken);
     const completeness = validateAgentResultCompleteness(result, {
       stage: 'codeReview', commitSha: result.commitSha,
       changedFiles: initialReviewInputs.reviewCoverageFiles,
@@ -87,7 +90,7 @@ async function main(): Promise<void> {
       process.stdout.write(`Reused existing formal Code Review for PR #${positivePrNumber()} at the expected SHA.\n`);
     } else {
     const latestPr = await requestGitHubApi(fetch, `${repositoryPath}/pulls/${positivePrNumber()}`, session.installationToken);
-    const latestReviewInputs = await loadAgentReviewInputs(fetch, repository, positivePrNumber(), latestPr, contextToken);
+    const latestReviewInputs = await loadReviewInputsReusing(fetch, repository, positivePrNumber(), latestPr, contextToken);
     if (latestPr.state !== 'open'
       || asRecord(latestPr.head)?.sha !== result.commitSha
       || computeAgentContextHash(repository, positivePrNumber(), latestPr, latestReviewInputs) !== result.contextHash) {
