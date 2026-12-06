@@ -135,6 +135,9 @@ describe('Minha evolução (DEV-0096)', () => {
 
         expect(await screen.findByText('Aderência: 5 de 6,5 treinos esperados (76,9%)')).toBeOnTheScreen();
         // O mais treinado vem escolhido; o exercício sem treino no período não aparece na escolha.
+        // O seletor substitui a lista empilhada: os exercícios não aparecem mais como opções na tela.
+        expect(screen.queryByRole('checkbox', { name: 'Agachamento' })).toBeNull();
+        expect(screen.queryByText('Agachamento')).toBeNull();
         await user.press(screen.getByRole('button', { name: 'Exercício: Supino reto' }));
         expect(screen.getByText('Mais treinados')).toBeOnTheScreen();
         expect(
