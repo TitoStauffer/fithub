@@ -18,7 +18,8 @@ vi.mock('@/features/status/ServiceStatus', () => ({ ServiceStatus: () => null })
 // O onboarding tem os testes dele (OnboardingPage.test.tsx); aqui só importa ser levado até ele.
 vi.mock('@/features/onboarding/OnboardingPage', () => ({ OnboardingPage: () => <h2>Onboarding</h2> }));
 // As telas de clientes e convites têm os testes delas (clients.test.tsx).
-vi.mock('@/features/clients/ClientsPage', () => ({ ClientsPage: () => null }));
+vi.mock('@/features/clients/ClientsPage', () => ({ ClientsPage: () => <h3>Lista de clientes</h3> }));
+vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <h3>Home</h3> }));
 vi.mock('@/features/clients/InvitationsPage', () => ({ InvitationsPage: () => null }));
 vi.mock('@/features/clients/ClientDetailPage', () => ({ ClientDetailPage: () => null }));
 vi.mock('@/features/assessments/AssessmentFormPage', () => ({ AssessmentFormPage: () => null }));
@@ -326,7 +327,16 @@ describe('menu lateral (DEV-0213)', () => {
         renderApp(fakeAuthClient({ user: userWith('personal') }), '/app/convites');
 
         await screen.findByText('Área do profissional');
-        expect(items()).toEqual(['Clientes', 'Convites', 'Exercícios', 'Fichas vencendo', 'Assinatura']);
+        expect(items()).toEqual([
+            'Início',
+            'Clientes',
+            'Convites',
+            'Exercícios',
+            'Fichas vencendo',
+            'Assinatura',
+        ]);
+        expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/app');
+        expect(screen.getByRole('link', { name: 'Clientes' })).toHaveAttribute('href', '/app/clientes');
         expect(screen.getByRole('link', { name: 'Convites' })).toHaveClass(
             'bg-accent',
             'text-accent-foreground',
@@ -334,11 +344,23 @@ describe('menu lateral (DEV-0213)', () => {
         expect(screen.getByRole('link', { name: 'Clientes' })).not.toHaveClass('bg-accent');
     });
 
+    it('a área abre na home, e a lista de clientes fica em /app/clientes (DEV-0259)', async () => {
+        const user = userEvent.setup();
+        renderApp(fakeAuthClient({ user: userWith('personal') }));
+
+        expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Lista de clientes' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('link', { name: 'Clientes' }));
+        expect(await screen.findByRole('heading', { name: 'Lista de clientes' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Clientes' })).toHaveClass('bg-accent');
+        expect(screen.getByRole('link', { name: 'Início' })).not.toHaveClass('bg-accent');
+    });
+
     it('a nutricionista vê os alimentos, sem os itens do personal', async () => {
         renderApp(fakeAuthClient({ user: userWith('nutritionist') }));
 
         await screen.findByText('Área do profissional');
-        expect(items()).toEqual(['Clientes', 'Convites', 'Alimentos', 'Assinatura']);
+        expect(items()).toEqual(['Início', 'Clientes', 'Convites', 'Alimentos', 'Assinatura']);
     });
 
     it('dentro da área, o nome e o "Sair" ficam no fim do menu, sem o cabeçalho do topo', async () => {

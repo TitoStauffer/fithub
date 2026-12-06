@@ -57,7 +57,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
         return (
             <section className="space-y-3">
                 <p role="alert">{save.error.message}</p>
-                <Link className="font-semibold underline" to="/app">
+                <Link className="font-semibold underline" to="/app/clientes">
                     Voltar para os clientes
                 </Link>
             </section>

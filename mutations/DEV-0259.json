@@ -1,0 +1,464 @@
+{
+    "issue": "DEV-0259",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "ativos: o vencido conta",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": ".filter((client) => !client.expired);",
+            "replace": ".filter(() => true);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "convites: conta todos, não só os pendentes",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": ".filter((invitation) => invitation.state === 'PENDING');",
+            "replace": ".filter(() => true);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "vencem: conta todos os ativos",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": ".filter(({ status }) => status.kind === 'ending');",
+            "replace": ".filter(() => true);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "parados: conta também quem registrou",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": ".filter(({ activity }) => activity.kind !== 'active');",
+            "replace": ".filter(({ activity }) => activity.kind === 'none');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "atividade: a de treino é lida para a nutricionista",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "enabled: personal,",
+            "replace": "enabled: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "atividade: a da dieta é lida para o personal",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "enabled: nutritionist,",
+            "replace": "enabled: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "adesão: o treino não é lido para o personal",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const fromTraining = personal",
+            "replace": "const fromTraining = false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "adesão: sem percentual vira erro",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "return (await read()).adherence?.percent ?? null;",
+            "replace": "return (await read()).adherence?.percent as number;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "falha: a atividade que falha não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const activityFailed = (personal && trainingActivity.isError) || (nutritionist && dietActivity.isError);",
+            "replace": "const activityFailed = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "falha: a adesão que falha não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const adherenceFailed = adherence.some((query) => query.isError);",
+            "replace": "const adherenceFailed = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "falha: o convite que falha não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "invitations.isError ? '—'",
+            "replace": "false ? '—'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "parados: o link não leva ao filtro de inativos",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "to={`/app/clientes?inativos=${DEFAULT_INACTIVE_DAYS}`}",
+            "replace": "to=\"/app/clientes\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "renovar: sem o nome no rótulo",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "aria-label={`Renovar o acompanhamento de ${client.clientName ?? ''}`}",
+            "replace": "aria-label=\"Renovar\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "semana: começa 7 dias antes",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "now.getDate() - 6",
+            "replace": "now.getDate() - 7",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "média: conta quem não tem percentual",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "typeof value === 'number'",
+            "replace": "value !== null",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "média: divide por todos",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "/ known.length, count",
+            "replace": "/ values.length, count",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "rota: a home não é a entrada da área",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "<Route index element={<HomePage />} />",
+            "replace": "<Route index element={<ClientsPage />} />",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "menu: o Início não leva à home",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "<MenuLink to=\"/app\" end>",
+            "replace": "<MenuLink to=\"/app/clientes\" end>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "encerrar: volta para a home, não para a lista",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientDetailPage.tsx",
+            "find": "navigate('/app/clientes', {",
+            "replace": "navigate('/app', {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "adesão: o 404 de quem não tem vínculo no serviço vira falha",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "if (error instanceof AccessEndedError) return null;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "adesão: com os dois papéis, não cai para a dieta",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "if (fromTraining !== null || !nutritionist) return fromTraining;",
+            "replace": "return fromTraining;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "adesão: com os dois papéis, lê a dieta mesmo com o percentual do treino",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "if (fromTraining !== null || !nutritionist) return fromTraining;",
+            "replace": "if (!nutritionist) return fromTraining;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "nota: com os dois papéis, fala só da ficha",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "? 'ficha ou plano publicado'",
+            "replace": "? 'ficha publicada'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "ativos: conta vínculos, não pessoas",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const active = uniqueClients(activeLinks);",
+            "replace": "const active = activeLinks;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "vinculados: conta vínculos, não pessoas",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "de ${uniqueClients(clients.data).length} vinculados",
+            "replace": "de ${clients.data.length} vinculados",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "regra: o cliente repetido não sai",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "if (seen.has(link.clientId)) return false;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "vencem: só o primeiro vínculo de cada cliente",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const expiring = activeLinks",
+            "replace": "const expiring = active",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        }
+    ]
+}

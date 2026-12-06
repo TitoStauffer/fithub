@@ -78,7 +78,7 @@ function renderAt(path: string, role: 'personal' | 'nutritionist' = 'personal') 
             <AuthProvider client={fakeAuthClient({ user: userWith(role) })}>
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
-                        <Route path="/app" element={<ClientsPage />} />
+                        <Route path="/app/clientes" element={<ClientsPage />} />
                         <Route path="/app/convites" element={<InvitationsPage />} />
                         <Route path="/app/clientes/:clientId" element={<ClientDetailPage />} />
                     </Routes>
@@ -232,7 +232,7 @@ describe('convites', () => {
 describe('clientes', () => {
     it('lista os clientes com vínculo ativo', async () => {
         reply('GET', '/professionals/me/clients', { status: 200, body: CLIENTS });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         expect(await screen.findByRole('link', { name: 'Ana Cliente' })).toHaveAttribute(
             'href',
@@ -273,7 +273,7 @@ describe('clientes', () => {
                 { ...CLIENTS[0], linkId: 'l4', clientName: 'Duda', followUpUntil: tomorrow, expired: false },
             ],
         });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         const table = await screen.findByRole('table', { name: 'Clientes vinculados' });
         const [ana, bia, caio, duda] = within(table).getAllByRole('row').slice(1);
@@ -297,7 +297,7 @@ describe('clientes', () => {
             { status: 200, body: [{ ...CLIENTS[0], followUpUntil: renewed, expired: false }] },
         );
         reply('PUT', `/links/${LINK}/follow-up`, { status: 200, body: { id: LINK, followUpUntil: renewed } });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         await user.click(
             await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana Cliente' }),
@@ -323,7 +323,7 @@ describe('clientes', () => {
             status: 409,
             body: { title: 'Vínculo sem renovação', detail: 'Este vínculo não pode mais ser renovado.' },
         });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         await user.click(
             await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana Cliente' }),
@@ -350,7 +350,7 @@ describe('clientes', () => {
                 { ...CLIENTS[0], linkId: 'l2', clientName: 'Bia', followUpUntil: almostMax, expired: false },
             ],
         });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         await user.click(await screen.findByRole('button', { name: 'Renovar acompanhamento de Ana' }));
         const ana = screen.getByRole('form', { name: 'Nova data do acompanhamento de Ana' });
@@ -373,7 +373,7 @@ describe('clientes', () => {
             { status: 200, body: [] },
         );
         reply('POST', `/links/${LINK}/end`, { status: 200, body: { id: LINK, status: 'ENDED' } });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         await user.click(await screen.findByRole('button', { name: 'Encerrar vínculo com Ana Cliente' }));
         await user.click(screen.getByRole('button', { name: 'Cancelar' }));
@@ -389,7 +389,7 @@ describe('clientes', () => {
 
     it('sem cliente vinculado, convida pela aba Convites (DEV-0214)', async () => {
         reply('GET', '/professionals/me/clients', { status: 200, body: [] });
-        renderAt('/app');
+        renderAt('/app/clientes');
 
         expect(await screen.findByText('Nenhum cliente vinculado ainda')).toBeInTheDocument();
         expect(screen.queryByRole('table', { name: 'Clientes vinculados' })).not.toBeInTheDocument();

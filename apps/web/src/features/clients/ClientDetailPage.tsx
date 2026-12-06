@@ -54,7 +54,7 @@ export function ClientDetailPage() {
         mutationFn: () => api.endLink(linkId ?? ''),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: CLIENTS_KEY });
-            void navigate('/app', { state: { notice: 'Vínculo encerrado.' } });
+            void navigate('/app/clientes', { state: { notice: 'Vínculo encerrado.' } });
         },
     });
 
@@ -65,14 +65,14 @@ export function ClientDetailPage() {
                 <Alert>
                     O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.
                 </Alert>
-                <Link to="/app">Voltar para os clientes</Link>
+                <Link to="/app/clientes">Voltar para os clientes</Link>
             </section>
         );
     }
 
     return (
         <section className="space-y-6">
-            <Link className="text-sm font-semibold" to="/app">
+            <Link className="text-sm font-semibold" to="/app/clientes">
                 ← Voltar para os clientes
             </Link>
             {profile.isPending ? (
