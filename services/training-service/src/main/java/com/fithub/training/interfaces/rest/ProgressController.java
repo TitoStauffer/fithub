@@ -168,52 +168,6 @@ class ProgressController {
                 .toList();
     }
 
-    @Schema(name = "ClientTrainingAdherence", description = "A adesão de um aluno vinculado no período.")
-    record ClientAdherenceResponse(
-            UUID clientId,
-            int done,
-
-            @Schema(description = "Treinos esperados: as divisões da ficha por semana, na proporção dos dias.")
-            BigDecimal expected,
-
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "Ausente sem treino esperado.")
-            BigDecimal percent) {}
-
-    @GetMapping(path = "/professionals/me/clients/adherence", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(
-            operationId = "listClientTrainingAdherence",
-            summary = "A adesão de cada aluno com vínculo ativo no período, nas fichas do personal"
-                    + " (padrão: últimas 4 semanas; no máximo 31 dias)",
-            responses = {
-                @ApiResponse(responseCode = "200", description = "Um item por aluno vinculado."),
-                @ApiResponse(
-                        responseCode = "400",
-                        description = "Período invertido ou maior que 31 dias; o campo vem em errors.",
-                        content =
-                                @Content(
-                                        mediaType = PROBLEM,
-                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
-                @ApiResponse(
-                        responseCode = "403",
-                        description = "A conta não é de personal.",
-                        content =
-                                @Content(
-                                        mediaType = PROBLEM,
-                                        schema = @Schema(implementation = ClientController.ApiProblem.class)))
-            })
-    List<ClientAdherenceResponse> adherence(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return progress.adherence(jwt.getSubject(), from, to).stream()
-                .map(each -> new ClientAdherenceResponse(
-                        each.clientId(),
-                        each.adherence().done(),
-                        each.adherence().expected(),
-                        each.adherence().percent()))
-                .toList();
-    }
-
     @ExceptionHandler(InvalidProgressException.class)
     ProblemDetail invalid(InvalidProgressException exception) {
         return ProgressProblems.invalid(exception);

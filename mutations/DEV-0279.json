@@ -60,66 +60,6 @@
                 "-Dtest=DietProgressApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
-        },
-        {
-            "id": "M4",
-            "description": "Treino: o período em lote vai até 26 semanas",
-            "area": "java",
-            "file": "services/training-service/src/main/java/com/fithub/training/application/TrainingProgress.java",
-            "find": "+ 1 > MAX_ADHERENCE_DAYS) {",
-            "replace": "+ 1 > ProgressPeriod.MAX_DAYS) {",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/training-service",
-                "-am",
-                "test",
-                "-Dtest=ProgressApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M5",
-            "description": "Treino: 31 dias já é recusado",
-            "area": "java",
-            "file": "services/training-service/src/main/java/com/fithub/training/application/TrainingProgress.java",
-            "find": "+ 1 > MAX_ADHERENCE_DAYS) {",
-            "replace": "+ 1 >= MAX_ADHERENCE_DAYS) {",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/training-service",
-                "-am",
-                "test",
-                "-Dtest=ProgressApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M6",
-            "description": "Treino: a adesão em lote conta a ficha própria do aluno",
-            "area": "java",
-            "file": "services/training-service/src/main/java/com/fithub/training/application/TrainingProgress.java",
-            "find": "new ClientAdherence(client, adherence(client, personalId, period))",
-            "replace": "new ClientAdherence(client, adherence(client, null, period))",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/training-service",
-                "-am",
-                "test",
-                "-Dtest=ProgressApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
         }
     ]
 }
