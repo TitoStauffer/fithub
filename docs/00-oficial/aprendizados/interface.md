@@ -261,3 +261,34 @@ segura a resposta (pendente) e simula o erro, e confere o texto de cada cartão.
   - **Correção:** a fila ordena por `createdAt`, o id vai com `encodeURIComponent`, os botões somem sem id, e há teste do
     POST com erro; mutantes M15 a M17 de `mutations/DEV-0269.json`.
   - **Prevenção:** ao escrever na tela uma promessa sobre os dados, apontar no código ou no teste quem a cumpre.
+
+## tecla-tratada-cancela-o-padrao-do-navegador
+
+**Regra:** a tecla que a tela trata (Esc, Enter, setas) num campo cancela o comportamento nativo do navegador
+(`preventDefault`) quando os dois conflitam. Exemplos: o Esc num `type="search"` apaga o texto, e o Enter dentro de um
+`<form>` envia o formulário. O jsdom não reproduz esses padrões, então o teste confere que o evento saiu cancelado
+(`fireEvent` devolve `false`), e não só o efeito da tela.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #524, no SHA `306c976` (LOW, resolvido na rodada) — DEV-0261 (#475) · **PR:** #524
+  - **Impacto:** no combobox de alimento do plano alimentar, o primeiro Esc com a lista aberta fecharia a lista e, no
+    Chrome, também apagaria o que a nutricionista digitou. O padrão do WAI-ARIA prevê só fechar.
+  - **Correção:** o Esc cancela o padrão quando a lista está aberta. O `foodPicker.test.tsx` confere o evento cancelado
+    com a lista aberta e não cancelado com ela fechada, com os mutantes M15 e M16 de `mutations/DEV-0261.json`.
+  - **Prevenção:** ao tratar uma tecla num campo, conferir o que o navegador faz com ela naquele tipo de campo.
+
+## nome-acessivel-comeca-pelo-rotulo-visivel
+
+**Regra:** campo com rótulo visível tem o nome acessível começando por esse texto (WCAG 2.5.3, "Label in Name"). Um
+`aria-label` vence o `<label>` no nome acessível: quando ele é preciso para distinguir campos repetidos, começa pelo
+texto visível e acrescenta o contexto. Quem usa controle por voz chama o campo pelo que vê.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #524, no SHA `1d9b02e` (LOW, resolvido na rodada) — DEV-0261 (#475) · **PR:** #524
+  - **Impacto:** o combobox ganhou o rótulo visível "Alimento", mas o `aria-label` ("Buscar alternativa para…") vencia o
+    rótulo, e dizer "Alimento" no controle por voz não achava o campo.
+  - **Correção:** o nome passou a ser "Alimento: " seguido do contexto (a refeição ou o alimento da alternativa). Os
+    testes buscam o campo pelo nome novo, com o mutante M17 de `mutations/DEV-0261.json`.
+  - **Prevenção:** ao pôr um rótulo visível num campo que já tinha `aria-label`, conferir o nome acessível que sobra.

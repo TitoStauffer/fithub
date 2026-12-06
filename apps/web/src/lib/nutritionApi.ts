@@ -32,6 +32,8 @@ export interface FoodSearch {
     vegan?: '' | 'true' | 'false';
     page?: number;
     size?: number;
+    /** relevance (DEV-0278): os próprios, depois os mais usados nos planos da nutricionista, e então o nome. */
+    sort?: 'name' | 'relevance';
 }
 
 async function json<T>(response: Response): Promise<T> {
@@ -58,6 +60,7 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
             if (search.vegan) params.set('vegan', search.vegan);
             if (search.page !== undefined) params.set('page', String(search.page));
             if (search.size !== undefined) params.set('size', String(search.size));
+            if (search.sort) params.set('sort', search.sort);
             const query = params.toString();
             return json(
                 await apiFetch(url(`/foods${query ? `?${query}` : ''}`), {
