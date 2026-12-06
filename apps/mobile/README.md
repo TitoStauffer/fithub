@@ -235,7 +235,7 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
     - os alimentos com a quantidade ou a medida caseira (ex.: "2 Concha (50 g)");
     - as alternativas, com a diferença de macros para o principal;
     - os macros da refeição e do dia;
-    - o registro de hoje de cada refeição (feita, parcial, não feita ou ainda não registrada).
+    - o registro de hoje de cada refeição (comi tudo, parcial, não comi ou ainda não registrada).
 - Sem plano publicado, a tela avisa. Sem conexão, avisa e deixa tentar de novo.
 - O app fala com o nutrition-service em `EXPO_PUBLIC_NUTRITION_API_URL` (padrão `http://localhost:8084`), que passa a
   receber o token junto com o client-service e o training-service.
@@ -243,9 +243,14 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 ## Registrar refeição (DEV-0090)
 
 - Em "Refeições de hoje", cada refeição tem "Registrar refeição" (ou "Corrigir registro", quando já tem registro hoje):
-    - como foi: feita, parcial ou não feita;
-    - em cada alimento com alternativa, o que foi comido (o principal ou uma alternativa); a refeição não feita vai sem
+    - como foi: comi tudo, parcial ou não comi (DEV-0255); sem marcar nada, a refeição fica "sem registro" e não conta
+      na aderência;
+    - em cada alimento com alternativa, o que foi comido (o principal ou uma alternativa); a refeição não comida vai sem
       alternativa;
+    - na parcial (DEV-0255), cada alimento vem com a quantidade prescrita (do principal ou da alternativa escolhida) e a
+      pessoa ajusta só o que mudou, digitando ou pelos atalhos ¼, ½, ¾ e Tudo. Vão para a API só os alimentos que
+      mudaram, de 0 até a prescrita; a tela mostra quanto da refeição foi comido, que é o que conta na aderência e no
+      consumido estimado;
     - o desvio em texto (até 500 caracteres) e a foto do prato pela câmera ou pela galeria.
 - O id do registro vem do aparelho (`expo-crypto`) e é reaproveitado: o reenvio sem conexão e a correção do mesmo dia
   não duplicam. Depois do dia, o 409 da API aparece como aviso.
@@ -258,7 +263,8 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
     - **treino:** a aderência (feitos contra esperados) e, do exercício escolhido entre os que têm treino no período,
       a maior carga e o volume de cada treino, com o atalho "Ver recordes". O exercício se escolhe numa folha com busca pelo nome (sem acento nem maiúscula),
       com os mais treinados primeiro (DEV-0254); o mais treinado vem escolhido;
-    - **dieta:** a aderência (refeições feitas contra prescritas, a parcial vale meia);
+    - **dieta:** a aderência (refeições feitas contra prescritas; a parcial vale a proporção comida, ou meia quando foi
+      registrada sem as quantidades);
     - **corpo**, de todo o histórico: o primeiro valor, o último e a variação do peso, de cada circunferência e do
       % de gordura de cada método, sem comparar métodos entre si (BR-12).
 - Sem ficha, sem plano ou sem avaliação, o bloco diz o que falta. O erro de um bloco não derruba os outros, e

@@ -44,11 +44,11 @@ export function mealsApiFrom(apiFetch: ApiFetch, fetchImpl: typeof fetch = fetch
 /** Id novo de registro, gerado no aparelho. */
 export const newLogId = () => randomUUID();
 
-/** Os estados do registro, na ordem dos botões. */
+/** Os estados do registro, na ordem dos botões ("Não comi" desde a DEV-0255; sem marcar é "sem registro"). */
 export const LOG_STATUSES = [
-    { value: 'DONE', label: 'Feita' },
+    { value: 'DONE', label: 'Comi tudo' },
     { value: 'PARTIAL', label: 'Parcial' },
-    { value: 'SKIPPED', label: 'Não feita' },
+    { value: 'SKIPPED', label: 'Não comi' },
 ] as const;
 
 export type LogStatus = (typeof LOG_STATUSES)[number]['value'];
@@ -57,9 +57,9 @@ export const MAX_DEVIATION = 500;
 
 /** O estado do registro na tela. */
 export const LOG_STATUS_LABELS: Record<string, string> = {
-    DONE: 'feita',
+    DONE: 'comi tudo',
     PARTIAL: 'parcial',
-    SKIPPED: 'não feita',
+    SKIPPED: 'não comi',
 };
 
 const decimal = (value: number | undefined) =>
@@ -88,19 +88,25 @@ const signed = (value: number | undefined) => {
     return `${number > 0 ? '+' : ''}${oneDecimal(number)}`;
 };
 
-/** Quanto da refeição conta no consumido estimado, pelo registro de hoje. */
+/** Quanto da refeição conta no consumido estimado, pelo registro de hoje; a parcial sem porção vale metade. */
 export const CONSUMED_SHARE: Record<string, number> = { DONE: 1, PARTIAL: 0.5, SKIPPED: 0 };
+
+/** A parte da refeição que conta: a proporção comida da parcial com porções (DEV-0255), senão a do estado. */
+export const consumedShare = (log: { status?: string; eatenFraction?: number }) =>
+    log.status === 'PARTIAL' && log.eatenFraction !== undefined
+        ? log.eatenFraction
+        : (CONSUMED_SHARE[log.status ?? ''] ?? 0);
 
 /**
  * O consumido estimado de hoje (DEV-0199), pelo que a pessoa marcou: a refeição feita conta inteira, a parcial pela
- * metade e a não feita não conta; o alimento trocado conta pelos macros da alternativa (o total da refeição mais a
+ * proporção comida (metade quando não tem porção) e a não comida não conta; o alimento trocado conta pelos macros da alternativa (o total da refeição mais a
  * diferença da alternativa para o principal). Refeição sem registro não conta.
  */
 export function consumedToday(today: MealPlanToday): Required<Omit<NutrientAmounts, 'fiberG'>> {
     const total = { energyKcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
     for (const log of today.logs ?? []) {
         const meal = today.plan?.meals?.find((each) => each.position === log.mealPosition);
-        const share = CONSUMED_SHARE[log.status ?? ''] ?? 0;
+        const share = consumedShare(log);
         if (!meal || share === 0) continue;
         for (const key of Object.keys(total) as (keyof typeof total)[]) {
             const swaps = (log.substitutions ?? []).reduce((sum, swap) => {
@@ -118,4 +124,39 @@ export function differenceText(amounts: NutrientAmounts | undefined): string {
     return `${signed(amounts?.energyKcal)} kcal · P ${signed(amounts?.proteinG)} g · C ${signed(
         amounts?.carbsG,
     )} g · G ${signed(amounts?.fatG)} g`;
+}
+
+/** Os atalhos da quantidade comida na parcial (DEV-0255), sobre a quantidade prescrita. */
+export const PORTION_SHORTCUTS = [
+    { label: '¼', share: 0.25 },
+    { label: '½', share: 0.5 },
+    { label: '¾', share: 0.75 },
+    { label: 'Tudo', share: 1 },
+] as const;
+
+/** A quantidade prescrita do alimento escolhido: a do principal ou a da alternativa usada. */
+export function prescribedAmount(item: MealItem, alternative: number | undefined): number {
+    const chosen = alternative === undefined ? undefined : item.alternatives?.[alternative];
+    return (chosen ? chosen.amount : item.amount) ?? 0;
+}
+
+/** A quantidade com uma casa e vírgula, como a pessoa digita: "75" ou "37,5". */
+// Sem separador de milhar: "1.500" seria lido como 1,5.
+export const amountInput = (amount: number) => String(Math.round(amount * 10) / 10).replace('.', ',');
+
+/** O número digitado ("37,5" ou "37.5"); vazio ou inválido vira `undefined`. */
+export function parseAmount(text: string): number | undefined {
+    const normalized = text.trim().replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(normalized)) return undefined;
+    return Number(normalized);
+}
+
+/** A proporção comida da refeição: a média do comido sobre o prescrito de cada alimento, como na API. */
+export function eatenFraction(prescribed: number[], eaten: number[]): number {
+    if (prescribed.length === 0) return 0;
+    const sum = prescribed.reduce(
+        (total, amount, index) => total + Math.min((eaten[index] ?? 0) / amount, 1),
+        0,
+    );
+    return sum / prescribed.length;
 }

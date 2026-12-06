@@ -1,5 +1,6 @@
 package com.fithub.nutrition;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -227,6 +228,31 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.logs.length()").value(0));
     }
 
+    /** A exclusão da parcial leva as porções junto (FK em cascata da V21). */
+    @Test
+    void deletingAPartialLogAlsoDeletesItsPortions() throws Exception {
+        UUID logId = UUID.randomUUID();
+        log(
+                        patient(),
+                        logId,
+                        "{\"planId\": \"" + planId + "\", \"mealPosition\": 1, \"status\": \"PARTIAL\", "
+                                + "\"portions\": [{\"itemPosition\": 0, \"amount\": 50}]}")
+                .andExpect(status().isOk());
+        assertThat(portions(logId)).isEqualTo(1);
+
+        mvc.perform(delete("/me/meal-logs/" + logId).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+
+        assertThat(portions(logId)).isZero();
+    }
+
+    private int portions(UUID logId) {
+        return jdbc.sql("select count(*) from meal_log_portion where log_id = :id")
+                .param("id", logId)
+                .query(Integer.class)
+                .single();
+    }
+
     @Test
     void camposForaDasRegrasApontamOCampo() throws Exception {
         record Case(String json, String field) {}
@@ -321,6 +347,73 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.plan.version").value(2));
     }
 
+    /** O corpo da parcial com as porções (DEV-0255). */
+    private String partialBody(String substitutions, String portions) {
+        return "{\"planId\": \"" + planId + "\", \"mealPosition\": 0, \"status\": \"PARTIAL\", \"substitutions\": "
+                + substitutions + ", \"portions\": " + portions + "}";
+    }
+
+    @Test
+    void partialWithPortionsStoresTheEatenFractionAndAdherenceUsesIt() throws Exception {
+        UUID logId = UUID.randomUUID();
+        // Metade do arroz (50 de 100) e o feijão como prescrito: (0,5 + 1) / 2.
+        log(patient(), logId, partialBody("[]", "[{\"itemPosition\": 0, \"amount\": 50}]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.portions.length()").value(1))
+                .andExpect(jsonPath("$.portions[0].itemPosition").value(0))
+                .andExpect(jsonPath("$.portions[0].amount").value(50.0))
+                .andExpect(jsonPath("$.eatenFraction").value(0.75));
+        mvc.perform(get("/me/meal-plan/today").header("Authorization", patient()))
+                .andExpect(jsonPath("$.logs[0].portions[0].amount").value(50.0))
+                .andExpect(jsonPath("$.logs[0].eatenFraction").value(0.75));
+        // A aderência de hoje: 0,75 de 2 refeições (37,5%), não a metade fixa (25%).
+        mvc.perform(get("/me/progress/nutrition").header("Authorization", patient()))
+                .andExpect(jsonPath("$.adherence.prescribed").value(2))
+                .andExpect(jsonPath("$.adherence.percent").value(37.5));
+        // Com a secundária do arroz (80 g), a quantidade é contra ela.
+        log(
+                        patient(),
+                        logId,
+                        partialBody(
+                                "[{\"itemPosition\": 0, \"alternative\": 0}]",
+                                "[{\"itemPosition\": 0, \"amount\": 20}, {\"itemPosition\": 1, \"amount\": 25}]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eatenFraction").value(0.375));
+        // A correção para "Comi tudo" tira as porções.
+        log(patient(), logId, body(planId, 0, "DONE", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.portions.length()").value(0))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("eatenFraction"))));
+        assertThat(jdbc.sql("select count(*) from meal_log_portion where log_id = :id")
+                        .param("id", logId)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void partialFromTheOldAppStillCountsHalfAndPortionsOutOfTheRulesPointTheField() throws Exception {
+        // O app anterior não manda porções: a parcial continua valendo metade.
+        log(patient(), UUID.randomUUID(), body(planId, 0, "PARTIAL", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.portions.length()").value(0))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("eatenFraction"))));
+        mvc.perform(get("/me/progress/nutrition").header("Authorization", patient()))
+                .andExpect(jsonPath("$.adherence.percent").value(25.0));
+        log(patient(), UUID.randomUUID(), partialBody("[]", "[{\"itemPosition\": 0, \"amount\": 120}]"))
+                .andExpect(status().isBadRequest());
+        String done = "{\"planId\": \"" + planId + "\", \"mealPosition\": 1, \"status\": \"DONE\", \"portions\": "
+                + "[{\"itemPosition\": 0, \"amount\": 50}]}";
+        log(patient(), UUID.randomUUID(), done)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("portions"));
+        String over = "{\"planId\": \"" + planId + "\", \"mealPosition\": 1, \"status\": \"PARTIAL\", \"portions\": "
+                + "[{\"itemPosition\": 0, \"amount\": 100.1}]}";
+        log(patient(), UUID.randomUUID(), over)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("portions[0].amount"));
+    }
+
     @Test
     void bancoRecusaRegistroForaDasRegras() {
         UUID version = jdbc.sql("select id from meal_plan_version where plan_id = :plan")
@@ -344,6 +437,41 @@ class MealLogApiTest extends ServiceIntegrationTest {
                         .param("id", existing)
                         .update(),
                 "ck_meal_log_photo");
+        // DEV-0255: a proporção só na parcial e entre 0 e 1; a porção num alimento da refeição e entre 0 e 5000.
+        expectViolation(
+                () -> jdbc.sql("update meal_log set eaten_fraction = 0.5 where id = :id")
+                        .param("id", existing)
+                        .update(),
+                "ck_meal_log_eaten_fraction");
+        jdbc.sql("update meal_log set status = 'PARTIAL' where id = :id")
+                .param("id", existing)
+                .update();
+        expectViolation(
+                () -> jdbc.sql("update meal_log set eaten_fraction = 1.5 where id = :id")
+                        .param("id", existing)
+                        .update(),
+                "ck_meal_log_eaten_fraction");
+        expectViolation(
+                () -> jdbc.sql("update meal_log set eaten_fraction = -0.1 where id = :id")
+                        .param("id", existing)
+                        .update(),
+                "ck_meal_log_eaten_fraction");
+        expectViolation(() -> insertPortion(existing, 30, "10"), "ck_meal_log_portion_item");
+        expectViolation(() -> insertPortion(existing, -1, "10"), "ck_meal_log_portion_item");
+        expectViolation(() -> insertPortion(existing, 0, "-1"), "ck_meal_log_portion_amount");
+        expectViolation(() -> insertPortion(existing, 0, "5000.1"), "ck_meal_log_portion_amount");
+        expectViolation(() -> insertPortion(UUID.randomUUID(), 0, "10"), "meal_log_portion_log_id_fkey");
+        insertPortion(existing, 0, "5000");
+        expectViolation(() -> insertPortion(existing, 0, "10"), "meal_log_portion_pkey");
+        expectViolation(() -> insertPortion(existing, 1, null), "\"amount\"");
+    }
+
+    private void insertPortion(UUID log, int item, String amount) {
+        jdbc.sql("insert into meal_log_portion (log_id, item_position, amount) values (:log, :item, :amount)")
+                .param("log", log)
+                .param("item", item)
+                .param("amount", amount == null ? null : new java.math.BigDecimal(amount))
+                .update();
     }
 
     private static void expectViolation(Runnable insert, String constraint) {

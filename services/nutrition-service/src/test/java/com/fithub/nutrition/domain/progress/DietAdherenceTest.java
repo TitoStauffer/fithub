@@ -3,6 +3,7 @@ package com.fithub.nutrition.domain.progress;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +24,7 @@ class DietAdherenceTest {
     }
 
     private static DietAdherence.Log log(LocalDate day, String status) {
-        return new DietAdherence.Log(day, PLAN, status);
+        return new DietAdherence.Log(day, PLAN, status, null);
     }
 
     private static void assertField(Runnable action, String field) {
@@ -63,7 +64,26 @@ class DietAdherenceTest {
         assertThat(result.days().get(0).day()).isEqualTo(D0);
         assertThat(result.days().get(0).done()).isEqualByComparingTo("1.5");
         assertThat(result.days().get(0).prescribed()).isEqualTo(4);
-        assertThat(DietAdherence.valueOf("SKIPPED")).isEqualByComparingTo("0");
+        assertThat(DietAdherence.valueOf("SKIPPED", null)).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void partialWithPortionsCountsTheEatenFractionAndOldPartialsCountHalf() {
+        // DEV-0255: a parcial com porções vale a proporção comida; a de antes (sem proporção), metade.
+        DietAdherence.Result result = DietAdherence.of(
+                new ProgressPeriod(D0, D0),
+                List.of(plan(null, version(D0.minusDays(10), 4))),
+                List.of(
+                        new DietAdherence.Log(D0, PLAN, "PARTIAL", new BigDecimal("0.750")),
+                        new DietAdherence.Log(D0, PLAN, "PARTIAL", null),
+                        new DietAdherence.Log(D0, PLAN, "PARTIAL", BigDecimal.ZERO.setScale(3))));
+        // 0,75 + 0,5 + 0 = 1,25 de 4 (31,3%).
+        assertThat(result.done()).isEqualByComparingTo("1.3");
+        assertThat(result.percent()).isEqualByComparingTo("31.3");
+        assertThat(DietAdherence.valueOf("PARTIAL", new BigDecimal("0.250"))).isEqualByComparingTo("0.25");
+        assertThat(DietAdherence.valueOf("PARTIAL", null)).isEqualByComparingTo("0.5");
+        // A proporção só vale na parcial.
+        assertThat(DietAdherence.valueOf("DONE", new BigDecimal("0.250"))).isEqualByComparingTo("1");
     }
 
     @Test
@@ -104,9 +124,9 @@ class DietAdherenceTest {
                 twoDays,
                 plans,
                 List.of(
-                        new DietAdherence.Log(D0, replaced, "DONE"),
-                        new DietAdherence.Log(D0, current, "DONE"),
-                        new DietAdherence.Log(D0.plusDays(1), current, "DONE")));
+                        new DietAdherence.Log(D0, replaced, "DONE", null),
+                        new DietAdherence.Log(D0, current, "DONE", null),
+                        new DietAdherence.Log(D0.plusDays(1), current, "DONE", null)));
         assertThat(result.days()).extracting(DietAdherence.Day::prescribed).containsExactly(3, 3);
         assertThat(result.days().get(0).done()).isEqualByComparingTo("2.0");
         assertThat(result.prescribed()).isEqualTo(6);
@@ -117,7 +137,7 @@ class DietAdherenceTest {
         DietAdherence.Result before = DietAdherence.of(
                 new ProgressPeriod(D0.minusDays(1), D0),
                 plans,
-                List.of(new DietAdherence.Log(D0.minusDays(1), replaced, "DONE")));
+                List.of(new DietAdherence.Log(D0.minusDays(1), replaced, "DONE", null)));
         assertThat(before.days()).extracting(DietAdherence.Day::prescribed).containsExactly(4, 3);
         assertThat(before.days().get(0).done()).isEqualByComparingTo("1.0");
 
@@ -130,10 +150,10 @@ class DietAdherenceTest {
                 new ProgressPeriod(D0, D0),
                 plans,
                 List.of(
-                        new DietAdherence.Log(D0, replaced, "DONE"),
-                        new DietAdherence.Log(D0, replaced, "DONE"),
-                        new DietAdherence.Log(D0, current, "DONE"),
-                        new DietAdherence.Log(D0, current, "DONE")));
+                        new DietAdherence.Log(D0, replaced, "DONE", null),
+                        new DietAdherence.Log(D0, replaced, "DONE", null),
+                        new DietAdherence.Log(D0, current, "DONE", null),
+                        new DietAdherence.Log(D0, current, "DONE", null)));
         assertThat(capped.done()).isEqualByComparingTo("3.0");
         assertThat(capped.percent()).isEqualByComparingTo("100.0");
     }
@@ -146,7 +166,7 @@ class DietAdherenceTest {
         DietAdherence.Result other = DietAdherence.of(
                 new ProgressPeriod(D0, D0),
                 List.of(plan(null, version(D0, 2))),
-                List.of(new DietAdherence.Log(D0, UUID.randomUUID(), "DONE")));
+                List.of(new DietAdherence.Log(D0, UUID.randomUUID(), "DONE", null)));
         assertThat(other.done()).isEqualByComparingTo("0.0");
         assertThat(other.percent()).isEqualByComparingTo("0.0");
     }
@@ -173,7 +193,7 @@ class DietAdherenceTest {
         DietAdherence.Result result = DietAdherence.of(
                 new ProgressPeriod(D0, D0),
                 List.of(plan(null, version(D0, 2))),
-                List.of(new DietAdherence.Log(D0, UUID.randomUUID(), "DONE")));
+                List.of(new DietAdherence.Log(D0, UUID.randomUUID(), "DONE", null)));
         assertThat(result.days().getFirst().logged()).isZero();
     }
 }
