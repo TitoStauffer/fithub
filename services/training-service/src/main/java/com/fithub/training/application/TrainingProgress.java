@@ -4,6 +4,7 @@ import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.access.LinkProjection;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.ExerciseRepository;
+import com.fithub.training.domain.progress.InvalidProgressException;
 import com.fithub.training.domain.progress.ProgressPeriod;
 import com.fithub.training.domain.progress.ProgressRepository;
 import com.fithub.training.domain.progress.TrainingAdherence;
@@ -12,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -63,6 +65,12 @@ public class TrainingProgress {
     /** A evolução do período. */
     public record View(ProgressPeriod period, TrainingAdherence.Result adherence, List<ExerciseProgress> exercises) {}
 
+    /** O período máximo da adesão de todos os alunos numa chamada só (DEV-0288): um mês. */
+    public static final int MAX_ADHERENCE_DAYS = 31;
+
+    /** A adesão de um aluno vinculado no período, nas fichas do personal. */
+    public record ClientAdherence(UUID clientId, TrainingAdherence.Result adherence) {}
+
     /** A última atividade de um aluno vinculado; vazia se ele nunca finalizou um treino nas fichas do personal. */
     public record Activity(UUID clientId, Instant lastActivityAt) {}
 
@@ -102,10 +110,42 @@ public class TrainingProgress {
                 .toList();
     }
 
+    /**
+     * A adesão de cada aluno com vínculo ativo no período, nas fichas do personal (DEV-0288), com o mesmo cálculo da
+     * evolução de cada um. Período invertido ou acima de {@link #MAX_ADHERENCE_DAYS} dias, 400.
+     */
+    public List<ClientAdherence> adherence(String personalAccount, LocalDate from, LocalDate to) {
+        ProgressPeriod period = ProgressPeriod.of(from, to, today());
+        if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_ADHERENCE_DAYS) {
+            throw new InvalidProgressException(
+                    "from", "O período da adesão de todos os alunos vai até " + MAX_ADHERENCE_DAYS + " dias.");
+        }
+        UUID personalId = ViewExercise.accountId(personalAccount);
+        if (personalId == null) {
+            return List.of();
+        }
+        return links.activeClients(personalId).stream()
+                .map(client -> new ClientAdherence(client, adherence(client, personalId, period)))
+                .toList();
+    }
+
     private View view(UUID clientId, UUID personalId, LocalDate from, LocalDate to) {
         ProgressPeriod period = ProgressPeriod.of(from, to, today());
-        Instant start = period.from().atStartOfDay(ZONE).toInstant();
-        Instant end = period.to().plusDays(1).atStartOfDay(ZONE).toInstant();
+        return new View(
+                period,
+                adherence(clientId, personalId, period),
+                exercises(progress.exerciseSessions(clientId, personalId, start(period), end(period))));
+    }
+
+    private static Instant start(ProgressPeriod period) {
+        return period.from().atStartOfDay(ZONE).toInstant();
+    }
+
+    private static Instant end(ProgressPeriod period) {
+        return period.to().plusDays(1).atStartOfDay(ZONE).toInstant();
+    }
+
+    private TrainingAdherence.Result adherence(UUID clientId, UUID personalId, ProgressPeriod period) {
         List<TrainingAdherence.PlanWindow> windows = progress.publishedPlans(clientId, personalId).stream()
                 .map(plan -> new TrainingAdherence.PlanWindow(
                         plan.planId(),
@@ -113,13 +153,10 @@ public class TrainingProgress {
                         plan.replacedAt() == null ? null : day(plan.replacedAt()),
                         plan.divisions()))
                 .toList();
-        List<LocalDate> finished = progress.finishedSessions(clientId, personalId, start, end).stream()
+        List<LocalDate> finished = progress.finishedSessions(clientId, personalId, start(period), end(period)).stream()
                 .map(TrainingProgress::day)
                 .toList();
-        return new View(
-                period,
-                TrainingAdherence.of(period, windows, finished),
-                exercises(progress.exerciseSessions(clientId, personalId, start, end)));
+        return TrainingAdherence.of(period, windows, finished);
     }
 
     /** Os pontos de cada exercício, na ordem em que foram treinados pela primeira vez no período. */
