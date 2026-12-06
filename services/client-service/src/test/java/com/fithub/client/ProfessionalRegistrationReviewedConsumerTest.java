@@ -1,6 +1,7 @@
 package com.fithub.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -14,8 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fithub.client.application.RecordProfessional;
 import com.fithub.client.domain.professional.ProfessionalType;
+import com.fithub.eventcontracts.EventContract;
+import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +31,7 @@ import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -247,5 +252,54 @@ class ProfessionalRegistrationReviewedConsumerTest extends ServiceIntegrationTes
             verify(recordProfessional, never()).registrationReviewed(eq(professional), any(), any());
         }
         verify(recordProfessional, never()).registrationReviewed(isNull(), any(), any());
+    }
+
+    /** O exemplo publicado no contrato (ENGENHARIA §9) passa pelo consumidor. */
+    @Test
+    void theContractExampleIsConsumed() throws Exception {
+        String example = EventContracts.example(EventContract.PROFESSIONAL_REGISTRATION_REVIEWED_V1);
+        UUID professional =
+                UUID.fromString(json.readTree(example).get("professionalId").asString());
+
+        publish(UUID.randomUUID().toString(), example);
+
+        await(() -> situation(professional) != null, "exemplo do contrato projetado");
+        assertThat(situation(professional))
+                .isEqualTo(json.readTree(example).get("situation").asString());
+    }
+
+    /** As constraints da V23, por escrita direta: a PK é o alvo do upsert, e sem data a comparação de ordem dá nulo. */
+    @Test
+    void databaseRejectsReviewsOutsideTheRules() {
+        UUID existing = UUID.randomUUID();
+        Instant at = Instant.parse("2026-12-01T10:00:00Z");
+        insertReview(existing, "VERIFIED", at, at);
+
+        expectViolation(
+                () -> insertReview(UUID.randomUUID(), "PENDING", at, at),
+                "ck_professional_registration_review_situation");
+        expectViolation(() -> insertReview(existing, "REJECTED", at, at), "professional_registration_review_pkey");
+        expectViolation(() -> insertReview(UUID.randomUUID(), null, at, at), "\"situation\"");
+        expectViolation(() -> insertReview(UUID.randomUUID(), "VERIFIED", null, at), "\"reviewed_at\"");
+        expectViolation(() -> insertReview(UUID.randomUUID(), "VERIFIED", at, null), "\"updated_at\"");
+    }
+
+    private void insertReview(UUID professional, String situation, Instant reviewedAt, Instant updatedAt) {
+        jdbc.sql("""
+                        insert into professional_registration_review (professional_id, situation, reviewed_at, updated_at)
+                        values (:id, :situation, :reviewed, :updated)
+                        """)
+                .param("id", professional)
+                .param("situation", situation)
+                .param("reviewed", reviewedAt == null ? null : Timestamp.from(reviewedAt))
+                .param("updated", updatedAt == null ? null : Timestamp.from(updatedAt))
+                .update();
+    }
+
+    private static void expectViolation(Runnable insert, String constraint) {
+        assertThatThrownBy(insert::run)
+                .as(constraint)
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(constraint);
     }
 }
