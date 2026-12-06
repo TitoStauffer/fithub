@@ -550,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/professionals/me/clients/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A adesão de cada aluno com vínculo ativo no período, nas fichas do personal (padrão: últimas 4 semanas; no máximo 31 dias) */
+        get: operations["listClientTrainingAdherence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -605,6 +622,17 @@ export interface components {
             /** @description Vídeo ou imagem, https; ausente se não houver. */
             mediaUrl?: string;
             name?: string;
+        };
+        /** @description A adesão de um aluno vinculado no período. */
+        ClientTrainingAdherence: {
+            /** Format: uuid */
+            clientId?: string;
+            /** Format: int32 */
+            done?: number;
+            /** @description Treinos esperados: as divisões da ficha por semana, na proporção dos dias. */
+            expected?: number;
+            /** @description Ausente sem treino esperado. */
+            percent?: number;
         };
         ClientWorkoutDivision: {
             items?: components["schemas"]["ClientWorkoutItem"][];
@@ -3184,6 +3212,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientActivity"][];
+                };
+            };
+            /** @description A conta não é de personal. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listClientTrainingAdherence: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um item por aluno vinculado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientTrainingAdherence"][];
+                };
+            };
+            /** @description Período invertido ou maior que 31 dias; o campo vem em errors. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A conta não é de personal. */
