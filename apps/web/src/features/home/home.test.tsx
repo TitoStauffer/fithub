@@ -205,6 +205,45 @@ describe('home do profissional (DEV-0259)', () => {
         expect(requested.some((url) => url.includes(':8083/'))).toBe(false);
     });
 
+    it('quem é personal e nutricionista lê a adesão do serviço de cada vínculo', async () => {
+        replies.set(CLIENTS_URL, { status: 200, body: CLIENTS.slice(0, 3) });
+        replies.set(INVITATIONS_URL, { status: 200, body: [] });
+        replies.set(TRAINING_ACTIVITY, {
+            status: 200,
+            body: [{ clientId: 'c1', lastActivityAt: '2026-12-04T20:00:00Z' }],
+        });
+        replies.set(DIET_ACTIVITY, {
+            status: 200,
+            body: [
+                { clientId: 'c2', lastActivityAt: '2026-12-05T08:00:00Z' },
+                { clientId: 'c3', lastActivityAt: '2026-12-03T08:00:00Z' },
+            ],
+        });
+        // Ana é aluna (só treino); Bruno é só paciente (o treino responde 404); Carla está sem ficha na semana.
+        replies.set(training('c1'), {
+            status: 200,
+            body: { adherence: { done: 4, expected: 5, percent: 80 } },
+        });
+        replies.set(training('c2'), { status: 404 });
+        replies.set(diet('c2'), {
+            status: 200,
+            body: { adherence: { done: 6, prescribed: 10, percent: 60 } },
+        });
+        replies.set(training('c3'), { status: 200, body: { adherence: { done: 0, expected: 0 } } });
+        replies.set(diet('c3'), {
+            status: 200,
+            body: { adherence: { done: 5, prescribed: 10, percent: 50 } },
+        });
+        renderHome('personal', 'nutritionist');
+
+        expect(await screen.findByText('média de 3 clientes nos últimos 7 dias')).toBeInTheDocument();
+        expect(indicator('Adesão média da semana')).toHaveTextContent('63%');
+        expect(screen.queryByText('Indisponível agora')).not.toBeInTheDocument();
+        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('0entre os clientes ativos');
+        // Com o percentual do treino, a dieta da Ana nem é pedida.
+        expect(requested).not.toContain(diet('c1'));
+    });
+
     it('sem nenhum cliente com ficha publicada na semana, não há média', async () => {
         personalReplies();
         replies.set(training('c1'), { status: 200, body: { adherence: { done: 0, expected: 0 } } });

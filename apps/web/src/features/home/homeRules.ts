@@ -1,4 +1,20 @@
 import { isoDay } from '@/features/clients/followUp';
+import { AccessEndedError } from '@/lib/clientApi';
+
+/**
+ * A adesão do cliente num serviço: o percentual, ou null sem ele (sem ficha ou plano na semana, ou sem vínculo naquele
+ * serviço, que responde 404). Null porque a query não aceita undefined como dado; outro erro continua sendo falha.
+ */
+export async function linkedPercent(
+    read: () => Promise<{ adherence?: { percent?: number } }>,
+): Promise<number | null> {
+    try {
+        return (await read()).adherence?.percent ?? null;
+    } catch (error) {
+        if (error instanceof AccessEndedError) return null;
+        throw error;
+    }
+}
 
 /** O primeiro dia da semana que termina hoje (7 dias contando hoje), em yyyy-mm-dd no fuso do aparelho. */
 export function weekStart(now: Date): string {

@@ -105,11 +105,11 @@
         },
         {
             "id": "M7",
-            "description": "adesão: lida da dieta para o personal",
+            "description": "adesão: o treino não é lido para o personal",
             "area": "apps",
             "file": "apps/web/src/features/home/HomePage.tsx",
-            "find": "(await training.clientProgress(client.clientId ?? '', from)).adherence?.percent",
-            "replace": "(await nutrition.clientDietProgress(client.clientId ?? '', from)).adherence?.percent",
+            "find": "const fromTraining = personal",
+            "replace": "const fromTraining = false",
             "command": [
                 "pnpm",
                 "--filter",
@@ -124,9 +124,9 @@
             "id": "M8",
             "description": "adesão: sem percentual vira erro",
             "area": "apps",
-            "file": "apps/web/src/features/home/HomePage.tsx",
-            "find": "                null,",
-            "replace": "                undefined,",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "return (await read()).adherence?.percent ?? null;",
+            "replace": "return (await read()).adherence?.percent as number;",
             "command": [
                 "pnpm",
                 "--filter",
@@ -322,6 +322,57 @@
                 "vitest",
                 "run",
                 "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "adesão: o 404 de quem não tem vínculo no serviço vira falha",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "if (error instanceof AccessEndedError) return null;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "adesão: com os dois papéis, não cai para a dieta",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "if (fromTraining !== null || !nutritionist) return fromTraining;",
+            "replace": "return fromTraining;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "adesão: com os dois papéis, lê a dieta mesmo com o percentual do treino",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "if (fromTraining !== null || !nutritionist) return fromTraining;",
+            "replace": "if (!nutritionist) return fromTraining;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
             ]
         }
     ]

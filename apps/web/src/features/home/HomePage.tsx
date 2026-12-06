@@ -10,7 +10,7 @@ import { CLIENTS_KEY, INVITATIONS_KEY, useClientApi } from '@/features/clients/u
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
-import { averagePercent, weekStart } from './homeRules';
+import { averagePercent, linkedPercent, weekStart } from './homeRules';
 
 const PERCENT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const UNAVAILABLE = 'Indisponível agora';
@@ -80,18 +80,24 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
     const adherence = useQueries({
         queries: active.map((client) => ({
             queryKey: [
-                personal ? 'personal' : 'nutritionist',
+                'professional',
                 'client',
                 client.clientId,
                 'week-adherence',
                 from,
+                personal,
+                nutritionist,
             ],
-            // Sem percentual (sem ficha ou plano na semana) volta null: a query não aceita undefined como dado.
-            queryFn: async () =>
-                (personal
-                    ? (await training.clientProgress(client.clientId ?? '', from)).adherence?.percent
-                    : (await nutrition.clientDietProgress(client.clientId ?? '', from)).adherence?.percent) ??
-                null,
+            // O vínculo pode ser de um serviço só: quem é personal e nutricionista lê o treino e, sem percentual lá
+            // (inclusive o 404 de quem é só paciente), a dieta.
+            queryFn: async () => {
+                const id = client.clientId ?? '';
+                const fromTraining = personal
+                    ? await linkedPercent(() => training.clientProgress(id, from))
+                    : null;
+                if (fromTraining !== null || !nutritionist) return fromTraining;
+                return linkedPercent(() => nutrition.clientDietProgress(id, from));
+            },
             enabled: personal || nutritionist,
             retry: false,
         })),

@@ -292,3 +292,21 @@ texto visível e acrescenta o contexto. Quem usa controle por voz chama o campo 
   - **Correção:** o nome passou a ser "Alimento: " seguido do contexto (a refeição ou o alimento da alternativa). Os
     testes buscam o campo pelo nome novo, com o mutante M17 de `mutations/DEV-0261.json`.
   - **Prevenção:** ao pôr um rótulo visível num campo que já tinha `aria-label`, conferir o nome acessível que sobra.
+
+## papel-acumulado-le-o-servico-do-vinculo
+
+**Regra:** a mesma conta pode ser personal e nutricionista, e a lista de clientes junta os vínculos dos dois tipos sem
+dizer de qual é cada um. Tela que lê um dado de cliente num serviço (treino ou dieta) trata o 404 de "sem vínculo neste
+serviço" como ausência do dado, e não como serviço indisponível. O teste cobre um usuário com os dois papéis e um
+cliente vinculado por um papel só.
+
+### Ocorrências
+
+- **Revisão:** QA do PR #538, no SHA `a63940c` (CHANGES_REQUESTED no critério 3; o Code Review tinha dado LOW) —
+  DEV-0259 (#473) · **PR:** #538
+  - **Impacto:** na home, quem é personal e nutricionista tinha a adesão de todos os clientes lida no training-service.
+    O cliente só paciente voltava 404, e o indicador mostrava "Indisponível agora" com os serviços no ar.
+  - **Correção:** `linkedPercent` (`features/home/homeRules.ts`) devolve "sem percentual" no 404 de acesso, e a home lê o
+    treino e, sem percentual lá, a dieta. O teste com os dois papéis tem os mutantes M20 a M22 de
+    `mutations/DEV-0259.json`.
+  - **Prevenção:** ao ler dado de cliente por papel, perguntar o que acontece com quem tem os dois papéis.
