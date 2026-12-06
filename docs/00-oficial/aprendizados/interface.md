@@ -62,6 +62,13 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     mutantes M10 a M12 de `mutations/DEV-0252.json`.
   - **Prevenção:** cada efeito visual citado no critério (riscado, esmaecido, borda, destaque) tem a própria asserção
     de estilo e o próprio mutante, além da marca principal do estado.
+- **Validação:** QA do PR #539, no SHA `6e3040e` (critério 2 reprovado) — DEV-0253 (#467) · **PR:** #539
+  - **Impacto:** o critério pedia "um cartão por exercício com o melhor atual em destaque". O teste conferia o valor da
+    maior carga, que apareceria igual sem o destaque e sem o cartão.
+  - **Correção:** asserções do fundo de destaque da maior carga (e da ausência dele no 1RM) e do fundo e dos cantos do
+    cartão, com os mutantes M14 e M15 de `mutations/DEV-0253.json`.
+  - **Prevenção:** a terceira ocorrência da mesma falha: antes de abrir o PR de tela, reler o critério procurando
+    palavras visuais ("cartão", "destaque", "em evidência") e conferir que cada uma tem asserção de estilo.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

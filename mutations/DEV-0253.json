@@ -224,6 +224,40 @@
         },
         {
             "id": "M14",
+            "description": "A maior carga perde o destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "style={[styles.tile, styles.tileBest]}",
+            "replace": "style={[styles.tile]}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O recorde perde o fundo e os cantos de cartão",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "                        style={styles.card}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
             "description": "Tocar não fecha nem troca o cartão aberto",
             "area": "apps",
             "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",

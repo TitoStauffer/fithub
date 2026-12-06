@@ -159,7 +159,11 @@ export function RecordsScreen({
             {matchingRecords(records ?? [], query).map((record) => {
                 const open = expanded === record.exerciseId;
                 return (
-                    <View key={record.exerciseId} style={styles.card}>
+                    <View
+                        key={record.exerciseId}
+                        testID={`record-card-${record.exerciseId}`}
+                        style={styles.card}
+                    >
                         <Pressable
                             accessibilityRole="button"
                             accessibilityState={{ expanded: open }}
@@ -179,7 +183,10 @@ export function RecordsScreen({
                                 ) : null}
                             </View>
                             <View style={styles.tiles}>
-                                <View style={[styles.tile, styles.tileBest]}>
+                                <View
+                                    testID={`record-best-${record.exerciseId}`}
+                                    style={[styles.tile, styles.tileBest]}
+                                >
                                     <Text variant="secondary" color="onAccentSoft">
                                         Maior carga
                                     </Text>
@@ -187,7 +194,7 @@ export function RecordsScreen({
                                         {record.maxLoad ? formatKg(record.maxLoad.valueKg ?? 0) : '—'}
                                     </Text>
                                 </View>
-                                <View style={styles.tile}>
+                                <View testID={`record-orm-${record.exerciseId}`} style={styles.tile}>
                                     <Text variant="secondary">1RM estimado</Text>
                                     <Text variant="title">
                                         {record.estimatedOneRepMax

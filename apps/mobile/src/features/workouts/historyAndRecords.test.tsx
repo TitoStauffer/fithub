@@ -1,3 +1,4 @@
+import { colors } from '@fithub/design-tokens';
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
 import {
@@ -6,6 +7,7 @@ import {
     type SessionHistoryPage,
     type SessionSummary,
 } from '../../lib/api';
+import { radius } from '../../ui';
 import { groupByMonth, HistoryScreen } from './HistoryScreen';
 import { isoDate, matchingRecords, RecordsScreen } from './RecordsScreen';
 import type { HistoryApi, SessionApi } from './workoutsApi';
@@ -322,6 +324,21 @@ describe('recordes', () => {
         expect(screen.getByText('Antes: 100 kg (14/11/2026), 95 kg (31/10/2026)')).toBeOnTheScreen();
         expect(screen.getByText('Primeira marca')).toBeOnTheScreen();
         expect(screen.queryByText(/lançado à mão/)).toBeNull();
+    });
+
+    it('o cartão tem o fundo e os cantos de cartão, e só a maior carga fica em destaque', async () => {
+        await render(
+            <RecordsScreen api={historyApi({ records: jest.fn(async () => RECORDS) })} onDone={jest.fn()} />,
+        );
+
+        expect(await screen.findByTestId('record-card-e-squat')).toHaveStyle({
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+        });
+        expect(screen.getByTestId('record-best-e-squat')).toHaveStyle({ backgroundColor: colors.accentSoft });
+        expect(screen.getByTestId('record-orm-e-squat')).not.toHaveStyle({
+            backgroundColor: colors.accentSoft,
+        });
     });
 
     it('tocar no cartão abre o histórico do exercício com a data e a origem de cada marca', async () => {
