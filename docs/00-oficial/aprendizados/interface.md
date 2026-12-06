@@ -324,3 +324,28 @@ dentro dele. O rótulo leva o que o cartão mostra de essencial, e o conteúdo q
     marcas não estão dentro dele (mutantes M12 e M13 de `mutations/DEV-0253.json`).
   - **Prevenção:** ao trocar uma `View` por `Pressable`, conferir o nome acessível que sobra; teste com
     `getByText` não pega isso, porque olha a árvore de texto, não o nome acessível.
+
+## papel-acumulado-le-o-servico-do-vinculo
+
+**Regra:** a mesma conta pode ser personal e nutricionista, e a lista de clientes junta os vínculos dos dois tipos sem
+dizer de qual é cada um. Tela que lê um dado de cliente num serviço (treino ou dieta) trata o 404 de "sem vínculo neste
+serviço" como ausência do dado, e não como serviço indisponível. O teste cobre um usuário com os dois papéis e um
+cliente vinculado por um papel só.
+
+### Ocorrências
+
+- **Revisão:** QA do PR #538, no SHA `a63940c` (CHANGES_REQUESTED no critério 3; o Code Review tinha dado LOW) —
+  DEV-0259 (#473) · **PR:** #538
+  - **Impacto:** na home, quem é personal e nutricionista tinha a adesão de todos os clientes lida no training-service.
+    O cliente só paciente voltava 404, e o indicador mostrava "Indisponível agora" com os serviços no ar.
+  - **Correção:** `linkedPercent` (`features/home/homeRules.ts`) devolve "sem percentual" no 404 de acesso, e a home lê o
+    treino e, sem percentual lá, a dieta. O teste com os dois papéis tem os mutantes M20 a M22 de
+    `mutations/DEV-0259.json`.
+  - **Prevenção:** ao ler dado de cliente por papel, perguntar o que acontece com quem tem os dois papéis.
+- **Revisão:** Code Review do PR #538, no SHA `def984f` (LOW, resolvido na rodada) — DEV-0259 (#473) · **PR:** #538
+  - **Impacto:** quem é personal e nutricionista do mesmo cliente tem dois vínculos com ele. "Clientes ativos" contava
+    vínculos, não pessoas, e as listas e as queries da adesão repetiam a chave.
+  - **Correção:** `uniqueClients` (`features/home/homeRules.ts`) deixa um item por cliente nos números, na adesão e nos
+    parados; os acompanhamentos que vencem seguem por vínculo, com o `linkId` como chave. Mutantes M24 a M27 de
+    `mutations/DEV-0259.json`.
+  - **Prevenção:** contagem de "clientes" sobre a lista de vínculos junta por `clientId` antes de contar.
