@@ -15,6 +15,7 @@ import {
     type ActivePlan,
     type ClientWorkoutItem,
     type ExerciseRecords,
+    type HistoryFilter,
     type ManualRecord,
     type ManualRecordInput,
     type RecordedSet,
@@ -62,7 +63,7 @@ export function sessionApiFrom(apiFetch: ApiFetch): SessionApi {
 
 /** O que o histórico e os recordes precisam da API; injetável nos testes (DEV-0072). */
 export interface HistoryApi {
-    history(page: number): Promise<SessionHistoryPage>;
+    history(page: number, filter?: HistoryFilter): Promise<SessionHistoryPage>;
     records(): Promise<ExerciseRecords[]>;
     addRecord(body: ManualRecordInput): Promise<ManualRecord>;
     /** Exercícios do catálogo pelo nome, para escolher o do recorde manual. */
@@ -71,7 +72,7 @@ export interface HistoryApi {
 
 export function historyApiFrom(apiFetch: ApiFetch): HistoryApi {
     return {
-        history: (page) => fetchSessionHistory(apiFetch, page),
+        history: (page, filter) => fetchSessionHistory(apiFetch, page, filter),
         records: () => fetchMyRecords(apiFetch),
         addRecord: (body) => addManualRecord(apiFetch, body),
         searchExercises: (name) => searchCatalog(apiFetch, name),

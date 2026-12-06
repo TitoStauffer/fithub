@@ -7,6 +7,7 @@ import {
     fetchMyDietProgress,
     fetchMyTrainingProgress,
     fetchMyProfile,
+    fetchSessionHistory,
     logMeal,
     nutritionUrl,
     putToPresignedUrl,
@@ -182,6 +183,24 @@ describe('api da evolução (DEV-0096)', () => {
             `${BASE}/me/progress/training?from=2026-10-29`,
             `${BASE}/me/progress/nutrition?from=2026-10-29`,
             `${BASE}/clients/me/assessments/series`,
+        ]);
+    });
+});
+
+describe('histórico de treinos com filtro (DEV-0253)', () => {
+    it('manda a divisão e o exercício codificados, e o filtro vazio fica fora da URL', async () => {
+        const urls: string[] = [];
+        const fetch = async (url: string) => {
+            urls.push(url);
+            return json(200, { items: [], total: 0, page: 0, size: 20 });
+        };
+
+        await fetchSessionHistory(fetch, 0, {}, BASE);
+        await fetchSessionHistory(fetch, 2, { division: 'B', exercise: 'supino & cia' }, BASE);
+
+        expect(urls).toEqual([
+            `${BASE}/me/sessions?page=0`,
+            `${BASE}/me/sessions?page=2&division=B&exercise=supino%20%26%20cia`,
         ]);
     });
 });

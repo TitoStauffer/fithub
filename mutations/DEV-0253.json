@@ -1,0 +1,243 @@
+{
+    "issue": "DEV-0253",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A divisão não vai na URL",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "    if (filter.division) params.push(`division=${encodeURIComponent(filter.division)}`);\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O exercício vai sem codificar",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "params.push(`exercise=${encodeURIComponent(filter.exercise)}`);",
+            "replace": "params.push(`exercise=${filter.exercise}`);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Cada treino vira um grupo, sem juntar o mês",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "if (last && last.title === title) last.items.push(item);",
+            "replace": "if (false) last.items.push(item);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A busca com 1 letra vai à API",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "const next = text.length >= MIN_SEARCH ? text : undefined;",
+            "replace": "const next = text.length >= 1 ? text : undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O filtro não vai na primeira página",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "api.history(0, { division, exercise }).then(",
+            "replace": "api.history(0, {}).then(",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O filtro não vai nas páginas seguintes",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "const found = await api.history(page + 1, filter);",
+            "replace": "const found = await api.history(page + 1);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A lista do filtro anterior fica até a nova chegar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "const current = result?.key === key ? result : undefined;",
+            "replace": "const current = result;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A página atrasada de outro filtro entra na lista nova",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/HistoryScreen.tsx",
+            "find": "latest?.key === key",
+            "replace": "latest",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A busca dos recordes diferencia acento",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "        .normalize('NFD')\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A busca dos recordes não filtra",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "return records.filter((record) => searchKey(record.exerciseName ?? '').includes(key));",
+            "replace": "return records;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O resumo mostra todas as marcas anteriores",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "const previous = (record.previousMaxLoads ?? []).slice(0, 2);",
+            "replace": "const previous = record.previousMaxLoads ?? [];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O botão do cartão só diz o nome do exercício",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "accessibilityLabel={recordLabel(record, open)}",
+            "replace": "accessibilityLabel={record.exerciseName}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Fechado, o resumo das marcas anteriores não entra no nome",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "    if (!open) parts.push(previousSummary(record));\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Tocar não fecha nem troca o cartão aberto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "onPress={() => setExpanded(open ? undefined : record.exerciseId)}",
+            "replace": "onPress={() => setExpanded(record.exerciseId)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        }
+    ]
+}
