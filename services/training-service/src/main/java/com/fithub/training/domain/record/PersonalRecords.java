@@ -4,11 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -46,8 +48,22 @@ public final class PersonalRecords {
      */
     public record Mark(BigDecimal valueKg, Performance performance) {}
 
-    /** Os recordes de um exercício; o 1RM estimado falta quando nenhuma marca tem de 1 a 12 repetições. */
-    public record ExerciseRecords(UUID exerciseId, Mark maxLoad, Optional<Mark> estimatedOneRepMax) {}
+    /** Quantas marcas anteriores de maior carga o recorde traz (DEV-0282). */
+    public static final int MAX_PREVIOUS = 5;
+
+    /**
+     * Os recordes de um exercício; o 1RM estimado falta quando nenhuma marca tem de 1 a 12 repetições.
+     *
+     * @param previousMaxLoads as maiores cargas anteriores (DEV-0282): cada dia em que a maior carga subiu antes da
+     *     atual, da mais nova para a mais antiga, até {@value #MAX_PREVIOUS}
+     */
+    public record ExerciseRecords(
+            UUID exerciseId, Mark maxLoad, Optional<Mark> estimatedOneRepMax, List<Mark> previousMaxLoads) {
+
+        public ExerciseRecords {
+            previousMaxLoads = List.copyOf(previousMaxLoads);
+        }
+    }
 
     /** 1RM estimado por Epley, com duas casas; vazio fora de 1 a 12 repetições. */
     public static Optional<BigDecimal> estimatedOneRepMax(BigDecimal loadKg, int reps) {
@@ -86,7 +102,33 @@ public final class PersonalRecords {
                                 .flatMap(performance -> estimatedOneRepMax(performance.loadKg(), performance.reps())
                                         .map(value -> new Mark(value, performance))
                                         .stream())
-                                .max(best)))
+                                .max(best),
+                        previousMaxLoads(entry.getValue())))
                 .toList();
+    }
+
+    /**
+     * As vezes em que a maior carga subiu, por dia: a maior do dia entra se passar a de todos os dias antes. A última é
+     * a atual e fica de fora; as outras saem da mais nova para a mais antiga.
+     */
+    private static List<Mark> previousMaxLoads(List<Performance> performances) {
+        Map<LocalDate, Performance> bestOfDay = new TreeMap<>();
+        for (Performance performance : performances) {
+            bestOfDay.merge(
+                    performance.date(),
+                    performance,
+                    (kept, other) -> other.loadKg().compareTo(kept.loadKg()) > 0 ? other : kept);
+        }
+        List<Mark> rises = new ArrayList<>();
+        BigDecimal top = null;
+        for (Performance performance : bestOfDay.values()) {
+            if (top == null || performance.loadKg().compareTo(top) > 0) {
+                top = performance.loadKg();
+                rises.add(new Mark(performance.loadKg(), performance));
+            }
+        }
+        List<Mark> previous = new ArrayList<>(rises.subList(0, rises.size() - 1));
+        Collections.reverse(previous);
+        return previous.subList(0, Math.min(previous.size(), MAX_PREVIOUS));
     }
 }

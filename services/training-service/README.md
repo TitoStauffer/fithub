@@ -174,6 +174,8 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - Por exercício: **maior carga** (com ao menos 1 repetição) e **1RM estimado** por Epley (`carga × (1 + reps/30)`),
   só de 1 a 12 repetições; com 1 repetição vale a própria carga. No empate, vale a marca mais antiga. Cada recorde traz
   a marca que o deu (carga, repetições, data, origem `SET` ou `MANUAL` e o id).
+- `previousMaxLoads` (DEV-0282): as maiores cargas anteriores, uma por dia em que a maior carga subiu antes da atual
+  (no mesmo dia, vale a maior), da mais nova para a mais antiga, até 5. Vazia na primeira marca.
 - `GET /me/records`, `POST /me/records` (201) e `DELETE /me/records/{recordId}` (204, 404 se for de outro aluno):
   o aluno lê e lança à mão (carga de 0,25 a 1000 kg em passos de 0,25, 1 a 300 repetições, data não futura, exercício
   do catálogo ou de uma ficha que recebeu; migration V13).
@@ -202,6 +204,9 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - `GET /me/sessions?page=` (papel `client`): os treinos finalizados do aluno, do mais novo para o mais antigo, em
   páginas de 20 (a partir de 0; negativa responde 400). Cada um traz a ficha e o treino na versão em que foi feito, as
   datas, quantas séries teve e a sensação. O detalhe é `GET /me/sessions/{sessionId}` (DEV-0066).
+- Filtros opcionais (DEV-0282), combinados e com o `total` filtrado: `division` (a letra, de A a Z, sem diferenciar
+  maiúscula) e `exercise` (trecho do nome de um exercício com série registrada no treino, sem diferenciar maiúsculas
+  nem acentos, pelo `fold_search` da V5; `%` e `_` são literais; até 120 caracteres). Fora das regras, 400 com o campo.
 - O histórico e as fichas recebidas são do aluno: continuam depois que o vínculo acaba (BR-06).
 
 ## Evolução do treino (DEV-0091)

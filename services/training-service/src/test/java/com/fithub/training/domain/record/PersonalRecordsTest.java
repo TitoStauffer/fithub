@@ -96,4 +96,51 @@ class PersonalRecordsTest {
         assertInvalid(
                 "exerciseId", () -> ManualRecord.of(UUID.randomUUID(), null, BigDecimal.TEN, 1, TODAY, TODAY, NOW));
     }
+
+    // DEV-0282: as marcas anteriores são as subidas da maior carga por dia, sem a atual, até 5.
+    @Test
+    void previousMaxLoadsAreTheDailyRisesBeforeTheCurrentOneUpToFive() {
+        List<PersonalRecords.Performance> marks = List.of(
+                mark(SQUAT, "60", 5, TODAY.minusDays(70)),
+                mark(SQUAT, "65", 5, TODAY.minusDays(60)),
+                mark(SQUAT, "70", 5, TODAY.minusDays(50)),
+                mark(SQUAT, "68", 5, TODAY.minusDays(45)),
+                mark(SQUAT, "75", 5, TODAY.minusDays(40)),
+                mark(SQUAT, "80", 5, TODAY.minusDays(30)),
+                mark(SQUAT, "85", 5, TODAY.minusDays(20)),
+                mark(SQUAT, "88", 5, TODAY),
+                mark(SQUAT, "90", 3, TODAY));
+        PersonalRecords.ExerciseRecords records = PersonalRecords.of(marks).getFirst();
+
+        assertThat(records.maxLoad().valueKg()).isEqualByComparingTo("90");
+        // No mesmo dia vale a maior: 88 kg de hoje não vira marca anterior dos 90.
+        assertThat(records.previousMaxLoads())
+                .extracting(PersonalRecords.Mark::valueKg)
+                .containsExactly(
+                        new java.math.BigDecimal("85"),
+                        new java.math.BigDecimal("80"),
+                        new java.math.BigDecimal("75"),
+                        new java.math.BigDecimal("70"),
+                        new java.math.BigDecimal("65"));
+    }
+
+    @Test
+    void onTheSameDayTheHeaviestSetCountsEvenWhenItComesLast() {
+        // O dia de hoje começa abaixo do recorde de ontem e termina acima: a marca de ontem é a anterior.
+        PersonalRecords.ExerciseRecords records = PersonalRecords.of(List.of(
+                        mark(SQUAT, "85", 5, TODAY.minusDays(1)),
+                        mark(SQUAT, "80", 5, TODAY),
+                        mark(SQUAT, "90", 3, TODAY)))
+                .getFirst();
+        assertThat(records.previousMaxLoads())
+                .extracting(PersonalRecords.Mark::valueKg)
+                .containsExactly(new java.math.BigDecimal("85"));
+    }
+
+    @Test
+    void theFirstMarkHasNoPreviousMaxLoads() {
+        PersonalRecords.ExerciseRecords records =
+                PersonalRecords.of(List.of(mark(BENCH, "40", 8, TODAY))).getFirst();
+        assertThat(records.previousMaxLoads()).isEmpty();
+    }
 }

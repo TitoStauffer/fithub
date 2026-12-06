@@ -1,11 +1,14 @@
 package com.fithub.training.infrastructure.persistence;
 
+import com.fithub.training.domain.session.HistoryFilter;
 import com.fithub.training.domain.session.SessionRepository;
 import com.fithub.training.domain.session.WorkoutSession;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -85,7 +88,7 @@ class JdbcSessionRepository implements SessionRepository {
     }
 
     @Override
-    public List<FinishedSummary> finished(UUID clientId, int offset, int limit) {
+    public List<FinishedSummary> finished(UUID clientId, HistoryFilter filter, int offset, int limit) {
         // O nome da ficha e o do treino são os da versão em que a sessão foi feita (BR-09).
         return jdbc.sql("""
                         select ws.id, ws.plan_id, v.name as plan_name, ws.division_position, d.letter,
@@ -96,10 +99,12 @@ class JdbcSessionRepository implements SessionRepository {
                         left join workout_division d on d.version_id = ws.version_id
                             and d.position = ws.division_position
                         where ws.client_id = :clientId and ws.finished_at is not null
+                        """ + FILTER + """
                         order by ws.started_at desc, ws.id
                         offset :offset limit :limit
                         """)
                 .param("clientId", clientId)
+                .params(filterParams(filter))
                 .param("offset", offset)
                 .param("limit", limit)
                 .query((row, index) -> new FinishedSummary(
@@ -117,11 +122,43 @@ class JdbcSessionRepository implements SessionRepository {
     }
 
     @Override
-    public long countFinished(UUID clientId) {
-        return jdbc.sql("select count(*) from workout_session where client_id = :clientId and finished_at is not null")
+    public long countFinished(UUID clientId, HistoryFilter filter) {
+        return jdbc.sql("""
+                        select count(*) from workout_session ws
+                        left join workout_division d on d.version_id = ws.version_id
+                            and d.position = ws.division_position
+                        where ws.client_id = :clientId and ws.finished_at is not null
+                        """ + FILTER)
                 .param("clientId", clientId)
+                .params(filterParams(filter))
                 .query(Long.class)
                 .single();
+    }
+
+    /**
+     * Filtros do histórico (DEV-0282): a letra da divisão na versão da sessão e um exercício registrado nela, pelo nome
+     * sem acento (`fold_search`, V5). Parâmetro nulo não filtra; `%` e `_` do texto buscado são literais.
+     */
+    private static final String FILTER = """
+            and (cast(:division as text) is null or d.letter = cast(:division as text))
+            and (cast(:exercise as text) is null or exists (
+                select 1 from workout_set s join exercise e on e.id = s.exercise_id
+                where s.session_id = ws.id
+                    and e.search_name like '%' || fold_search(cast(:exercise as text)) || '%' escape '\\'))
+            """;
+
+    private static Map<String, Object> filterParams(HistoryFilter filter) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("division", filter.division());
+        params.put(
+                "exercise",
+                filter.exercise() == null
+                        ? null
+                        : filter.exercise()
+                                .replace("\\", "\\\\")
+                                .replace("%", "\\%")
+                                .replace("_", "\\_"));
+        return params;
     }
 
     private static WorkoutSession toSession(ResultSet row, int index) throws SQLException {
