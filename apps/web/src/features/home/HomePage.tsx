@@ -117,6 +117,13 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
         }))
         .filter(({ activity }) => activity.kind !== 'active');
     const pending = (invitations.data ?? []).filter((invitation) => invitation.state === 'PENDING');
+    // O que a adesão lê: a ficha (personal), o plano (nutricionista) ou os dois.
+    const published =
+        personal && nutritionist
+            ? 'ficha ou plano publicado'
+            : personal
+              ? 'ficha publicada'
+              : 'plano publicado';
     const week = averagePercent(adherence.map((query) => query.data));
     const adherenceReady = clients.isSuccess && adherence.every((query) => !query.isPending);
     const adherenceFailed = adherence.some((query) => query.isError);
@@ -201,7 +208,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                             : !adherenceReady
                               ? 'Carregando…'
                               : week.percent === undefined
-                                ? `Nenhum cliente com ${personal ? 'ficha publicada' : 'plano publicado'} na semana`
+                                ? `Nenhum cliente com ${published} na semana`
                                 : `média de ${week.count} ${week.count === 1 ? 'cliente' : 'clientes'} nos últimos 7 dias`
                     }
                 />

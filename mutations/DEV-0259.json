@@ -374,6 +374,23 @@
                 "run",
                 "src/features/home/home.test.tsx"
             ]
+        },
+        {
+            "id": "M23",
+            "description": "nota: com os dois papéis, fala só da ficha",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "? 'ficha ou plano publicado'",
+            "replace": "? 'ficha publicada'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
         }
     ]
 }

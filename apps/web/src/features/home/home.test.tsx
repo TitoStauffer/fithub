@@ -253,6 +253,20 @@ describe('home do profissional (DEV-0259)', () => {
         expect(await screen.findByText('Nenhum cliente com ficha publicada na semana')).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('Adesão média da semana—');
     });
+
+    it('com os dois papéis e nenhum percentual, a nota fala da ficha ou do plano', async () => {
+        replies.set(CLIENTS_URL, { status: 200, body: CLIENTS.slice(1, 2) });
+        replies.set(INVITATIONS_URL, { status: 200, body: [] });
+        replies.set(TRAINING_ACTIVITY, { status: 200, body: [] });
+        replies.set(DIET_ACTIVITY, { status: 200, body: [] });
+        replies.set(training('c2'), { status: 404 });
+        replies.set(diet('c2'), { status: 200, body: { adherence: { done: 0, prescribed: 0 } } });
+        renderHome('personal', 'nutritionist');
+
+        expect(
+            await screen.findByText('Nenhum cliente com ficha ou plano publicado na semana'),
+        ).toBeInTheDocument();
+    });
 });
 
 describe('regras da home', () => {
