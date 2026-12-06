@@ -306,6 +306,68 @@ class DietProgressApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
+    @Test
+    void adherenceOfEachLinkedPatientInOneCall() throws Exception {
+        // O mesmo cenário da evolução por paciente: duas nutricionistas, cada uma vê só o plano dela.
+        UUID first = publishedPlan(nutritionist);
+        logged(first, 2, 0, "DONE", null, null, null);
+        // Um desvio no período: a adesão em lote só traz números e não entra no registro de acesso.
+        logged(first, 2, 2, "SKIPPED", null, "Comi fora", null);
+        UUID other = UUID.randomUUID();
+        link(client, other);
+        UUID second = publishedPlan(other, 2);
+        logged(second, 0, 0, "DONE", null, null, null);
+        jdbc.sql("update meal_plan set updated_at = now() - interval '2 days' where id = :id")
+                .param("id", first)
+                .update();
+        UUID idle = UUID.randomUUID();
+        link(idle, nutritionist);
+        link(UUID.randomUUID(), UUID.randomUUID());
+        jdbc.sql("""
+                        insert into client_link (link_id, client_id, professional_id, status, activated_at, ended_at)
+                        values (:id, :client, :professional, 'ENDED', now() - interval '30 days', now())
+                        """)
+                .param("id", UUID.randomUUID())
+                .param("client", UUID.randomUUID())
+                .param("professional", nutritionist)
+                .update();
+
+        mvc.perform(get("/professionals/me/clients/adherence" + period())
+                        .header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].clientId").value(client.toString()))
+                .andExpect(jsonPath("$[0].done").value(1.0))
+                .andExpect(jsonPath("$[0].prescribed").value(4))
+                .andExpect(jsonPath("$[0].percent").value(25.0))
+                .andExpect(jsonPath("$[1].clientId").value(idle.toString()))
+                .andExpect(jsonPath("$[1].prescribed").value(0))
+                .andExpect(jsonPath("$[1].percent").doesNotExist());
+        mvc.perform(get("/professionals/me/clients/adherence" + period())
+                        .header("Authorization", "Bearer nutri-" + other))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].done").value(1.0))
+                .andExpect(jsonPath("$[0].prescribed").value(12));
+        assertThat(accessLog()).isEmpty();
+    }
+
+    @Test
+    void adherenceOfAllPatientsLimitsThePeriodAndTheRole() throws Exception {
+        String path = "/professionals/me/clients/adherence";
+        String token = "Bearer nutri-" + nutritionist;
+        // Até 31 dias, contando as duas pontas.
+        mvc.perform(get(path + "?from=" + TODAY.minusDays(30) + "&to=" + TODAY).header("Authorization", token))
+                .andExpect(status().isOk());
+        mvc.perform(get(path + "?from=" + TODAY.minusDays(31) + "&to=" + TODAY).header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("from"));
+        mvc.perform(get(path + "?from=" + TODAY + "&to=" + TODAY.minusDays(1)).header("Authorization", token))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).header("Authorization", "Bearer personal-" + nutritionist))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", "Bearer conta-" + client)).andExpect(status().isForbidden());
+    }
+
     // DEV-0276: a nutricionista lê os registros do paciente vinculado para abrir um dia do calendário.
     @Test
     void nutritionistReadsThePatientMealLogsOnlyInHerPlans() throws Exception {

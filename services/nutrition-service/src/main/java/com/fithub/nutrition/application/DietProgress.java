@@ -74,6 +74,12 @@ public class DietProgress {
             List<ProgressRepository.AlternativeUse> alternatives,
             List<DeviationView> deviations) {}
 
+    /** O período máximo da adesão de todos os pacientes numa chamada só (DEV-0279): um mês. */
+    public static final int MAX_ADHERENCE_DAYS = 31;
+
+    /** A adesão de um paciente vinculado no período, nos planos da nutricionista. */
+    public record ClientAdherence(UUID clientId, DietAdherence.Result adherence) {}
+
     /** A última atividade de um paciente vinculado; vazia se ele nunca registrou refeição nos planos da nutricionista. */
     public record Activity(UUID clientId, Instant lastActivityAt) {}
 
@@ -137,8 +143,38 @@ public class DietProgress {
                 .toList();
     }
 
+    /**
+     * A adesão de cada paciente com vínculo ativo no período, nos planos da nutricionista (DEV-0279), com o mesmo
+     * cálculo da evolução de cada um. Só os números: sem desvio nem foto, a leitura não entra no registro de acesso.
+     * Período invertido ou acima de {@link #MAX_ADHERENCE_DAYS} dias, 400.
+     */
+    public List<ClientAdherence> adherence(String nutritionistAccount, LocalDate from, LocalDate to) {
+        ProgressPeriod period = ProgressPeriod.of(from, to, LocalDate.now(clock.withZone(ZONE)));
+        if (ChronoUnit.DAYS.between(period.from(), period.to()) + 1 > MAX_ADHERENCE_DAYS) {
+            throw new InvalidProgressException(
+                    "from", "O período da adesão de todos os pacientes vai até " + MAX_ADHERENCE_DAYS + " dias.");
+        }
+        UUID nutritionistId = ViewFood.accountId(nutritionistAccount);
+        if (nutritionistId == null) {
+            return List.of();
+        }
+        return links.activeClients(nutritionistId).stream()
+                .map(client -> new ClientAdherence(client, adherence(client, nutritionistId, period)))
+                .toList();
+    }
+
     private View view(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
         ProgressPeriod period = ProgressPeriod.of(from, to, LocalDate.now(clock.withZone(ZONE)));
+        return new View(
+                period,
+                adherence(clientId, nutritionistId, period),
+                progress.topAlternatives(clientId, nutritionistId, period.from(), period.to(), TOP_ALTERNATIVES),
+                progress.deviations(clientId, nutritionistId, period.from(), period.to()).stream()
+                        .map(this::withPhotoUrl)
+                        .toList());
+    }
+
+    private DietAdherence.Result adherence(UUID clientId, UUID nutritionistId, ProgressPeriod period) {
         List<DietAdherence.PlanWindow> windows = progress.publishedPlans(clientId, nutritionistId).stream()
                 .map(plan -> new DietAdherence.PlanWindow(
                         plan.planId(),
@@ -150,13 +186,7 @@ public class DietProgress {
         List<DietAdherence.Log> logs = progress.logs(clientId, nutritionistId, period.from(), period.to()).stream()
                 .map(log -> new DietAdherence.Log(log.day(), log.planId(), log.status(), log.eatenFraction()))
                 .toList();
-        return new View(
-                period,
-                DietAdherence.of(period, windows, logs),
-                progress.topAlternatives(clientId, nutritionistId, period.from(), period.to(), TOP_ALTERNATIVES),
-                progress.deviations(clientId, nutritionistId, period.from(), period.to()).stream()
-                        .map(this::withPhotoUrl)
-                        .toList());
+        return DietAdherence.of(period, windows, logs);
     }
 
     private DeviationView withPhotoUrl(ProgressRepository.Deviation deviation) {

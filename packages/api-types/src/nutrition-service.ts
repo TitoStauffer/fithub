@@ -440,6 +440,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/professionals/me/clients/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A adesão de cada paciente com vínculo ativo no período, nos planos da nutricionista (padrão: últimas 4 semanas; no máximo 31 dias) */
+        get: operations["listPatientDietAdherence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -939,6 +956,17 @@ export interface components {
              * @description O último registro de refeição nos planos da nutricionista; ausente se não houver.
              */
             lastActivityAt?: string;
+        };
+        /** @description A adesão de um paciente vinculado no período. */
+        PatientDietAdherence: {
+            /** Format: uuid */
+            clientId?: string;
+            /** @description Feita vale 1, parcial 0,5. */
+            done?: number;
+            /** @description Ausente sem refeição prescrita. */
+            percent?: number;
+            /** Format: int32 */
+            prescribed?: number;
         };
         /** @description Erro no formato Problem Details (RFC 9457). */
         Problem: {
@@ -2463,6 +2491,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientActivity"][];
+                };
+            };
+            /** @description A conta não é nutricionista. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPatientDietAdherence: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um item por paciente vinculado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDietAdherence"][];
+                };
+            };
+            /** @description Período invertido ou maior que 31 dias; o campo vem em errors. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description A conta não é nutricionista. */
