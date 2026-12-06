@@ -56,6 +56,7 @@ public class LogMeals {
             Integer mealPosition,
             MealLog.Status status,
             List<MealLog.Substitution> substitutions,
+            List<MealLog.Portion> portions,
             String deviation) {}
 
     public Today today(String clientAccount) {
@@ -98,6 +99,7 @@ public class LogMeals {
                 draft.mealPosition(),
                 draft.status(),
                 draft.substitutions(),
+                draft.portions(),
                 draft.deviation(),
                 today(),
                 clock.instant());
@@ -121,6 +123,7 @@ public class LogMeals {
                 draft.mealPosition(),
                 draft.status(),
                 draft.substitutions(),
+                draft.portions(),
                 draft.deviation(),
                 today(),
                 clock.instant());

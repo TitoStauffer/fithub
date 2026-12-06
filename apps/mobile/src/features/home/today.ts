@@ -110,7 +110,7 @@ export interface TimelineMeal {
 const STATE_LABELS: Record<MealState, string | undefined> = {
     DONE: 'feita',
     PARTIAL: 'parcial',
-    SKIPPED: 'não feita',
+    SKIPPED: 'não comi',
     NEXT: 'próxima',
     LATER: undefined,
 };

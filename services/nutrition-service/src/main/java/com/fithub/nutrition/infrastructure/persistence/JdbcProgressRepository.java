@@ -61,7 +61,7 @@ class JdbcProgressRepository implements ProgressRepository {
     @Override
     public List<LoggedMeal> logs(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
         return jdbc.sql("""
-                        select l.logged_on, l.plan_id, l.status
+                        select l.logged_on, l.plan_id, l.status, l.eaten_fraction
                         from meal_log l join meal_plan p on p.id = l.plan_id
                         where l.client_id = :clientId and l.logged_on between :from and :to
                         """ + AUTHOR_FILTER)
@@ -72,7 +72,8 @@ class JdbcProgressRepository implements ProgressRepository {
                 .query((rs, index) -> new LoggedMeal(
                         rs.getObject("logged_on", LocalDate.class),
                         rs.getObject("plan_id", UUID.class),
-                        rs.getString("status")))
+                        rs.getString("status"),
+                        rs.getBigDecimal("eaten_fraction")))
                 .list();
     }
 

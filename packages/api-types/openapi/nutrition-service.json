@@ -630,6 +630,10 @@
             "description" : "O desvio em texto livre.",
             "type" : "string"
           },
+          "eatenFraction" : {
+            "description" : "A proporção comida da refeição (0 a 1), a média dos alimentos. Ausente sem porções: a parcial sem porção vale metade na aderência.",
+            "type" : "number"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -656,8 +660,15 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "portions" : {
+            "description" : "Na parcial, a quantidade comida dos alimentos que mudaram; o ausente foi comido como prescrito.",
+            "items" : {
+              "$ref" : "#/components/schemas/MealPortion"
+            },
+            "type" : "array"
+          },
           "status" : {
-            "description" : "DONE (feita), PARTIAL (parcial) ou SKIPPED (não feita).",
+            "description" : "DONE (comi tudo), PARTIAL (parcial) ou SKIPPED (não comi).",
             "enum" : [ "DONE", "PARTIAL", "SKIPPED" ],
             "type" : "string"
           },
@@ -694,6 +705,13 @@
           "planId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "portions" : {
+            "description" : "Só na parcial: quanto foi comido dos alimentos que mudaram (DEV-0255). Opcional.",
+            "items" : {
+              "$ref" : "#/components/schemas/MealPortion"
+            },
+            "type" : "array"
           },
           "status" : {
             "enum" : [ "DONE", "PARTIAL", "SKIPPED" ],
@@ -902,6 +920,21 @@
             "description" : "Ausente no rascunho.",
             "format" : "date-time",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MealPortion" : {
+        "description" : "Quanto foi comido de um alimento da refeição parcial (DEV-0255).",
+        "properties" : {
+          "amount" : {
+            "description" : "Na unidade base do alimento escolhido (g ou ml), de 0 até a quantidade prescrita dele (a do principal ou a da alternativa usada).",
+            "type" : "number"
+          },
+          "itemPosition" : {
+            "description" : "A posição do alimento na refeição.",
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"

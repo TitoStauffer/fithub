@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -64,6 +65,22 @@ class MyMealLogController {
         }
     }
 
+    @Schema(name = "MealPortion", description = "Quanto foi comido de um alimento da refeição parcial (DEV-0255).")
+    record PortionBody(
+            @Schema(description = "A posição do alimento na refeição.")
+            Integer itemPosition,
+
+            @Schema(
+                    description =
+                            "Na unidade base do alimento escolhido (g ou ml), de 0 até a quantidade prescrita dele"
+                                    + " (a do principal ou a da alternativa usada).")
+            BigDecimal amount) {
+
+        MealLog.Portion toPortion() {
+            return new MealLog.Portion(itemPosition, amount);
+        }
+    }
+
     @Schema(name = "MealLog", description = "Registro de uma refeição do plano num dia.")
     record LogResponse(
             UUID id,
@@ -77,11 +94,22 @@ class MyMealLogController {
             @Schema(description = "O dia do registro (America/Sao_Paulo).")
             LocalDate loggedOn,
 
-            @Schema(description = "DONE (feita), PARTIAL (parcial) ou SKIPPED (não feita).")
+            @Schema(description = "DONE (comi tudo), PARTIAL (parcial) ou SKIPPED (não comi).")
             MealLog.Status status,
 
             @Schema(description = "As alternativas usadas; o alimento ausente aqui foi o principal.")
             List<SubstitutionBody> substitutions,
+
+            @Schema(
+                    description = "Na parcial, a quantidade comida dos alimentos que mudaram; o ausente foi comido como"
+                            + " prescrito.")
+            List<PortionBody> portions,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    description = "A proporção comida da refeição (0 a 1), a média dos alimentos. Ausente sem porções:"
+                            + " a parcial sem porção vale metade na aderência.")
+            BigDecimal eatenFraction,
 
             @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "O desvio em texto livre.")
             String deviation,
@@ -108,6 +136,10 @@ class MyMealLogController {
                             .map(substitution ->
                                     new SubstitutionBody(substitution.itemPosition(), substitution.alternative()))
                             .toList(),
+                    log.portions().stream()
+                            .map(portion -> new PortionBody(portion.itemPosition(), portion.amount()))
+                            .toList(),
+                    log.eatenFraction(),
                     log.deviation(),
                     view.photoUrl(),
                     view.photoUrlExpiresAt(),
@@ -130,6 +162,9 @@ class MyMealLogController {
             @Schema(description = "Só na refeição feita ou parcial.")
             List<SubstitutionBody> substitutions,
 
+            @Schema(description = "Só na parcial: quanto foi comido dos alimentos que mudaram (DEV-0255). Opcional.")
+            List<PortionBody> portions,
+
             @Schema(description = "O desvio em texto livre, até 500 caracteres.")
             String deviation) {
 
@@ -142,6 +177,11 @@ class MyMealLogController {
                             ? null
                             : substitutions.stream()
                                     .map(body -> body == null ? null : body.toSubstitution())
+                                    .toList(),
+                    portions == null
+                            ? null
+                            : portions.stream()
+                                    .map(body -> body == null ? null : body.toPortion())
                                     .toList(),
                     deviation);
         }

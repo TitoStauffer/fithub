@@ -113,6 +113,99 @@ class MealLogTest {
         assertField(() -> log(0, MealLog.Status.DONE, withNull), "substitutions[0]");
     }
 
+    private static MealLog partial(List<MealLog.Substitution> substitutions, List<MealLog.Portion> portions) {
+        return MealLog.record(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                version(),
+                0,
+                MealLog.Status.PARTIAL,
+                substitutions,
+                portions,
+                null,
+                TODAY,
+                NOW);
+    }
+
+    private static MealLog.Portion ate(Integer item, String amount) {
+        return new MealLog.Portion(item, amount == null ? null : new BigDecimal(amount));
+    }
+
+    @Test
+    void partialPortionsGiveTheEatenFractionOfTheMeal() {
+        // Metade do arroz (5 de 10) e o feijão como prescrito: (0,5 + 1) / 2.
+        MealLog log = partial(List.of(), List.of(ate(0, "5")));
+        assertThat(log.eatenFraction()).isEqualByComparingTo("0.750");
+        assertThat(log.portions()).containsExactly(ate(0, "5.0"));
+        // Com a terciária do arroz (1 g prescrito), a quantidade é contra ela: (0,5 + 0) / 2.
+        assertThat(partial(List.of(use(0, 1)), List.of(ate(0, "0.5"), ate(1, "0")))
+                        .eatenFraction())
+                .isEqualByComparingTo("0.250");
+        // A quantidade prescrita inteira vale 1.
+        assertThat(partial(List.of(), List.of(ate(1, "10"))).eatenFraction()).isEqualByComparingTo("1.000");
+        // A parcial sem porção (o app anterior) fica sem proporção e vale metade na aderência.
+        assertThat(partial(List.of(), List.of()).eatenFraction()).isNull();
+        assertThat(partial(List.of(), null).portions()).isEmpty();
+    }
+
+    @Test
+    void portionsOnlyOnPartialAndWithinThePrescribedAmount() {
+        assertField(
+                () -> MealLog.record(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        version(),
+                        0,
+                        MealLog.Status.DONE,
+                        List.of(),
+                        List.of(ate(0, "5")),
+                        null,
+                        TODAY,
+                        NOW),
+                "portions");
+        assertField(() -> partial(List.of(), List.of(ate(2, "1"))), "portions[0].itemPosition");
+        assertField(() -> partial(List.of(), List.of(ate(-1, "1"))), "portions[0].itemPosition");
+        assertField(() -> partial(List.of(), List.of(ate(null, "1"))), "portions[0].itemPosition");
+        assertField(() -> partial(List.of(), List.of(ate(0, "1"), ate(0, "2"))), "portions[1].itemPosition");
+        assertField(() -> partial(List.of(), List.of(ate(0, "10.1"))), "portions[0].amount");
+        assertField(() -> partial(List.of(), List.of(ate(0, "-0.1"))), "portions[0].amount");
+        assertField(() -> partial(List.of(), List.of(ate(0, null))), "portions[0].amount");
+        // Com a terciária, o limite é a quantidade dela (1 g), não a do arroz.
+        assertField(() -> partial(List.of(use(0, 1)), List.of(ate(0, "2"))), "portions[0].amount");
+        List<MealLog.Portion> withNull = new ArrayList<>();
+        withNull.add(null);
+        assertField(() -> partial(List.of(), withNull), "portions[0]");
+    }
+
+    @Test
+    void correctingToDoneDropsThePortionsAndAPhotoKeepsThem() {
+        MealPlanVersion version = version();
+        MealLog log = MealLog.record(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                version,
+                0,
+                MealLog.Status.PARTIAL,
+                List.of(),
+                List.of(ate(0, "5")),
+                null,
+                TODAY,
+                NOW);
+        MealLog withPhoto = log.withPhoto(new MealLog.Photo("chave", NOW), TODAY, NOW);
+        assertThat(withPhoto.portions()).containsExactly(ate(0, "5.0"));
+        assertThat(withPhoto.eatenFraction()).isEqualByComparingTo("0.750");
+        assertThat(withPhoto.withoutPhoto(TODAY, NOW).eatenFraction()).isEqualByComparingTo("0.750");
+        MealLog done = log.correct(version, 0, MealLog.Status.DONE, List.of(), null, TODAY, NOW);
+        assertThat(done.portions()).isEmpty();
+        assertThat(done.eatenFraction()).isNull();
+        MealLog lessRice =
+                log.correct(version, 0, MealLog.Status.PARTIAL, List.of(), List.of(ate(0, "2.5")), null, TODAY, NOW);
+        assertThat(lessRice.eatenFraction()).isEqualByComparingTo("0.625");
+    }
+
     @Test
     void corrigeSoNoMesmoDiaENaMesmaRefeicao() {
         MealPlanVersion version = version();

@@ -148,7 +148,7 @@ public class DietProgress {
                                 .toList()))
                 .toList();
         List<DietAdherence.Log> logs = progress.logs(clientId, nutritionistId, period.from(), period.to()).stream()
-                .map(log -> new DietAdherence.Log(log.day(), log.planId(), log.status()))
+                .map(log -> new DietAdherence.Log(log.day(), log.planId(), log.status(), log.eatenFraction()))
                 .toList();
         return new View(
                 period,
