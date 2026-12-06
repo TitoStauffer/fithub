@@ -109,7 +109,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: agent-code-review-${{ github.run_id }}
-          path: agent-result.json
+          # DEV-0284: o pacote das entradas lidas vai junto; o QA deste run o reaproveita no mesmo commit.
+          path: |
+            agent-result.json
+            agent-review-inputs.json
           if-no-files-found: error
           retention-days: 1
 
@@ -252,6 +255,7 @@ jobs:
           AGENT_RETRY_INCONCLUSIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.retry_inconclusive || false }}
           AGENT_STAGE: qa
           CODE_REVIEW_RESULT_PATH: prior-code-review/agent-result.json
+          REVIEW_INPUTS_PACK_PATH: prior-code-review/agent-review-inputs.json
         run: node dist/agent-stage-cli.js
 
       - name: Upload QA result
