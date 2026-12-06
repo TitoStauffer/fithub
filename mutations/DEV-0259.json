@@ -391,6 +391,74 @@
                 "run",
                 "src/features/home/home.test.tsx"
             ]
+        },
+        {
+            "id": "M24",
+            "description": "ativos: conta vínculos, não pessoas",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const active = uniqueClients(activeLinks);",
+            "replace": "const active = activeLinks;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "vinculados: conta vínculos, não pessoas",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "de ${uniqueClients(clients.data).length} vinculados",
+            "replace": "de ${clients.data.length} vinculados",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "regra: o cliente repetido não sai",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "if (seen.has(link.clientId)) return false;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "vencem: só o primeiro vínculo de cada cliente",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "const expiring = activeLinks",
+            "replace": "const expiring = active",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
         }
     ]
 }

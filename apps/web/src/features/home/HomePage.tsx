@@ -10,7 +10,7 @@ import { CLIENTS_KEY, INVITATIONS_KEY, useClientApi } from '@/features/clients/u
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
-import { averagePercent, linkedPercent, weekStart } from './homeRules';
+import { averagePercent, linkedPercent, uniqueClients, weekStart } from './homeRules';
 
 const PERCENT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const UNAVAILABLE = 'Indisponível agora';
@@ -75,7 +75,10 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
         enabled: nutritionist,
     });
 
-    const active = (clients.data ?? []).filter((client) => !client.expired);
+    // A lista traz um item por vínculo: quem é personal e nutricionista do mesmo cliente tem dois. Os números e a adesão
+    // contam pessoas; os acompanhamentos que vencem continuam por vínculo, porque cada um tem a própria data.
+    const activeLinks = (clients.data ?? []).filter((client) => !client.expired);
+    const active = uniqueClients(activeLinks);
     // A adesão da semana sai cliente a cliente até existir a leitura em lote (DEV-0279).
     const adherence = useQueries({
         queries: active.map((client) => ({
@@ -103,7 +106,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
         })),
     });
 
-    const expiring = active
+    const expiring = activeLinks
         .map((client) => ({ client, status: followUpStatus(client.followUpUntil ?? '', false, day) }))
         .filter(({ status }) => status.kind === 'ending');
     const activityFailed = (personal && trainingActivity.isError) || (nutritionist && dietActivity.isError);
@@ -163,7 +166,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                             ? UNAVAILABLE
                             : clients.isPending
                               ? 'Carregando…'
-                              : `de ${clients.data.length} vinculados`
+                              : `de ${uniqueClients(clients.data).length} vinculados`
                     }
                 />
                 <Indicator
@@ -247,7 +250,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                     <ul>
                         {expiring.map(({ client }) => (
                             <li
-                                key={client.clientId}
+                                key={client.linkId}
                                 className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2"
                             >
                                 <span className="font-semibold">{client.clientName}</span>

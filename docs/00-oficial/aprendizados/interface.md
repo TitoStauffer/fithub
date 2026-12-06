@@ -310,3 +310,10 @@ cliente vinculado por um papel só.
     treino e, sem percentual lá, a dieta. O teste com os dois papéis tem os mutantes M20 a M22 de
     `mutations/DEV-0259.json`.
   - **Prevenção:** ao ler dado de cliente por papel, perguntar o que acontece com quem tem os dois papéis.
+- **Revisão:** Code Review do PR #538, no SHA `def984f` (LOW, resolvido na rodada) — DEV-0259 (#473) · **PR:** #538
+  - **Impacto:** quem é personal e nutricionista do mesmo cliente tem dois vínculos com ele. "Clientes ativos" contava
+    vínculos, não pessoas, e as listas e as queries da adesão repetiam a chave.
+  - **Correção:** `uniqueClients` (`features/home/homeRules.ts`) deixa um item por cliente nos números, na adesão e nos
+    parados; os acompanhamentos que vencem seguem por vínculo, com o `linkId` como chave. Mutantes M24 a M27 de
+    `mutations/DEV-0259.json`.
+  - **Prevenção:** contagem de "clientes" sobre a lista de vínculos junta por `clientId` antes de contar.

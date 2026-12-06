@@ -8,7 +8,7 @@ import type { Role } from '@/features/auth/authClient';
 import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 
 import { HomePage } from './HomePage';
-import { averagePercent, weekStart } from './homeRules';
+import { averagePercent, uniqueClients, weekStart } from './homeRules';
 
 // Sábado, 05/12/2026: a semana vai de 29/11 a 05/12.
 const NOW = new Date(2026, 11, 5, 12);
@@ -254,6 +254,53 @@ describe('home do profissional (DEV-0259)', () => {
         expect(indicator('Adesão média da semana')).toHaveTextContent('Adesão média da semana—');
     });
 
+    it('quem é personal e nutricionista do mesmo cliente o conta uma vez', async () => {
+        replies.set(CLIENTS_URL, {
+            status: 200,
+            body: [
+                // O vínculo que vence vem depois: os vencimentos são por vínculo, não pelo primeiro de cada cliente.
+                {
+                    linkId: 'l5',
+                    clientId: 'c1',
+                    clientName: 'Ana',
+                    followUpUntil: '2027-03-01',
+                    expired: false,
+                },
+                CLIENTS[0],
+                CLIENTS[1],
+            ],
+        });
+        replies.set(INVITATIONS_URL, { status: 200, body: [] });
+        replies.set(TRAINING_ACTIVITY, {
+            status: 200,
+            body: [{ clientId: 'c1', lastActivityAt: '2026-12-04T20:00:00Z' }],
+        });
+        replies.set(DIET_ACTIVITY, { status: 200, body: [] });
+        replies.set(training('c1'), {
+            status: 200,
+            body: { adherence: { done: 4, expected: 5, percent: 80 } },
+        });
+        replies.set(training('c2'), {
+            status: 200,
+            body: { adherence: { done: 2, expected: 5, percent: 40 } },
+        });
+        renderHome('personal', 'nutritionist');
+
+        expect(await screen.findByText('de 2 vinculados')).toBeInTheDocument();
+        expect(indicator('Clientes ativos')).toHaveTextContent('Clientes ativos2de 2 vinculados');
+        expect(await screen.findByText('média de 2 clientes nos últimos 7 dias')).toBeInTheDocument();
+        expect(indicator('Adesão média da semana')).toHaveTextContent('60%');
+        // Cada vínculo tem a própria data: vence só o acompanhamento do vínculo l1.
+        const expiring = screen.getByRole('region', { name: 'Acompanhamentos que vencem em 7 dias' });
+        expect(within(expiring).getAllByRole('listitem')).toHaveLength(1);
+        const idle = screen.getByRole('region', { name: 'Sem registro há mais de 7 dias' });
+        expect(
+            within(idle)
+                .getAllByRole('listitem')
+                .map((row) => row.textContent),
+        ).toEqual(['Brunonenhum registro ainda']);
+    });
+
     it('com os dois papéis e nenhum percentual, a nota fala da ficha ou do plano', async () => {
         replies.set(CLIENTS_URL, { status: 200, body: CLIENTS.slice(1, 2) });
         replies.set(INVITATIONS_URL, { status: 200, body: [] });
@@ -273,6 +320,15 @@ describe('regras da home', () => {
     it('a semana começa 6 dias antes de hoje', () => {
         expect(weekStart(NOW)).toBe('2026-11-29');
         expect(weekStart(new Date(2026, 2, 3, 23, 59))).toBe('2026-02-25');
+    });
+
+    it('um item por cliente, na ordem da lista', () => {
+        const links = [
+            { linkId: 'l1', clientId: 'c1' },
+            { linkId: 'l2', clientId: 'c2' },
+            { linkId: 'l3', clientId: 'c1' },
+        ];
+        expect(uniqueClients(links).map((link) => link.linkId)).toEqual(['l1', 'l2']);
     });
 
     it('a média ignora quem não tem percentual', () => {

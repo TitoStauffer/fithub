@@ -21,6 +21,16 @@ export function weekStart(now: Date): string {
     return isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
 }
 
+/** Um item por cliente, na ordem da lista: o primeiro vínculo de cada `clientId` (DEV-0259). */
+export function uniqueClients<T extends { clientId?: string }>(links: T[]): T[] {
+    const seen = new Set<string | undefined>();
+    return links.filter((link) => {
+        if (seen.has(link.clientId)) return false;
+        seen.add(link.clientId);
+        return true;
+    });
+}
+
 /**
  * Média das adesões da semana (DEV-0259): só entram os clientes com percentual (com ficha ou plano publicado no período);
  * sem nenhum, não há média.
