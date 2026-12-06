@@ -1,7 +1,8 @@
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { OfflineError, type BodySeries, type DietProgress, type TrainingProgress } from '../../lib/api';
+import { exerciseDetail, rankExercises } from './ExercisePicker';
 import { MyProgressScreen, type ProgressSection } from './MyProgressScreen';
 import { bodySummaries, periodStart, type PeriodWeeks, type ProgressApi } from './progressApi';
 
@@ -116,7 +117,10 @@ describe('tendências (DEV-0200)', () => {
             fakeApi({ body: jest.fn(async () => ({ weightKg: [{ date: '2026-11-01', value: 70 }] })) }),
         );
 
-        await user.press(await screen.findByRole('checkbox', { name: 'Agachamento' }));
+        await user.press(await screen.findByRole('button', { name: 'Exercício: Supino reto' }));
+        await user.press(
+            screen.getByRole('button', { name: 'Agachamento, 1 treino · último em 04/11/2026' }),
+        );
         expect(screen.queryByText('Carga máxima')).not.toBeOnTheScreen();
         expect(await screen.findByText('Peso: 70 kg (uma medição)')).toBeOnTheScreen();
         expect(screen.queryByLabelText(/^Peso: de/)).not.toBeOnTheScreen();
@@ -130,15 +134,23 @@ describe('Minha evolução (DEV-0096)', () => {
         await renderScreen(fakeApi(), onRecords);
 
         expect(await screen.findByText('Aderência: 5 de 6,5 treinos esperados (76,9%)')).toBeOnTheScreen();
-        // O exercício sem treino no período não aparece na escolha.
-        const exercise = screen.getByLabelText('Exercício');
+        // O mais treinado vem escolhido; o exercício sem treino no período não aparece na escolha.
+        await user.press(screen.getByRole('button', { name: 'Exercício: Supino reto' }));
+        expect(screen.getByText('Mais treinados')).toBeOnTheScreen();
         expect(
-            within(exercise)
-                .getAllByRole('checkbox')
+            screen
+                .getAllByRole('button', { name: / · último em / })
                 .map((option) => option.props.accessibilityLabel),
-        ).toEqual(['Supino reto', 'Agachamento']);
+        ).toEqual([
+            'Supino reto, 2 treinos · último em 10/11/2026',
+            'Agachamento, 1 treino · último em 04/11/2026',
+        ]);
+        await user.press(screen.getByRole('button', { name: 'Fechar' }));
         expect(screen.getByText('10/11/2026: 42,5 kg, volume 1275 kg')).toBeOnTheScreen();
-        await user.press(screen.getByRole('checkbox', { name: 'Agachamento' }));
+        await user.press(screen.getByRole('button', { name: 'Exercício: Supino reto' }));
+        await user.press(
+            screen.getByRole('button', { name: 'Agachamento, 1 treino · último em 04/11/2026' }),
+        );
         expect(screen.getByText('04/11/2026: 60 kg, volume 1800 kg')).toBeOnTheScreen();
         expect(screen.queryByText('10/11/2026: 42,5 kg, volume 1275 kg')).toBeNull();
 
@@ -293,5 +305,40 @@ describe('Minha evolução (DEV-0096)', () => {
                 bodyFat: [],
             }),
         ).toEqual([{ label: 'Peso', text: '70 kg → 70 kg (0 kg)' }]);
+    });
+});
+
+describe('seletor de exercício da evolução (DEV-0254)', () => {
+    it('a busca filtra pelo nome, sem acento nem maiúscula, e avisa quando nada bate', async () => {
+        const user = userEvent.setup();
+        await render(<Section api={fakeApi()} section="training" />);
+
+        await user.press(await screen.findByRole('button', { name: 'Exercício: Supino reto' }));
+        await user.type(screen.getByLabelText('Buscar exercício'), 'AGACH');
+
+        expect(screen.getByText('Resultados')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: /^Supino reto, / })).toBeNull();
+        await user.press(
+            screen.getByRole('button', { name: 'Agachamento, 1 treino · último em 04/11/2026' }),
+        );
+        expect(screen.getByRole('button', { name: 'Exercício: Agachamento' })).toBeOnTheScreen();
+
+        // Reaberta, a busca começa vazia.
+        await user.press(screen.getByRole('button', { name: 'Exercício: Agachamento' }));
+        expect(screen.getByLabelText('Buscar exercício')).toHaveDisplayValue('');
+        await user.type(screen.getByLabelText('Buscar exercício'), 'remada');
+        expect(screen.getByText('Nenhum exercício com esse nome.')).toBeOnTheScreen();
+    });
+
+    it('os mais treinados primeiro; no empate, o treinado mais recente, depois o nome', () => {
+        const ranked = rankExercises([
+            { exerciseId: 'a', name: 'Remada baixa', points: [{ date: '2026-11-02' }] },
+            { exerciseId: 'b', name: 'Remada alta', points: [{ date: '2026-11-02' }] },
+            { exerciseId: 'c', name: 'Supino', points: [{ date: '2026-11-01' }, { date: '2026-11-03' }] },
+            { exerciseId: 'd', name: 'Leg press', points: [{ date: '2026-11-05' }] },
+        ]);
+
+        expect(ranked.map((each) => each.exerciseId)).toEqual(['c', 'd', 'b', 'a']);
+        expect(exerciseDetail(ranked[0]!)).toBe('2 treinos · último em 03/11/2026');
     });
 });

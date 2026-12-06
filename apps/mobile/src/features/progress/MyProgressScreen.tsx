@@ -5,6 +5,7 @@ import { Alert, Button, Card, Choices, Illustration, LineChart, Screen, space, T
 import { BackButton } from '../../ui/Button';
 import { messageOf } from '../profile/profileApi';
 import { formatDate, formatKg } from '../workouts/workoutsApi';
+import { ExercisePicker, rankExercises } from './ExercisePicker';
 import {
     bodySummaries,
     formatNumber,
@@ -86,7 +87,10 @@ export function MyProgressScreen({
     const body = useBlock<BodySeries>(section === 'body' ? () => api.body() : idle, `${section}:${attempt}`);
     const failed = Boolean(training.error ?? diet.error ?? body.error);
 
-    const exercises = (training.data?.exercises ?? []).filter((item) => (item.points ?? []).length > 0);
+    // Só os exercícios com treino no período, os mais treinados primeiro (DEV-0254).
+    const exercises = rankExercises(
+        (training.data?.exercises ?? []).filter((item) => (item.points ?? []).length > 0),
+    );
     const exercise = exercises.find((item) => item.exerciseId === exerciseId) ?? exercises[0];
     const trainingAdherence = training.data?.adherence;
     const dietAdherence = diet.data?.adherence;
@@ -138,14 +142,10 @@ export function MyProgressScreen({
                     ) : null}
                     {exercise ? (
                         <>
-                            <Choices
-                                label="Exercício"
-                                options={exercises.map((item) => ({
-                                    value: item.exerciseId ?? '',
-                                    label: item.name ?? '',
-                                }))}
-                                selected={[exercise.exerciseId ?? '']}
-                                onToggle={setExerciseId}
+                            <ExercisePicker
+                                exercises={exercises}
+                                selected={exercise}
+                                onSelect={setExerciseId}
                             />
                             <Trend
                                 title="Carga máxima"
