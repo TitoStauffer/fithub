@@ -1,24 +1,24 @@
 import { isoDay } from '@/features/clients/followUp';
-import { AccessEndedError } from '@/lib/clientApi';
-
-/**
- * A adesão do cliente num serviço: o percentual, ou null sem ele (sem ficha ou plano na semana, ou sem vínculo naquele
- * serviço, que responde 404). Null porque a query não aceita undefined como dado; outro erro continua sendo falha.
- */
-export async function linkedPercent(
-    read: () => Promise<{ adherence?: { percent?: number } }>,
-): Promise<number | null> {
-    try {
-        return (await read()).adherence?.percent ?? null;
-    } catch (error) {
-        if (error instanceof AccessEndedError) return null;
-        throw error;
-    }
-}
 
 /** O primeiro dia da semana que termina hoje (7 dias contando hoje), em yyyy-mm-dd no fuso do aparelho. */
 export function weekStart(now: Date): string {
     return isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+}
+
+/**
+ * O percentual de cada cliente nas listas de adesão em lote (DEV-0287), na ordem das listas: vale o primeiro que tiver
+ * percentual, e quem não tem em nenhuma fica de fora (sem ficha ou plano no período).
+ */
+export function adherenceByClient(lists: { clientId?: string; percent?: number }[][]): Map<string, number> {
+    const percents = new Map<string, number>();
+    for (const list of lists) {
+        for (const item of list) {
+            if (item.clientId === undefined || item.percent === undefined || percents.has(item.clientId))
+                continue;
+            percents.set(item.clientId, item.percent);
+        }
+    }
+    return percents;
 }
 
 /** Um item por cliente, na ordem da lista: o primeiro vínculo de cada `clientId` (DEV-0259). */

@@ -23,6 +23,7 @@ export type MealItemAlert = Schemas['MealItemAlert'];
 export type NutrientAmounts = Schemas['NutrientAmounts'];
 export type DietProgress = Schemas['DietProgress'];
 export type PatientActivity = Schemas['PatientActivity'];
+export type PatientDietAdherence = Schemas['PatientDietAdherence'];
 export type DietAdherenceDay = Schemas['DietAdherenceDay'];
 export type MealLog = Schemas['MealLog'];
 
@@ -221,6 +222,20 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
                 await apiFetch(url('/professionals/me/clients/activity'), {
                     headers: { Accept: 'application/json' },
                 }),
+            );
+        },
+        /**
+         * A adesão de cada paciente com vínculo ativo de `from` a `to` (até 31 dias), nos planos da nutricionista (DEV-0279);
+         * só os números, sem os desvios nem registro de acesso.
+         */
+        async patientsAdherence(from: string, to: string): Promise<PatientDietAdherence[]> {
+            return json(
+                await apiFetch(
+                    url(
+                        `/professionals/me/clients/adherence?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+                    ),
+                    { headers: { Accept: 'application/json' } },
+                ),
             );
         },
         async removeMeasure(foodId: string, measureId: string): Promise<void> {

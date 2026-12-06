@@ -1,0 +1,141 @@
+{
+    "issue": "DEV-0287",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "adesão: a dieta vem antes do treino",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "adherenceByClient([trainingAdherence.data ?? [], dietAdherence.data ?? []])",
+            "replace": "adherenceByClient([dietAdherence.data ?? [], trainingAdherence.data ?? []])",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "adesão: a dieta não entra com os dois papéis",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "adherenceByClient([trainingAdherence.data ?? [], dietAdherence.data ?? []])",
+            "replace": "adherenceByClient([trainingAdherence.data ?? []])",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "adesão: entra quem não está ativo",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "averagePercent(active.map((client) => percents.get(",
+            "replace": "averagePercent([...percents.keys()].map((id) => percents.get(id))) ?? averagePercent(active.map((client) => percents.get(",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "falha: a da dieta não deixa indisponível",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "|| (nutritionist && dietAdherence.isError);",
+            "replace": ";",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "falha: a do treino não deixa indisponível",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "(personal && trainingAdherence.isError) || (nutritionist",
+            "replace": "false || (nutritionist",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "regra: o primeiro percentual não vence",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": " || percents.has(item.clientId))",
+            "replace": ")",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "regra: sem percentual numa lista bloqueia a outra",
+            "area": "apps",
+            "file": "apps/web/src/features/home/homeRules.ts",
+            "find": "item.percent === undefined || ",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "treino: o personal lê a adesão da dieta",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "training.clientsAdherence(from, day)",
+            "replace": "nutrition.patientsAdherence(from, day)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        }
+    ]
+}
