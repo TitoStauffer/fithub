@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
 import { OfflineError, type ActivePlan, type RecordedSet, type SessionView } from '../../lib/api';
 import { ClientArea } from '../profile/ClientArea';
@@ -607,10 +607,15 @@ describe('estado de cada exercício (DEV-0252)', () => {
         await renderScreen(api({}, twoExercises({ recorded: DONE_SETS })));
 
         expect(await screen.findByText('1 de 2 exercícios feitos')).toBeOnTheScreen();
-        expect(
-            screen.getByRole('button', { name: 'Agachamento livre, feito, 3 de 3 séries' }),
-        ).toBeOnTheScreen();
-        expect(screen.getByRole('button', { name: 'Panturrilha, agora, série 1 de 2' })).toBeOnTheScreen();
+        const done = screen.getByRole('button', { name: 'Agachamento livre, feito, 3 de 3 séries' });
+        const current = screen.getByRole('button', { name: 'Panturrilha, agora, série 1 de 2' });
+        // O nome do feito fica riscado e apagado; o cartão da vez tem a borda no destaque.
+        expect(within(done).getByText('Agachamento livre')).toHaveStyle({
+            textDecorationLine: 'line-through',
+            color: colors.textSecondary,
+        });
+        expect(current).toHaveStyle({ borderColor: colors.accent });
+        expect(done).not.toHaveStyle({ borderColor: colors.accent });
         expect(screen.getByText('Feito')).toBeOnTheScreen();
         expect(screen.getByText('Agora')).toBeOnTheScreen();
         // A forma, além da cor: o feito é um círculo cheio de confirmação, o da vez um anel no destaque.

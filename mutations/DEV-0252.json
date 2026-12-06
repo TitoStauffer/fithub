@@ -153,6 +153,57 @@
                 "--ci",
                 "src/features/workouts/workoutSession.test.tsx"
             ]
+        },
+        {
+            "id": "M10",
+            "description": "O nome do feito não fica riscado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "style={state === 'done' ? styles.struck : null}",
+            "replace": "style={null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O nome do feito não fica apagado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "color={state === 'done' ? 'textSecondary' : 'text'}\n                                style={state === 'done' ? styles.struck : null}",
+            "replace": "color=\"text\"\n                                style={state === 'done' ? styles.struck : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O cartão da vez fica sem a borda no destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "state === 'current' ? styles.overviewCurrent : null,",
+            "replace": "null,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
         }
     ]
 }
