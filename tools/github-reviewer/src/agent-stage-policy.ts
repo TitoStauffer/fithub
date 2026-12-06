@@ -115,6 +115,18 @@ export function withContentHash(result: AgentStageResult, contentHash: string): 
   return result.evidence ? { ...result, evidence: { ...result.evidence, contentHash } } : result;
 }
 
+/**
+ * DEV-0285: o publicador exige `Code Review — <decisão>` no corpo. Quando o modelo escreve o título com dois-pontos,
+ * hífen ou meia-risca e a mesma decisão do resultado estruturado, a automação troca o separador pelo travessão. Título
+ * com outra decisão fica como está, e a publicação continua recusando.
+ */
+export function normalizeCodeReviewHeading(result: AgentStageResult): AgentStageResult {
+  if (result.stage !== 'codeReview') return result;
+  const heading = /Code Review[ \t]*[:–—-][ \t]*(APPROVED|CHANGES_REQUESTED|INCONCLUSIVE)\b/.exec(result.reportMarkdown);
+  if (!heading || heading[1] !== result.decision) return result;
+  return { ...result, reportMarkdown: result.reportMarkdown.replace(heading[0], `Code Review — ${result.decision}`) };
+}
+
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined;
 }

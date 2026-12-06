@@ -1,0 +1,89 @@
+{
+    "issue": "DEV-0285",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Outra etapa também é normalizada",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "  if (result.stage !== 'codeReview') return result;\n  const heading",
+            "replace": "  const heading",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Título com outra decisão é trocado pela decisão do resultado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "if (!heading || heading[1] !== result.decision) return result;",
+            "replace": "if (!heading) return result;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O dois-pontos não é normalizado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "[:–—-]",
+            "replace": "[–—-]",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O hífen não é normalizado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "[:–—-]",
+            "replace": "[:–—]",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A meia-risca não é normalizada",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "[:–—-]",
+            "replace": "[:—-]",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O travessão sai trocado por hífen",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "replace(heading[0], `Code Review — ${result.decision}`)",
+            "replace": "replace(heading[0], `Code Review - ${result.decision}`)",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}

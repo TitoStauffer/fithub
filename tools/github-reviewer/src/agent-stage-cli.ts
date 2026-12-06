@@ -8,7 +8,7 @@ import { computeAgentContentHash, computeAgentContextHash, hasLaterChangeRequest
 import { executeCodexAgent, type CheckSummary, type FormalCodeReviewEvidence } from './codex-cli-agent.js';
 import { executeClaudeAgent } from './claude-cli-agent.js';
 import { resolveAgentRuntime } from './agent-runtime.js';
-import { evaluateDeterministicQualityGate, mayRetryInconclusive, selectCarriedStageResult, selectReusableStageResult, withContentHash, type StageEvidenceContext } from './agent-stage-policy.js';
+import { evaluateDeterministicQualityGate, mayRetryInconclusive, normalizeCodeReviewHeading, selectCarriedStageResult, selectReusableStageResult, withContentHash, type StageEvidenceContext } from './agent-stage-policy.js';
 import { resolveWorkflowEvent } from './workflow-event.js';
 import { createInjectionBlockedResult, detectPullRequestPromptInjection } from './prompt-injection-guard.js';
 import { assertPullRequestContainsBase } from './branch-freshness.js';
@@ -167,7 +167,8 @@ async function main(): Promise<void> {
     sourceFiles,
   });
   // A impressão do conteúdo é sempre a calculada aqui: a que viesse do modelo é descartada.
-  const result = withContentHash({ ...modelResult, contextHash }, contentHash);
+  // DEV-0285: título com dois-pontos e a mesma decisão não trava a publicação da revisão formal.
+  const result = normalizeCodeReviewHeading(withContentHash({ ...modelResult, contextHash }, contentHash));
   await verifyHeadUnchanged(prNumber, resolution.headSha, repository, token);
   await verifyContextUnchanged(prNumber, repository, token, pullRequest, resolution.headSha, contextHash);
   if (stage !== 'codeReview') await readFormalReviewEvidence(prNumber, resolution.headSha, repository, token, contextHash, reviewCoverageFiles, acceptanceCriteria);

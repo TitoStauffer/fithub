@@ -391,6 +391,24 @@ token de instalação do GitHub App, com cota própria, gerado no job, só de le
     `github.token`. Diante de 403 no Agent Orchestration, não redispare em seguida: espere a janela e combine a
     ordem entre as sessões.
 
+## formato-do-modelo-normalizado-pela-automacao
+
+**Regra:** o que a automação confere por texto no relatório do modelo (como o título `Code Review — <decisão>`) é
+normalizado pela própria automação a partir do resultado estruturado, antes de gravar. Variação de pontuação do
+modelo não pode travar a publicação; divergência de conteúdo (outra decisão) continua falhando fechado.
+
+### Ocorrências
+
+- **Bug de validação:** Agent Orchestration do PR #524 em 06/12/2026, run 47649399346 — DEV-0285 (#533) · **PR:**
+  #534
+  - **Impacto:** o Code Review aprovou, mas o relatório começava com `### Code Review: APPROVED`; o publicador só
+    aceita travessão ou hífen e recusou a revisão formal. O QA não rodou e foi preciso disparar tudo de novo, com
+    nova chamada ao modelo e mais consumo de cota.
+  - **Correção:** `normalizeCodeReviewHeading` troca dois-pontos, hífen ou meia-risca pelo travessão quando a decisão
+    do título é a mesma do resultado; testes e mutantes M1 a M6 de `mutations/DEV-0285.json`.
+  - **Prevenção:** antes de exigir um texto exato no relatório do modelo, normalize na automação ou compare pelo
+    campo estruturado.
+
 ## lista-de-snapshots-afeta-prs-abertos
 
 **Regra:** a orquestração roda o código da `master`, mas lê cada arquivo de `CI_SNAPSHOT_PATHS` no HEAD do PR.
