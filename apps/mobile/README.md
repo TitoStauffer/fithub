@@ -183,6 +183,9 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 ## Registro por série (DEV-0071)
 
+- No topo, a lista dos exercícios com o estado de cada um (DEV-0252): "Feito" (check e nome riscado), "Agora" (cartão
+  com borda no destaque) e "A fazer" (círculo vazio), sempre com a etiqueta escrita e o rótulo para o leitor de tela
+  ("Remada curvada, agora, série 2 de 4"). Tocar num exercício leva até ele.
 - "Começar" ou "Continuar treino" abre o registro: cada série vem preenchida com o último treino do exercício (a mesma
   série, ou a última feita) ou, sem ele, com o prescrito (na faixa 8–12, o mínimo; sem carga sugerida, 0). "Confirmar"
   grava com um toque; os campos permitem ajustar antes.

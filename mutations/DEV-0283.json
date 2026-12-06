@@ -1,0 +1,173 @@
+{
+    "issue": "DEV-0283",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Impressão que não é hash é aceita",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "  if (!/^[a-f0-9]{64}$/.test(context.contentHash)) return undefined;\n  const current",
+            "replace": "  const current",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Resultado que não é aprovação é reaproveitado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "if (!previous || previous.decision !== 'APPROVED' || previous.evidence?.contentHash !== context.contentHash) return undefined;",
+            "replace": "if (!previous || previous.evidence?.contentHash !== context.contentHash) return undefined;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Conteúdo diferente reaproveita a aprovação",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "if (!previous || previous.decision !== 'APPROVED' || previous.evidence?.contentHash !== context.contentHash) return undefined;",
+            "replace": "if (!previous || previous.decision !== 'APPROVED') return undefined;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Pedido de ajustes depois da aprovação é ignorado",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "  if (reviews.some((review) => review.state === 'CHANGES_REQUESTED'",
+            "replace": "  if (false && reviews.some((review) => review.state === 'CHANGES_REQUESTED'",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Revisão de outra conta conta como do bot",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "[context.botLogin, `${context.botLogin}[bot]`].includes(String(asRecord(entry.user)?.login));",
+            "replace": "true;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A aprovação do commit atual entra no reaproveitamento",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "&& typeof review.commit_id === 'string' && review.commit_id.toLowerCase() !== current)",
+            "replace": "&& typeof review.commit_id === 'string')",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O QA inconclusivo do commit atual esconde a aprovação anterior",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "&& marker?.stage === 'qa' && marker.sha !== current)",
+            "replace": "&& marker?.stage === 'qa')",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A impressão do modelo vence a da automação",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-stage-policy.ts",
+            "find": "return result.evidence ? { ...result, evidence: { ...result.evidence, contentHash } } : result;",
+            "replace": "return result.evidence ? { ...result, evidence: { contentHash, ...result.evidence } } : result;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Impressão mal formada passa na validação",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-result-validation.ts",
+            "find": "\n    || (value.contentHash !== undefined && (typeof value.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(value.contentHash)))) return false;",
+            "replace": ") return false;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O diff fica fora da impressão do conteúdo",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-evidence.ts",
+            "find": "    diffSha256: sha256(reviewInputs.diff),\n    changedFiles: reviewInputs.changedFiles ?? [],\n    sourceFiles",
+            "replace": "    changedFiles: reviewInputs.changedFiles ?? [],\n    sourceFiles",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O conteúdo dos arquivos fica fora da impressão",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-evidence.ts",
+            "find": "sourceFiles: reviewInputs.sourceFiles.map(({ path, content }) => ({ path, sha256: sha256(content) })),",
+            "replace": "sourceFiles: reviewInputs.sourceFiles.map(({ path }) => ({ path })),",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O contador não conta as consultas de texto",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "      requestCount += 1;\n      response = await fetchImpl(`${API_BASE}${path}`, {\n        headers: { Accept: accept,",
+            "replace": "      response = await fetchImpl(`${API_BASE}${path}`, {\n        headers: { Accept: accept,",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        }
+    ]
+}

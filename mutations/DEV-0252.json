@@ -1,0 +1,209 @@
+{
+    "issue": "DEV-0252",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Exercício com séries faltando conta como feito",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "if (sets > 0 && (item.recorded?.length ?? 0) >= sets) return 'done';",
+            "replace": "if ((item.recorded?.length ?? 0) >= 0) return 'done';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Exercício sem séries prescritas conta como feito",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "if (sets > 0 && (item.recorded?.length ?? 0) >= sets) return 'done';",
+            "replace": "if ((item.recorded?.length ?? 0) >= sets) return 'done';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O da vez não é marcado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "return current ? 'current' : 'todo';",
+            "replace": "return 'todo';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A série da vez não avança",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "série ${Math.min(recorded + 1, sets)} de ${sets}",
+            "replace": "série ${recorded} de ${sets}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O leitor de tela não ouve o estado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "accessibilityLabel={`${name}, ${label.toLocaleLowerCase('pt-BR')}, ${detail}`}",
+            "replace": "accessibilityLabel={`${name}, ${detail}`}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A etiqueta escrita some",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "                                {label}\n",
+            "replace": "\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Tocar no exercício não leva até ele",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "onPress={() => onSelect(index)}",
+            "replace": "onPress={() => undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O feito fica com a forma do a fazer",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "                                    ? styles.checkDone\n",
+            "replace": "                                    ? styles.checkLater\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O da vez fica sem o anel no destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "                                      ? styles.markCurrent\n",
+            "replace": "                                      ? styles.checkLater\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O nome do feito não fica riscado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "style={state === 'done' ? styles.struck : null}",
+            "replace": "style={null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O nome do feito não fica apagado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "color={state === 'done' ? 'textSecondary' : 'text'}\n                                style={state === 'done' ? styles.struck : null}",
+            "replace": "color=\"text\"\n                                style={state === 'done' ? styles.struck : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O cartão da vez fica sem a borda no destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "state === 'current' ? styles.overviewCurrent : null,",
+            "replace": "null,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        }
+    ]
+}

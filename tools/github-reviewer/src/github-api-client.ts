@@ -19,6 +19,13 @@ export interface GitHubInstallationSession {
   appSlug?: string;
 }
 
+/** DEV-0283: quantas consultas o processo fez à API, contando cada tentativa; vai para o log de cada etapa. */
+let requestCount = 0;
+
+export function gitHubRequestCount(): number {
+  return requestCount;
+}
+
 export class GitHubApiError extends Error {
   /** DEV-0281: em 403 e 429, qual cota acabou e quando volta, lido dos cabeçalhos da resposta (nunca do token). */
   readonly quota?: string;
@@ -100,6 +107,7 @@ export async function requestGitHubApi<T = Record<string, unknown>>(
   for (let attempt = 1; attempt <= (retrySafe ? 3 : 1); attempt += 1) {
     let response: Response;
     try {
+      requestCount += 1;
       response = await fetchImpl(`${API_BASE}${path}`, {
         method,
         headers: {
@@ -166,6 +174,7 @@ export async function requestGitHubText(
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     let response: Response;
     try {
+      requestCount += 1;
       response = await fetchImpl(`${API_BASE}${path}`, {
         headers: { Accept: accept, Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': API_VERSION },
       });

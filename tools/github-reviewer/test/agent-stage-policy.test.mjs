@@ -6,11 +6,11 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { evaluateDeterministicQualityGate, mayRetryInconclusive, selectReusableStageResult } from '../dist/agent-stage-policy.js';
+import { evaluateDeterministicQualityGate, mayRetryInconclusive, selectCarriedStageResult, selectReusableStageResult, withContentHash } from '../dist/agent-stage-policy.js';
 import { LIGHT_TRACK_RULE } from '../dist/review-track.js';
 import { formatFormalReviewEvidence } from '../dist/agent-evidence.js';
 import { formatPullRequestReport } from '../dist/github-report-publisher.js';
-import { REVIEW_RISK_AREAS, validateAgentResultCompleteness } from '../dist/agent-result-validation.js';
+import { REVIEW_RISK_AREAS, decodeAgentEvidence, encodeAgentEvidence, validateAgentResultCompleteness } from '../dist/agent-result-validation.js';
 
 // The path is a runtime file on purpose: these cases are about the full track, where QA is required.
 // `src/change.ts` used to be ambiguous — it is outside `apps/*/src`, so it now classifies as the light
@@ -228,4 +228,87 @@ test('without a coverage list, a Code Review that skips a changed file is not ac
   const outcome = evaluateDeterministicQualityGate(rest);
   assert.notEqual(outcome.decision, 'APPROVED');
   assert.match(outcome.reportMarkdown, /Evidência publicada de codeReview ausente/);
+});
+
+// DEV-0283: aprovação reaproveitada quando o conteúdo próprio do PR é idêntico (a branch só recebeu a master).
+const CONTENT = 'e'.repeat(64);
+const OLD_SHA = 'f'.repeat(40);
+const carryContext = { ...context, contentHash: CONTENT };
+function approvedEarlier(stage, extra = {}) {
+  const value = result(stage);
+  return { ...value, commitSha: OLD_SHA, contextHash: '9'.repeat(64), evidence: { ...value.evidence, contentHash: CONTENT }, ...extra };
+}
+
+test('an approval from an earlier commit with the same content is reissued on the current commit without the model', () => {
+  for (const stage of ['codeReview', 'qa']) {
+    const earlier = approvedEarlier(stage);
+    const carried = stage === 'codeReview'
+      ? selectCarriedStageResult(stage, carryContext, [review(earlier)], [])
+      : selectCarriedStageResult(stage, carryContext, [], [comment(earlier)]);
+    assert.equal(carried.decision, 'APPROVED', stage);
+    assert.equal(carried.commitSha, context.commitSha);
+    assert.equal(carried.contextHash, context.contextHash);
+    assert.equal(carried.evidence.contentHash, CONTENT);
+    assert.match(carried.reportMarkdown, /^> \*\*Aprovação reaproveitada\*\* do commit `fffffff`/);
+  }
+});
+
+test('the approval is not carried when the content differs, is missing, or the context hash is not a hash', () => {
+  for (const stage of ['codeReview', 'qa']) {
+    const list = (value) => (stage === 'codeReview' ? [[review(value)], []] : [[], [comment(value)]]);
+    const other = approvedEarlier(stage, { evidence: { ...result(stage).evidence, contentHash: 'd'.repeat(64) } });
+    assert.equal(selectCarriedStageResult(stage, carryContext, ...list(other)), undefined, `${stage}: outro conteúdo`);
+    const legacy = approvedEarlier(stage, { evidence: result(stage).evidence });
+    assert.equal(selectCarriedStageResult(stage, carryContext, ...list(legacy)), undefined, `${stage}: sem impressão`);
+    assert.equal(selectCarriedStageResult(stage, { ...carryContext, contentHash: 'x' }, ...list(approvedEarlier(stage))), undefined);
+  }
+});
+
+test('the approval is not carried when it was not the last result or a change request came after it', () => {
+  const earlier = approvedEarlier('codeReview');
+  const rejected = { ...result('codeReview', 'CHANGES_REQUESTED'), commitSha: 'c'.repeat(40), contextHash: '8'.repeat(64) };
+  assert.equal(selectCarriedStageResult('codeReview', carryContext, [review(earlier, '2026-11-01T09:00:00Z'), review(rejected, '2026-11-01T10:00:00Z')], []), undefined);
+  // Um pedido de ajustes de uma pessoa, depois da aprovação, também impede.
+  const human = { user: { login: 'tito' }, state: 'CHANGES_REQUESTED', commit_id: OLD_SHA, submitted_at: '2026-11-01T11:00:00Z' };
+  assert.equal(selectCarriedStageResult('codeReview', carryContext, [review(earlier), human], []), undefined);
+  const qaRejected = { ...result('qa', 'CHANGES_REQUESTED'), commitSha: 'c'.repeat(40), contextHash: '8'.repeat(64) };
+  // Pedido de ajustes válido (critério reprovado) e com o mesmo conteúdo: só a checagem da decisão barra.
+  qaRejected.evidence = { ...qaRejected.evidence, contentHash: CONTENT, acceptanceCriteria: [{ ...qaRejected.evidence.acceptanceCriteria[0], status: 'FAILED' }] };
+  assert.equal(selectCarriedStageResult('qa', carryContext, [], [comment(approvedEarlier('qa'), '2026-11-01T09:00:00Z'), comment(qaRejected, '2026-11-01T10:00:00Z')]), undefined);
+});
+
+test('without a content hash in the context, an old approval without one is never carried', () => {
+  const legacy = approvedEarlier('codeReview', { evidence: result('codeReview').evidence });
+  assert.equal(selectCarriedStageResult('codeReview', { ...context, contentHash: undefined }, [review(legacy)], []), undefined);
+});
+
+test('a later approval by a person does not hide the bot approval', () => {
+  const human = { user: { login: 'tito' }, state: 'APPROVED', commit_id: OLD_SHA, submitted_at: '2026-11-01T12:00:00Z', body: 'ok' };
+  assert.equal(selectCarriedStageResult('codeReview', carryContext, [review(approvedEarlier('codeReview')), human], []).decision, 'APPROVED');
+});
+
+test('only the bot counts, and the current commit is left to the same-commit reuse', () => {
+  const earlier = approvedEarlier('codeReview');
+  const foreign = { ...review(earlier), user: { login: 'outra-conta' } };
+  assert.equal(selectCarriedStageResult('codeReview', carryContext, [foreign], []), undefined);
+  const sameCommit = review({ ...earlier, commitSha: context.commitSha });
+  assert.equal(selectCarriedStageResult('codeReview', carryContext, [sameCommit], []), undefined);
+  // O QA inconclusivo do commit atual (cota, runner) não esconde a aprovação do commit anterior.
+  const inconclusiveNow = result('qa', 'INCONCLUSIVE');
+  const carried = selectCarriedStageResult('qa', carryContext, [], [comment(approvedEarlier('qa'), '2026-11-01T09:00:00Z'), comment(inconclusiveNow, '2026-11-01T10:00:00Z')]);
+  assert.equal(carried.decision, 'APPROVED');
+});
+
+test('the content hash in a model result is always the one computed by the automation', () => {
+  const forged = { ...result('codeReview'), evidence: { ...result('codeReview').evidence, contentHash: 'd'.repeat(64) } };
+  assert.equal(withContentHash(forged, CONTENT).evidence.contentHash, CONTENT);
+  const withoutEvidence = { ...result('codeReview', 'INCONCLUSIVE'), evidence: undefined };
+  assert.equal(withContentHash(withoutEvidence, CONTENT).evidence, undefined);
+});
+
+test('evidence with a malformed content hash is not accepted', () => {
+  const evidence = result('qa').evidence;
+  assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: 'nao-e-hash' })), undefined);
+  assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: 42 })), undefined);
+  assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: CONTENT })).contentHash, CONTENT);
 });
