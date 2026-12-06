@@ -381,7 +381,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$[0].percent").value(50.0))
                 .andExpect(jsonPath("$[1].clientId").value(idle.toString()))
                 .andExpect(jsonPath("$[1].done").value(0))
-                .andExpect(jsonPath("$[1].percent").doesNotExist());
+                .andExpect(jsonPath("$[1]", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("percent"))));
         // O mesmo número da evolução do aluno.
         mvc.perform(get("/clients/" + client + "/progress/training" + period())
                         .header("Authorization", personalToken()))

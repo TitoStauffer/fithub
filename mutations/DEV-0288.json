@@ -60,6 +60,26 @@
                 "-Dtest=ProgressApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M4",
+            "description": "A adesão sem treino esperado traz percent nulo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/ProgressController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = \"Ausente sem treino esperado.\")\n            BigDecimal percent) {}",
+            "replace": "@Schema(description = \"Ausente sem treino esperado.\")\n            BigDecimal percent) {}",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

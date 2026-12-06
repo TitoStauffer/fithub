@@ -61,6 +61,12 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     (`withoutKey`) ou no objeto (`not(hasKey(...))`, porque `fatG` também existe nos macros do dia); mutantes
     M18 a M20 de `mutations/DEV-0277.json`.
   - **Prevenção:** campo opcional novo na resposta já nasce com o teste de chave ausente, nunca com `doesNotExist()`.
+- **Revisão:** Code Review do PR #546, no SHA `9ac1639` (MEDIUM) — DEV-0288 (#544) · **PR:** #546
+  - **Impacto:** o `percent` opcional da adesão em lote do treino tinha a ausência conferida com `doesNotExist()`, sem
+    mutante do `@JsonInclude`. O código veio da divisão do PR #541, escrito antes da ocorrência do #543.
+  - **Correção:** `not(hasKey("percent"))` no item da lista; mutante M4 de `mutations/DEV-0288.json`.
+  - **Prevenção:** código movido entre PRs também passa pela regra: ao dividir um PR, conferir o pedaço movido contra
+    os aprendizados registrados depois de ele ter sido escrito.
 - **Revisão:** Code Review do PR #543, no SHA `465ae1d` (MEDIUM) — DEV-0255 (#469) · **PR:** #543
   - **Impacto:** o campo novo `eatenFraction` do `MealLog` (opcional no contrato, sem `null`) tinha a ausência
     conferida com `jsonPath(...).doesNotExist()`, e nenhum mutante tirava o `@JsonInclude(NON_NULL)`. Sem a anotação,
