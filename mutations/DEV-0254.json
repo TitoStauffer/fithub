@@ -1,0 +1,90 @@
+{
+    "issue": "DEV-0254",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Sem ordem pelos mais treinados",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "            (b.points ?? []).length - (a.points ?? []).length ||\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "No empate, o mais antigo primeiro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "lastDate(b).localeCompare(lastDate(a)) ||",
+            "replace": "lastDate(a).localeCompare(lastDate(b)) ||",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A busca não filtra",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "const shown = key ? exercises.filter((each) => searchKey(each.name ?? '').includes(key)) : exercises;",
+            "replace": "const shown = exercises;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A busca fica ao reabrir",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "        setQuery('');\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um treino vira \"1 treinos\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "count === 1 ? '1 treino' : `${count} treinos`",
+            "replace": "`${count} treinos`",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress"
+            ]
+        }
+    ]
+}

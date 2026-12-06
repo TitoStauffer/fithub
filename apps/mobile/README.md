@@ -252,7 +252,8 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 - "Minha evolução", na aba Evolução, mostra no período de 4, 8 ou 12 semanas até hoje:
     - **treino:** a aderência (feitos contra esperados) e, do exercício escolhido entre os que têm treino no período,
-      a maior carga e o volume de cada treino, com o atalho "Ver recordes";
+      a maior carga e o volume de cada treino, com o atalho "Ver recordes". O exercício se escolhe numa folha com busca pelo nome (sem acento nem maiúscula),
+      com os mais treinados primeiro (DEV-0254); o mais treinado vem escolhido;
     - **dieta:** a aderência (refeições feitas contra prescritas, a parcial vale meia);
     - **corpo**, de todo o histórico: o primeiro valor, o último e a variação do peso, de cada circunferência e do
       % de gordura de cada método, sem comparar métodos entre si (BR-12).
