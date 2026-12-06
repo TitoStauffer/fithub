@@ -1,5 +1,6 @@
 package com.fithub.nutrition.domain.progress;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -39,7 +40,8 @@ public interface ProgressRepository {
 
     record PublishedVersion(Instant publishedAt, int meals) {}
 
-    record LoggedMeal(LocalDate day, UUID planId, String status) {}
+    /** Um registro do período; a proporção comida só vem na parcial com porções (DEV-0255). */
+    record LoggedMeal(LocalDate day, UUID planId, String status, BigDecimal eatenFraction) {}
 
     record AlternativeUse(UUID foodId, String foodName, long times) {}
 

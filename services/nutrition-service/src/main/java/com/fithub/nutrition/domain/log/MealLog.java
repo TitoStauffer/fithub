@@ -3,6 +3,8 @@ package com.fithub.nutrition.domain.log;
 import com.fithub.nutrition.domain.plan.Meal;
 import com.fithub.nutrition.domain.plan.MealItem;
 import com.fithub.nutrition.domain.plan.MealPlanVersion;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,10 +16,14 @@ import java.util.UUID;
 
 /**
  * Registro de uma refeição do plano num dia (DEV-0087, FR-50): feita, parcial ou não feita, com a alternativa usada em
- * cada alimento. Fica na versão do plano em que foi feito (BR-09) e só é corrigido no mesmo dia (BR-08).
+ * cada alimento. Fica na versão do plano em que foi feito (BR-09) e só é corrigido no mesmo dia (BR-08). Na parcial, a
+ * pessoa pode informar quanto comeu de cada alimento (DEV-0255); a proporção comida é o que a aderência usa.
  *
  * @param clientId o {@code sub} do paciente (ADR-009), dono do registro (BR-01)
  * @param loggedOn o dia do registro em America/Sao_Paulo
+ * @param portions na parcial, a quantidade comida dos alimentos que mudaram; o que não vem foi comido como prescrito
+ * @param eatenFraction a proporção comida da refeição (de 0 a 1), calculada das porções; vazia sem porção, e a parcial
+ *     sem porção vale metade na aderência, como antes da DEV-0255
  * @param deviation o desvio em texto livre (DEV-0088, FR-51), até 500 caracteres
  * @param photo a foto do prato, se houver
  */
@@ -31,6 +37,8 @@ public record MealLog(
         LocalDate loggedOn,
         Status status,
         List<Substitution> substitutions,
+        List<Portion> portions,
+        BigDecimal eatenFraction,
         String deviation,
         Photo photo,
         Instant createdAt,
@@ -58,6 +66,14 @@ public record MealLog(
      */
     public record Substitution(Integer itemPosition, Integer alternative) {}
 
+    /**
+     * Quanto foi comido de um alimento da refeição parcial (DEV-0255), na unidade base (g ou ml), de 0 até a quantidade
+     * prescrita do alimento escolhido (o principal ou a alternativa usada).
+     *
+     * @param itemPosition a posição do alimento na refeição
+     */
+    public record Portion(Integer itemPosition, BigDecimal amount) {}
+
     public MealLog {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(clientId, "clientId");
@@ -68,9 +84,10 @@ public record MealLog(
         Objects.requireNonNull(createdAt, "createdAt");
         Objects.requireNonNull(updatedAt, "updatedAt");
         substitutions = substitutions == null ? List.of() : List.copyOf(substitutions);
+        portions = portions == null ? List.of() : List.copyOf(portions);
     }
 
-    /** O registro novo, conferido contra a versão atual do plano. */
+    /** O registro novo, sem quantidade comida por alimento. */
     public static MealLog record(
             UUID id,
             UUID clientId,
@@ -82,7 +99,24 @@ public record MealLog(
             String deviation,
             LocalDate today,
             Instant now) {
-        List<Substitution> checked = checked(version, mealPosition, status, substitutions);
+        return record(
+                id, clientId, planId, version, mealPosition, status, substitutions, List.of(), deviation, today, now);
+    }
+
+    /** O registro novo, conferido contra a versão atual do plano. */
+    public static MealLog record(
+            UUID id,
+            UUID clientId,
+            UUID planId,
+            MealPlanVersion version,
+            Integer mealPosition,
+            Status status,
+            List<Substitution> substitutions,
+            List<Portion> portions,
+            String deviation,
+            LocalDate today,
+            Instant now) {
+        Checked checked = checked(version, mealPosition, status, substitutions, portions);
         return new MealLog(
                 id,
                 clientId,
@@ -92,7 +126,9 @@ public record MealLog(
                 mealPosition,
                 today,
                 status,
-                checked,
+                checked.substitutions(),
+                checked.portions(),
+                checked.eatenFraction(),
                 checkedDeviation(deviation),
                 null,
                 now,
@@ -112,11 +148,28 @@ public record MealLog(
             String newDeviation,
             LocalDate today,
             Instant now) {
+        return correct(version, meal, newStatus, newSubstitutions, List.of(), newDeviation, today, now);
+    }
+
+    /**
+     * O registro corrigido, com a quantidade comida por alimento na parcial.
+     *
+     * @throws MealLogConflictException se o dia do registro já passou ou a refeição é outra
+     */
+    public MealLog correct(
+            MealPlanVersion version,
+            Integer meal,
+            Status newStatus,
+            List<Substitution> newSubstitutions,
+            List<Portion> newPortions,
+            String newDeviation,
+            LocalDate today,
+            Instant now) {
         requireCorrectableOn(today);
         if (meal == null || meal != mealPosition) {
             throw new MealLogConflictException("Este registro é de outra refeição.");
         }
-        List<Substitution> checked = checked(version, meal, newStatus, newSubstitutions);
+        Checked checked = checked(version, meal, newStatus, newSubstitutions, newPortions);
         return new MealLog(
                 id,
                 clientId,
@@ -126,7 +179,9 @@ public record MealLog(
                 mealPosition,
                 loggedOn,
                 newStatus,
-                checked,
+                checked.substitutions(),
+                checked.portions(),
+                checked.eatenFraction(),
                 checkedDeviation(newDeviation),
                 photo,
                 createdAt,
@@ -150,6 +205,8 @@ public record MealLog(
                 loggedOn,
                 status,
                 substitutions,
+                portions,
+                eatenFraction,
                 deviation,
                 Objects.requireNonNull(newPhoto, "newPhoto"),
                 createdAt,
@@ -173,6 +230,8 @@ public record MealLog(
                 loggedOn,
                 status,
                 substitutions,
+                portions,
+                eatenFraction,
                 deviation,
                 null,
                 createdAt,
@@ -204,6 +263,78 @@ public record MealLog(
         if (!loggedOn.equals(today)) {
             throw new MealLogConflictException("O registro só pode ser corrigido no dia em que foi feito.");
         }
+    }
+
+    /** O que o registro guarda depois de conferido contra a refeição. */
+    private record Checked(List<Substitution> substitutions, List<Portion> portions, BigDecimal eatenFraction) {}
+
+    private static Checked checked(
+            MealPlanVersion version,
+            Integer mealPosition,
+            Status status,
+            List<Substitution> substitutions,
+            List<Portion> portions) {
+        List<Substitution> checkedSubstitutions = checked(version, mealPosition, status, substitutions);
+        List<Portion> given = portions == null ? List.of() : portions;
+        if (given.isEmpty()) {
+            return new Checked(checkedSubstitutions, List.of(), null);
+        }
+        if (status != Status.PARTIAL) {
+            throw new InvalidMealLogException("portions", "Só a refeição parcial tem a quantidade comida.");
+        }
+        Meal meal = version.meals().get(mealPosition);
+        BigDecimal[] prescribed = prescribedAmounts(meal, checkedSubstitutions);
+        BigDecimal[] eaten = prescribed.clone();
+        Set<Integer> seen = new HashSet<>();
+        List<Portion> checkedPortions = new ArrayList<>();
+        for (int index = 0; index < given.size(); index++) {
+            Portion portion = checkedPortion(prescribed, given.get(index), "portions[" + index + "]", seen);
+            eaten[portion.itemPosition()] = portion.amount();
+            checkedPortions.add(portion);
+        }
+        return new Checked(checkedSubstitutions, checkedPortions, eatenFraction(prescribed, eaten));
+    }
+
+    /** A quantidade prescrita de cada alimento: a do principal ou a da alternativa usada. */
+    private static BigDecimal[] prescribedAmounts(Meal meal, List<Substitution> substitutions) {
+        BigDecimal[] prescribed = new BigDecimal[meal.items().size()];
+        for (int item = 0; item < prescribed.length; item++) {
+            prescribed[item] = meal.items().get(item).amount();
+        }
+        for (Substitution substitution : substitutions) {
+            prescribed[substitution.itemPosition()] = meal.items()
+                    .get(substitution.itemPosition())
+                    .alternatives()
+                    .get(substitution.alternative())
+                    .amount();
+        }
+        return prescribed;
+    }
+
+    private static Portion checkedPortion(BigDecimal[] prescribed, Portion portion, String path, Set<Integer> seen) {
+        if (portion == null) {
+            throw new InvalidMealLogException(path, "Informe o alimento e quanto foi comido.");
+        }
+        Integer item = portion.itemPosition();
+        if (item == null || item < 0 || item >= prescribed.length || !seen.add(item)) {
+            throw new InvalidMealLogException(
+                    path + ".itemPosition", "O alimento não existe na refeição ou já tem a quantidade informada.");
+        }
+        BigDecimal amount = portion.amount();
+        if (amount == null || amount.signum() < 0 || amount.compareTo(prescribed[item]) > 0) {
+            throw new InvalidMealLogException(
+                    path + ".amount", "A quantidade comida vai de 0 até a prescrita para o alimento.");
+        }
+        return new Portion(item, amount.setScale(1, RoundingMode.HALF_UP));
+    }
+
+    /** A média da proporção comida de cada alimento da refeição, com três casas. */
+    private static BigDecimal eatenFraction(BigDecimal[] prescribed, BigDecimal[] eaten) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (int item = 0; item < prescribed.length; item++) {
+            sum = sum.add(eaten[item].divide(prescribed[item], 6, RoundingMode.HALF_UP));
+        }
+        return sum.divide(BigDecimal.valueOf(prescribed.length), 3, RoundingMode.HALF_UP);
     }
 
     private static List<Substitution> checked(

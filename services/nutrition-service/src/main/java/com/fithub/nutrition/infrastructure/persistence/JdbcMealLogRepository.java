@@ -16,13 +16,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Registros de refeição no Postgres do nutrition-service (migration V10). */
+/** Registros de refeição no Postgres do nutrition-service (migrations V10 e V21). */
 @Repository
 class JdbcMealLogRepository implements MealLogRepository {
 
     private static final String SELECT = """
-            select id, client_id, plan_id, version_id, version_number, meal_position, logged_on, status, deviation,
-                photo_key, photo_uploaded_at, created_at, updated_at
+            select id, client_id, plan_id, version_id, version_number, meal_position, logged_on, status, eaten_fraction,
+                deviation, photo_key, photo_uploaded_at, created_at, updated_at
             from meal_log
             """;
 
@@ -37,9 +37,9 @@ class JdbcMealLogRepository implements MealLogRepository {
     public void add(MealLog log) {
         jdbc.sql("""
                         insert into meal_log (id, client_id, plan_id, version_id, version_number, meal_position,
-                            logged_on, status, deviation, created_at, updated_at)
+                            logged_on, status, eaten_fraction, deviation, created_at, updated_at)
                         values (:id, :clientId, :planId, :versionId, :versionNumber, :mealPosition, :loggedOn,
-                            :status, :deviation, :createdAt, :updatedAt)
+                            :status, :eatenFraction, :deviation, :createdAt, :updatedAt)
                         """)
                 .param("id", log.id())
                 .param("clientId", log.clientId())
@@ -49,26 +49,35 @@ class JdbcMealLogRepository implements MealLogRepository {
                 .param("mealPosition", log.mealPosition())
                 .param("loggedOn", log.loggedOn())
                 .param("status", log.status().name())
+                .param("eatenFraction", log.eatenFraction())
                 .param("deviation", log.deviation())
                 .param("createdAt", Timestamp.from(log.createdAt()))
                 .param("updatedAt", Timestamp.from(log.updatedAt()))
                 .update();
-        insertSubstitutions(log);
+        insertChoices(log);
     }
 
     @Override
     @Transactional
     public void update(MealLog log) {
-        jdbc.sql("update meal_log set status = :status, deviation = :deviation, updated_at = :updatedAt where id = :id")
+        jdbc.sql("""
+                        update meal_log set status = :status, eaten_fraction = :eatenFraction, deviation = :deviation,
+                            updated_at = :updatedAt
+                        where id = :id
+                        """)
                 .param("id", log.id())
                 .param("status", log.status().name())
+                .param("eatenFraction", log.eatenFraction())
                 .param("deviation", log.deviation())
                 .param("updatedAt", Timestamp.from(log.updatedAt()))
                 .update();
         jdbc.sql("delete from meal_log_substitution where log_id = :id")
                 .param("id", log.id())
                 .update();
-        insertSubstitutions(log);
+        jdbc.sql("delete from meal_log_portion where log_id = :id")
+                .param("id", log.id())
+                .update();
+        insertChoices(log);
     }
 
     @Override
@@ -96,7 +105,8 @@ class JdbcMealLogRepository implements MealLogRepository {
                 > 0;
     }
 
-    private void insertSubstitutions(MealLog log) {
+    /** As alternativas usadas e, na parcial, a quantidade comida de cada alimento. */
+    private void insertChoices(MealLog log) {
         for (MealLog.Substitution substitution : log.substitutions()) {
             jdbc.sql("""
                             insert into meal_log_substitution (log_id, item_position, alternative)
@@ -107,11 +117,21 @@ class JdbcMealLogRepository implements MealLogRepository {
                     .param("alternative", substitution.alternative())
                     .update();
         }
+        for (MealLog.Portion portion : log.portions()) {
+            jdbc.sql("""
+                            insert into meal_log_portion (log_id, item_position, amount)
+                            values (:logId, :itemPosition, :amount)
+                            """)
+                    .param("logId", log.id())
+                    .param("itemPosition", portion.itemPosition())
+                    .param("amount", portion.amount())
+                    .update();
+        }
     }
 
     @Override
     public Optional<MealLog> findById(UUID id) {
-        return withSubstitutions(jdbc.sql(SELECT + "where id = :id")
+        return withChoices(jdbc.sql(SELECT + "where id = :id")
                         .param("id", id)
                         .query(JdbcMealLogRepository::toLog)
                         .list())
@@ -121,7 +141,7 @@ class JdbcMealLogRepository implements MealLogRepository {
 
     @Override
     public List<MealLog> findByPlanAndDay(UUID clientId, UUID planId, LocalDate day) {
-        return withSubstitutions(jdbc.sql(
+        return withChoices(jdbc.sql(
                         SELECT
                                 + "where client_id = :clientId and plan_id = :planId and logged_on = :day order by meal_position")
                 .param("clientId", clientId)
@@ -133,7 +153,7 @@ class JdbcMealLogRepository implements MealLogRepository {
 
     @Override
     public List<MealLog> findByClientInPeriod(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
-        return withSubstitutions(jdbc.sql(SELECT + """
+        return withChoices(jdbc.sql(SELECT + """
                         where client_id = :clientId and logged_on between :from and :to
                           and plan_id in (select id from meal_plan where nutritionist_id = :nutritionistId)
                         order by logged_on, meal_position
@@ -151,8 +171,8 @@ class JdbcMealLogRepository implements MealLogRepository {
         jdbc.sql("delete from meal_log where id = :id").param("id", id).update();
     }
 
-    /** Os registros com as alternativas usadas, numa consulta só. */
-    private List<MealLog> withSubstitutions(List<MealLog> logs) {
+    /** Os registros com as alternativas usadas e as porções, numa consulta de cada. */
+    private List<MealLog> withChoices(List<MealLog> logs) {
         if (logs.isEmpty()) {
             return logs;
         }
@@ -163,6 +183,15 @@ class JdbcMealLogRepository implements MealLogRepository {
                         """).param("ids", logs.stream().map(MealLog::id).toList()).query(rs -> {
             byLog.computeIfAbsent(rs.getObject("log_id", UUID.class), id -> new ArrayList<>())
                     .add(new MealLog.Substitution(rs.getInt("item_position"), rs.getInt("alternative")));
+        });
+        Map<UUID, List<MealLog.Portion>> portionsByLog = new HashMap<>();
+        jdbc.sql("""
+                        select log_id, item_position, amount from meal_log_portion
+                        where log_id in (:ids) order by item_position
+                        """).param("ids", logs.stream().map(MealLog::id).toList()).query(rs -> {
+            portionsByLog
+                    .computeIfAbsent(rs.getObject("log_id", UUID.class), id -> new ArrayList<>())
+                    .add(new MealLog.Portion(rs.getInt("item_position"), rs.getBigDecimal("amount")));
         });
         return logs.stream()
                 .map(log -> new MealLog(
@@ -175,6 +204,8 @@ class JdbcMealLogRepository implements MealLogRepository {
                         log.loggedOn(),
                         log.status(),
                         byLog.getOrDefault(log.id(), List.of()),
+                        portionsByLog.getOrDefault(log.id(), List.of()),
+                        log.eatenFraction(),
                         log.deviation(),
                         log.photo(),
                         log.createdAt(),
@@ -200,6 +231,8 @@ class JdbcMealLogRepository implements MealLogRepository {
                 row.getObject("logged_on", LocalDate.class),
                 MealLog.Status.valueOf(row.getString("status")),
                 List.of(),
+                List.of(),
+                row.getBigDecimal("eaten_fraction"),
                 row.getString("deviation"),
                 photoOf(row),
                 row.getTimestamp("created_at").toInstant(),

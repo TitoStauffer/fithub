@@ -482,7 +482,7 @@ export interface components {
         DietAdherenceDay: {
             /** Format: date */
             day?: string;
-            /** @description Feita vale 1, parcial 0,5. */
+            /** @description Feita vale 1; parcial vale a proporção comida (DEV-0255) ou 0,5 quando não tem proporção. */
             done?: number;
             /**
              * Format: int32
@@ -758,6 +758,8 @@ export interface components {
             createdAt?: string;
             /** @description O desvio em texto livre. */
             deviation?: string;
+            /** @description A proporção comida da refeição (0 a 1), a média dos alimentos. Ausente sem porções: a parcial sem porção vale metade na aderência. */
+            eatenFraction?: number;
             /** Format: uuid */
             id?: string;
             /**
@@ -776,8 +778,10 @@ export interface components {
             photoUrlExpiresAt?: string;
             /** Format: uuid */
             planId?: string;
+            /** @description Na parcial, a quantidade comida dos alimentos que mudaram; o ausente foi comido como prescrito. */
+            portions?: components["schemas"]["MealPortion"][];
             /**
-             * @description DONE (feita), PARTIAL (parcial) ou SKIPPED (não feita).
+             * @description DONE (comi tudo), PARTIAL (parcial) ou SKIPPED (não comi).
              * @enum {string}
              */
             status?: "DONE" | "PARTIAL" | "SKIPPED";
@@ -799,6 +803,8 @@ export interface components {
             mealPosition: number;
             /** Format: uuid */
             planId: string;
+            /** @description Só na parcial: quanto foi comido dos alimentos que mudaram (DEV-0255). Opcional. */
+            portions?: components["schemas"]["MealPortion"][];
             /** @enum {string} */
             status: "DONE" | "PARTIAL" | "SKIPPED";
             /** @description Só na refeição feita ou parcial. */
@@ -900,6 +906,16 @@ export interface components {
              * @description Ausente no rascunho.
              */
             publishedAt?: string;
+        };
+        /** @description Quanto foi comido de um alimento da refeição parcial (DEV-0255). */
+        MealPortion: {
+            /** @description Na unidade base do alimento escolhido (g ou ml), de 0 até a quantidade prescrita dele (a do principal ou a da alternativa usada). */
+            amount?: number;
+            /**
+             * Format: int32
+             * @description A posição do alimento na refeição.
+             */
+            itemPosition?: number;
         };
         /** @description Energia e nutrientes de uma porção, com 1 casa decimal. */
         NutrientAmounts: {

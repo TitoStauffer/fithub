@@ -9,7 +9,7 @@ import {
 } from '../../lib/api';
 import { MealLogScreen } from './MealLogScreen';
 import type { MealPhotoSource } from './mealPhotoSource';
-import type { MealsApi } from './mealsApi';
+import { amountInput, consumedShare, eatenFraction, parseAmount, type MealsApi } from './mealsApi';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id-do-aparelho' }));
 
@@ -107,6 +107,8 @@ describe('registro da refeição', () => {
             mealPosition: 1,
             status: 'PARTIAL',
             substitutions: [{ itemPosition: 0, alternative: 1 }],
+            // Sem mexer nas quantidades, nenhuma porção: tudo foi comido como prescrito.
+            portions: [],
             deviation: 'Comi só metade',
         });
         expect(meals.requestPhotoUpload).toHaveBeenCalledWith('id-do-aparelho', 'image/jpeg');
@@ -134,10 +136,10 @@ describe('registro da refeição', () => {
             />,
         );
 
-        await user.press(screen.getByRole('radio', { name: 'Feita' }));
+        await user.press(screen.getByRole('radio', { name: 'Comi tudo' }));
         await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
         await user.press(screen.getByRole('radio', { name: 'Macarrão, trigo, cozido (80 g)' }));
-        await user.press(screen.getByRole('radio', { name: 'Não feita' }));
+        await user.press(screen.getByRole('radio', { name: 'Não comi' }));
         expect(screen.queryByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' })).toBeNull();
         await user.press(screen.getByRole('button', { name: 'Escolher da galeria' }));
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
@@ -174,7 +176,7 @@ describe('registro da refeição', () => {
         );
 
         expect(screen.getByText('Corrigir registro: Almoço')).toBeOnTheScreen();
-        expect(screen.getByRole('radio', { name: 'Feita' })).toBeChecked();
+        expect(screen.getByRole('radio', { name: 'Comi tudo' })).toBeChecked();
         expect(screen.getByText('80 g, no lugar de Arroz, tipo 1, cozido')).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
         expect(screen.getByRole('radio', { name: 'Macarrão, trigo, cozido (80 g)' })).toBeChecked();
@@ -214,7 +216,7 @@ describe('registro da refeição', () => {
         expect(meals.log).not.toHaveBeenCalled();
 
         await user.clear(screen.getByLabelText('Desvio (opcional)'));
-        await user.press(screen.getByRole('radio', { name: 'Feita' }));
+        await user.press(screen.getByRole('radio', { name: 'Comi tudo' }));
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
         expect(
             await screen.findByText(
@@ -243,7 +245,7 @@ describe('registro da refeição', () => {
             />,
         );
 
-        await user.press(screen.getByRole('radio', { name: 'Feita' }));
+        await user.press(screen.getByRole('radio', { name: 'Comi tudo' }));
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
         expect(await screen.findByText(/Sem conexão com o FitHub/)).toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
@@ -274,5 +276,133 @@ describe('registro da refeição', () => {
         await user.press(screen.getByRole('radio', { name: 'Parcial' }));
         await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
         expect(await screen.findByText('O desvio pode ter até 500 caracteres.')).toBeOnTheScreen();
+    });
+});
+
+describe('parcial com a quantidade comida (DEV-0255)', () => {
+    const riceField = 'Quanto comeu de Arroz, tipo 1, cozido (g)';
+    const beansField = 'Quanto comeu de Feijão, carioca, cozido (g)';
+
+    async function openPartial(meals: MealsApi, logs: MealLog[] = []) {
+        const user = userEvent.setup();
+        const onDone = jest.fn();
+        await render(
+            <MealLogScreen
+                api={meals}
+                photos={photos()}
+                today={today(logs)}
+                mealPosition={1}
+                onDone={onDone}
+            />,
+        );
+        return { user, onDone };
+    }
+
+    it('"Não comi" no lugar de "Não feita", com o que é ficar sem registro', async () => {
+        await openPartial(api());
+        expect(screen.getByRole('radio', { name: 'Comi tudo' })).toBeOnTheScreen();
+        expect(screen.getByRole('radio', { name: 'Não comi' })).toBeOnTheScreen();
+        expect(screen.queryByRole('radio', { name: 'Não feita' })).toBeNull();
+        expect(
+            screen.getByText('Sem marcar nada, a refeição fica “sem registro” e não conta na aderência.'),
+        ).toBeOnTheScreen();
+        // A quantidade só aparece na parcial.
+        expect(screen.queryByLabelText(riceField)).toBeNull();
+    });
+
+    it('cada alimento vem com a prescrita; os atalhos e o digitado vão como porções', async () => {
+        const meals = api();
+        const { user, onDone } = await openPartial(meals);
+        await user.press(screen.getByRole('radio', { name: 'Parcial' }));
+        expect(
+            screen.getByText('Quanto você comeu de cada alimento? Ajuste só o que mudou.'),
+        ).toBeOnTheScreen();
+        expect(screen.getByLabelText(riceField).props.value).toBe('100');
+        expect(screen.getByLabelText(beansField).props.value).toBe('50');
+        expect(screen.getByText('prescrito 100 g')).toBeOnTheScreen();
+        expect(screen.getByText(/cerca de 100% desta refeição/)).toBeOnTheScreen();
+
+        // ½ do arroz pelo atalho; o feijão digitado.
+        await user.press(screen.getAllByRole('radio', { name: '½' })[0]!);
+        expect(screen.getByLabelText(riceField).props.value).toBe('50');
+        expect(screen.getAllByRole('radio', { name: '½' })[0]).toBeChecked();
+        await user.clear(screen.getByLabelText(beansField));
+        await user.type(screen.getByLabelText(beansField), '12,5');
+        // (0,5 + 0,25) / 2.
+        expect(screen.getByText(/cerca de 38% desta refeição/)).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
+
+        await waitFor(() => expect(onDone).toHaveBeenCalledWith(true));
+        expect(meals.log).toHaveBeenCalledWith(
+            'id-do-aparelho',
+            expect.objectContaining({
+                status: 'PARTIAL',
+                portions: [
+                    { itemPosition: 0, amount: 50 },
+                    { itemPosition: 1, amount: 12.5 },
+                ],
+            }),
+        );
+    });
+
+    it('trocado o alimento, a quantidade volta à prescrita da alternativa', async () => {
+        const { user } = await openPartial(api());
+        await user.press(screen.getByRole('radio', { name: 'Parcial' }));
+        await user.press(screen.getAllByRole('radio', { name: '¼' })[0]!);
+        expect(screen.getByLabelText(riceField).props.value).toBe('25');
+        await user.press(screen.getByRole('button', { name: 'Trocar Arroz, tipo 1, cozido' }));
+        await user.press(screen.getByRole('radio', { name: 'Batata, inglesa, cozida (150 g)' }));
+        expect(screen.getByLabelText('Quanto comeu de Batata, inglesa, cozida (g)').props.value).toBe('150');
+        expect(screen.getByText('prescrito 150 g')).toBeOnTheScreen();
+    });
+
+    it('acima da prescrita ou sem número não envia', async () => {
+        const meals = api();
+        const { user } = await openPartial(meals);
+        await user.press(screen.getByRole('radio', { name: 'Parcial' }));
+        await user.clear(screen.getByLabelText(riceField));
+        await user.type(screen.getByLabelText(riceField), '120');
+        await user.clear(screen.getByLabelText(beansField));
+        await user.type(screen.getByLabelText(beansField), 'metade');
+        await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
+        expect(await screen.findByText('Informe de 0 a 100 g.')).toBeOnTheScreen();
+        expect(screen.getByText('Informe de 0 a 50 g.')).toBeOnTheScreen();
+        expect(meals.log).not.toHaveBeenCalled();
+    });
+
+    it('a correção abre com as porções gravadas, e "Comi tudo" vai sem porção', async () => {
+        const meals = api();
+        const existing = {
+            id: 'l-1',
+            mealPosition: 1,
+            status: 'PARTIAL',
+            substitutions: [],
+            portions: [{ itemPosition: 0, amount: 75 }],
+            eatenFraction: 0.875,
+        } as MealLog;
+        const { user, onDone } = await openPartial(meals, [existing]);
+        expect(screen.getByLabelText(riceField).props.value).toBe('75');
+        expect(screen.getAllByRole('radio', { name: '¾' })[0]).toBeChecked();
+        await user.press(screen.getByRole('radio', { name: 'Comi tudo' }));
+        await user.press(screen.getByRole('button', { name: 'Salvar registro' }));
+        await waitFor(() => expect(onDone).toHaveBeenCalledWith(true));
+        expect(meals.log).toHaveBeenCalledWith(
+            'l-1',
+            expect.objectContaining({ status: 'DONE', portions: [] }),
+        );
+    });
+});
+
+describe('contas da parcial (DEV-0255)', () => {
+    it('a proporção é a média do comido sobre o prescrito, e a parcial sem porção conta metade', () => {
+        expect(eatenFraction([100, 50], [50, 50])).toBe(0.75);
+        expect(eatenFraction([100], [150])).toBe(1);
+        expect(consumedShare({ status: 'PARTIAL', eatenFraction: 0.25 })).toBe(0.25);
+        expect(consumedShare({ status: 'PARTIAL' })).toBe(0.5);
+        expect(consumedShare({ status: 'DONE', eatenFraction: 0.25 })).toBe(1);
+        expect(parseAmount('12,5')).toBe(12.5);
+        expect(parseAmount('-1')).toBeUndefined();
+        expect(parseAmount('')).toBeUndefined();
+        expect(amountInput(1500)).toBe('1500');
     });
 });

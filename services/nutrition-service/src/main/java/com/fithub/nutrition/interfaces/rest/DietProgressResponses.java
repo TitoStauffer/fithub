@@ -24,7 +24,9 @@ final class DietProgressResponses {
     record DayResponse(
             LocalDate day,
 
-            @Schema(description = "Feita vale 1, parcial 0,5.")
+            @Schema(
+                    description =
+                            "Feita vale 1; parcial vale a proporção comida (DEV-0255) ou 0,5 quando não tem proporção.")
             BigDecimal done,
 
             int prescribed,
