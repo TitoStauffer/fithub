@@ -151,7 +151,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
         assertThatThrownBy(() -> jdbc.sql("""
                                 insert into professional_access_log (id, professional_id, client_id, resource,
                                                                      accessed_at)
-                                values (:id, :p, :c, 'MEAL_LOGS', now())
+                                values (:id, :p, :c, 'BODY_PHOTOS', now())
                                 """)
                         .param("id", UUID.randomUUID())
                         .param("p", UUID.randomUUID())
@@ -229,5 +229,32 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
                 .andExpect(status().isOk());
 
         assertThat(resources(client)).containsExactly("FOOD_RESTRICTIONS");
+    }
+
+    // DEV-0280: os registros dos desvios e dos registros de refeição seguem os mesmos 6 meses.
+    @Test
+    void purgeAlsoRemovesOldMealAccessRecords() {
+        Instant old =
+                Instant.now().atZone(ZoneOffset.UTC).minusMonths(6).minusDays(1).toInstant();
+        List<UUID> ids = List.of(insertResource("MEAL_DEVIATIONS", old), insertResource("MEAL_LOGS", old));
+
+        retention.purge();
+
+        assertThat(ids).noneMatch(this::exists);
+    }
+
+    private UUID insertResource(String resource, Instant at) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into professional_access_log (id, professional_id, client_id, resource, accessed_at)
+                        values (:id, :p, :c, :resource, :at)
+                        """)
+                .param("id", id)
+                .param("p", UUID.randomUUID())
+                .param("c", UUID.randomUUID())
+                .param("resource", resource)
+                .param("at", Timestamp.from(at))
+                .update();
+        return id;
     }
 }

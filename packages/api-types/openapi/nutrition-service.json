@@ -977,7 +977,7 @@
             "type" : "string"
           },
           "resource" : {
-            "enum" : [ "FOOD_RESTRICTIONS" ],
+            "enum" : [ "FOOD_RESTRICTIONS", "MEAL_DEVIATIONS", "MEAL_LOGS" ],
             "type" : "string"
           }
         },
