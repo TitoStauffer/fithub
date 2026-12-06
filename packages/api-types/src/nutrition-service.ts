@@ -465,7 +465,7 @@ export interface components {
         DietAdherenceDay: {
             /** Format: date */
             day?: string;
-            /** @description Feita vale 1, parcial 0,5. */
+            /** @description Feita vale 1; parcial vale a proporção comida (DEV-0255) ou 0,5 quando não tem proporção. */
             done?: number;
             /**
              * Format: int32

@@ -145,8 +145,12 @@ export function MealLogScreen({
                 const typed = parseAmount(text);
                 const limit = prescribed[Number(item)] ?? 0;
                 if (typed === undefined || typed > limit) {
+                    // A unidade é a do alimento escolhido: a alternativa pode ser em ml e o principal em g.
+                    const main = items[Number(item)];
+                    const choice = choices[Number(item)];
+                    const chosen = choice === undefined ? main : main?.alternatives?.[choice];
                     found[`amount-${item}`] =
-                        `Informe de 0 a ${amountInput(limit)} ${unitOf(items[Number(item)]?.baseUnit)}.`;
+                        `Informe de 0 a ${amountInput(limit)} ${unitOf(chosen?.baseUnit)}.`;
                 }
             }
         }

@@ -228,6 +228,31 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.logs.length()").value(0));
     }
 
+    /** A exclusão da parcial leva as porções junto (FK em cascata da V21). */
+    @Test
+    void deletingAPartialLogAlsoDeletesItsPortions() throws Exception {
+        UUID logId = UUID.randomUUID();
+        log(
+                        patient(),
+                        logId,
+                        "{\"planId\": \"" + planId + "\", \"mealPosition\": 1, \"status\": \"PARTIAL\", "
+                                + "\"portions\": [{\"itemPosition\": 0, \"amount\": 50}]}")
+                .andExpect(status().isOk());
+        assertThat(portions(logId)).isEqualTo(1);
+
+        mvc.perform(delete("/me/meal-logs/" + logId).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+
+        assertThat(portions(logId)).isZero();
+    }
+
+    private int portions(UUID logId) {
+        return jdbc.sql("select count(*) from meal_log_portion where log_id = :id")
+                .param("id", logId)
+                .query(Integer.class)
+                .single();
+    }
+
     @Test
     void camposForaDasRegrasApontamOCampo() throws Exception {
         record Case(String json, String field) {}
@@ -426,15 +451,26 @@ class MealLogApiTest extends ServiceIntegrationTest {
                         .param("id", existing)
                         .update(),
                 "ck_meal_log_eaten_fraction");
+        expectViolation(
+                () -> jdbc.sql("update meal_log set eaten_fraction = -0.1 where id = :id")
+                        .param("id", existing)
+                        .update(),
+                "ck_meal_log_eaten_fraction");
         expectViolation(() -> insertPortion(existing, 30, "10"), "ck_meal_log_portion_item");
+        expectViolation(() -> insertPortion(existing, -1, "10"), "ck_meal_log_portion_item");
         expectViolation(() -> insertPortion(existing, 0, "-1"), "ck_meal_log_portion_amount");
+        expectViolation(() -> insertPortion(existing, 0, "5000.1"), "ck_meal_log_portion_amount");
+        expectViolation(() -> insertPortion(UUID.randomUUID(), 0, "10"), "meal_log_portion_log_id_fkey");
+        insertPortion(existing, 0, "5000");
+        expectViolation(() -> insertPortion(existing, 0, "10"), "meal_log_portion_pkey");
+        expectViolation(() -> insertPortion(existing, 1, null), "\"amount\"");
     }
 
     private void insertPortion(UUID log, int item, String amount) {
         jdbc.sql("insert into meal_log_portion (log_id, item_position, amount) values (:log, :item, :amount)")
                 .param("log", log)
                 .param("item", item)
-                .param("amount", new java.math.BigDecimal(amount))
+                .param("amount", amount == null ? null : new java.math.BigDecimal(amount))
                 .update();
     }
 

@@ -265,6 +265,283 @@
                 "--ci",
                 "src/features/meals/mealLog.test.tsx"
             ]
+        },
+        {
+            "id": "M15",
+            "description": "O banco aceita proporção negativa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "eaten_fraction between 0 and 1",
+            "replace": "eaten_fraction <= 1",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O banco aceita proporção acima de 1",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "eaten_fraction between 0 and 1",
+            "replace": "eaten_fraction >= 0",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O banco aceita alimento de posição negativa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "check (item_position between 0 and 29)",
+            "replace": "check (item_position <= 29)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O banco aceita quantidade negativa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "check (amount between 0 and 5000)",
+            "replace": "check (amount <= 5000)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O banco aceita quantidade acima de 5000",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "check (amount between 0 and 5000)",
+            "replace": "check (amount >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O banco aceita porção sem quantidade",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "amount numeric(6, 1) not null,",
+            "replace": "amount numeric(6, 1),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O banco aceita duas porções do mesmo alimento",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "    primary key (log_id, item_position),\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O banco aceita porção de registro que não existe",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "log_id uuid not null references meal_log (id) on delete cascade,",
+            "replace": "log_id uuid not null,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Apagar a parcial deixa as porções e falha",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V21__quantidade_comida_na_parcial.sql",
+            "find": "references meal_log (id) on delete cascade,",
+            "replace": "references meal_log (id),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A porção nula passa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/log/MealLog.java",
+            "find": "        if (portion == null) {\n",
+            "replace": "        if (false) {\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A porção sem alimento passa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/log/MealLog.java",
+            "find": "item == null || item < 0 || item >= prescribed.length",
+            "replace": "item < 0 || item >= prescribed.length",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A porção de alimento negativo passa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/log/MealLog.java",
+            "find": "item == null || item < 0 || item >= prescribed.length",
+            "replace": "item == null || item >= prescribed.length",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A porção sem quantidade passa",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/log/MealLog.java",
+            "find": "amount == null || amount.signum()",
+            "replace": "amount.signum()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A quantidade que não é número passa no app",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/MealLogScreen.tsx",
+            "find": "typed === undefined || typed > limit",
+            "replace": "typed! > limit",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals/mealLog.test.tsx"
+            ]
         }
     ]
 }

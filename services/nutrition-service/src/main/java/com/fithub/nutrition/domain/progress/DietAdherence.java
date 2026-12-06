@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Aderência à dieta (DEV-0092, FR-57): refeições feitas contra prescritas no período. Cada refeição prescrita num dia
- * conta 1; a feita vale 1, a parcial 0,5, a não feita ou sem registro 0. As prescritas de um dia são as refeições da
+ * conta 1; a feita vale 1, a parcial a proporção comida (DEV-0255; sem proporção, 0,5), a não feita ou sem registro 0. As prescritas de um dia são as refeições da
  * versão do plano em vigor nele, enquanto o plano estava publicado.
  *
  * <p>Num dia prescreve um plano só: no dia da troca, o substituído e o novo valem os dois, e conta o mais novo (o que

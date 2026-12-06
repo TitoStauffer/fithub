@@ -125,3 +125,14 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     e aceita as bordas; mutantes M10 a M17 de `mutations/DEV-0277.json`, um por termo.
   - **Prevenção:** décima ocorrência. Um CHECK com dois termos (`> 0 and <= 1000`, `between`) são duas guardas: cada
     termo tem o seu caso de borda no teste e o seu mutante.
+- **Revisão:** Code Review do PR #543, no SHA `7fe5d08` (MEDIUM) — DEV-0255 (#469) · **PR:** #543
+  - **Impacto:** a V21 do nutrition criou `ck_meal_log_eaten_fraction`, a tabela `meal_log_portion` (PK, FK em cascata,
+    `not null` e dois CHECKs de faixa) e o domínio ganhou guardas de nulo, mas o manifesto só tinha um mutante por CHECK,
+    nenhum para a PK, a FK, a cascata e o `not null` de `amount`, e nenhum para as guardas de nulo. Sem a cascata, apagar
+    uma parcial com porções falharia, e nenhum teste apagava uma.
+  - **Correção:** `bancoRecusaRegistroForaDasRegras` grava as duas bordas de cada faixa, a porção duplicada, a porção de
+    registro inexistente e a quantidade nula; `deletingAPartialLogAlsoDeletesItsPortions` apaga uma parcial com porções;
+    mutantes M15 a M28 de `mutations/DEV-0255.json`, um por termo, chave, cascata e guarda de nulo.
+  - **Prevenção:** décima primeira ocorrência. Ao criar tabela, a FK e o `on delete cascade` são duas guardas distintas
+    (uma recusa o órfão, a outra deixa apagar o pai), cada uma com teste e mutante. O `not null` de coluna da PK é
+    redundante (a PK já recusa nulo) e não precisa de mutante próprio.
