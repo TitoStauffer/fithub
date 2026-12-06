@@ -112,6 +112,26 @@ nas evidências.
   `summarizePnpmLockfile`; teto do diff em
   [agent-stage-cli.ts](../../tools/github-reviewer/src/agent-stage-cli.ts).
 
+## Aprovação reaproveitada (DEV-0283)
+
+Decisão do Tito em 05/12/2026: commit que só traz a `master` não roda o modelo de novo.
+
+- Cada etapa calcula, além do `contextHash`, a `contentHash` do conteúdo próprio do PR
+  ([agent-evidence.ts](../../tools/github-reviewer/src/agent-evidence.ts), `computeAgentContentHash`): título,
+  descrição (com os checkboxes normalizados), diff do PR contra a `master`, lista e conteúdo dos arquivos alterados e
+  AGENTS.md. Commit, base, vault e CI ficam de fora, então ela não muda quando a branch só recebe a `master`.
+- A `contentHash` vai no bloco de evidências do resultado publicado, sempre a calculada pela automação: a que viesse
+  do modelo é descartada (`withContentHash`).
+- Antes de chamar o modelo, o Code Review e o QA procuram o último resultado do bot da etapa num commit anterior
+  ([agent-stage-policy.ts](../../tools/github-reviewer/src/agent-stage-policy.ts), `selectCarriedStageResult`).
+  Ele só é reaproveitado se for aprovação, tiver a mesma `contentHash`, nenhum pedido de ajustes tiver vindo depois
+  e passar na validação de completude do commit atual. Nesse caso, é reemitido no commit novo com o `contextHash`
+  novo e a nota "Aprovação reaproveitada do commit …", e o job registra `model_calls = 0`.
+- Qualquer outra situação roda a revisão completa. Os checks obrigatórios do CI continuam exigidos antes de qualquer
+  etapa.
+- Cada etapa escreve no log "GitHub API: N consultas nesta etapa" (`gitHubRequestCount` do
+  [github-api-client.ts](../../tools/github-reviewer/src/github-api-client.ts)).
+
 ## Cota da API dos agentes (DEV-0274)
 
 O `github.token` do Actions tem 1.000 requisições por hora para o repositório inteiro, divididas com o CI, o

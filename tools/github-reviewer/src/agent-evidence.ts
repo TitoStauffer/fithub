@@ -25,6 +25,32 @@ export function computeAgentContextHash(repository: string, pullRequestNumber: n
   })).digest('hex');
 }
 
+/**
+ * DEV-0283: a impressão digital do conteúdo próprio do PR. Diferente do `contextHash`, ela não muda quando a branch só
+ * recebe a master: cobre o título, a descrição (com os checkboxes normalizados), o diff do PR contra a master, a lista
+ * de arquivos alterados, o conteúdo de cada um e as regras do AGENTS.md. Sem commit, base, vault nem CI.
+ */
+export function computeAgentContentHash(repository: string, pullRequestNumber: number, pullRequest: Record<string, unknown>, reviewInputs: AgentReviewInputs): string {
+  const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+  return sha256(JSON.stringify({
+    repository,
+    pullRequestNumber,
+    title: typeof pullRequest.title === 'string' ? pullRequest.title : '',
+    body: typeof pullRequest.body === 'string' ? pullRequest.body.replace(/^(\s*[-*]\s+)\[[ xX]\](?=\s)/gm, '$1[ ]') : '',
+    diffSha256: sha256(reviewInputs.diff),
+    changedFiles: reviewInputs.changedFiles ?? [],
+    sourceFiles: reviewInputs.sourceFiles.map(({ path, content }) => ({ path, sha256: sha256(content) })),
+    repositoryInstructionsSha256: sha256(reviewInputs.repositoryInstructions),
+  }));
+}
+
+/** O estágio, o commit e o contexto que o marcador da primeira linha de um relatório publicado declara. */
+export function storedReportMarker(body: unknown): { stage: string; sha: string; ctx: string } | undefined {
+  if (typeof body !== 'string') return undefined;
+  const match = /^<!-- fithub-agent-report:v1 stage=(codeReview|qa|qualityGate) sha=([a-f0-9]{40}) ctx=([a-f0-9]{64}) -->\n/.exec(body);
+  return match ? { stage: match[1]!, sha: match[2]!, ctx: match[3]! } : undefined;
+}
+
 export function agentReportMarker(stage: AgentStage, commitSha: string, contextHash?: string): string {
   if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error('Commit SHA must be a full SHA-1.');
   if (contextHash !== undefined && !/^[a-f0-9]{64}$/i.test(contextHash)) throw new Error('Context hash must be a full SHA-256.');

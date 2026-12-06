@@ -1,5 +1,5 @@
 import type { AgentStage, AgentStageResult } from './agent-orchestrator.js';
-import { hasLaterChangeRequest, latestCurrentFormalReview, parseStoredAgentComment, parseStoredFormalReview } from './agent-evidence.js';
+import { hasLaterChangeRequest, latestCurrentFormalReview, parseStoredAgentComment, parseStoredFormalReview, storedReportMarker } from './agent-evidence.js';
 import { isAgentStageResult, validateAgentResultCompleteness } from './agent-result-validation.js';
 import type { CheckSummary } from './codex-cli-agent.js';
 import { REQUIRED_AGENT_CHECKS } from './repository-policy.js';
@@ -51,6 +51,72 @@ export function selectReusableStageResult(
   if (stage === 'codeReview' && candidate.decision === 'APPROVED'
     && latest && hasLaterChangeRequest(reviews, latest, context.commitSha, context.botLogin)) return undefined;
   return candidate;
+}
+
+/**
+ * DEV-0283: a aprovação da etapa num commit anterior vale no commit atual quando o conteúdo próprio do PR é idêntico
+ * (mesma `contentHash`), o que acontece quando a branch só recebeu a master. Falha fechado em todo o resto:
+ * - o resultado considerado é o último do bot nesta etapa fora do commit atual, e ele precisa ser aprovação;
+ * - a impressão gravada nele (pela automação, nunca pelo modelo) precisa bater com a do commit atual;
+ * - nenhum pedido de ajustes, de ninguém e em nenhum commit, pode ter vindo depois da aprovação;
+ * - o resultado reemitido tem de passar na mesma validação de completude do commit atual.
+ * O CI do commit atual continua exigido antes de qualquer etapa (assertRequiredChecksPassed).
+ */
+export function selectCarriedStageResult(
+  stage: 'codeReview' | 'qa',
+  context: StageEvidenceContext & { contentHash: string },
+  reviews: Array<Record<string, unknown>>,
+  comments: Array<Record<string, unknown>>,
+): AgentStageResult | undefined {
+  if (!/^[a-f0-9]{64}$/.test(context.contentHash)) return undefined;
+  const current = context.commitSha.toLowerCase();
+  const fromBot = (entry: Record<string, unknown>) =>
+    [context.botLogin, `${context.botLogin}[bot]`].includes(String(asRecord(entry.user)?.login));
+  let previous: AgentStageResult | undefined;
+  let approvedAt: string | undefined;
+  if (stage === 'codeReview') {
+    const latest = reviews
+      .filter((review) => fromBot(review) && typeof review.submitted_at === 'string'
+        && typeof review.commit_id === 'string' && review.commit_id.toLowerCase() !== current)
+      .sort((left, right) => String(left.submitted_at).localeCompare(String(right.submitted_at)))
+      .at(-1);
+    const marker = storedReportMarker(latest?.body);
+    if (!latest || latest.state !== 'APPROVED' || marker?.stage !== 'codeReview'
+      || marker.sha !== String(latest.commit_id).toLowerCase()) return undefined;
+    previous = parseStoredFormalReview(latest, String(latest.commit_id), context.botLogin, marker.ctx);
+    approvedAt = String(latest.submitted_at);
+  } else {
+    const latest = comments
+      .map((comment) => ({ comment, marker: storedReportMarker(comment.body) }))
+      .filter(({ comment, marker }) => fromBot(comment) && typeof comment.updated_at === 'string'
+        && marker?.stage === 'qa' && marker.sha !== current)
+      .sort((left, right) => String(left.comment.updated_at).localeCompare(String(right.comment.updated_at)))
+      .at(-1);
+    if (!latest?.marker) return undefined;
+    previous = parseStoredAgentComment(latest.comment, 'qa', latest.marker.sha, context.botLogin, latest.marker.ctx);
+    approvedAt = String(latest.comment.updated_at);
+  }
+  if (!previous || previous.decision !== 'APPROVED' || previous.evidence?.contentHash !== context.contentHash) return undefined;
+  if (reviews.some((review) => review.state === 'CHANGES_REQUESTED'
+    && typeof review.submitted_at === 'string' && review.submitted_at > approvedAt)) return undefined;
+  const carried: AgentStageResult = {
+    ...previous,
+    commitSha: current,
+    contextHash: context.contextHash,
+    reportMarkdown: `> **Aprovação reaproveitada** do commit \`${previous.commitSha.slice(0, 7)}\` (DEV-0283): o conteúdo próprio do PR é idêntico ao aprovado, e o modelo não foi chamado de novo.\n\n${previous.reportMarkdown}`,
+    evidence: { ...previous.evidence!, contentHash: context.contentHash },
+  };
+  if (!isAgentStageResult(carried) || validateAgentResultCompleteness(carried, coverageExpectation(stage, context)).length > 0) return undefined;
+  return carried;
+}
+
+/** DEV-0283: grava no resultado do modelo a impressão do conteúdo calculada pela automação; a do modelo é descartada. */
+export function withContentHash(result: AgentStageResult, contentHash: string): AgentStageResult {
+  return result.evidence ? { ...result, evidence: { ...result.evidence, contentHash } } : result;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined;
 }
 
 /** Consolidates authenticated API evidence; performs no model call and does not perform QA itself. */
