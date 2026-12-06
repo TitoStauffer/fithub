@@ -15,6 +15,7 @@ import { ExerciseFormPage } from '@/features/exercises/ExerciseFormPage';
 import { ExercisesPage } from '@/features/exercises/ExercisesPage';
 import { FoodFormPage } from '@/features/foods/FoodFormPage';
 import { FoodsPage } from '@/features/foods/FoodsPage';
+import { HomePage } from '@/features/home/HomePage';
 import { MealPlanEditorPage } from '@/features/mealPlans/MealPlanEditorPage';
 import { ExpiringPlansPage } from '@/features/plans/ExpiringPlansPage';
 import { PlanEditorPage } from '@/features/plans/PlanEditorPage';
@@ -178,8 +179,9 @@ function ProfessionalArea() {
                 </div>
                 <nav aria-label="Área do profissional" className="flex flex-col gap-1">
                     <MenuLink to="/app" end>
-                        Clientes
+                        Início
                     </MenuLink>
+                    <MenuLink to="/app/clientes">Clientes</MenuLink>
                     <MenuLink to="/app/convites">Convites</MenuLink>
                     {personal ? <MenuLink to="/app/exercicios">Exercícios</MenuLink> : null}
                     {personal ? <MenuLink to="/app/fichas-vencendo">Fichas vencendo</MenuLink> : null}
@@ -200,7 +202,8 @@ function ProfessionalArea() {
             <main className="min-w-0 flex-1 space-y-4 px-6 py-8 md:px-10">
                 <ServiceStatus />
                 <Routes>
-                    <Route index element={<ClientsPage />} />
+                    <Route index element={<HomePage />} />
+                    <Route path="clientes" element={<ClientsPage />} />
                     <Route path="convites" element={<InvitationsPage />} />
                     <Route path="assinatura" element={<SubscriptionPage />} />
                     <Route path="clientes/:clientId" element={<ClientDetailPage />} />

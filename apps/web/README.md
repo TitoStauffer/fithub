@@ -102,7 +102,9 @@ suba o Keycloak pelo compose de `infra/`). A decisão dos papéis e dos clients 
 
 ## Clientes e convites (DEV-0043)
 
-- **`/app`:** clientes com vínculo ativo (`GET /professionals/me/clients`); cada um leva a `/app/clientes/:clientId`,
+- **`/app`:** a home do profissional (DEV-0259): indicadores dos clientes, atalhos para convidar e para a lista, e as
+  listas de quem vence em 7 dias e de quem está sem registro há mais de 7 dias.
+- **`/app/clientes`:** clientes com vínculo ativo (`GET /professionals/me/clients`); cada um leva a `/app/clientes/:clientId`,
   com o perfil e a saúde vindos da API (DEV-0040). Quem decide o acesso é a API: com o vínculo encerrado, a
   próxima leitura volta 404 e a tela mostra que o acesso acabou (PRD §14).
 - **Encerrar o vínculo:** pede confirmação na própria tela e volta para a lista.
