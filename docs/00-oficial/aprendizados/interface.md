@@ -62,6 +62,13 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     mutantes M10 a M12 de `mutations/DEV-0252.json`.
   - **Prevenção:** cada efeito visual citado no critério (riscado, esmaecido, borda, destaque) tem a própria asserção
     de estilo e o próprio mutante, além da marca principal do estado.
+- **Validação:** QA do PR #539, no SHA `6e3040e` (critério 2 reprovado) — DEV-0253 (#467) · **PR:** #539
+  - **Impacto:** o critério pedia "um cartão por exercício com o melhor atual em destaque". O teste conferia o valor da
+    maior carga, que apareceria igual sem o destaque e sem o cartão.
+  - **Correção:** asserções do fundo de destaque da maior carga (e da ausência dele no 1RM) e do fundo e dos cantos do
+    cartão, com os mutantes M14 e M15 de `mutations/DEV-0253.json`.
+  - **Prevenção:** a terceira ocorrência da mesma falha: antes de abrir o PR de tela, reler o critério procurando
+    palavras visuais ("cartão", "destaque", "em evidência") e conferir que cada uma tem asserção de estilo.
 
 ## leitura-assincrona-nao-vence-a-escolha
 
@@ -78,6 +85,13 @@ descartada. O teste segura a leitura com uma promessa resolvida à mão, faz a e
     da corrida e o mutante M11 provam a guarda.
   - **Prevenção:** todo `useEffect` que preenche estado com uma leitura assíncrona confere se o estado já foi mudado
     pela pessoa desde que a leitura começou.
+- **Revisão:** Code Review do PR #539, no SHA `e894de3` (LOW, resolvido na rodada) — DEV-0253 (#467) · **PR:** #539
+  - **Impacto:** no histórico do app, a página de "Carregar mais" pedida com um filtro e entregue depois da troca de
+    filtro entrava na lista do filtro novo, com treinos que não batiam com ele e o contador de página errado.
+  - **Correção:** a lista, o total e a página ficam num estado só, com a chave do filtro; a página que chega com outra
+    chave é descartada. O teste segura a página com uma promessa, troca o filtro e só então a entrega (mutante M8 de
+    `mutations/DEV-0253.json`).
+  - **Prevenção:** a guarda vale também para as leituras seguintes ("Carregar mais", paginação), não só para a primeira.
 
 ## configuracao-nativa-confere-o-que-o-teste-simula
 
@@ -292,6 +306,24 @@ texto visível e acrescenta o contexto. Quem usa controle por voz chama o campo 
   - **Correção:** o nome passou a ser "Alimento: " seguido do contexto (a refeição ou o alimento da alternativa). Os
     testes buscam o campo pelo nome novo, com o mutante M17 de `mutations/DEV-0261.json`.
   - **Prevenção:** ao pôr um rótulo visível num campo que já tinha `aria-label`, conferir o nome acessível que sobra.
+
+## rotulo-do-botao-engole-o-conteudo
+
+**Regra:** no React Native, `Pressable` é acessível por padrão, e o `accessibilityLabel` substitui todo o texto de
+dentro dele no leitor de tela. Um cartão inteiro tocável com o rótulo só do título esconde os valores e o que abre
+dentro dele. O rótulo leva o que o cartão mostra de essencial, e o conteúdo que abre fica fora do botão, como irmão.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #539, no SHA `e894de3` (MEDIUM) — DEV-0253 (#467) · **PR:** #539
+  - **Impacto:** o cartão de recorde virou botão com o rótulo do nome do exercício. O leitor de tela dizia só
+    "Agachamento livre, botão, recolhido", sem a maior carga, o 1RM nem o histórico aberto. Antes, o cartão era uma
+    `View` e o texto era lido.
+  - **Correção:** o rótulo leva o nome, a maior carga, o 1RM e, fechado, o resumo das marcas anteriores
+    (`recordLabel`); o histórico aberto saiu do botão. Os testes buscam o botão pelo nome completo e conferem que as
+    marcas não estão dentro dele (mutantes M12 e M13 de `mutations/DEV-0253.json`).
+  - **Prevenção:** ao trocar uma `View` por `Pressable`, conferir o nome acessível que sobra; teste com
+    `getByText` não pega isso, porque olha a árvore de texto, não o nome acessível.
 
 ## papel-acumulado-le-o-servico-do-vinculo
 

@@ -197,14 +197,20 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - No mesmo dia, a série registrada pode ser corrigida ou apagada; no dia seguinte, a tela avisa e não deixa registrar.
 - Sem conexão, avisa e mantém o que foi digitado (sem modo offline no MVP, PRD §14).
 
-## Histórico e recordes (DEV-0072)
+## Histórico e recordes (DEV-0072, DEV-0253)
 
-- "Histórico de treinos": os treinos finalizados, do mais novo para o mais antigo, com data, ficha, treino, séries e
-  sensação, e "Carregar mais" de 20 em 20. O detalhe mostra cada exercício com as séries (e a alternativa usada), o
-  comentário e a sensação.
-- "Recordes": por exercício, a maior carga e o 1RM estimado, com a marca, a data e a origem (registrada no treino ou
-  lançada à mão). "Lançar recorde" busca o exercício no catálogo e pede carga, repetições e data (dd/mm/aaaa, hoje
-  por padrão); o erro de campo da API aparece no campo, e o digitado fica.
+- "Histórico de treinos": os treinos finalizados, do mais novo para o mais antigo, agrupados por mês, com treino,
+  data, ficha, séries e sensação, e "Carregar mais" de 20 em 20. O detalhe mostra cada exercício com as séries (e a
+  alternativa usada), o comentário e a sensação.
+    - "Buscar exercício" (a partir de 2 letras) e as pílulas de divisão filtram na API (`exercise` e `division`,
+      DEV-0282), que pagina o resultado. As divisões já vistas viram pílulas; trocado o filtro, a lista anterior some
+      até a nova chegar.
+- "Recordes": um cartão por exercício, com a maior carga e o 1RM estimado em destaque e as duas marcas anteriores
+  resumidas (`previousMaxLoads`). Tocar no cartão abre o histórico do exercício: cada marca com a data e a origem
+  (registrada no treino ou lançada à mão). "Buscar exercício" filtra os cartões no aparelho, sem acento nem
+  maiúscula, porque a resposta já vem com um item por exercício.
+    - "Lançar recorde" busca o exercício no catálogo e pede carga, repetições e data (dd/mm/aaaa, hoje por padrão); o
+      erro de campo da API aparece no campo, e o digitado fica.
 
 ## Minha ficha (DEV-0073)
 

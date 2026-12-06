@@ -42,6 +42,11 @@ export type RecordedSetInput = TrainingSchemas['RecordedSetInput'];
 export type SessionFeedback = TrainingSchemas['SessionFeedback'];
 export type SessionHistoryPage = TrainingSchemas['SessionHistoryPage'];
 export type SessionSummary = TrainingSchemas['SessionSummary'];
+/** Filtros do histórico (DEV-0282, DEV-0253): a letra da divisão e parte do nome de um exercício feito no treino. */
+export interface HistoryFilter {
+    division?: string;
+    exercise?: string;
+}
 export type ExerciseRecords = TrainingSchemas['ExerciseRecords'];
 export type RecordMark = TrainingSchemas['RecordMark'];
 export type ManualRecordInput = TrainingSchemas['ManualRecordInput'];
@@ -438,9 +443,14 @@ export function finishWorkoutSession(apiFetch: ApiFetch, sessionId: string, base
 export async function fetchSessionHistory(
     apiFetch: ApiFetch,
     page: number,
+    filter: HistoryFilter = {},
     baseUrl = trainingApiUrl(),
 ): Promise<SessionHistoryPage> {
-    const found = await read<SessionHistoryPage>(apiFetch, `${baseUrl}/me/sessions?page=${page}`);
+    // Filtro vazio não vai na URL: a API trata ausente como "todos" (DEV-0282).
+    const params = [`page=${page}`];
+    if (filter.division) params.push(`division=${encodeURIComponent(filter.division)}`);
+    if (filter.exercise) params.push(`exercise=${encodeURIComponent(filter.exercise)}`);
+    const found = await read<SessionHistoryPage>(apiFetch, `${baseUrl}/me/sessions?${params.join('&')}`);
     return found ?? { items: [], total: 0, page, size: 20 };
 }
 
