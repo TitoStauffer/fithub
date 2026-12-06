@@ -8,6 +8,7 @@ import com.fithub.client.domain.invitation.InvalidInvitationException;
 import com.fithub.client.domain.invitation.SharedData;
 import com.fithub.client.domain.link.ConsentTerms;
 import com.fithub.client.domain.link.Link;
+import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.LinkRuleException;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.client.domain.profile.ProfileRequiredException;
@@ -83,6 +84,12 @@ class LinkController {
             UUID professionalId,
             String professionalName,
             ProfessionalType professionalType,
+
+            @Schema(
+                    description = "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60):"
+                            + " o app mostra o selo. Sem conferência, ou com o registro recusado, é false.")
+            boolean professionalRegistrationVerified,
+
             Set<SharedData> sharedData,
             Instant startedAt,
 
@@ -152,6 +159,7 @@ class LinkController {
                         result.professional().id(),
                         result.professional().name(),
                         result.professional().type(),
+                        result.professional().registrationVerified(),
                         ConsentTerms.SCOPE,
                         result.link().startedAt(),
                         result.link().followUpUntil()));
@@ -163,6 +171,12 @@ class LinkController {
             UUID professionalId,
             String professionalName,
             ProfessionalType professionalType,
+
+            @Schema(
+                    description = "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60):"
+                            + " o app mostra o selo. Sem conferência, ou com o registro recusado, é false.")
+            boolean professionalRegistrationVerified,
+
             Link.Status status,
             Instant startedAt,
             @Schema(nullable = true) Instant endedAt,
@@ -186,12 +200,15 @@ class LinkController {
                             + " até renovar.")
             boolean expired) {
 
-        static ClientLinkResponse of(Link link, String professionalName, String consentVersion, LocalDate today) {
+        static ClientLinkResponse of(LinkRepository.WithProfessional view, LocalDate today) {
+            Link link = view.link();
+            String consentVersion = view.consentVersion();
             return new ClientLinkResponse(
                     link.id(),
                     link.professionalId(),
-                    professionalName,
+                    view.professionalName(),
                     link.type(),
+                    view.professionalRegistrationVerified(),
                     link.status(),
                     link.startedAt(),
                     link.endedAt(),
@@ -239,7 +256,7 @@ class LinkController {
     List<ClientLinkResponse> mine(@AuthenticationPrincipal Jwt jwt) {
         LocalDate today = manageLinks.today();
         return manageLinks.listMine(jwt.getSubject()).stream()
-                .map(view -> ClientLinkResponse.of(view.link(), view.professionalName(), view.consentVersion(), today))
+                .map(view -> ClientLinkResponse.of(view, today))
                 .toList();
     }
 

@@ -443,6 +443,10 @@
           "professionalName" : {
             "type" : "string"
           },
+          "professionalRegistrationVerified" : {
+            "description" : "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false.",
+            "type" : "boolean"
+          },
           "professionalType" : {
             "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
             "type" : "string"
@@ -730,6 +734,10 @@
           "professionalName" : {
             "type" : "string"
           },
+          "professionalRegistrationVerified" : {
+            "description" : "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false e nada aparece.",
+            "type" : "boolean"
+          },
           "professionalType" : {
             "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
             "type" : "string"
@@ -798,6 +806,10 @@
           },
           "professionalName" : {
             "type" : "string"
+          },
+          "professionalRegistrationVerified" : {
+            "description" : "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60): o app mostra o selo. Sem conferência, ou com o registro recusado, é false.",
+            "type" : "boolean"
           },
           "professionalType" : {
             "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],

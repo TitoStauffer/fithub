@@ -150,6 +150,10 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
   digitar o código do convite ou o código pessoal do profissional. A tela mostra o que será compartilhado e a
   versão do termo, e só aceita com a confirmação marcada. Recusar não chama a API.
 - **Vínculos:** lista ativos e encerrados; encerrar pede confirmação na própria tela.
+- **Selo "Registro conferido" (DEV-0268):** quando o FitHub conferiu o registro do profissional no conselho
+  (`professionalRegistrationVerified`), a tela de aceite mostra o selo com "O FitHub conferiu o registro no
+  conselho." e a lista de vínculos mostra o selo ao lado do profissional. Sem conferência, ou com o registro
+  recusado, nada aparece.
 
 ## Avaliação online e fotos (DEV-0050)
 

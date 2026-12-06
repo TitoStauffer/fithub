@@ -1,0 +1,159 @@
+{
+    "issue": "DEV-0268",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A conferência antiga que chega depois sobrescreve a mais nova",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcProfessionalDirectory.java",
+            "find": "where excluded.reviewed_at > professional_registration_review.reviewed_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O registro recusado vira selo no convite e no aceite",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcProfessionalDirectory.java",
+            "find": "coalesce(r.situation = 'VERIFIED', false) as registration_verified",
+            "replace": "r.situation is not null as registration_verified",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O registro recusado vira selo em \"Meus vínculos\"",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "coalesce(r.situation = 'VERIFIED', false) as registration_verified",
+            "replace": "r.situation is not null as registration_verified",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A reentrega do evento roda o handler de novo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalRegistrationReviewedListener.java",
+            "find": "processedEvents.processOnce(\n                QUEUE,\n                message,\n",
+            "replace": "((java.util.function.Consumer<Runnable>) Runnable::run).accept(\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O evento sem data chega ao caso de uso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalRegistrationReviewedListener.java",
+            "find": "event.professionalId() == null || event.occurredAt() == null",
+            "replace": "event.professionalId() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O evento sem profissional chega ao caso de uso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalRegistrationReviewedListener.java",
+            "find": "event.professionalId() == null || event.occurredAt() == null",
+            "replace": "event.occurredAt() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationReviewedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O selo aparece sem a conferência",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/RegistrationBadge.tsx",
+            "find": "if (verified !== true) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O convite com registro conferido não mostra o selo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "{preview.professionalRegistrationVerified ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        }
+    ]
+}

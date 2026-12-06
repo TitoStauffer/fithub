@@ -116,12 +116,16 @@ class JdbcLinkRepository implements LinkRepository {
     @Override
     public List<WithProfessional> listByClient(UUID clientId) {
         return jdbc.sql("select " + prefixed("l") + ", p.name as professional_name, (" + LATEST_CONSENT
-                        + ") as consent_version"
+                        + ") as consent_version, coalesce(r.situation = 'VERIFIED', false) as registration_verified"
                         + " from client_link l join professional p on p.id = l.professional_id"
+                        + " left join professional_registration_review r on r.professional_id = l.professional_id"
                         + " where l.client_id = :clientId order by l.started_at desc, l.id desc")
                 .param("clientId", clientId)
                 .query((row, index) -> new WithProfessional(
-                        map(row, index), row.getString("professional_name"), row.getString("consent_version")))
+                        map(row, index),
+                        row.getString("professional_name"),
+                        row.getString("consent_version"),
+                        row.getBoolean("registration_verified")))
                 .list();
     }
 

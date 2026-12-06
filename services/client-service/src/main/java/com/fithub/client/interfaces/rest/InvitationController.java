@@ -133,6 +133,13 @@ class InvitationController {
             ManageInvitations.Preview.Kind kind,
             String professionalName,
             ProfessionalType professionalType,
+
+            @Schema(
+                    description =
+                            "O registro do profissional no conselho foi conferido pelo FitHub (DEV-0268, FR-60):"
+                                    + " o app mostra o selo. Sem conferência, ou com o registro recusado, é false e nada aparece.")
+            boolean professionalRegistrationVerified,
+
             Set<SharedData> sharedData,
 
             @Schema(nullable = true, description = "Vazio para o código pessoal do profissional, que não vence.")
@@ -322,6 +329,7 @@ class InvitationController {
                 preview.kind(),
                 preview.professionalName(),
                 preview.professionalType(),
+                preview.professionalRegistrationVerified(),
                 preview.sharedData(),
                 preview.expiresAt(),
                 preview.followUpMonths(),

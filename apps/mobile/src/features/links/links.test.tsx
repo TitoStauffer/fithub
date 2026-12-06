@@ -90,6 +90,34 @@ describe('aceite do convite', () => {
         expect(screen.getByText('Termo de consentimento, versão v1')).toBeOnTheScreen();
     });
 
+    it('com o registro conferido, o convite mostra o selo; sem conferência, nada aparece (DEV-0268)', async () => {
+        const verified = await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links({
+                    lookup: jest.fn(async () => ({ ...PREVIEW, professionalRegistrationVerified: true })),
+                })}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+        expect(await screen.findByLabelText('Registro conferido')).toBeOnTheScreen();
+        expect(screen.getByText('O FitHub conferiu o registro no conselho.')).toBeOnTheScreen();
+        await verified.unmount();
+
+        await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links({
+                    lookup: jest.fn(async () => ({ ...PREVIEW, professionalRegistrationVerified: false })),
+                })}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+        expect(await screen.findByText('Termo de consentimento, versão v1')).toBeOnTheScreen();
+        expect(screen.queryByLabelText('Registro conferido')).not.toBeOnTheScreen();
+        expect(screen.queryByText(/conferiu o registro/)).not.toBeOnTheScreen();
+    });
+
     it('a tela de aceite mostra por quanto tempo vai o acompanhamento (DEV-0226)', async () => {
         await render(
             <ClientArea
@@ -283,6 +311,17 @@ describe('vínculos', () => {
         expect(await screen.findByText('Personal trainer · Ativo')).toBeOnTheScreen();
         expect(screen.getByText('Nutricionista · Encerrado')).toBeOnTheScreen();
         expect(screen.queryByRole('button', { name: 'Encerrar vínculo com Nina' })).not.toBeOnTheScreen();
+    });
+
+    it('só o vínculo com o registro conferido mostra o selo (DEV-0268)', async () => {
+        const list = jest.fn(async () => [
+            { ...LINKS[0], professionalRegistrationVerified: true },
+            { ...LINKS[1], professionalRegistrationVerified: false },
+        ]);
+        await render(<LinksScreen api={links({ list })} onDone={jest.fn()} />);
+
+        expect(await screen.findByText('Personal trainer · Ativo')).toBeOnTheScreen();
+        expect(screen.getAllByLabelText('Registro conferido')).toHaveLength(1);
     });
 
     const NOW = new Date(2026, 10, 23, 10, 0);

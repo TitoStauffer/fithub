@@ -18,6 +18,12 @@ public interface ProfessionalDirectory {
      */
     void register(UUID id, ProfessionalType type, String name, Instant registeredAt);
 
+    /**
+     * Grava a conferência do registro vinda do {@code RegistroConferido} (DEV-0268). Vale a mais nova por
+     * {@code reviewedAt}: um evento mais antigo que chega depois não desfaz o mais novo, e repetir o mesmo não muda nada.
+     */
+    void reviewRegistration(UUID id, RegistrationSituation situation, Instant reviewedAt);
+
     /** Troca o código pessoal do profissional; o antigo deixa de valer. Devolve o novo. */
     String rotateInviteCode(UUID id, Instant now);
 }

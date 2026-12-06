@@ -21,7 +21,9 @@ public interface LinkRepository {
     boolean hasActiveLink(UUID professionalId, UUID clientId, LocalDate today);
 
     /** Vínculo com o nome do profissional e a versão do último termo aceito, para a lista do cliente. */
-    record WithProfessional(Link link, String professionalName, String consentVersion) {}
+    /** Vínculo com o nome do profissional e se o registro dele foi conferido (DEV-0268). */
+    record WithProfessional(
+            Link link, String professionalName, String consentVersion, boolean professionalRegistrationVerified) {}
 
     /**
      * Vínculo com o nome do cliente, para a lista do profissional: os ativos e os vencidos que ele ainda pode renovar.
