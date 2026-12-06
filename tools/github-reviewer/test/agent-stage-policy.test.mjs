@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { evaluateDeterministicQualityGate, mayRetryInconclusive, selectCarriedStageResult, selectReusableStageResult, withContentHash } from '../dist/agent-stage-policy.js';
+import { evaluateDeterministicQualityGate, mayRetryInconclusive, normalizeCodeReviewHeading, selectCarriedStageResult, selectReusableStageResult, withContentHash } from '../dist/agent-stage-policy.js';
 import { LIGHT_TRACK_RULE } from '../dist/review-track.js';
 import { formatFormalReviewEvidence } from '../dist/agent-evidence.js';
 import { formatPullRequestReport } from '../dist/github-report-publisher.js';
@@ -311,4 +311,27 @@ test('evidence with a malformed content hash is not accepted', () => {
   assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: 'nao-e-hash' })), undefined);
   assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: 42 })), undefined);
   assert.equal(decodeAgentEvidence(encodeAgentEvidence({ ...evidence, contentHash: CONTENT })).contentHash, CONTENT);
+});
+
+// DEV-0285: o título do Code Review com outro separador e a mesma decisão é normalizado para o travessão.
+test('the Code Review heading with a colon, hyphen or en dash and the same decision gets the em dash the publisher expects', () => {
+  for (const separator of [':', ' -', ' –', ':  ']) {
+    const value = { ...result('codeReview'), reportMarkdown: `### Code Review${separator} APPROVED\n\nAnálise completa.` };
+    const normalized = normalizeCodeReviewHeading(value);
+    assert.equal(normalized.reportMarkdown, '### Code Review — APPROVED\n\nAnálise completa.', JSON.stringify(separator));
+    assert.equal(normalized.decision, 'APPROVED');
+  }
+  const changes = { ...result('codeReview', 'CHANGES_REQUESTED'), reportMarkdown: '### Code Review: CHANGES_REQUESTED\nAchados.' };
+  assert.equal(normalizeCodeReviewHeading(changes).reportMarkdown, '### Code Review — CHANGES_REQUESTED\nAchados.');
+});
+
+test('a heading with another decision, another stage or no heading is left as it is', () => {
+  const contradicting = { ...result('codeReview', 'CHANGES_REQUESTED'), reportMarkdown: '### Code Review: APPROVED\nAchados.' };
+  assert.equal(normalizeCodeReviewHeading(contradicting).reportMarkdown, contradicting.reportMarkdown);
+  const qa = { ...result('qa'), reportMarkdown: 'Code Review: APPROVED citado pelo QA.' };
+  assert.equal(normalizeCodeReviewHeading(qa).reportMarkdown, qa.reportMarkdown);
+  const plain = { ...result('codeReview'), reportMarkdown: 'Análise sem título.' };
+  assert.equal(normalizeCodeReviewHeading(plain).reportMarkdown, plain.reportMarkdown);
+  const already = result('codeReview');
+  assert.equal(normalizeCodeReviewHeading(already).reportMarkdown, already.reportMarkdown);
 });
