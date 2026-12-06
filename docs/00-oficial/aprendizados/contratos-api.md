@@ -61,6 +61,14 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     (`withoutKey`) ou no objeto (`not(hasKey(...))`, porque `fatG` também existe nos macros do dia); mutantes
     M18 a M20 de `mutations/DEV-0277.json`.
   - **Prevenção:** campo opcional novo na resposta já nasce com o teste de chave ausente, nunca com `doesNotExist()`.
+- **Revisão:** Code Review do PR #543, no SHA `465ae1d` (MEDIUM) — DEV-0255 (#469) · **PR:** #543
+  - **Impacto:** o campo novo `eatenFraction` do `MealLog` (opcional no contrato, sem `null`) tinha a ausência
+    conferida com `jsonPath(...).doesNotExist()`, e nenhum mutante tirava o `@JsonInclude(NON_NULL)`. Sem a anotação,
+    a API devolveria `"eatenFraction": null` à web e ao app sem teste falhar.
+  - **Correção:** os dois testes conferem `not(hasKey("eatenFraction"))` no corpo; mutante M28 de
+    `mutations/DEV-0255.json` tira o `@JsonInclude`.
+  - **Prevenção:** segunda repetição depois da regra escrita. Ao acrescentar campo com `@JsonInclude(NON_NULL)`, o
+    mutante que tira a anotação entra no manifesto junto com o teste de chave ausente, no mesmo commit.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 

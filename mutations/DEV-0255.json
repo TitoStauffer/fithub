@@ -528,6 +528,26 @@
         },
         {
             "id": "M28",
+            "description": "A resposta sem porções traz eatenFraction nulo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MyMealLogController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            @Schema(\n                    description = \"A proporção comida",
+            "replace": "            @Schema(\n                    description = \"A proporção comida",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
             "description": "A quantidade que não é número passa no app",
             "area": "apps",
             "file": "apps/mobile/src/features/meals/MealLogScreen.tsx",

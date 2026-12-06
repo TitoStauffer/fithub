@@ -205,7 +205,7 @@ describe('TodayScreen (DEV-0197)', () => {
 
         const rows = await screen.findAllByRole('button', { name: /^(Café|Almoço|Lanche|Jantar)/ });
         expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-            'Café da manhã, 07:30 · feita',
+            'Café da manhã, 07:30 · comi tudo',
             'Almoço, 12:30 · próxima',
             'Lanche, 16:00',
             'Jantar, 20:00',

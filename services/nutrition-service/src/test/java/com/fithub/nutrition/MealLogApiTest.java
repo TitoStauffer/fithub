@@ -383,7 +383,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
         log(patient(), logId, body(planId, 0, "DONE", "[]"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.portions.length()").value(0))
-                .andExpect(jsonPath("$.eatenFraction").doesNotExist());
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("eatenFraction"))));
         assertThat(jdbc.sql("select count(*) from meal_log_portion where log_id = :id")
                         .param("id", logId)
                         .query(Long.class)
@@ -397,7 +397,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
         log(patient(), UUID.randomUUID(), body(planId, 0, "PARTIAL", "[]"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.portions.length()").value(0))
-                .andExpect(jsonPath("$.eatenFraction").doesNotExist());
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("eatenFraction"))));
         mvc.perform(get("/me/progress/nutrition").header("Authorization", patient()))
                 .andExpect(jsonPath("$.adherence.percent").value(25.0));
         log(patient(), UUID.randomUUID(), partialBody("[]", "[{\"itemPosition\": 0, \"amount\": 120}]"))
