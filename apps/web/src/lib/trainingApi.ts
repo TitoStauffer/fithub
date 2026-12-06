@@ -24,6 +24,7 @@ export type ExpiringPlan = Schemas['ExpiringPlan'];
 export type TrainingProgress = Schemas['TrainingProgress'];
 export type ExerciseRecords = Schemas['ExerciseRecords'];
 export type ClientActivity = Schemas['ClientActivity'];
+export type ClientTrainingAdherence = Schemas['ClientTrainingAdherence'];
 
 /** Filtros da busca (DEV-0055); campo vazio não filtra. */
 export interface ExerciseSearch {
@@ -154,6 +155,17 @@ export function trainingApi(apiFetch: ApiFetch, baseUrl: string) {
                 await apiFetch(url('/professionals/me/clients/activity'), {
                     headers: { Accept: 'application/json' },
                 }),
+            );
+        },
+        /** A adesão de cada aluno com vínculo ativo de `from` a `to` (até 31 dias), nas fichas do personal (DEV-0288). */
+        async clientsAdherence(from: string, to: string): Promise<ClientTrainingAdherence[]> {
+            return json(
+                await apiFetch(
+                    url(
+                        `/professionals/me/clients/adherence?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+                    ),
+                    { headers: { Accept: 'application/json' } },
+                ),
             );
         },
         /** Recordes do aluno vinculado por exercício (DEV-0068). */

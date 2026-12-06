@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -10,7 +10,7 @@ import { CLIENTS_KEY, INVITATIONS_KEY, useClientApi } from '@/features/clients/u
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
-import { averagePercent, linkedPercent, uniqueClients, weekStart } from './homeRules';
+import { adherenceByClient, averagePercent, uniqueClients, weekStart } from './homeRules';
 
 const PERCENT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const UNAVAILABLE = 'Indisponível agora';
@@ -79,32 +79,21 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
     // contam pessoas; os acompanhamentos que vencem continuam por vínculo, porque cada um tem a própria data.
     const activeLinks = (clients.data ?? []).filter((client) => !client.expired);
     const active = uniqueClients(activeLinks);
-    // A adesão da semana sai cliente a cliente até existir a leitura em lote (DEV-0279).
-    const adherence = useQueries({
-        queries: active.map((client) => ({
-            queryKey: [
-                'professional',
-                'client',
-                client.clientId,
-                'week-adherence',
-                from,
-                personal,
-                nutritionist,
-            ],
-            // O vínculo pode ser de um serviço só: quem é personal e nutricionista lê o treino e, sem percentual lá
-            // (inclusive o 404 de quem é só paciente), a dieta.
-            queryFn: async () => {
-                const id = client.clientId ?? '';
-                const fromTraining = personal
-                    ? await linkedPercent(() => training.clientProgress(id, from))
-                    : null;
-                if (fromTraining !== null || !nutritionist) return fromTraining;
-                return linkedPercent(() => nutrition.clientDietProgress(id, from));
-            },
-            enabled: personal || nutritionist,
-            retry: false,
-        })),
+    // A adesão da semana numa chamada por serviço (DEV-0287): o treino do personal e a dieta da nutricionista.
+    const trainingAdherence = useQuery({
+        queryKey: ['personal', 'clients', 'adherence', from, day],
+        queryFn: () => training.clientsAdherence(from, day),
+        enabled: personal,
+        retry: false,
     });
+    const dietAdherence = useQuery({
+        queryKey: ['nutritionist', 'clients', 'adherence', from, day],
+        queryFn: () => nutrition.patientsAdherence(from, day),
+        enabled: nutritionist,
+        retry: false,
+    });
+    // Quem é personal e nutricionista: o percentual do treino e, sem ele, o da dieta.
+    const percents = adherenceByClient([trainingAdherence.data ?? [], dietAdherence.data ?? []]);
 
     const expiring = activeLinks
         .map((client) => ({ client, status: followUpStatus(client.followUpUntil ?? '', false, day) }))
@@ -127,9 +116,13 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
             : personal
               ? 'ficha publicada'
               : 'plano publicado';
-    const week = averagePercent(adherence.map((query) => query.data));
-    const adherenceReady = clients.isSuccess && adherence.every((query) => !query.isPending);
-    const adherenceFailed = adherence.some((query) => query.isError);
+    const week = averagePercent(active.map((client) => percents.get(client.clientId ?? '')));
+    const adherenceReady =
+        clients.isSuccess &&
+        (!personal || trainingAdherence.isSuccess) &&
+        (!nutritionist || dietAdherence.isSuccess);
+    const adherenceFailed =
+        (personal && trainingAdherence.isError) || (nutritionist && dietAdherence.isError);
     const firstName = (user?.name ?? '').split(' ')[0] ?? '';
 
     return (
