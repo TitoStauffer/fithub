@@ -400,7 +400,7 @@ ausente, explícito para o modelo; qualquer outro erro continua falhando fechado
 ### Ocorrências
 
 - **Bug de validação:** Agent Orchestration do PR #499 em 02/12/2026, runs 46939930456 e 46948630345 — DEV-0275
-  (#503) · **PR:** a ser aberto nesta branch
+  (#503) · **PR:** #532
   - **Impacto:** depois que a DEV-0273 pôs `tools/repo-checks/check-fragile-asserts.mjs` na lista, todo PR com
     branch anterior ao merge recebia 404, o Code Review abortava sem analisar nada e o Merge Readiness ficava em
     `INCONCLUSIVE` até alguém atualizar a branch com a `master`.
