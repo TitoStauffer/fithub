@@ -1,0 +1,21 @@
+# Filas e bindings dos consumidores, declarados pelo administrador do broker antes de os serviços subirem (DEV-0271).
+# Uma linha por binding: <fila> <exchange de origem> <routing key>. Cada fila ganha a DLQ <fila>.dlq, com os mesmos
+# argumentos que o serviço declara (QueueBuilder.durable(...).deadLetterExchange("").deadLetterRoutingKey(<fila>.dlq)).
+# Binding novo de um serviço entra aqui na mesma entrega: o ServiceSkeletonContract de cada serviço falha se faltar.
+account.client-events fithub.client client.account-deleted.v1
+client.professional-registered fithub.account account.professional-registered.v1
+client.professional-registration-reviewed fithub.account account.professional-registration-reviewed.v1
+nutrition.account-events fithub.account account.subscription-changed.v1
+nutrition.client-events fithub.client client.link-activated.v1
+nutrition.client-events fithub.client client.link-ended.v1
+nutrition.client-events fithub.client client.link-renewed.v1
+nutrition.client-events fithub.client client.client-updated.v1
+nutrition.client-events fithub.client client.account-deleted.v1
+nutrition.client-events fithub.client client.entitlement-changed.v1
+training.account-events fithub.account account.subscription-changed.v1
+training.client-events fithub.client client.link-activated.v1
+training.client-events fithub.client client.link-ended.v1
+training.client-events fithub.client client.link-renewed.v1
+training.client-events fithub.client client.client-updated.v1
+training.client-events fithub.client client.account-deleted.v1
+training.client-events fithub.client client.entitlement-changed.v1

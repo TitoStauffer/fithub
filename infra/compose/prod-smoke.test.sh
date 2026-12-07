@@ -136,6 +136,21 @@ exchanges=$($compose exec -T rabbitmq rabbitmqadmin --non-interactive --host loc
 for service in account client training nutrition; do
   echo "$exchanges" | grep -q "^fithub\.$service " || fail "o rabbitmq-users não declarou a exchange fithub.$service"
 done
+# Sem nenhum serviço de pé, o evento que o client-service publica já tem fila: a republicação na subida do produtor
+# não se perde antes de o consumidor declarar o binding (DEV-0271).
+client="--username client --password smoke-CLIENT_RABBITMQ_PASSWORD"
+# shellcheck disable=SC2086
+broker $admin declare user --name client --password smoke-CLIENT_RABBITMQ_PASSWORD --tags management \
+  || fail "não deu a tag de teste ao usuário client"
+# shellcheck disable=SC2086
+broker $client publish message --exchange fithub.client --routing-key client.entitlement-changed.v1 --payload '{}' \
+  || fail "o client-service não publicou o direito do cliente"
+for queue in training.client-events nutrition.client-events; do
+  # shellcheck disable=SC2086
+  $compose exec -T rabbitmq rabbitmqadmin --non-interactive --host localhost $admin get messages --queue "$queue" \
+    --count 1 --ack-mode ack_requeue_false 2>/dev/null | grep -q 'client.entitlement-changed.v1' \
+    || fail "o direito do cliente não chegou à fila $queue antes do consumidor"
+done
 
 # Cada API tem a sua rota: sem o serviço de pé, o Traefik responde 502 (rota existe), não 404.
 for service in account client training nutrition; do

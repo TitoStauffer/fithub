@@ -1,11 +1,13 @@
 package com.fithub.testing.service;
 
+import java.nio.file.Path;
 import java.util.List;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
+import org.testcontainers.utility.MountableFile;
 
 /**
  * Base dos testes de integração de um serviço: sobe o contexto inteiro contra Postgres e RabbitMQ reais,
@@ -20,7 +22,9 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
  * {@code JwtDecoder}.
  *
  * <p>Como em produção, o administrador do broker declara as exchanges dos quatro serviços, e o serviço não declara as
- * dos outros ({@code fithub.messaging.declare-source-exchanges=false}, DEV-0177).
+ * dos outros ({@code fithub.messaging.declare-source-exchanges=false}, DEV-0177). Ele também declara as filas e os
+ * bindings de {@code infra/compose/rabbitmq/topology}, com o mesmo script do deploy (DEV-0271): o serviço sobe
+ * redeclarando o que já existe, e um argumento de fila diferente do script derruba a subida do contexto.
  */
 @SpringBootTest(
         properties = {
@@ -36,8 +40,17 @@ public abstract class ServiceIntegrationTest {
     @ServiceConnection
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(POSTGRES_IMAGE);
 
+    /** Arquivo de topologia e script que o rabbitmq-users roda no deploy (DEV-0271). */
+    static final Path TOPOLOGY_DIRECTORY =
+            OpenApiContract.repositoryRoot(Path.of("").toAbsolutePath()).resolve("infra/compose/rabbitmq");
+
     @ServiceConnection
-    protected static final RabbitMQContainer RABBITMQ = new RabbitMQContainer(RABBITMQ_IMAGE);
+    protected static final RabbitMQContainer RABBITMQ = new RabbitMQContainer(RABBITMQ_IMAGE)
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath(TOPOLOGY_DIRECTORY.resolve("declare-topology.sh")),
+                    "/init/declare-topology.sh")
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath(TOPOLOGY_DIRECTORY.resolve("topology")), "/init/topology");
 
     /** As exchanges {@code topic} dos serviços, que o administrador do broker declara em produção. */
     public static final List<String> EXCHANGES =
@@ -47,16 +60,25 @@ public abstract class ServiceIntegrationTest {
         POSTGRES.start();
         RABBITMQ.start();
         for (String exchange : EXCHANGES) {
-            declareExchange(exchange);
+            runInBroker(
+                    exchange,
+                    "rabbitmqadmin",
+                    "--non-interactive",
+                    "declare",
+                    "exchange",
+                    "--name",
+                    exchange,
+                    "--type",
+                    "topic");
         }
+        runInBroker("a topologia", "sh", "/init/declare-topology.sh", "/init/topology");
     }
 
-    private static void declareExchange(String name) {
+    private static void runInBroker(String what, String... command) {
         try {
-            var result = RABBITMQ.execInContainer(
-                    "rabbitmqadmin", "--non-interactive", "declare", "exchange", "--name", name, "--type", "topic");
+            var result = RABBITMQ.execInContainer(command);
             if (result.getExitCode() != 0) {
-                throw new IllegalStateException("O RabbitMQ de teste não declarou " + name + ": " + result.getStderr());
+                throw new IllegalStateException("O RabbitMQ de teste não declarou " + what + ": " + result.getStderr());
             }
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);

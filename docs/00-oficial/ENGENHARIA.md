@@ -101,6 +101,15 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   exchange de origem. O listener tenta 3 vezes; depois, a mensagem vai para a
   fila de mensagens mortas `<fila>.dlq`, em vez de voltar à fila sem fim.
   Payload fora do contrato vai direto para a `.dlq`.
+- **Binding antes do consumidor** (DEV-0271): o outbox não trata mensagem
+  sem rota, e o broker confirma o envio mesmo assim. Por isso, toda fila e
+  todo binding de consumidor também ficam em `infra/compose/rabbitmq/topology`,
+  que o `rabbitmq-users` declara antes de qualquer serviço subir (e os testes
+  de integração, com o mesmo script). Binding novo entra no arquivo na mesma
+  entrega; o `ServiceSkeletonContract` de cada serviço falha se faltar. Assim,
+  uma republicação na subida do produtor não se perde antes de o consumidor
+  novo subir. No compose de desenvolvimento a ordem não é garantida: lá, suba o
+  consumidor antes de republicar.
 - **Verificação de acesso por vínculo** (DEV-0039, DEV-0151): training e
   nutrition projetam os vínculos do próprio tipo (`VinculoAtivado`/`VinculoEncerrado`) e
   os dados básicos dos clientes (`ClienteAtualizado`). `ClientAccess` exige

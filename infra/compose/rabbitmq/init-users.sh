@@ -30,6 +30,10 @@ for service in account client training nutrition; do
   echo "Exchange fithub.$service pronta."
 done
 
+# As filas e os bindings dos consumidores também ficam prontos antes de qualquer serviço subir (DEV-0271).
+sh /init/declare-topology.sh /init/topology --host rabbitmq --port 15672 \
+  --username "$RABBITMQ_ADMIN_USER" --password "$RABBITMQ_ADMIN_PASSWORD"
+
 for service in account client training nutrition; do
   variable="$(echo "$service" | tr '[:lower:]' '[:upper:]')_RABBITMQ_PASSWORD"
   password=$(printenv "$variable") || { echo "Falta $variable." >&2; exit 1; }

@@ -134,6 +134,8 @@ services:
       NUTRITION_RABBITMQ_PASSWORD: ${NUTRITION_RABBITMQ_PASSWORD:?defina NUTRITION_RABBITMQ_PASSWORD no .env}
     volumes:
       - ./rabbitmq/init-users.sh:/init/init-users.sh:ro
+      - ./rabbitmq/declare-topology.sh:/init/declare-topology.sh:ro
+      - ./rabbitmq/topology:/init/topology:ro
     depends_on:
       rabbitmq:
         condition: service_healthy

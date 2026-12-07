@@ -3,3 +3,5 @@
 # Hooks e scripts shell precisam de LF mesmo no Windows (DEV-0130).
 .githooks/* text eol=lf
 *.sh text eol=lf
+# A topologia do RabbitMQ é lida pelo sh do contêiner, linha a linha (DEV-0271).
+infra/compose/rabbitmq/topology text eol=lf
