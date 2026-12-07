@@ -134,7 +134,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoTiraSoOQuePassouDe6Meses() {
+    void thePurgeRemovesOnlyWhatIsOlderThan6Months() {
         Instant sixMonthsAgo =
                 Instant.now().atZone(ZoneOffset.UTC).minusMonths(6).toInstant();
         UUID old = insert(sixMonthsAgo.minusSeconds(3600));

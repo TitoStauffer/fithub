@@ -40,7 +40,7 @@ class RecipeTest {
     }
 
     @Test
-    void arrozEFeijaoRendendo300GTem33GDeProteinaPor100G() {
+    void riceAndBeansYielding300GHave33GOfProteinPer100G() {
         Food rice = food("2.5", "1.6", true);
         Food beans = food("4.8", "8.5", true);
         Recipe recipe = new Recipe(List.of(use(rice, "200"), use(beans, "100")), new BigDecimal("300"));

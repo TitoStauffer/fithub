@@ -187,7 +187,7 @@ class DietProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aderenciaAlternativasEDesviosDoPaciente() throws Exception {
+    void adherenceSubstitutionsAndDeviationsOfTheClient() throws Exception {
         UUID plan = publishedPlan(nutritionist);
         logged(plan, 2, 0, "DONE", 0, null, null);
         logged(plan, 1, 0, "DONE", 1, null, null);
