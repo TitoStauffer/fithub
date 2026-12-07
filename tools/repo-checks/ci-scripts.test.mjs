@@ -10,6 +10,7 @@ import { changedFiles, classifyChanges, classifyServices, discoverServices, form
 import { isNonRootUser } from './check-image-user.mjs';
 import { checkFragileAsserts, fitsInAUuid, inspectSource } from './check-fragile-asserts.mjs';
 import { checkSkippedTests, inspectReport } from './check-skipped-tests.mjs';
+import { checkTestNames, isRetired, nameProblem, selectorProblems, testMethods } from './check-test-names.mjs';
 
 // --- ci-changes ---
 
@@ -253,6 +254,184 @@ test('os testes Java do repositório não têm asserção frágil', () => {
   const { sources, errors } = checkFragileAsserts(['services', 'libs']);
   assert.ok(sources > 100, 'achou os testes Java');
   assert.deepEqual(errors, []);
+});
+
+// --- check-test-names (DEV-0296) ---
+
+test('nome de teste com sublinhado, acento ou palavra em português é recusado', () => {
+  assert.equal(nameProblem('aClient_isRefused'), 'tem sublinhado');
+  assert.equal(nameProblem('pedidoInválido'), 'tem acento');
+  assert.equal(nameProblem('clienteSemVinculoRecebe404'), 'tem palavra em português (cliente, sem, vinculo, recebe)');
+  assert.equal(nameProblem('expurgoTiraSoOQuePassouDe6Meses'), 'tem palavra em português (que, de)');
+});
+
+test('nome de teste em inglês passa, inclusive com palavras que existem nas duas línguas', () => {
+  assert.equal(nameProblem('aClientWithoutLinkGets404'), undefined);
+  assert.equal(nameProblem('aPersonalSeesTheSeriesSoTheyDoNotRepeat'), undefined);
+  assert.equal(nameProblem('countsClientsWhoAteAfterTheEndDay'), undefined);
+  assert.equal(nameProblem('anHTTPErrorIsLogged'), undefined);
+});
+
+test('os métodos conferidos são os de teste e de ciclo de vida, com a linha', () => {
+  const source = [
+    'class ATest {',
+    '  @BeforeEach',
+    '  void prepara() {}',
+    '  @ParameterizedTest',
+    '  @ValueSource(strings = {"a"})',
+    '  void cadaValor(String v) {}',
+    '  void auxiliarEmPortugues() {}',
+    '}',
+  ].join('\n');
+  assert.deepEqual(testMethods(source), [
+    { name: 'prepara', line: 3 },
+    { name: 'cadaValor', line: 6 },
+  ]);
+});
+
+test('o -Dtest= aceita padrão com *, lista com , e métodos com +', () => {
+  const classes = new Map([
+    ['FoodApiTest', new Set(['aFoodIsRead', 'aFoodIsArchived'])],
+    ['FoodImportTest', new Set(['importsTaco'])],
+    ['RecipeTest', new Set(['yields'])],
+  ]);
+  assert.deepEqual(selectorProblems('Food*Test,RecipeTest', classes), []);
+  assert.deepEqual(selectorProblems('FoodApiTest#aFoodIsRead+aFoodIsArchived', classes), []);
+  assert.deepEqual(selectorProblems('FoodApiTest#aFood*', classes), []);
+});
+
+test('o -Dtest= com classe ou método que não existe é recusado', () => {
+  const classes = new Map([['FoodApiTest', new Set(['aFoodIsRead'])]]);
+  assert.deepEqual(selectorProblems('MealApiTest', classes), ['classe de teste inexistente: MealApiTest']);
+  assert.deepEqual(selectorProblems('FoodApiTest#umAlimentoELido', classes), [
+    'método de teste inexistente: FoodApiTest#umAlimentoELido',
+  ]);
+});
+
+test('o check acusa nome e manifesto, e pula o mutante cujo trecho saiu do código', () => {
+  const root = mkdtempSync(join(tmpdir(), 'names-'));
+  try {
+    const tests = join(root, 'svc', 'src', 'test', 'java');
+    mkdirSync(tests, { recursive: true });
+    mkdirSync(join(root, 'svc', 'src', 'main', 'java'), { recursive: true });
+    mkdirSync(join(root, 'mutations'));
+    writeFileSync(join(tests, 'ATest.java'), 'class ATest {\n  @Test\n  void umTesteQueFica() {}\n  @Test\n  void aTestStays() {}\n}\n');
+    writeFileSync(join(root, 'svc', 'src', 'main', 'java', 'A.java'), 'if (x < 1) {\n');
+    // O que o build gera em target não é conferido.
+    mkdirSync(join(root, 'svc', 'target', 'src', 'test'), { recursive: true });
+    writeFileSync(join(root, 'svc', 'target', 'src', 'test', 'BTest.java'), '@Test\nvoid outroTeste() {}\n');
+    const mutant = (id, find, selector) => ({
+      id,
+      file: 'svc/src/main/java/A.java',
+      find,
+      replace: '',
+      command: ['mvn', 'test', `-Dtest=${selector}`],
+    });
+    writeFileSync(
+      join(root, 'mutations', 'DEV-0001.json'),
+      JSON.stringify({
+        mutants: [
+          mutant('M1', 'if (x < 1) {', 'ATest#aTestStays'),
+          mutant('M2', 'if (x < 1) {', 'ATest#aTestWasRenamed'),
+          mutant('M3', 'if (y < 1) {', 'RemovedTest'),
+        ],
+      }),
+    );
+    const svc = join(root, 'svc');
+    const result = checkTestNames([svc], { manifestsDir: join(root, 'mutations'), sourceRoots: [svc], root });
+    assert.equal(result.methods, 2);
+    assert.equal(result.selectors, 2);
+    assert.equal(result.retired, 1);
+    assert.equal(result.errors.length, 2);
+    assert.match(result.errors[0], /ATest\.java:3: umTesteQueFica tem palavra em português \(um, que, fica\)/);
+    assert.match(result.errors[1], /DEV-0001\.json M2: -Dtest=ATest#aTestWasRenamed: método de teste inexistente/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('o mutante é aposentado só quando o trecho não está mais no arquivo', () => {
+  const root = mkdtempSync(join(tmpdir(), 'retired-'));
+  try {
+    writeFileSync(join(root, 'A.java'), 'if (a) {\r\n  b();\r\n}\r\n');
+    assert.equal(isRetired({ file: 'A.java', find: 'if (a) {\n  b();' }, root), false);
+    assert.equal(isRetired({ file: 'A.java', find: 'if (c) {' }, root), true);
+    assert.equal(isRetired({ file: 'Gone.java', find: 'if (a) {' }, root), true);
+    // Mutante sem arquivo ou sem trecho não é aposentado: o -Dtest= dele continua conferido.
+    assert.equal(isRetired({ file: 'Gone.java', find: '' }, root), false);
+    assert.equal(isRetired({ find: 'if (c) {' }, root), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// A CLI roda com uma pasta de manifestos vazia, para que só a guarda em teste decida a saída.
+function runNamesCli(root, dir) {
+  mkdirSync(join(root, 'mutations'), { recursive: true });
+  const args = ['tools/repo-checks/check-test-names.mjs', '--manifests', join(root, 'mutations'), '--sources', dir, dir];
+  try {
+    return { status: 0, out: execFileSync(process.execPath, args, { stdio: 'pipe' }).toString() };
+  } catch (error) {
+    return { status: error.status, out: `${error.stdout}${error.stderr}` };
+  }
+}
+
+test('a CLI do check de nomes sai com erro quando acha nome em português e passa quando não acha', () => {
+  const root = mkdtempSync(join(tmpdir(), 'names-cli-'));
+  try {
+    const tests = join(root, 'svc', 'src', 'test');
+    mkdirSync(tests, { recursive: true });
+    writeFileSync(join(tests, 'ATest.java'), '@Test\nvoid clienteRecebe404() {}\n');
+    const refused = runNamesCli(root, join(root, 'svc'));
+    assert.equal(refused.status, 1);
+    assert.match(refused.out, /clienteRecebe404 tem palavra em português \(cliente, recebe\)/);
+    writeFileSync(join(tests, 'ATest.java'), '@Test\nvoid aClientGets404() {}\n');
+    const accepted = runNamesCli(root, join(root, 'svc'));
+    assert.equal(accepted.status, 0, accepted.out);
+    assert.match(accepted.out, /Nomes de teste: 1 métodos em 1 arquivos sem português/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a CLI do check de nomes sem pasta mostra o uso e sai com 2', () => {
+  const result = (() => {
+    try {
+      execFileSync(process.execPath, ['tools/repo-checks/check-test-names.mjs'], { stdio: 'pipe' });
+      return { status: 0, out: '' };
+    } catch (error) {
+      return { status: error.status, out: `${error.stdout}${error.stderr}` };
+    }
+  })();
+  assert.equal(result.status, 2);
+  assert.match(result.out, /Uso: node tools\/repo-checks\/check-test-names\.mjs/);
+});
+
+test('a CLI do check de nomes falha quando a pasta não tem nenhum teste Java', () => {
+  const root = mkdtempSync(join(tmpdir(), 'names-empty-'));
+  try {
+    mkdirSync(join(root, 'svc', 'src', 'main'), { recursive: true });
+    // Um teste com nome em português fora de src/test não conta: a pasta continua sem teste.
+    writeFileSync(join(root, 'svc', 'src', 'main', 'A.java'), '@Test\nvoid clienteRecebe404() {}\n');
+    const result = runNamesCli(root, join(root, 'svc'));
+    assert.equal(result.status, 1);
+    assert.match(result.out, /Nenhum método de teste Java encontrado sob:/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('o CI roda o check de nomes, e as pastas dele e os -Dtest= dos manifestos do repositório passam', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replace(/\r\n/g, '\n');
+  const step = /\n {6}- name: Check test names\n {8}working-directory: \.\n {8}run: node tools\/repo-checks\/check-test-names\.mjs ((?:[\w/-]+ ?)+)\n/.exec(workflow);
+  assert.ok(step, 'o job GitHub Reviewer tem o passo Check test names');
+  const roots = step[1].trim().split(' ');
+  assert.ok(roots.includes('libs'), 'libs está entre as pastas conferidas');
+  const result = checkTestNames(roots);
+  assert.ok(result.methods > 50, 'achou os testes das pastas do CI');
+  assert.ok(result.selectors > 1000, 'conferiu os manifestos');
+  assert.deepEqual(result.errors, []);
 });
 
 // --- check-skipped-tests ---
