@@ -1,0 +1,24 @@
+{
+    "issue": "DEV-0239",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Sem o expo-system-ui, o automatic não chega ao Android em build próprio",
+            "area": "apps",
+            "file": "apps/mobile/package.json",
+            "find": "\"expo-system-ui\": \"58.0.7\",",
+            "replace": "\"expo-system-ui-removido\": \"58.0.7\",",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/theme.test.tsx",
+                "-t",
+                "expo-system-ui"
+            ]
+        }
+    ]
+}
