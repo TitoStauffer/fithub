@@ -125,8 +125,8 @@ espera).
     Keycloak deixaria duas cadeias de rodadas; um `retry-interval` zero encheria o log com o Keycloak fora do ar.
   - **Correção:** `cycle(owner)` só agenda se `scheduler == owner`, no próprio `owner`; o construtor recusa intervalos
     que não são positivos.
-  - **Prevenção:** esta regra, os testes `pararEVoltarDuranteUmaRodadaNaoAbreUmaSegundaCadeia` e
-    `intervaloZeroOuNegativoERecusado` e os mutantes M4 a M7 de `mutations/DEV-0175.json`.
+  - **Prevenção:** esta regra, os testes `stoppingAndRestartingDuringARoundDoesNotOpenASecondChain` e
+    `aZeroOrNegativeIntervalIsRejected` e os mutantes M4 a M7 de `mutations/DEV-0175.json`.
 
 ## valor-com-cifrao-no-env-do-compose
 

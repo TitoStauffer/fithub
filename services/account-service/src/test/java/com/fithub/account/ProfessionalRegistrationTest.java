@@ -83,7 +83,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     RabbitTemplate rabbit;
 
     @BeforeEach
-    void keycloakDisponivel() {
+    void keycloakAvailable() {
         roles.failing.set(false);
         events.failAfterWriting.set(false);
     }
@@ -184,7 +184,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOCadastroERecusado() throws Exception {
+    void withoutATokenTheRegistrationIsRejected() throws Exception {
         mvc.perform(post("/professionals/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(PERSONAL_BODY))
@@ -195,7 +195,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadastroValidoCriaProfissionalEOrganizacaoEAtribuiOPapel() throws Exception {
+    void aValidRegistrationCreatesTheProfessionalAndTheOrganizationAndAssignsTheRole() throws Exception {
         String account = newAccount();
 
         register(account, PERSONAL_BODY)
@@ -226,7 +226,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadastroDeNutricionistaUsaOCrn() throws Exception {
+    void aNutritionistRegistrationUsesTheCrn() throws Exception {
         String account = newAccount();
 
         register(account, """
@@ -239,7 +239,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadaContaSoVeOProprioCadastro() throws Exception {
+    void eachAccountSeesOnlyItsOwnRegistration() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY).andExpect(status().isCreated());
 
@@ -255,7 +255,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaDoCadastroVemDoTokenENuncaDoCorpo() throws Exception {
+    void theRegistrationAccountComesFromTheTokenAndNeverFromTheBody() throws Exception {
         String account = newAccount();
         String other = newAccount();
 
@@ -271,7 +271,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void registroForaDoFormatoVoltaComOCampoEmProblemDetails() throws Exception {
+    void aRegistrationNumberOutsideTheFormatReturnsTheFieldInProblemDetails() throws Exception {
         String account = newAccount();
 
         register(account, """
@@ -303,7 +303,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidoRepetidoIgualDevolveOCadastroExistenteSemDuplicar() throws Exception {
+    void anIdenticalRepeatedRequestReturnsTheExistingRegistrationWithoutDuplicating() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY).andExpect(status().isCreated());
 
@@ -316,7 +316,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaJaCadastradaComOutrosDadosRecebe409() throws Exception {
+    void anAlreadyRegisteredAccountWithOtherDataGets409() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY).andExpect(status().isCreated());
 
@@ -331,7 +331,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidosSimultaneosDaMesmaContaCriamUmCadastroSo() throws Exception {
+    void simultaneousRequestsFromTheSameAccountCreateOnlyOneRegistration() throws Exception {
         String account = newAccount();
         int parallel = 8;
         List<Callable<Integer>> calls = new ArrayList<>();
@@ -354,7 +354,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void keycloakForaDoArDeixaOPapelPendenteEARetentativaAtribuiDepois() throws Exception {
+    void keycloakDownLeavesTheRolePendingAndTheRetryAssignsItLater() throws Exception {
         String account = newAccount();
         roles.failing.set(true);
 
@@ -372,7 +372,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidoRepetidoComPapelPendenteTentaAtribuirDeNovo() throws Exception {
+    void aRepeatedRequestWithPendingRoleTriesToAssignAgain() throws Exception {
         String account = newAccount();
         roles.failing.set(true);
         register(account, PERSONAL_BODY).andExpect(jsonPath("$.roleStatus").value("PENDING"));
@@ -407,7 +407,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadastroGravaOEventoNoOutboxPeloContratoComOIdDaContaESemRegistro() throws Exception {
+    void theRegistrationWritesTheEventToTheOutboxByContractWithTheAccountIdAndNoRegistrationNumber() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY)
                 .andExpect(status().isCreated())
@@ -449,7 +449,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaProfissionalComIdDiferenteDaConta() throws Exception {
+    void theDatabaseRejectsAProfessionalWithIdDifferentFromTheAccount() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY).andExpect(status().isCreated());
 
@@ -461,7 +461,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void nutricionistaViraNutritionistNoEvento() throws Exception {
+    void theNutricionistaTypeBecomesNutritionistInTheEvent() throws Exception {
         String account = newAccount();
         register(account, """
                         {"type": "NUTRITIONIST", "registrationNumber": "54321", "registrationState": "RJ"}
@@ -473,7 +473,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidoRepetidoNaoGravaOEventoDeNovo() throws Exception {
+    void aRepeatedRequestDoesNotWriteTheEventAgain() throws Exception {
         String account = newAccount();
         register(account, PERSONAL_BODY).andExpect(status().isCreated());
         register(account, PERSONAL_BODY).andExpect(status().isOk());
@@ -482,7 +482,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidosSimultaneosGravamUmEventoSo() throws Exception {
+    void simultaneousRequestsWriteOnlyOneEvent() throws Exception {
         String account = newAccount();
         List<Callable<Integer>> calls = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
@@ -499,7 +499,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadastroDesfeitoNaoDeixaNemOCadastroNemOEvento() throws Exception {
+    void aRolledBackRegistrationLeavesNeitherTheRegistrationNorTheEvent() throws Exception {
         String account = newAccount();
         events.failAfterWriting.set(true);
 
@@ -521,7 +521,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSemNomeNoPerfilRecebe400ComOCampo() throws Exception {
+    void anAccountWithoutNameInTheProfileGets400WithTheField() throws Exception {
         String account = newAccount();
 
         mvc.perform(post("/professionals/me")
@@ -534,7 +534,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventoChegaAoRabbitMqNaExchangeDoServicoComARoutingKeyDoContrato() throws Exception {
+    void theEventReachesRabbitMqOnTheServiceExchangeWithTheContractRoutingKey() throws Exception {
         // Fila só do teste, ligada à exchange do account-service antes do cadastro (o broker descarta
         // mensagem sem fila ligada). Durável porque o RabbitMQ 4 não aceita fila transitória compartilhada;
         // apagada no fim.
@@ -573,7 +573,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
 
     // Code Review do PR #199 (LOW): o CHECK do banco também recusa PERSONAL sem categoria (V3).
     @Test
-    void bancoRecusaPersonalSemCategoriaMesmoPorEscritaDireta() {
+    void theDatabaseRejectsAPersonalWithoutCategoryEvenByDirectWrite() {
         String account = newAccount();
         UUID organization = UUID.randomUUID();
         jdbc.sql("insert into organization (id, owner_account_id, created_at) values (:id, :owner, now())")

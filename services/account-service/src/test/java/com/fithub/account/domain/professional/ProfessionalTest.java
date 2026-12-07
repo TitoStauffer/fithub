@@ -19,7 +19,7 @@ class ProfessionalTest {
     private static final String ACCOUNT = "0193a1b2-0000-7000-8000-000000000001";
 
     @Test
-    void registroDoCrefNormalizaOQueFoiDigitadoEExibeComoOConselho() {
+    void aCrefNumberIsNormalizedFromWhatWasTypedAndShownLikeTheCouncil() {
         Registration registration = Registration.of(Registration.Council.CREF, " 012345 ", "g", "sp");
 
         assertThat(registration).isEqualTo(new Registration(Registration.Council.CREF, "012345", "G", "SP"));
@@ -27,7 +27,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void registroDoCrnNaoTemCategoria() {
+    void theCrnRegistrationHasNoCategory() {
         Registration registration = Registration.of(Registration.Council.CRN, "12345", " ", "RJ");
 
         assertThat(registration.category()).isNull();
@@ -37,7 +37,7 @@ class ProfessionalTest {
     @ParameterizedTest
     @ValueSource(strings = {"1234567", "12a45", "12 45", "-123", "١٢٣"})
     @NullAndEmptySource
-    void numeroForaDoFormatoERecusado(String number) {
+    void aNumberOutsideTheFormatIsRejected(String number) {
         assertThatThrownBy(() -> Registration.of(Registration.Council.CRN, number, null, "SP"))
                 .isInstanceOf(InvalidRegistrationException.class)
                 .extracting("field")
@@ -47,7 +47,7 @@ class ProfessionalTest {
     @ParameterizedTest
     @ValueSource(strings = {"XX", "S", "SPP", "BR"})
     @NullAndEmptySource
-    void ufInexistenteERecusada(String state) {
+    void anUnknownStateIsRejected(String state) {
         assertThatThrownBy(() -> Registration.of(Registration.Council.CRN, "123", null, state))
                 .isInstanceOf(InvalidRegistrationException.class)
                 .extracting("field")
@@ -57,7 +57,7 @@ class ProfessionalTest {
     @ParameterizedTest
     @ValueSource(strings = {"X", "GP", "1"})
     @NullAndEmptySource
-    void crefExigeCategoriaGouP(String category) {
+    void aCrefRequiresCategoryGOrP(String category) {
         assertThatThrownBy(() -> Registration.of(Registration.Council.CREF, "123", category, "SP"))
                 .isInstanceOf(InvalidRegistrationException.class)
                 .extracting("field")
@@ -65,7 +65,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void crnComCategoriaERecusado() {
+    void aCrnWithCategoryIsRejected() {
         assertThatThrownBy(() -> Registration.of(Registration.Council.CRN, "123", "G", "SP"))
                 .isInstanceOf(InvalidRegistrationException.class)
                 .extracting("field")
@@ -74,7 +74,7 @@ class ProfessionalTest {
 
     @ParameterizedTest
     @CsvSource({"PERSONAL,CRN,", "NUTRITIONIST,CREF,G"})
-    void tipoERegistroPrecisamSerDoMesmoConselho(
+    void typeAndRegistrationMustBelongToTheSameCouncil(
             Professional.Type type, Registration.Council council, String category) {
         Registration registration = Registration.of(council, "123", category, "SP");
 
@@ -84,7 +84,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void cadastroNovoNasceDeclaradoComPapelPendente() {
+    void aNewRegistrationIsBornDeclaredWithPendingRole() {
         Professional professional = personal("012345", "G", "SP");
 
         assertThat(professional.situation()).isEqualTo(Professional.Situation.DECLARED);
@@ -93,7 +93,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void mesmoCadastroSoComMesmoTipoEMesmoRegistro() {
+    void theSameRegistrationOnlyWithTheSameTypeAndTheSameNumber() {
         Professional professional = personal("012345", "G", "SP");
 
         assertThat(professional.sameAs(
@@ -111,7 +111,7 @@ class ProfessionalTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
-    void profissionalSemContaERecusado(String accountId) {
+    void aProfessionalWithoutAccountIsRejected(String accountId) {
         Registration registration = Registration.of(Registration.Council.CREF, "1", "G", "SP");
 
         assertThatThrownBy(() -> Professional.register(
@@ -120,14 +120,14 @@ class ProfessionalTest {
     }
 
     @Test
-    void nomeChegaSemEspacosNasPontas() {
+    void theNameArrivesTrimmed() {
         assertThat(personal("1", "G", "SP").name()).isEqualTo("Ana Teste");
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
-    void cadastroSemNomeERecusadoComOCampo(String name) {
+    void aRegistrationWithoutNameIsRejectedWithTheField(String name) {
         Registration registration = Registration.of(Registration.Council.CREF, "1", "G", "SP");
 
         assertThatThrownBy(() -> Professional.register(
@@ -138,7 +138,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void nomeAcimaDoLimiteDoContratoERecusado() {
+    void aNameAboveTheContractLimitIsRejected() {
         Registration registration = Registration.of(Registration.Council.CREF, "1", "G", "SP");
         String atLimit = "a".repeat(Professional.MAX_NAME);
 
@@ -152,13 +152,13 @@ class ProfessionalTest {
     }
 
     @Test
-    void idDoProfissionalEOSubDaConta() {
+    void theProfessionalIdIsTheAccountSub() {
         // ADR-009: o mesmo id em todos os serviços, reconhecido pelo token.
         assertThat(personal("1", "G", "SP").id()).isEqualTo(UUID.fromString(ACCOUNT));
     }
 
     @Test
-    void contaForaDoFormatoUuidERecusada() {
+    void anAccountOutsideTheUuidFormatIsRejected() {
         Registration registration = Registration.of(Registration.Council.CREF, "1", "G", "SP");
 
         assertThatThrownBy(() -> Professional.register(
@@ -168,7 +168,7 @@ class ProfessionalTest {
     }
 
     @Test
-    void profissionalComIdDiferenteDaContaERecusado() {
+    void aProfessionalWithIdDifferentFromTheAccountIsRejected() {
         Professional professional = personal("1", "G", "SP");
 
         assertThatThrownBy(() -> new Professional(

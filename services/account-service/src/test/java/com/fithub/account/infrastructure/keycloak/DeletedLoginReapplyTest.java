@@ -146,7 +146,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void depoisDeUmaRestauracaoOExpurgoReapagaCadaLoginDaListaEApagaOMarcador() {
+    void afterARestoreThePurgeDeletesEachLoginOnTheListAgainAndRemovesTheMarker() {
         UUID first = listed(Instant.now().minus(Duration.ofDays(2)));
         UUID second = listed(Instant.now().minus(Duration.ofDays(1)));
         restored();
@@ -160,7 +160,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semRestauracaoNenhumLoginEReapagado() {
+    void withoutARestoreNoLoginIsDeletedAgain() {
         listed(Instant.now().minus(Duration.ofDays(1)));
 
         scheduler.purge();
@@ -169,7 +169,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void falhaDoKeycloakMantemOMarcadorEOProximoCicloReapagaDeNovo() {
+    void aKeycloakFailureKeepsTheMarkerAndTheNextCycleDeletesAgain() {
         UUID id = listed(Instant.now().minus(Duration.ofDays(1)));
         restored();
         logins.failuresLeft.set(1);
@@ -188,7 +188,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     // produção, 100 ms aqui), não em 6 h.
     // Quando a reaplicação passa (o marcador sai), o intervalo volta a ser o do expurgo.
     @Test
-    void rodadaQueFalhaETentadaDeNovoEmMinutosEAQueDaCertoVoltaAoIntervaloDoExpurgo() {
+    void aFailingRoundIsRetriedInMinutesAndASuccessfulOneReturnsToThePurgeInterval() {
         UUID id = listed(Instant.now().minus(Duration.ofDays(1)));
         restored();
         logins.failuresLeft.set(1);
@@ -204,7 +204,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     // DEV-0175: com o agendador rodando, a rodada que falha é agendada de novo pelo intervalo curto: duas falhas do
     // Keycloak seguidas e o login sai em menos de 10 s, não em 6 h.
     @Test
-    void comOAgendadorRodandoAFalhaETentadaDeNovoLogo() throws InterruptedException {
+    void withTheSchedulerRunningTheFailureIsRetriedSoon() throws InterruptedException {
         scheduler.stop();
         UUID id = listed(Instant.now().minus(Duration.ofDays(1)));
         restored();
@@ -226,7 +226,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     // DEV-0175 (Code Review do PR #351): parar e voltar o serviço enquanto uma rodada espera o Keycloak não abre uma
     // segunda cadeia de rodadas no executor novo: quando a rodada antiga termina, ela não agenda nada.
     @Test
-    void pararEVoltarDuranteUmaRodadaNaoAbreUmaSegundaCadeia() throws InterruptedException {
+    void stoppingAndRestartingDuringARoundDoesNotOpenASecondChain() throws InterruptedException {
         scheduler.stop();
         UUID id = listed(Instant.now().minus(Duration.ofDays(1)));
         restored();
@@ -262,7 +262,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     // DEV-0175 (Code Review do PR #351): intervalo zero ou negativo é recusado na subida, em vez de virar repetição sem
     // espera.
     @Test
-    void intervaloZeroOuNegativoERecusado() {
+    void aZeroOrNegativeIntervalIsRejected() {
         assertThatThrownBy(() -> new DeletedLoginPurgeScheduler(null, Duration.ZERO, Duration.ofMinutes(1)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("purge-interval");
@@ -276,14 +276,14 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
 
     // DEV-0175: sem restauração, a rodada usa o intervalo do expurgo.
     @Test
-    void semRestauracaoAProximaRodadaEDaquiASeisHoras() {
+    void withoutARestoreTheNextRunIsInSixHours() {
         listed(Instant.now().minus(Duration.ofDays(1)));
 
         assertThat(scheduler.runOnce()).isEqualTo(Duration.ofHours(6));
     }
 
     @Test
-    void expurgoTiraDaListaSoQuemFoiApagadoHaMaisDe30Dias() {
+    void thePurgeRemovesFromTheListOnlyThoseDeletedMoreThan30DaysAgo() {
         Instant now = Instant.now();
         UUID old = listed(now.minus(Duration.ofDays(30)).minus(Duration.ofMinutes(1)));
         UUID recent = listed(now.minus(Duration.ofDays(30)).plus(Duration.ofMinutes(1)));
@@ -295,7 +295,7 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void gravarDeNovoOMesmoIdMantemUmaLinhaComADataMaisRecente() {
+    void writingTheSameIdAgainKeepsOneRowWithTheLatestDate() {
         UUID id = UUID.randomUUID();
         Instant recent = Instant.now().minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MILLIS);
 

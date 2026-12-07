@@ -52,8 +52,9 @@ Resumo; o detalhe está no ENGENHARIA.md.
 - Mudança de esquema só por migration versionada. Preserve compatibilidade de
   API e de eventos; mudança incompatível de evento gera nova versão.
 - **Idioma no código:** identificadores (classes, métodos, variáveis, tabelas,
-  endpoints) em inglês. Comentários em português. Mensagens exibidas ao
-  usuário em português.
+  endpoints) em inglês, inclusive o nome dos métodos de teste Java (camelCase,
+  sem sublinhado; DEV-0243). Comentários e descrições de teste da web e do app
+  (`it('...')`) em português. Mensagens exibidas ao usuário em português.
 - **Formatação e lint** são de ferramenta, não de opinião: Spotless
   (palantir-java-format) e Checkstyle no Java, ESLint e Prettier nos
   workspaces TypeScript. O CI reprova código fora do padrão. Antes do commit,
