@@ -74,7 +74,7 @@ class FoodRestrictionTest {
     }
 
     @Test
-    void soAlergiaEIntoleranciaAlertam() {
+    void onlyAllergyAndIntoleranceAlert() {
         assertThat(FoodRestriction.Kind.ALLERGY.alerts()).isTrue();
         assertThat(FoodRestriction.Kind.INTOLERANCE.alerts()).isTrue();
         assertThat(FoodRestriction.Kind.PREFERENCE.alerts()).isFalse();
