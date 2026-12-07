@@ -89,7 +89,7 @@ os próprios dados com ids novos e lê de novo.
 
 - **Validação local:** build completo da DEV-0113 (#105), antes do PR · **PR:** o da DEV-0113
   - **Impacto:** o `SubscriptionMetricsTest` apagava todos os profissionais. Os eventos de cadastro gravados no outbox
-    por outra classe ficaram órfãos, e o `ProfessionalRegistrationTest.cadastroDesfeitoNaoDeixaNemOCadastroNemOEvento`,
+    por outra classe ficaram órfãos, e o `ProfessionalRegistrationTest.aRolledBackRegistrationLeavesNeitherTheRegistrationNorTheEvent`,
     que conta evento órfão do último minuto, falhou.
   - **Correção:** o teste das métricas confere o acréscimo, sem apagar nada, como os das outras métricas.
   - **Prevenção:** esta regra.

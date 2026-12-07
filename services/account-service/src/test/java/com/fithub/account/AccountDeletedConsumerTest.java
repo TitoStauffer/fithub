@@ -146,7 +146,7 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSoDeClienteTemOLoginApagadoUmaVezMesmoComReentrega() throws Exception {
+    void aClientOnlyAccountHasTheLoginDeletedOnceEvenWithRedelivery() throws Exception {
         UUID client = UUID.randomUUID();
         String eventId = UUID.randomUUID().toString();
 
@@ -174,7 +174,7 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaQueTambemEDeProfissionalMantemOLogin() throws Exception {
+    void anAccountThatIsAlsoAProfessionalKeepsTheLogin() throws Exception {
         UUID account = UUID.randomUUID();
         mvc.perform(post("/professionals/me")
                         .header("Authorization", "Bearer conta-" + account)
@@ -194,7 +194,7 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void falhaDoKeycloakVoltaParaAFilaEOLoginSaiNaRetentativa() throws Exception {
+    void aKeycloakFailureGoesBackToTheQueueAndTheLoginIsDeletedOnRetry() throws Exception {
         UUID client = UUID.randomUUID();
         String eventId = UUID.randomUUID().toString();
         logins.failuresLeft.set(1);

@@ -24,7 +24,7 @@ class SubscriptionMigrationTest extends ServiceIntegrationTest {
     DataSource dataSource;
 
     @Test
-    void cadastrosAnterioresGanhamOTesteDe14Dias() {
+    void earlierRegistrationsGetThe14DayTrial() {
         String schema =
                 "migracao_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         Flyway.configure()

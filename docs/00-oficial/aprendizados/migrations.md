@@ -14,7 +14,7 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
 - **Revisão:** Code Review do PR #199, no SHA `58383ec` (LOW: `ck_professional_council` aceitava PERSONAL sem categoria) — DEV-0029 (#21) · **PR:** #201 (correção, DEV-0030) e #202 (registro do aprendizado, pedido no Code Review do #201)
   - **Impacto:** o banco aceitava um personal sem a categoria do CREF. O domínio recusava antes, então não havia dado errado, mas qualquer escrita fora do domínio (script, migration, correção manual) passaria.
   - **Correção:** a V3 do account-service refez o CHECK com `registration_category is not null and registration_category in ('G', 'P')`.
-  - **Prevenção:** o teste `bancoRecusaPersonalSemCategoriaMesmoPorEscritaDireta` grava direto na tabela e espera a recusa; o mutante M5 de `mutations/DEV-0030.json` volta o CHECK antigo e é derrubado.
+  - **Prevenção:** o teste `theDatabaseRejectsAPersonalWithoutCategoryEvenByDirectWrite` grava direto na tabela e espera a recusa; o mutante M5 de `mutations/DEV-0030.json` volta o CHECK antigo e é derrubado.
 - **Revisão:** Code Review do PR #228 em 23/11/2026 (MEDIUM) — DEV-0045 (#37) · **PR:** #228
   - **Impacto:** a faixa das dobras cutâneas (1 a 80 mm, 1 casa decimal) não tinha teste nem no domínio nem nas
     CHECKs novas da V9 (`ck_body_assessment_skinfolds` e `ck_body_assessment_skinfolds_presential`), e o PR citava

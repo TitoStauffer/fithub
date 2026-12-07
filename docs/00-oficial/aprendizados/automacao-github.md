@@ -135,6 +135,10 @@ confirmável se uma nota ligada pelo `context-map.json` citar esse código. Sem 
   - **Impacto:** o PR afirmava que o termo de consentimento é idêntico ao `ConsentTerms.CURRENT_TEXT`, mas nenhuma nota citava o arquivo; o critério ficou sem evidência no trilho leve, onde o Code Review é a única conferência.
   - **Correção:** o `termo-de-consentimento.md` cita o `ConsentTerms.java` por link relativo.
   - **Prevenção:** documento do vault que afirma igualdade com código cita esse código por link relativo.
+- **Revisão:** https://github.com/TitoStauffer/fithub/pull/566#issuecomment-7486990786 (INCONCLUSIVE duas vezes, um LOW) — DEV-0243 (#449) · **PR:** #566
+  - **Impacto:** o PR afirmava que todo método de teste do account-service estava em inglês e que os manifestos continuavam válidos, mas o bot só via as 8 classes alteradas; no trilho leve, os critérios ficaram sem evidência. O LOW: `theNutricionistaType...` manteve uma palavra em português, que a varredura (duas palavras em português por nome) não pegou.
+  - **Correção:** citar as classes fora do diff numa nota alterada não bastou: na segunda rodada o orçamento de contexto cortou cinco delas. O check [check-test-names.mjs](../../../tools/repo-checks/check-test-names.mjs) (DEV-0296, PR #570) passou a conferir no CI os nomes de teste das pastas do passo `Check test names` e o `-Dtest=` de todos os manifestos; este PR acrescenta `services/account-service` ao passo. O método `theNutricionistaType...` virou `theNutritionistTypeBecomesNutritionistInTheEvent`.
+  - **Prevenção:** afirmação sobre um diretório inteiro ou sobre todos os manifestos se prova com uma verificação do CI, não com citações (que o orçamento de contexto corta); a lista de palavras do check pega a palavra em português sozinha.
 
 ## aprovacao-vale-so-para-o-head
 

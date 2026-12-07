@@ -60,7 +60,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void personalRecebeSoOPapelPersonal() {
+    void aPersonalGetsOnlyThePersonalRole() {
         expectToken();
         expectRole("personal", "{\"id\": \"id-personal\", \"name\": \"personal\"}");
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER + "/role-mappings/realm"))
@@ -75,7 +75,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void nutricionistaRecebeSoOPapelNutritionist() {
+    void aNutritionistGetsOnlyTheNutritionistRole() {
         expectToken();
         expectRole("nutritionist", "{\"id\": \"id-nutri\", \"name\": \"nutritionist\"}");
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER + "/role-mappings/realm"))
@@ -88,7 +88,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void papelDevolvidoComOutroNomeNaoEAtribuido() {
+    void aRoleReturnedWithAnotherNameIsNotAssigned() {
         expectToken();
         // Resposta adulterada ou configuração errada: o Keycloak devolve o admin no lugar do personal.
         expectRole("personal", "{\"id\": \"id-admin\", \"name\": \"admin\"}");
@@ -100,14 +100,14 @@ class KeycloakProfessionalRolesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"../roles/admin", "abc", "0fc78876-f97e-4479-bea9-3759453619c1/role-mappings", ""})
-    void contaQueNaoEUmUuidNaoChegaAoKeycloak(String accountId) {
+    void anAccountThatIsNotAUuidNeverReachesKeycloak(String accountId) {
         assertThatThrownBy(() -> roles.assign(accountId, Professional.Type.PERSONAL))
                 .isInstanceOf(IllegalArgumentException.class);
         keycloak.verify();
     }
 
     @Test
-    void tokenRecusadoFalhaSemAtribuir() {
+    void aRejectedTokenFailsWithoutAssigning() {
         keycloak.expect(requestTo(BASE + "/realms/fithub/protocol/openid-connect/token"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
@@ -117,7 +117,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void erroDoKeycloakNaAtribuicaoViraExcecao() {
+    void aKeycloakErrorOnAssignmentBecomesAnException() {
         expectToken();
         expectRole("personal", "{\"id\": \"id-personal\", \"name\": \"personal\"}");
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER + "/role-mappings/realm"))
@@ -129,7 +129,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void excluirApagaOUsuarioDaContaNoRealm() {
+    void deleteRemovesTheAccountUserFromTheRealm() {
         expectToken();
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
                 .andExpect(method(HttpMethod.DELETE))
@@ -142,7 +142,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void usuarioQueJaNaoExisteContaComoApagado() {
+    void aUserThatNoLongerExistsCountsAsDeleted() {
         expectToken();
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
                 .andExpect(method(HttpMethod.DELETE))
@@ -154,7 +154,7 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
-    void falhaDoKeycloakNaExclusaoSobeParaOConsumoTentarDeNovo() {
+    void aKeycloakFailureOnDeletionBubblesUpSoTheConsumerRetries() {
         expectToken();
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
                 .andExpect(method(HttpMethod.DELETE))

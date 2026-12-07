@@ -326,7 +326,7 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semCadastroDeProfissional404ESemToken401() throws Exception {
+    void withoutProfessionalRegistrationReturns404AndWithoutTokenReturns401() throws Exception {
         mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + UUID.randomUUID()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Esta conta ainda não tem cadastro de profissional."));

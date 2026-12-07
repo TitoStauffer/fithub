@@ -33,14 +33,14 @@ class ClientEventsListenerGuardsTest {
     }
 
     @Test
-    void routingKeyDeOutroEventoERecusadaSemReentrega() {
+    void aRoutingKeyOfAnotherEventIsRejectedWithoutRedelivery() {
         assertRejected(
                 "client.client-updated.v1",
                 "{\"clientId\": \"" + UUID.randomUUID() + "\", \"occurredAt\": \"2026-11-25T12:00:00Z\"}");
     }
 
     @Test
-    void campoObrigatorioAusenteERecusadoSemReentrega() {
+    void aMissingRequiredFieldIsRejectedWithoutRedelivery() {
         String key = ClientEventsListener.ACCOUNT_DELETED;
         assertRejected(key, "{\"occurredAt\": \"2026-11-25T12:00:00Z\"}");
         assertRejected(key, "{\"clientId\": \"" + UUID.randomUUID() + "\"}");
