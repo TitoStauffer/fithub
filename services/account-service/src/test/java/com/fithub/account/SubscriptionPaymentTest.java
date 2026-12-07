@@ -396,7 +396,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     // DEV-0247: com a linha travada por outra transação (como a republicação dos limites), o pagamento e o estorno
     // esperam, e o evento deles sai com o instante de depois da espera: mais novo que o da republicação.
     // "Igual ou depois" da soltura da trava: no Windows, o relógio da JVM tem resolução grossa, e o instante do evento
-    // pode cair no mesmo tique (DEV-0293). A republicação gravou antes da soltura, então isso já prova que ele é mais novo.
+    // pode cair no mesmo tique (DEV-0293). A republicação gravou antes da soltura, então isso já prova que é mais novo.
     @Test
     void aPaymentAndARefundThatWaitForTheRowWriteANewerEvent() throws Exception {
         String account = registered();
