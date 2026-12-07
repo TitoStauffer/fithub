@@ -183,6 +183,26 @@
         },
         {
             "id": "M10",
+            "description": "A escolha do histórico aceita nulo no banco",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V24__historico_de_treinos_no_aceite.sql",
+            "find": "boolean not null default true;",
+            "replace": "boolean default true;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
             "description": "O botão de aceitar libera o convite de personal sem a escolha",
             "area": "apps",
             "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
@@ -199,7 +219,7 @@
             ]
         },
         {
-            "id": "M11",
+            "id": "M12",
             "description": "O aceite do nutricionista manda a escolha do histórico",
             "area": "apps",
             "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
@@ -216,7 +236,7 @@
             ]
         },
         {
-            "id": "M12",
+            "id": "M13",
             "description": "O convite de personal não mostra a escolha do histórico",
             "area": "apps",
             "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
