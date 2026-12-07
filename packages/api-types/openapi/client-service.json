@@ -16,9 +16,13 @@
             "description" : "Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName.",
             "type" : [ "boolean", "null" ]
           },
+          "shareTrainingHistory" : {
+            "description" : "Se o personal vê as sessões e os recordes de antes do vínculo (DEV-0228). Obrigatório no convite de personal (400 sem ele); ignorado no de nutricionista.",
+            "type" : [ "boolean", "null" ]
+          },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
-            "example" : "v3",
+            "example" : "v4",
             "type" : "string"
           },
           "token" : {
@@ -392,6 +396,10 @@
             "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
             "type" : "string"
           },
+          "sharesTrainingHistory" : {
+            "description" : "Se o personal vê os treinos e os recordes de antes do vínculo, escolhido no aceite (DEV-0228); sempre falso no vínculo com nutricionista.",
+            "type" : "boolean"
+          },
           "startedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -412,7 +420,7 @@
           },
           "consentVersion" : {
             "description" : "Versão do último termo de consentimento aceito no vínculo.",
-            "example" : "v3",
+            "example" : "v4",
             "type" : "string"
           },
           "endedAt" : {
@@ -1016,7 +1024,7 @@
           },
           "termsVersion" : {
             "description" : "Versão do termo que a tela mostrou.",
-            "example" : "v3",
+            "example" : "v4",
             "type" : "string"
           }
         },

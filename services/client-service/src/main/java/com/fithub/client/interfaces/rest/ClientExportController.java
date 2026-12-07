@@ -67,6 +67,11 @@ class ClientExportController {
             @Schema(description = "Último dia do acompanhamento (DEV-0224), no calendário de America/Sao_Paulo.")
             LocalDate followUpUntil,
 
+            @Schema(
+                    description = "Se o personal vê os treinos e os recordes de antes do vínculo, escolhido no aceite"
+                            + " (DEV-0228); sempre falso no vínculo com nutricionista.")
+            boolean sharesTrainingHistory,
+
             Instant endedAt,
             Link.Party endedBy,
             ConsentExport consent) {
@@ -81,6 +86,7 @@ class ClientExportController {
                     link.status(),
                     link.startedAt(),
                     link.followUpUntil(),
+                    link.sharesTrainingHistory(),
                     link.endedAt(),
                     link.endedBy(),
                     found.consent().map(ConsentExport::of).orElse(null));

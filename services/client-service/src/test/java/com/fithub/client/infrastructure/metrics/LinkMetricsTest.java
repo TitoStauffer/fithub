@@ -86,9 +86,10 @@ class LinkMetricsTest extends ServiceIntegrationTest {
     private void link(UUID professional, String type, String status, int followUpInDays) {
         boolean ended = status.equals("ENDED");
         jdbc.sql("insert into client_link (id, client_id, professional_id, professional_type, status, started_at,"
-                        + " ended_at, ended_by, follow_up_until) values (?, ?, ?, ?, ?, now() - interval '10 days', "
+                        + " ended_at, ended_by, follow_up_until, shares_training_history) values (?, ?, ?, ?, ?, now() - interval '10 days', "
                         + (ended ? "now(), 'CLIENT'" : "null, null")
-                        + ", (now() at time zone 'America/Sao_Paulo')::date + " + followUpInDays + ")")
+                        + ", (now() at time zone 'America/Sao_Paulo')::date + " + followUpInDays + ", "
+                        + type.equals("PERSONAL_TRAINER") + ")")
                 .params(UUID.randomUUID(), UUID.randomUUID(), professional, type, status)
                 .update();
     }

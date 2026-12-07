@@ -16,7 +16,8 @@ class LinkTest {
     private static final UUID PROFESSIONAL = UUID.randomUUID();
 
     private static Link active() {
-        return Link.start(UUID.randomUUID(), CLIENT, PROFESSIONAL, ProfessionalType.PERSONAL_TRAINER, null, NOW, 3);
+        return Link.start(
+                UUID.randomUUID(), CLIENT, PROFESSIONAL, ProfessionalType.PERSONAL_TRAINER, null, NOW, 3, true);
     }
 
     /** O dia do aceite dos testes (23/11/2026 em São Paulo) e a data de um vínculo de 3 meses. */
@@ -35,7 +36,8 @@ class LinkTest {
                 ProfessionalType.PERSONAL_TRAINER,
                 null,
                 Instant.parse("2026-11-24T02:00:00Z"),
-                1);
+                1,
+                true);
         assertThat(lateNight.followUpUntil()).isEqualTo(LocalDate.of(2026, 12, 23));
     }
 
@@ -133,14 +135,36 @@ class LinkTest {
                         NOW,
                         null,
                         null,
-                        UNTIL))
+                        UNTIL,
+                        false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void ninguemSeVinculaASiMesmo() {
-        assertThatThrownBy(() ->
-                        Link.start(UUID.randomUUID(), CLIENT, CLIENT, ProfessionalType.NUTRITIONIST, null, NOW, 3))
+        assertThatThrownBy(() -> Link.start(
+                        UUID.randomUUID(), CLIENT, CLIENT, ProfessionalType.NUTRITIONIST, null, NOW, 3, false))
                 .isInstanceOf(LinkRuleException.class);
+    }
+
+    @Test
+    void onlyTheLinkWithAPersonalSharesTheTrainingHistory() {
+        assertThatThrownBy(() -> Link.start(
+                        UUID.randomUUID(), CLIENT, PROFESSIONAL, ProfessionalType.NUTRITIONIST, null, NOW, 3, true))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(Link.start(
+                                UUID.randomUUID(),
+                                CLIENT,
+                                PROFESSIONAL,
+                                ProfessionalType.PERSONAL_TRAINER,
+                                null,
+                                NOW,
+                                3,
+                                true)
+                        .end(Link.Party.CLIENT, NOW)
+                        .sharesTrainingHistory())
+                .isTrue();
+        assertThat(active().renew(UNTIL.plusDays(1), UNTIL).sharesTrainingHistory())
+                .isTrue();
     }
 }

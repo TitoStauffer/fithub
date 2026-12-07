@@ -64,6 +64,7 @@ class OutboxLinkEvents implements LinkEvents {
             String professionalType,
             List<String> consentScope,
             LocalDate followUpUntil,
+            boolean sharesTrainingHistory,
             Instant occurredAt) {}
 
     /** Payload v1 do VinculoEncerrado. */
@@ -95,6 +96,7 @@ class OutboxLinkEvents implements LinkEvents {
                         link.type().contractValue(),
                         consentScope.stream().map(OutboxLinkEvents::scopeOf).toList(),
                         link.followUpUntil(),
+                        link.sharesTrainingHistory(),
                         link.startedAt()));
         entitlementOf(link.clientId());
     }

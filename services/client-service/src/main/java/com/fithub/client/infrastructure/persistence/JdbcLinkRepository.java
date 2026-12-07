@@ -31,7 +31,7 @@ class JdbcLinkRepository implements LinkRepository {
 
     private static final String COLUMNS =
             "id, client_id, professional_id, professional_type, status, invitation_id, started_at, ended_at, ended_by,"
-                    + " follow_up_until";
+                    + " follow_up_until, shares_training_history";
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -227,9 +227,9 @@ class JdbcLinkRepository implements LinkRepository {
         try {
             jdbc.sql("""
                             insert into client_link (id, client_id, professional_id, professional_type, status,
-                                invitation_id, started_at, follow_up_until)
+                                invitation_id, started_at, follow_up_until, shares_training_history)
                             values (:id, :clientId, :professionalId, :type, :status, :invitationId, :startedAt,
-                                :followUpUntil)
+                                :followUpUntil, :sharesTrainingHistory)
                             """)
                     .param("id", link.id())
                     .param("clientId", link.clientId())
@@ -239,6 +239,7 @@ class JdbcLinkRepository implements LinkRepository {
                     .param("invitationId", link.invitationId())
                     .param("startedAt", Timestamp.from(link.startedAt()))
                     .param("followUpUntil", link.followUpUntil())
+                    .param("sharesTrainingHistory", link.sharesTrainingHistory())
                     .update();
         } catch (DuplicateKeyException duplicate) {
             // O índice parcial ux_client_link_active_type recusou: outro aceite do mesmo tipo ganhou a corrida.
@@ -276,6 +277,7 @@ class JdbcLinkRepository implements LinkRepository {
                 row.getTimestamp("started_at").toInstant(),
                 endedAt == null ? null : endedAt.toInstant(),
                 endedBy == null ? null : Link.Party.valueOf(endedBy),
-                row.getObject("follow_up_until", LocalDate.class));
+                row.getObject("follow_up_until", LocalDate.class),
+                row.getBoolean("shares_training_history"));
     }
 }

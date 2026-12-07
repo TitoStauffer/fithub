@@ -485,9 +485,11 @@ export interface components {
             consent?: boolean;
             /** @description Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName. */
             replaceCurrent?: boolean | null;
+            /** @description Se o personal vê as sessões e os recordes de antes do vínculo (DEV-0228). Obrigatório no convite de personal (400 sem ele); ignorado no de nutricionista. */
+            shareTrainingHistory?: boolean | null;
             /**
              * @description Versão do termo que a tela mostrou.
-             * @example v3
+             * @example v4
              */
             termsVersion?: string;
             token?: string | null;
@@ -652,6 +654,8 @@ export interface components {
             professionalName?: string;
             /** @enum {string} */
             professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
+            /** @description Se o personal vê os treinos e os recordes de antes do vínculo, escolhido no aceite (DEV-0228); sempre falso no vínculo com nutricionista. */
+            sharesTrainingHistory?: boolean;
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */
@@ -663,7 +667,7 @@ export interface components {
             consentOutdated?: boolean;
             /**
              * @description Versão do último termo de consentimento aceito no vínculo.
-             * @example v3
+             * @example v4
              */
             consentVersion?: string;
             /** Format: date-time */
@@ -966,7 +970,7 @@ export interface components {
             consent?: boolean;
             /**
              * @description Versão do termo que a tela mostrou.
-             * @example v3
+             * @example v4
              */
             termsVersion?: string;
         };

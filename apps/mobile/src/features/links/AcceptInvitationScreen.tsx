@@ -6,6 +6,7 @@ import { messageOf } from '../profile/profileApi';
 import { monthsLabel } from './followUp';
 import { PROFESSIONAL_LABELS, SHARED_DATA_LABELS, type LinksApi } from './linksApi';
 import { RegistrationBadge } from './RegistrationBadge';
+import { TrainingHistoryChoice } from './TrainingHistoryChoice';
 
 type Target = { token: string } | { code: string };
 
@@ -35,6 +36,8 @@ export function AcceptInvitationScreen({
     const [target, setTarget] = useState<Target | undefined>(token ? { token } : undefined);
     const [preview, setPreview] = useState<InvitationPreview>();
     const [agreed, setAgreed] = useState(false);
+    // No convite de personal, a escolha do histórico de treinos (DEV-0228); nenhuma vem marcada.
+    const [shareHistory, setShareHistory] = useState<boolean>();
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
@@ -68,6 +71,9 @@ export function AcceptInvitationScreen({
                 consent: true,
                 termsVersion: preview.termsVersion,
                 ...(replaceCurrent ? { replaceCurrent: true } : {}),
+                ...(preview.professionalType === 'PERSONAL_TRAINER'
+                    ? { shareTrainingHistory: shareHistory }
+                    : {}),
             });
             onDone(true);
         } catch (failure) {
@@ -119,6 +125,9 @@ export function AcceptInvitationScreen({
         );
     }
 
+    const personal = preview.professionalType === 'PERSONAL_TRAINER';
+    const ready = agreed && (!personal || shareHistory !== undefined);
+
     return (
         <Screen title={`${preview.professionalName} quer acompanhar você`}>
             <Text color="textSecondary">{PROFESSIONAL_LABELS[preview.professionalType ?? ''] ?? ''}</Text>
@@ -136,6 +145,13 @@ export function AcceptInvitationScreen({
                     <Text key={item}>• {SHARED_DATA_LABELS[item] ?? item}</Text>
                 ))}
             </Card>
+            {personal ? (
+                <TrainingHistoryChoice
+                    professionalName={preview.professionalName ?? 'O personal'}
+                    selected={shareHistory}
+                    onSelect={setShareHistory}
+                />
+            ) : null}
             {preview.followUpMonths ? (
                 <Text variant="bodyStrong">
                     Acompanhamento de {monthsLabel(preview.followUpMonths)} a partir de hoje. Depois disso, o
@@ -163,7 +179,7 @@ export function AcceptInvitationScreen({
                         Ao trocar, {current} perde o acesso aos seus dados na hora e o vínculo com {current}{' '}
                         se encerra. Você continua com todo o seu histórico.
                     </Text>
-                    <Button variant="primary" disabled={!agreed || busy} onPress={() => void accept(true)}>
+                    <Button variant="primary" disabled={!ready || busy} onPress={() => void accept(true)}>
                         {preview.professionalType === 'NUTRITIONIST'
                             ? 'Trocar de nutricionista'
                             : 'Trocar de personal'}
@@ -174,7 +190,7 @@ export function AcceptInvitationScreen({
                 </Card>
             ) : null}
             {error ? <Alert>{error}</Alert> : null}
-            <Button variant="primary" disabled={!agreed || busy} onPress={() => void accept()}>
+            <Button variant="primary" disabled={!ready || busy} onPress={() => void accept()}>
                 {busy ? 'Aceitando…' : 'Aceitar'}
             </Button>
             <Button variant="quiet" onPress={() => onDone(false)}>

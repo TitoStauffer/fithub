@@ -262,9 +262,10 @@ async function linkClient(clientToken, professionalToken) {
     [200],
   );
   const termsVersion = preview.json.termsVersion;
+  // No convite de personal, a escolha do histórico de treinos é obrigatória (DEV-0228); no de nutricionista, ignorada.
   await until(
     'aceite do vínculo',
-    () => call('POST', '/api/client/links', { token: clientToken, body: { code, consent: true, termsVersion } }),
+    () => call('POST', '/api/client/links', { token: clientToken, body: { code, consent: true, termsVersion, shareTrainingHistory: true } }),
     [201],
   );
   log(`cliente vinculado a ${claims(professionalToken).email}`);

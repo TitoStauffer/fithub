@@ -155,6 +155,11 @@ class ClientExportTest extends ServiceIntegrationTest {
                         .value("ACTIVE"))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].followUpUntil")
                         .value("2027-02-23"))
+                // A escolha do histórico de treinos no aceite (DEV-0228) é decisão do titular e sai na exportação.
+                .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].sharesTrainingHistory")
+                        .value(true))
+                .andExpect(jsonPath("$.links[?(@.professionalName == 'Nina Nutri')].sharesTrainingHistory")
+                        .value(false))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].consent.scope.length()")
                         .value(4))
                 .andExpect(jsonPath("$.healthReads.length()").value(1))
