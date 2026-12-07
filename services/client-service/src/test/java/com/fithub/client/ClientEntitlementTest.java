@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fithub.client.application.ClientEntitlements;
 import com.fithub.client.application.RecordProfessional;
+import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -144,7 +146,10 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan").value("FREE"))
-                .andExpect(jsonPath("$.reason").doesNotExist())
+                // Chave ausente, não nula: o contrato declara reason e plusUntil só como opcionais (Code Review do
+                // #583).
+                .andExpect(jsonPath("$").value(Matchers.not(Matchers.hasKey("reason"))))
+                .andExpect(jsonPath("$").value(Matchers.not(Matchers.hasKey("plusUntil"))))
                 .andExpect(jsonPath("$.linkedUntil").value(Matchers.nullValue()));
         mvc.perform(get("/clients/me/entitlement")).andExpect(status().isUnauthorized());
     }
@@ -158,16 +163,29 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         assertThat((Boolean) JsonPath.read(event, "$.linked")).isTrue();
         assertThat((String) JsonPath.read(event, "$.linkedUntil"))
                 .isEqualTo(followUpOf(linkId).toString());
-        assertThat(event).doesNotContain("plusUntil");
+        // O vínculo ativo já leva os 30 dias de Plus depois do fim do acompanhamento: o vencimento não gera evento.
+        assertThat((String) JsonPath.read(event, "$.plusUntil"))
+                .isEqualTo(plusAfterFollowUp(followUpOf(linkId)).toString());
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
                 .andExpect(jsonPath("$.plan").value("PLUS"))
                 .andExpect(jsonPath("$.reason").value("LINKED"))
-                .andExpect(jsonPath("$.linkedUntil").value(followUpOf(linkId).toString()));
+                .andExpect(jsonPath("$.linkedUntil").value(followUpOf(linkId).toString()))
+                .andExpect(jsonPath("$.plusUntil")
+                        .value(plusAfterFollowUp(followUpOf(linkId)).toString()));
     }
 
-    // Com personal e nutricionista, o direito segue o vínculo que sobra; sem nenhum, volta ao grátis.
+    /** 30 dias depois do fim do último dia de acompanhamento (meia-noite seguinte em São Paulo). */
+    private static Instant plusAfterFollowUp(LocalDate followUpUntil) {
+        return followUpUntil
+                .plusDays(31)
+                .atStartOfDay(ZoneId.of("America/Sao_Paulo"))
+                .toInstant();
+    }
+
+    // Com personal e nutricionista, o direito segue o vínculo que sobra; sem nenhum, ganha 30 dias de Plus a partir do
+    // encerramento (DEV-0236). O encerrado antes do fim do acompanhamento conta do encerramento, não da data.
     @Test
-    void endingLinksKeepsThePlusWhileAnotherLinkRemainsAndThenFallsToFree() throws Exception {
+    void endingLinksKeepsThePlusWhileAnotherLinkRemainsAndThenGivesThirtyDaysOfPlus() throws Exception {
         String client = client();
         String personalLink = link(client, professional(ProfessionalType.PERSONAL_TRAINER));
         String nutritionistLink = link(client, professional(ProfessionalType.NUTRITIONIST));
@@ -188,8 +206,42 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         String afterLast = lastEntitlement(client);
         assertThat((Boolean) JsonPath.read(afterLast, "$.linked")).isFalse();
         assertThat(afterLast).doesNotContain("linkedUntil");
+        Instant plusUntil = clock.instant().plus(ClientEntitlement.PLUS_AFTER_LINK);
+        assertThat((String) JsonPath.read(afterLast, "$.plusUntil")).isEqualTo(plusUntil.toString());
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
-                .andExpect(jsonPath("$.plan").value("FREE"));
+                .andExpect(jsonPath("$.plan").value("PLUS"))
+                .andExpect(jsonPath("$.reason").value("AFTER_LINK"))
+                .andExpect(jsonPath("$.plusUntil").value(plusUntil.toString()));
+    }
+
+    // Depois dos 30 dias, o cliente fica no grátis; o vínculo mais tardio entre os que terminaram é o que vale.
+    @Test
+    void afterTheThirtyDaysOfTheLatestLinkTheClientIsFree() throws Exception {
+        String client = client();
+        String older = link(client, professional(ProfessionalType.PERSONAL_TRAINER));
+        String later = link(client, professional(ProfessionalType.NUTRITIONIST));
+        endedAt(older, clock.instant().minus(ClientEntitlement.PLUS_AFTER_LINK).minusSeconds(7200));
+        endedAt(later, clock.instant().minus(ClientEntitlement.PLUS_AFTER_LINK).plusSeconds(3600));
+
+        mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
+                .andExpect(jsonPath("$.plan").value("PLUS"))
+                .andExpect(jsonPath("$.reason").value("AFTER_LINK"))
+                .andExpect(jsonPath("$.plusUntil")
+                        .value(clock.instant().plusSeconds(3600).toString()));
+
+        endedAt(later, clock.instant().minus(ClientEntitlement.PLUS_AFTER_LINK));
+        mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
+                .andExpect(jsonPath("$.plan").value("FREE"))
+                .andExpect(jsonPath("$.reason").doesNotExist())
+                .andExpect(jsonPath("$.plusUntil").value(clock.instant().toString()));
+    }
+
+    /** Encerra o vínculo direto no banco, no instante dado, pelo cliente. */
+    private void endedAt(String linkId, Instant at) {
+        jdbc.sql("update client_link set status = 'ENDED', ended_at = :at, ended_by = 'CLIENT' where id = :id")
+                .param("at", Timestamp.from(at))
+                .param("id", UUID.fromString(linkId))
+                .update();
     }
 
     @Test
@@ -209,9 +261,10 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
                 .isEqualTo(renewed.toString());
     }
 
-    // Vencido o acompanhamento, o cliente volta ao grátis mesmo com o vínculo ainda ativo (nos 30 dias de renovação).
+    // Vencido o acompanhamento, com o vínculo ainda ativo (nos 30 dias de renovação), o cliente tem os 30 dias de Plus
+    // contados do fim do último dia de acompanhamento (DEV-0236), sem esperar o encerramento automático.
     @Test
-    void anExpiredFollowUpIsTheFreePlanEvenWithTheLinkStillActive() throws Exception {
+    void anExpiredFollowUpGivesThirtyDaysOfPlusEvenWithTheLinkStillActive() throws Exception {
         String client = client();
         String linkId = link(client, professional(ProfessionalType.PERSONAL_TRAINER));
         jdbc.sql("update client_link set follow_up_until = :until where id = :id")
@@ -220,8 +273,22 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
                 .update();
 
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
-                .andExpect(jsonPath("$.plan").value("FREE"))
+                .andExpect(jsonPath("$.plan").value("PLUS"))
+                .andExpect(jsonPath("$.reason").value("AFTER_LINK"))
+                .andExpect(jsonPath("$.plusUntil")
+                        .value(plusAfterFollowUp(today().minusDays(1)).toString()))
                 .andExpect(jsonPath("$.linkedUntil").value(today().minusDays(1).toString()));
+        // Trinta dias depois do fim do acompanhamento, grátis.
+        jdbc.sql("update client_link set follow_up_until = :until where id = :id")
+                .param("until", today().minusDays(31))
+                .param("id", UUID.fromString(linkId))
+                .update();
+        mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
+                .andExpect(jsonPath("$.plan").value("FREE"));
+        jdbc.sql("update client_link set follow_up_until = :until where id = :id")
+                .param("until", today().minusDays(1))
+                .param("id", UUID.fromString(linkId))
+                .update();
         // No evento, o vínculo ativo com o acompanhamento vencido sai como não acompanhado, com a data vencida.
         int next = jdbc.sql("select version from client_entitlement_publication")
                         .query(Integer.class)
@@ -251,6 +318,27 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
 
         assertThat(entitlementEvents(client)).hasSize(before + 1);
         assertThat((Boolean) JsonPath.read(lastEntitlement(client), "$.linked")).isTrue();
+    }
+
+    // DEV-0236: o plusUntil sai dos vínculos, então o mesmo encerramento publicado de novo não estende o prazo.
+    @Test
+    void republishingAnEndedLinkKeepsTheSamePlusUntil() throws Exception {
+        String client = client();
+        String linkId = link(client, professional(ProfessionalType.PERSONAL_TRAINER));
+        mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().is2xxSuccessful());
+        String ended = JsonPath.read(lastEntitlement(client), "$.plusUntil");
+        int next = jdbc.sql("select version from client_entitlement_publication")
+                        .query(Integer.class)
+                        .single()
+                + 1;
+
+        assertThat(clientEntitlements.republishIfBehind(next)).isPositive();
+
+        assertThat((String) JsonPath.read(lastEntitlement(client), "$.plusUntil"))
+                .isEqualTo(ended)
+                .isEqualTo(
+                        clock.instant().plus(ClientEntitlement.PLUS_AFTER_LINK).toString());
     }
 
     // Code Review do PR #490: com o direito do cliente travado por outra transação, a mudança de vínculo espera, e só

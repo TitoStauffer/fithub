@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +29,8 @@ public class ClientEntitlements {
      */
     // 2: o training passou a consumir o direito (DEV-0234).
     // 3: o nutrition passou a consumir o direito (DEV-0292).
-    public static final int PUBLICATION_VERSION = 3;
+    // 4: o evento passou a levar o plusUntil dos 30 dias depois do fim do vínculo (DEV-0236).
+    public static final int PUBLICATION_VERSION = 4;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Logger log = LoggerFactory.getLogger(ClientEntitlements.class);
@@ -46,13 +48,15 @@ public class ClientEntitlements {
         this.clock = clock;
     }
 
-    /** O direito do cliente hoje e o plano que vale nele. */
-    public record View(ClientEntitlement entitlement, ClientEntitlement.Plan plan) {}
+    /** O direito do cliente agora, o plano que vale nele e por que é Plus (vazio no grátis). */
+    public record View(
+            ClientEntitlement entitlement, ClientEntitlement.Plan plan, Optional<ClientEntitlement.Reason> reason) {}
 
     public View of(String clientAccount) {
-        LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        ClientEntitlement entitlement = links.entitlementOf(UUID.fromString(clientAccount), today);
-        return new View(entitlement, entitlement.planOn(today));
+        Instant now = clock.instant();
+        ClientEntitlement entitlement =
+                links.entitlementOf(UUID.fromString(clientAccount), LocalDate.ofInstant(now, ZONE));
+        return new View(entitlement, entitlement.planAt(now), entitlement.plusReasonAt(now));
     }
 
     /** O plano do cliente hoje; os limites do grátis (DEV-0235) partem daqui. */

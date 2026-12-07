@@ -137,7 +137,7 @@ class FreePlanLimitsTest extends ServiceIntegrationTest {
                         .getContentAsString())
                 .get("id")
                 .asString();
-        PlusClients.end(mvc, client, link);
+        PlusClients.end(mvc, jdbc, client, link);
 
         expectFreePlanLimit(recordOnline(client, WITH_CIRCUMFERENCE));
         mvc.perform(get("/clients/me/assessments").header("Authorization", "Bearer conta-" + client))

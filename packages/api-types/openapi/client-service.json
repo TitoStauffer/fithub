@@ -221,13 +221,18 @@
             "type" : [ "string", "null" ]
           },
           "plan" : {
-            "description" : "FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.",
+            "description" : "FREE (grátis) ou PLUS, agora.",
             "enum" : [ "FREE", "PLUS" ],
             "type" : "string"
           },
+          "plusUntil" : {
+            "description" : "Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em UTC; ausente sem nenhum vínculo.",
+            "format" : "date-time",
+            "type" : "string"
+          },
           "reason" : {
-            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.",
-            "enum" : [ "LINKED" ],
+            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.",
+            "enum" : [ "LINKED", "AFTER_LINK" ],
             "type" : "string"
           }
         },

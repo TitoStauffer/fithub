@@ -10,7 +10,7 @@
     "clientId": { "type": "string", "format": "uuid" },
     "linked": { "type": "boolean", "description": "Se havia vínculo ativo, de qualquer tipo, dentro do acompanhamento, no dia do occurredAt." },
     "linkedUntil": { "type": "string", "format": "date", "description": "Último dia de acompanhamento entre os vínculos ativos, no calendário de America/Sao_Paulo. Ausente: sem vínculo ativo." },
-    "plusUntil": { "type": "string", "format": "date-time", "description": "Até quando vale o Plus fora do vínculo (assinado ou de cortesia), em UTC (DEV-0236). Ausente: sem Plus fora do vínculo." },
+    "plusUntil": { "type": "string", "format": "date-time", "description": "Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo desde a DEV-0236; o assinado, na DEV-0302), em UTC. Ausente: sem Plus fora do vínculo." },
     "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o direito foi calculado, em UTC (ISO-8601)." }
   },
   "examples": [
@@ -23,6 +23,12 @@
     {
       "clientId": "01937c4e-1111-7aaa-8bbb-000000000002",
       "linked": false,
+      "occurredAt": "2026-12-01T12:00:00Z"
+    },
+    {
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000003",
+      "linked": false,
+      "plusUntil": "2026-12-31T12:00:00Z",
       "occurredAt": "2026-12-01T12:00:00Z"
     }
   ]

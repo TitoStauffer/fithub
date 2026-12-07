@@ -103,18 +103,20 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, no dia de hoje em São Paulo), `reason` (`LINKED`; ausente no grátis) e `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) |
+| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, agora), `reason` (`LINKED` ou `AFTER_LINK`, os 30 dias depois do fim do vínculo; ausente no grátis), `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) e `plusUntil` (até quando valem os 30 dias; ausente sem vínculo) |
 
 - Com vínculo ativo dentro do acompanhamento, o cliente tem tudo do Plus, pago pelo profissional; sem vínculo, fica no
-  grátis. O Plus assinado e os 30 dias de Plus no fim do vínculo são da DEV-0236.
+  grátis, a não ser nos 30 dias de Plus depois do fim do vínculo (DEV-0236): contados do fim do último dia de
+  acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado é da
+  DEV-0302.
 - Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
-  `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e,
-  na DEV-0236, `plusUntil`. O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
+  `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e
+  `plusUntil` (que o vínculo ativo já leva, porque o vencimento do acompanhamento não gera evento). O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
 - A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
   novo sobe a versão para ele receber o direito de quem já existe, e o binding novo entra em
-  `infra/compose/rabbitmq/topology` (DEV-0271): em produção ele existe antes da subida que republica. Está na versão 3, desde o consumo do nutrition
-  (DEV-0292); a 2 veio com o do training (DEV-0234).
+  `infra/compose/rabbitmq/topology` (DEV-0271): em produção ele existe antes da subida que republica. Está na versão 4, desde o `plusUntil` da DEV-0236 (a 3 veio com o consumo do nutrition
+  (DEV-0292), e a 2, com o do training, DEV-0234).
 
 ### Limites do grátis no client-service (DEV-0235, DEV-0272, PRD 9.2)
 

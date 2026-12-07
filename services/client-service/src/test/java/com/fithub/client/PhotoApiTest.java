@@ -193,7 +193,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
                 read(uploadUrl(client, assessment, "FRONT", "image/jpeg").andExpect(status().isOk()));
         assertThat(putFile(upload.get("uploadUrl").asString(), "image/jpeg", JPEG))
                 .isEqualTo(200);
-        PlusClients.end(mvc, client, link);
+        PlusClients.end(mvc, jdbc, client, link);
 
         expectFreePlanLimit(
                 confirm(client, assessment, "FRONT", upload.get("uploadId").asString()));
@@ -208,7 +208,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
         String link = PlusClients.link(mvc, jdbc, json, recordProfessional, client);
         String assessment = assessment(client);
         sendPhoto(client, assessment, "FRONT", JPEG);
-        PlusClients.end(mvc, client, link);
+        PlusClients.end(mvc, jdbc, client, link);
 
         mvc.perform(get("/clients/me/assessments/%s/photos".formatted(assessment))
                         .header("Authorization", "Bearer conta-" + client))
