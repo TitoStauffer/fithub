@@ -180,6 +180,86 @@
                 "-Dtest=ProgressApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M10",
+            "description": "Um vínculo não compartilhado mais antigo que o período traz sessões de antes do período",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/TrainingProgress.java",
+            "find": ".filter(linkStart -> linkStart.isAfter(start(period)))",
+            "replace": ".filter(linkStart -> true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ProgressApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O início do histórico vem do vínculo de outro personal",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "where professional_id = :professionalId and client_id",
+            "replace": "where :professionalId is not null and client_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O início do histórico vem de um vínculo encerrado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "client_id = :clientId and status = 'ACTIVE'\n",
+            "replace": "client_id = :clientId\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O início do histórico vem de um vínculo com o acompanhamento vencido",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "and not shares_training_history\"\"\" + WITHIN_FOLLOW_UP + \" order by",
+            "replace": "and not shares_training_history\"\"\" + \" order by",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

@@ -320,6 +320,21 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
+    void withoutTheSharedHistoryALinkOlderThanThePeriodStillRespectsThePeriod() throws Exception {
+        UUID abc = abcPlan(30);
+        finishedSession(abc, 3, squat, "40x10");
+        finishedSession(abc, 10, squat, "50x10");
+        historyNotShared(20);
+
+        // O vínculo começou antes do período pedido: vale o início do período, não o do vínculo.
+        mvc.perform(get("/clients/" + client + "/progress/training?from=" + TODAY.minusDays(6) + "&to=" + TODAY)
+                        .header("Authorization", personalToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[0].points.length()").value(1))
+                .andExpect(jsonPath("$.exercises[0].points[0].maxLoadKg").value(40.0));
+    }
+
+    @Test
     void withTheSharedHistoryThePersonalSeesTheSessionsBeforeTheLink() throws Exception {
         UUID abc = abcPlan(30);
         finishedSession(abc, 2, squat, "40x10");

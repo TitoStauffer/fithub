@@ -391,6 +391,35 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         assertThat(links.historyStart(UUID.randomUUID(), notShared)).isEmpty();
     }
 
+    // Só o vínculo ativo e dentro do acompanhamento decide o início: um vínculo antigo do mesmo par, encerrado ou com o
+    // acompanhamento vencido, sem compartilhar, não restringe o vínculo atual que compartilha.
+    @Test
+    void anOldLinkThatDidNotShareDoesNotLimitTheCurrentOne() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID ended = UUID.randomUUID();
+        UUID expired = UUID.randomUUID();
+
+        awaitProcessed(activateSharing(ended, client, professional, "false"));
+        awaitProcessed(activateSharing(expired, client, professional, "false"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), client, professional, "true"));
+        jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where link_id = :link")
+                .param("link", ended)
+                .update();
+        jdbc.sql("update client_link set follow_up_until = :yesterday where link_id = :link")
+                .param("yesterday", today().minusDays(1))
+                .param("link", expired)
+                .update();
+
+        assertThat(links.historyStart(professional, client)).isEmpty();
+        // Controle: o vencido, com o acompanhamento em dia, volta a restringir.
+        jdbc.sql("update client_link set follow_up_until = :tomorrow where link_id = :link")
+                .param("tomorrow", today().plusDays(1))
+                .param("link", expired)
+                .update();
+        assertThat(links.historyStart(professional, client)).contains(LocalDate.of(2026, 11, 23));
+    }
+
     // A renovação que chega antes da ativação não sabe a escolha: até a ativação chegar, vale como não compartilhado.
     @Test
     void aRenewalBeforeTheActivationDoesNotShareTheHistoryUntilTheActivationArrives() throws Exception {
