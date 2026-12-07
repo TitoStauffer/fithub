@@ -63,6 +63,24 @@
             "find": "        run: node tools/repo-checks/check-test-names.mjs libs\n",
             "replace": "        run: node tools/repo-checks/check-test-names.mjs --help || true\n",
             "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M8",
+            "description": "A CLI passa quando a pasta não tem nenhum teste Java",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "  if (result.methods === 0) {",
+            "replace": "  if (result.methods < 0) {",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M9",
+            "description": "A CLI sai com sucesso mesmo com nome em português",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "  if (result.errors.length > 0) {",
+            "replace": "  if (result.errors.length < 0) {",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
         }
     ]
 }

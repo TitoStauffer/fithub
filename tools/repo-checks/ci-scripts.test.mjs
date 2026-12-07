@@ -359,18 +359,43 @@ test('o mutante é aposentado só quando o trecho não está mais no arquivo', (
   }
 });
 
-test('o check de nomes sai com erro quando acha nome em português', () => {
+// A CLI roda com uma pasta de manifestos vazia, para que só a guarda em teste decida a saída.
+function runNamesCli(root, dir) {
+  mkdirSync(join(root, 'mutations'), { recursive: true });
+  const args = ['tools/repo-checks/check-test-names.mjs', '--manifests', join(root, 'mutations'), '--sources', dir, dir];
+  try {
+    return { status: 0, out: execFileSync(process.execPath, args, { stdio: 'pipe' }).toString() };
+  } catch (error) {
+    return { status: error.status, out: `${error.stdout}${error.stderr}` };
+  }
+}
+
+test('a CLI do check de nomes sai com erro quando acha nome em português e passa quando não acha', () => {
   const root = mkdtempSync(join(tmpdir(), 'names-cli-'));
   try {
-    mkdirSync(join(root, 'src', 'test'), { recursive: true });
-    writeFileSync(join(root, 'src', 'test', 'ATest.java'), '@Test\nvoid clienteRecebe404() {}\n');
-    assert.throws(
-      () =>
-        execFileSync(process.execPath, ['tools/repo-checks/check-test-names.mjs', '--sources', root, root], {
-          stdio: 'pipe',
-        }),
-      (error) => error.status === 1,
-    );
+    const tests = join(root, 'svc', 'src', 'test');
+    mkdirSync(tests, { recursive: true });
+    writeFileSync(join(tests, 'ATest.java'), '@Test\nvoid clienteRecebe404() {}\n');
+    const refused = runNamesCli(root, join(root, 'svc'));
+    assert.equal(refused.status, 1);
+    assert.match(refused.out, /clienteRecebe404 tem palavra em português \(cliente, recebe\)/);
+    writeFileSync(join(tests, 'ATest.java'), '@Test\nvoid aClientGets404() {}\n');
+    const accepted = runNamesCli(root, join(root, 'svc'));
+    assert.equal(accepted.status, 0, accepted.out);
+    assert.match(accepted.out, /Nomes de teste: 1 métodos em 1 arquivos sem português/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a CLI do check de nomes falha quando a pasta não tem nenhum teste Java', () => {
+  const root = mkdtempSync(join(tmpdir(), 'names-empty-'));
+  try {
+    mkdirSync(join(root, 'svc', 'src', 'main'), { recursive: true });
+    writeFileSync(join(root, 'svc', 'src', 'main', 'A.java'), 'class A { void clienteRecebe404() {} }\n');
+    const result = runNamesCli(root, join(root, 'svc'));
+    assert.equal(result.status, 1);
+    assert.match(result.out, /Nenhum método de teste Java encontrado sob:/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
