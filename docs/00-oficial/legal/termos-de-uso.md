@@ -1,6 +1,6 @@
 # Termos de uso do FitHub
 
-**Versão:** v1
+**Versão:** v2 (planos e operadores, DEV-0294)
 **Status:** rascunho para revisão jurídica (DEV-0103)
 
 ## 1. Quem somos
@@ -32,13 +32,24 @@ responsabilidade dele e do seu conselho (CREF ou CRN).
   [termo de consentimento](termo-de-consentimento.md).
 - O cliente pode encerrar o vínculo a qualquer momento.
 
-## 5. Assinatura do profissional
+## 5. Planos e assinatura
 
-- O lado profissional é pago por assinatura mensal, com um período de teste grátis no cadastro.
-- Sem assinatura válida, o profissional não cria nem edita prescrições. O que já entregou continua visível para o
-  cliente.
-- O preço e o meio de pagamento são informados na contratação **[a definir na DEV-0098]**.
-- O cliente usa o FitHub sem custo.
+- **Cliente:**
+  - sem vínculo ativo com profissional, usa o plano grátis, com o básico, ou assina o Plus, mensal ou anual, que
+    libera tudo do cliente;
+  - com vínculo ativo, tem tudo do Plus sem custo, porque o profissional paga, enquanto o vínculo durar;
+  - quando o vínculo vence ou é encerrado, ganha 30 dias de Plus;
+  - em qualquer plano, continua vendo o que já recebeu e pode exportar os próprios dados.
+- **Profissional:**
+  - o plano Início é grátis até um número limitado de clientes ativos e exige o registro no conselho conferido;
+  - os planos pagos, por assinatura mensal, aumentam o limite de clientes ativos ou o tiram;
+  - cliente ativo é o que tem vínculo ativo;
+  - sem assinatura válida, ou acima do limite do plano, o profissional não cria nem edita prescrições, e o que já
+    entregou continua visível para o cliente.
+- **Preços e pagamento:** os preços e os limites de cada plano aparecem na página de assinatura antes da contratação.
+  O pagamento é feito pelo Asaas, com cartão de crédito em cobrança recorrente. A mudança de preço vale para as
+  cobranças seguintes.
+- O Plus é contratado pela web; o app mostra o que o plano inclui.
 
 ## 6. Uso aceitável
 
