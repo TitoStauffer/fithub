@@ -1,0 +1,14 @@
+{
+    "issue": "DEV-0295",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O delete volta a lançar o erro do bucket que ainda não existe",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/storage/S3MealPhotoStorage.java",
+            "find": "if (missing.statusCode() != 404) {",
+            "replace": "if (missing.statusCode() != 0) {",
+            "command": ["mvn", "-B", "-ntp", "-q", "-pl", "services/nutrition-service", "-am", "test", "-Dtest=S3MealPhotoStorageTest", "-Dsurefire.failIfNoSpecifiedTests=false"]
+        }
+    ]
+}
