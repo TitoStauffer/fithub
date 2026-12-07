@@ -38,7 +38,7 @@ class InvitationTest {
     }
 
     @Test
-    void conviteNovoEPendenteEVenceEm7Dias() {
+    void aNewInvitationIsPendingAndExpiresIn7Days() {
         Invitation invitation = invitation("  ana@exemplo.com ");
 
         assertThat(invitation.email()).isEqualTo("ana@exemplo.com");
@@ -48,7 +48,7 @@ class InvitationTest {
     }
 
     @Test
-    void venceExatamenteAoCompletar7Dias() {
+    void expiresExactlyWhenCompleting7Days() {
         Invitation invitation = invitation(null);
 
         assertThat(invitation.stateAt(NOW.plus(Duration.ofDays(7)).minusSeconds(1)))
@@ -58,14 +58,14 @@ class InvitationTest {
     }
 
     @Test
-    void semEmailOConviteEParaCompartilhar() {
+    void withoutAnEmailTheInvitationIsForSharing() {
         assertThat(invitation(null).email()).isNull();
         assertThat(invitation("   ").email()).isNull();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"sem-arroba", "x"})
-    void emailInvalidoERecusadoComOCampo(String email) {
+    void anInvalidEmailIsRejectedWithTheField(String email) {
         assertThatThrownBy(() -> invitation(email))
                 .isInstanceOf(InvalidInvitationException.class)
                 .extracting("field")
@@ -78,7 +78,7 @@ class InvitationTest {
     }
 
     @Test
-    void cancelarDeixaOConviteSemValidadeECancelarDeNovoNaoMudaNada() {
+    void cancelingLeavesTheInvitationInvalidAndCancelingAgainChangesNothing() {
         Invitation cancelled = invitation(null).cancel(NOW.plusSeconds(60));
 
         assertThat(cancelled.status()).isEqualTo(Invitation.Status.CANCELLED);
@@ -89,7 +89,7 @@ class InvitationTest {
     }
 
     @Test
-    void conviteAceitoNaoSeCancelaENaoValeMais() {
+    void anAcceptedInvitationCannotBeCanceledAndIsNoLongerValid() {
         Invitation pending = invitation(null);
         Invitation accepted = new Invitation(
                 pending.id(),

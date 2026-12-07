@@ -56,7 +56,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOPerfilERecusado() throws Exception {
+    void withoutATokenTheProfileIsRejected() throws Exception {
         mvc.perform(put("/clients/me/profile")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BODY))
@@ -65,7 +65,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void criaOPerfilComAIdadeCalculadaEDepoisLe() throws Exception {
+    void createsTheProfileWithTheComputedAgeAndThenReadsIt() throws Exception {
         String account = newAccount();
 
         save(account, BODY)
@@ -89,7 +89,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void atualizaOProprioPerfilSemCriarOutro() throws Exception {
+    void updatesTheOwnProfileWithoutCreatingAnother() throws Exception {
         String account = newAccount();
         save(account, BODY).andExpect(status().isCreated());
 
@@ -106,7 +106,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadaContaSoVeOProprioPerfil() throws Exception {
+    void eachAccountSeesOnlyItsOwnProfile() throws Exception {
         String account = newAccount();
         save(account, BODY).andExpect(status().isCreated());
 
@@ -118,7 +118,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaDoPerfilVemDoTokenENuncaDoCorpo() throws Exception {
+    void theProfileAccountComesFromTheTokenAndNeverFromTheBody() throws Exception {
         String account = newAccount();
         String other = newAccount();
 
@@ -130,7 +130,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void menorDeIdadeERecusadoComOCampo() throws Exception {
+    void aMinorIsRejectedWithTheField() throws Exception {
         String account = newAccount();
 
         save(account, BODY.replace("1990-11-24", "2008-11-24"))
@@ -141,7 +141,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposInvalidosVoltamComOCampoEmProblemDetails() throws Exception {
+    void invalidFieldsReturnWithTheFieldInProblemDetails() throws Exception {
         String account = newAccount();
 
         save(account, BODY.replace("165", "300"))
@@ -161,7 +161,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pedidosSimultaneosDaMesmaContaTerminamComUmPerfil() throws Exception {
+    void simultaneousRequestsFromTheSameAccountEndWithOneProfile() throws Exception {
         String account = newAccount();
         List<Callable<Integer>> calls = new ArrayList<>();
         for (int i = 0; i < 8; i++) {

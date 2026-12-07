@@ -222,7 +222,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteEnviaConfirmaELeAFotoPorUrlTemporaria() throws Exception {
+    void theClientUploadsConfirmsAndReadsThePhotoByTemporaryUrl() throws Exception {
         String client = client();
         String assessment = assessment(client);
 
@@ -239,7 +239,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oBucketNaoEPublicoSemAssinaturaNaoSeLe() throws Exception {
+    void theBucketIsNotPublicWithoutSignatureItCannotBeRead() throws Exception {
         String client = client();
         JsonNode photo = sendPhoto(client, assessment(client), "SIDE", JPEG);
         String unsigned = photo.get("url").asString().replaceAll("\\?.*$", "");
@@ -248,7 +248,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void enviarDeNovoSubstituiAFotoEApagaAAnterior() throws Exception {
+    void uploadingAgainReplacesThePhotoAndDeletesThePreviousOne() throws Exception {
         String client = client();
         String assessment = assessment(client);
         JsonNode first = sendPhoto(client, assessment, "BACK", JPEG);
@@ -269,7 +269,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void tipoForaDeJpegOuPngEArquivoAcimaDe10MbSaoRecusados() throws Exception {
+    void aTypeOtherThanJpegOrPngAndAFileAbove10MbAreRejected() throws Exception {
         String client = client();
         String assessment = assessment(client);
 
@@ -291,7 +291,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void confirmarSemEnviarERecusado() throws Exception {
+    void confirmingWithoutUploadingIsRejected() throws Exception {
         String client = client();
         String assessment = assessment(client);
         JsonNode upload =
@@ -304,7 +304,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalVinculadoVeEOutrosNao() throws Exception {
+    void aLinkedProfessionalSeesAndOthersDoNot() throws Exception {
         String client = client();
         String assessment = assessment(client);
         sendPhoto(client, assessment, "FRONT", JPEG);
@@ -335,7 +335,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteExcluiAFotoEOArquivoSaiDoBucket(CapturedOutput output) throws Exception {
+    void theClientDeletesThePhotoAndTheFileLeavesTheBucket(CapturedOutput output) throws Exception {
         String client = client();
         String assessment = assessment(client);
         JsonNode photo = sendPhoto(client, assessment, "FRONT", JPEG);
@@ -354,7 +354,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
 
     /** A CHECK da V12 recusa pose fora de frente, lado e costas mesmo sem passar pela API. */
     @Test
-    void bancoRecusaPoseForaDasTresMesmoPorEscritaDireta() {
+    void theDatabaseRejectsAPoseOutsideTheThreeEvenByDirectWrite() {
         UUID client = UUID.randomUUID();
         UUID assessment = UUID.randomUUID();
         jdbc.sql("""
@@ -401,7 +401,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
 
     /** Direito de exclusão do titular: excluir a avaliação tira do bucket as fotos confirmadas e os envios pendentes. */
     @Test
-    void excluirAAvaliacaoApagaDoBucketAsFotosConfirmadasEOsEnviosPendentes() throws Exception {
+    void deletingTheAssessmentRemovesConfirmedPhotosAndPendingUploadsFromTheBucket() throws Exception {
         String client = client();
         String assessment = assessment(client);
         sendPhoto(client, assessment, "FRONT", JPEG);
@@ -418,7 +418,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void excluirAFotoDaPoseApagaTambemOEnvioPendenteDaPose() throws Exception {
+    void deletingThePosePhotoAlsoDeletesThePendingUploadOfThePose() throws Exception {
         String client = client();
         String assessment = assessment(client);
         sendPhoto(client, assessment, "FRONT", JPEG);
@@ -436,7 +436,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void confirmarApagaOsEnviosPendentesDeTentativasAnterioresDaPose() throws Exception {
+    void confirmingDeletesThePendingUploadsOfPreviousAttemptsOfThePose() throws Exception {
         String client = client();
         String assessment = assessment(client);
         String abandoned = pendingUpload(client, assessment, "SIDE");
@@ -448,7 +448,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoApagaSoOsEnviosNaoConfirmadosMaisAntigosQueOCorte() throws Exception {
+    void thePurgeDeletesOnlyUnconfirmedUploadsOlderThanTheCutoff() throws Exception {
         String client = client();
         String assessment = assessment(client);
         sendPhoto(client, assessment, "BACK", JPEG);
@@ -469,7 +469,7 @@ class PhotoApiTest extends ServiceIntegrationTest {
      * arquivo de qualquer tamanho passaria por cima do limite de 10 MB.
      */
     @Test
-    void putDeNovoNaUrlDeEnvioDepoisDeConfirmarNaoMudaAFotoGuardada() throws Exception {
+    void aNewPutOnTheUploadUrlAfterConfirmingDoesNotChangeTheStoredPhoto() throws Exception {
         String client = client();
         String assessment = assessment(client);
         JsonNode upload =

@@ -86,7 +86,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteEncerraOProprioVinculoNaHoraComDataEAutor() throws Exception {
+    void theClientEndsTheirOwnLinkOnTheSpotWithDateAndAuthor() throws Exception {
         String client = client("Ana");
         String linkId = link(client, professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
 
@@ -100,7 +100,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalEncerraOVinculoEmQueEParte() throws Exception {
+    void theProfessionalEndsTheLinkTheyArePartyTo() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         String linkId = link(client("Ana"), personal);
 
@@ -112,7 +112,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void ninguemEncerraVinculoAlheio() throws Exception {
+    void nobodyEndsSomeoneElsesLink() throws Exception {
         String linkId = link(client("Ana"), professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
         String outsider = professional(ProfessionalType.PERSONAL_TRAINER, "Pedro");
 
@@ -124,7 +124,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerrarDeNovoNaoMudaNadaEValeOPrimeiroEncerramento() throws Exception {
+    void endingAgainChangesNothingAndTheFirstEndingStands() throws Exception {
         String client = client("Ana");
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         String linkId = link(client, personal);
@@ -139,7 +139,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentosSimultaneosDasDuasPartesValemOPrimeiro() throws Exception {
+    void simultaneousEndingsByBothSidesKeepTheFirst() throws Exception {
         // Várias rodadas para a corrida acontecer de fato: as duas respostas e o banco contam a mesma história.
         for (int round = 0; round < 8; round++) {
             String client = client("Ana");
@@ -171,7 +171,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void vinculoEncerradoNaoVoltaEOClientePodeAceitarOutroDoMesmoTipo() throws Exception {
+    void anEndedLinkDoesNotComeBackAndTheClientCanAcceptAnotherOfTheSameType() throws Exception {
         String client = client("Ana");
         String first = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         String linkId = link(client, first);
@@ -186,7 +186,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteListaOsVinculosAtivosEEncerradosComONomeDoProfissional() throws Exception {
+    void theClientListsActiveAndEndedLinksWithTheProfessionalName() throws Exception {
         String client = client("Ana");
         String ended = link(client, professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
         end("conta-" + client, ended).andExpect(status().isOk());
@@ -203,7 +203,7 @@ class LinkEndingTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalListaSoOsClientesComVinculoAtivo() throws Exception {
+    void theProfessionalListsOnlyTheClientsWithAnActiveLink() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         String ana = client("Ana");
         String bia = client("Bia");

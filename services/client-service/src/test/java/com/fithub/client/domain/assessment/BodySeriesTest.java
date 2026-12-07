@@ -43,7 +43,7 @@ class BodySeriesTest {
     }
 
     @Test
-    void ordemPorDataEUmaSeriePorMetodoSemMisturar() {
+    void orderByDateAndOneSeriesPerMethodWithoutMixing() {
         Instant now = Instant.parse("2026-11-25T12:00:00Z");
         List<Assessment> assessments = List.of(
                 assessment(D0.plusDays(20), "70.0", "71", fat(null, "25.0", "24.0"), now),
@@ -92,7 +92,7 @@ class BodySeriesTest {
     }
 
     @Test
-    void mesmaDataVaiPelaOrdemEmQueFoiRegistrada() {
+    void theSameDateFollowsTheOrderInWhichItWasRecorded() {
         List<Assessment> assessments = List.of(
                 assessment(D0, "71.0", null, BodyFat.NONE, Instant.parse("2026-11-25T13:00:00Z")),
                 assessment(D0, "72.0", null, BodyFat.NONE, Instant.parse("2026-11-25T12:00:00Z")));

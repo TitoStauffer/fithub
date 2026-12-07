@@ -321,7 +321,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void excluirApagaTudoDoClienteGravaOEventoEApagaOsArquivosDoBucket() throws Exception {
+    void deleteErasesEverythingOfTheClientWritesTheEventAndDeletesTheBucketFiles() throws Exception {
         String client = fullClient(professional());
         assertThat(leftovers(client)).containsExactly(1, 1, 1, 1, 1, 1, 1, 3);
 
@@ -349,7 +349,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void osVinculosAtivosSaoEncerradosPeloClienteComOVinculoEncerradoAntesDeSumir() throws Exception {
+    void activeLinksAreEndedByTheClientWithTheLinkEndedEventBeforeVanishing() throws Exception {
         String professional = professional();
         String client = fullClient(professional);
         String linkId = jdbc.sql("select id::text from client_link where client_id = :c")
@@ -371,7 +371,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void outrosClientesOLadoProfissionalDaContaEORegistroDeLeituraDaSaudeFicam() throws Exception {
+    void otherClientsTheProfessionalSideOfTheAccountAndTheHealthReadRecordStay() throws Exception {
         String professional = professional();
         String client = fullClient(professional);
         String other = fullClient(professional);
@@ -411,7 +411,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void falhaNoMeioDaTransacaoNaoApagaNadaNemPublicaNemMexeNoBucket() throws Exception {
+    void aFailureMidTransactionDeletesNothingPublishesNothingAndLeavesTheBucketAlone() throws Exception {
         String client = fullClient(professional());
         events.failAfterDeleted.set(true);
 
@@ -429,7 +429,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void repetirAExclusaoOuExcluirSemNadaNoServicoResponde204() throws Exception {
+    void repeatingTheDeletionOrDeletingWithNothingInTheServiceReturns204() throws Exception {
         String client = fullClient(professional());
         String empty = UUID.randomUUID().toString();
 
@@ -442,7 +442,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOuSemOPapelDeClienteNaoExclui() throws Exception {
+    void withoutTokenOrWithoutTheClientRoleDoesNotDelete() throws Exception {
         String client = fullClient(professional());
 
         mvc.perform(delete("/clients/me")).andExpect(status().isUnauthorized());
@@ -453,7 +453,7 @@ class AccountDeletionTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoTiraDaListaSoQuemFoiExcluidoHaMaisDe30Dias() {
+    void thePurgeRemovesFromTheListOnlyThoseErasedMoreThan30DaysAgo() {
         // No teste, agora é 23/11/2026 12:00 UTC.
         UUID old = insertDeleted("2026-10-24T11:59:59Z");
         UUID exactly = insertDeleted("2026-10-24T12:00:00Z");

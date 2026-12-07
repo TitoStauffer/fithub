@@ -33,7 +33,7 @@ Arquivo de foto do corpo é dado sensível (LGPD): um objeto órfão fere o dire
     por um de qualquer tamanho, passando por cima do limite de 10 MB conferido na confirmação.
   - **Correção:** a confirmação copia o envio, no servidor, para uma chave `photo-<uuid>` que nenhuma URL alcança,
     confere tipo e tamanho na cópia e apaga o objeto do envio.
-  - **Prevenção:** `putDeNovoNaUrlDeEnvioDepoisDeConfirmarNaoMudaAFotoGuardada` e o mutante M14.
+  - **Prevenção:** `aNewPutOnTheUploadUrlAfterConfirmingDoesNotChangeTheStoredPhoto` e o mutante M14.
 
 ## bucket-ausente-e-tratado-em-toda-operacao
 

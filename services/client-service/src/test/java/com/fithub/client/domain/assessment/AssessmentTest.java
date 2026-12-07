@@ -46,7 +46,7 @@ class AssessmentTest {
     }
 
     @Test
-    void avaliacaoValidaSemCircunferenciasFicaComTodasVazias() {
+    void aValidAssessmentWithoutCircumferencesHasAllOfThemEmpty() {
         Assessment assessment = online(TODAY, "72.5", null);
 
         assertThat(assessment.weightKg()).isEqualByComparingTo("72.5");
@@ -61,7 +61,7 @@ class AssessmentTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"19.9", "400.1", "72.55"})
-    void pesoForaDaFaixaOuComMaisDeUmaCasaERecusado(String weight) {
+    void aWeightOutOfRangeOrWithMoreThanOneDecimalPlaceIsRejected(String weight) {
         assertThat(fieldOf(() -> online(TODAY, weight, null))).isEqualTo("weightKg");
     }
 
@@ -72,7 +72,7 @@ class AssessmentTest {
     }
 
     @Test
-    void circunferenciaForaDaFaixaERecusadaComOCampo() {
+    void aCircumferenceOutOfRangeIsRejectedWithTheField() {
         assertThat(fieldOf(() ->
                         new Circumferences(null, null, new BigDecimal("9.9"), null, null, null, null, null, null)))
                 .isEqualTo("circumferences.waist");
@@ -82,7 +82,7 @@ class AssessmentTest {
     }
 
     @Test
-    void presencialSoDoProfissionalEOnlineSoDoCliente() {
+    void inPersonOnlyFromTheProfessionalAndOnlineOnlyFromTheClient() {
         assertThatThrownBy(() -> new Assessment(
                         UUID.randomUUID(),
                         CLIENT,
@@ -118,7 +118,7 @@ class AssessmentTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0.9", "80.1", "10.55"})
-    void cadaDobraForaDaFaixaOuComMaisDeUmaCasaERecusadaComOCampo(String mm) {
+    void eachSkinfoldOutOfRangeOrWithMoreThanOneDecimalPlaceIsRejectedWithTheField(String mm) {
         for (int index = 0; index < FOLD_FIELDS.length; index++) {
             int fold = index;
             assertThat(fieldOf(() -> onlyFold(fold, mm))).as(FOLD_FIELDS[index]).isEqualTo(FOLD_FIELDS[index]);
@@ -126,7 +126,7 @@ class AssessmentTest {
     }
 
     @Test
-    void limitesDasDobrasSaoAceitos() {
+    void theSkinfoldBoundsAreAccepted() {
         assertThat(onlyFold(2, "1").triceps()).isEqualByComparingTo("1");
         assertThat(onlyFold(6, "80.0").thigh()).isEqualByComparingTo("80");
     }

@@ -138,7 +138,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semPapelDeProfissionalNaoCriaConviteNemVeCodigo() throws Exception {
+    void withoutTheProfessionalRoleDoesNotCreateInvitationNorSeeTheCode() throws Exception {
         String account = personal("Paula Personal");
 
         create("conta-" + account, "{}").andExpect(status().isForbidden());
@@ -151,14 +151,14 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalQueAindaNaoChegouNaProjecaoRecebe409() throws Exception {
+    void aProfessionalNotYetInTheProjectionGets409() throws Exception {
         create("personal-" + UUID.randomUUID(), "{}")
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test
-    void conviteComEmailEnviaLinkECodigoSemDadoDoClienteAlemDoEndereco() throws Exception {
+    void anInvitationWithEmailSendsLinkAndCodeWithoutClientDataBeyondTheAddress() throws Exception {
         String account = personal("Paula Personal");
         String address = "cliente-" + UUID.randomUUID() + "@exemplo.com";
 
@@ -177,7 +177,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void conviteSemEmailDevolveLinkECodigoParaCompartilhar() throws Exception {
+    void anInvitationWithoutEmailReturnsLinkAndCodeToShare() throws Exception {
         String account = personal("Paula Personal");
 
         JsonNode invitation = created(account, "{}");
@@ -189,7 +189,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoGuardaSoOHashDoTokenEDoCodigo() throws Exception {
+    void theDatabaseStoresOnlyTheHashOfTheTokenAndOfTheCode() throws Exception {
         String account = personal("Paula Personal");
         JsonNode invitation = created(account, "{}");
 
@@ -205,14 +205,14 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void emailInvalidoVoltaComOCampo() throws Exception {
+    void anInvalidEmailReturnsWithTheField() throws Exception {
         create("personal-" + personal("Paula Personal"), "{\"email\": \"sem-arroba\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("email"));
     }
 
     @Test
-    void consultaPeloLinkOuPeloCodigoMostraQuemConvidaEOQueSeraCompartilhado() throws Exception {
+    void lookupByLinkOrByCodeShowsWhoInvitesAndWhatWillBeShared() throws Exception {
         JsonNode invitation = created(personal("Paula Personal"), "{}");
         String code = invitation.get("code").asString();
 
@@ -288,7 +288,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void conviteVencidoOuJaAceitoDevolve410() throws Exception {
+    void anExpiredOrAlreadyAcceptedInvitationReturns410() throws Exception {
         String account = personal("Paula Personal");
         JsonNode expired = created(account, "{}");
         JsonNode accepted = created(account, "{}");
@@ -310,7 +310,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalListaECancelaOsPropriosConvitesENaoMexeNosDeOutro() throws Exception {
+    void aProfessionalListsAndCancelsOwnInvitationsAndDoesNotTouchOthers() throws Exception {
         String account = personal("Paula Personal");
         String other = personal("Pedro Personal");
         JsonNode first = created(account, "{\"email\": \"a-%s@exemplo.com\"}".formatted(UUID.randomUUID()));
@@ -338,7 +338,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void conviteAceitoNaoSeCancela() throws Exception {
+    void anAcceptedInvitationCannotBeCanceled() throws Exception {
         String account = personal("Paula Personal");
         JsonNode invitation = created(account, "{}");
         jdbc.sql("update invitation set status = 'ACCEPTED', accepted_at = now() where id = :id")
@@ -351,7 +351,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalConsultaETrocaOCodigoPessoalEOAntigoDeixaDeValer() throws Exception {
+    void aProfessionalViewsAndChangesThePersonalCodeAndTheOldOneStopsWorking() throws Exception {
         String account = personal("Paula Personal");
 
         String code = json.readTree(mvc.perform(get("/professionals/me/invite-code")
@@ -383,7 +383,7 @@ class InvitationApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void tokenECodigoNuncaAparecemNoLog(CapturedOutput output) throws Exception {
+    void tokenAndCodeNeverAppearInTheLog(CapturedOutput output) throws Exception {
         String account = personal("Paula Personal");
         JsonNode invitation = created(account, "{\"email\": \"log-%s@exemplo.com\"}".formatted(UUID.randomUUID()));
         lookup("{\"token\": \"%s\"}".formatted(tokenOf(invitation))).andExpect(status().isOk());

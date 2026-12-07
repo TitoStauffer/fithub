@@ -115,7 +115,7 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoComVinculoEncerradoOuDeOutroProfissionalDevolve404() throws Exception {
+    void withoutLinkWithAnEndedLinkOrWithAnotherProfessionalLinkReturns404() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER);
         String linkId = link(client, personal);
@@ -134,13 +134,13 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSemPapelDeProfissionalNaoLe() throws Exception {
+    void anAccountWithoutTheProfessionalRoleCannotRead() throws Exception {
         String client = client();
         read("conta-" + UUID.randomUUID(), client, "profile").andExpect(status().isForbidden());
     }
 
     @Test
-    void cadaLeituraDaSaudeFicaRegistradaSemOConteudo() throws Exception {
+    void eachHealthReadIsRecordedWithoutTheContent() throws Exception {
         String client = client();
         String nutri = professional(ProfessionalType.NUTRITIONIST);
         link(client, nutri);

@@ -105,7 +105,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void leiturasDeAvaliacoesSerieEFotosPeloProfissionalFicamRegistradasComORecurso() throws Exception {
+    void professionalReadsOfAssessmentsSeriesAndPhotosAreRecordedWithTheResource() throws Exception {
         String client = UUID.randomUUID().toString();
         String personal = personal();
         String assessment = linkedClientWithAssessment(client, personal);
@@ -127,7 +127,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void leituraDoProprioClienteNaoFicaRegistrada() throws Exception {
+    void theClientsOwnReadIsNotRecorded() throws Exception {
         String client = UUID.randomUUID().toString();
         String assessment = linkedClientWithAssessment(client, personal());
 
@@ -143,7 +143,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aExportacaoTrazORegistroCompletoEOHealthReadsSoASaude() throws Exception {
+    void theExportBringsTheFullRecordAndHealthReadsOnlyTheHealthData() throws Exception {
         String client = UUID.randomUUID().toString();
         String personal = personal();
         linkedClientWithAssessment(client, personal);
@@ -175,7 +175,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRecursoForaDaLista() {
+    void theDatabaseRejectsAResourceOutsideTheList() {
         assertThatThrownBy(() -> jdbc.sql("""
                                 insert into health_access_log (id, professional_id, client_id, resource, accessed_at)
                                 values (:id, :p, :c, 'NOTES', now())

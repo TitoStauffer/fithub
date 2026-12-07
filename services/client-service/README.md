@@ -29,7 +29,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 | `GET /clients/me/health/terms` | 200 com o termo do perfil de saúde (`termsVersion`, `termsText`) e se a conta já o aceitou (`accepted`). O aceite fica em `health_consent`, com a versão e o momento, sai com a conta na exclusão e aparece na exportação em `healthConsents` (DEV-0179) |
 
 - Dado sensível (LGPD, art. 11): nunca vai para log, mensagem de erro ou evento. O teste
-  `HealthProfileApiTest.oDadoDeSaudeNuncaApareceNoLog` confere a saída do serviço.
+  `HealthProfileApiTest.theHealthDataNeverAppearsInTheLog` confere a saída do serviço.
 - Condições como conjunto (`DIABETES`, `HYPERTENSION`, `PREGNANCY`, `RECENT_SURGERY`, `OTHER`): repetidas
   contam uma vez, lista vazia é nenhuma. Texto livre opcional de até 1000 caracteres.
 - Exige o perfil do cliente já criado (409 com Problem Details); a chave estrangeira garante o mesmo no banco.

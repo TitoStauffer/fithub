@@ -93,7 +93,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteRegistraAvaliacaoOnlineComoAutor() throws Exception {
+    void aClientRecordsAnOnlineAssessmentAsAuthor() throws Exception {
         String client = client();
 
         recordOnline(client, BODY)
@@ -107,7 +107,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalVinculadoRegistraAvaliacaoPresencialEOClienteVe() throws Exception {
+    void aLinkedProfessionalRecordsAnInPersonAssessmentAndTheClientSeesIt() throws Exception {
         String client = client();
         String personal = linkedPersonal(client);
 
@@ -130,7 +130,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalSemVinculoNaoRegistraNemVe() throws Exception {
+    void aProfessionalWithoutLinkNeitherRecordsNorSees() throws Exception {
         String client = client();
         String outsider = UUID.randomUUID().toString();
 
@@ -142,7 +142,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposInvalidosVoltamComOCampo() throws Exception {
+    void invalidFieldsReturnWithTheField() throws Exception {
         String client = client();
 
         recordOnline(client, BODY.replace("2026-11-20", "2026-11-24"))
@@ -157,7 +157,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void presencialComDobrasCalculaPollock3E7ComAIdadeDoPerfil() throws Exception {
+    void inPersonWithSkinfoldsComputesPollock3And7WithTheProfileAge() throws Exception {
         String client = client();
         String personal = linkedPersonal(client);
 
@@ -176,7 +176,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semOSexoParaAsFormulasAAvaliacaoEGravadaSemOPercentual() throws Exception {
+    void withoutTheSexForTheFormulasTheAssessmentIsSavedWithoutThePercentage() throws Exception {
         String client = client();
         String personal = linkedPersonal(client);
 
@@ -189,7 +189,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void avaliacaoOnlineCompletaEstimaPelaMarinhaComAAlturaDoPerfil() throws Exception {
+    void aCompleteOnlineAssessmentEstimatesByNavyWithTheProfileHeight() throws Exception {
         // Perfil com 165 cm; mulher com pescoço 33, cintura 70,5 e quadril 98: 26,1% (conferido à parte).
         recordOnline(client(), BODY)
                 .andExpect(status().isCreated())
@@ -199,7 +199,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void medidasIncompletasOuAvaliacaoPresencialNaoTemEstimativaDaMarinha() throws Exception {
+    void incompleteMeasurementsOrAnInPersonAssessmentHaveNoNavyEstimate() throws Exception {
         String client = client();
         recordOnline(client, BODY.replace(", \"hip\": 98.0", ""))
                 .andExpect(status().isCreated())
@@ -210,7 +210,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bioimpedanciaInformadaSaiSeparadaDoCalculado() throws Exception {
+    void theInformedBioimpedanceComesOutSeparateFromTheComputed() throws Exception {
         recordOnline(
                         client(),
                         BODY.replace(
@@ -222,7 +222,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bioimpedanciaForaDaFaixaVoltaComOCampo() throws Exception {
+    void bioimpedanceOutOfRangeReturnsWithTheField() throws Exception {
         recordOnline(
                         client(),
                         BODY.replace("\"weightKg\": 72.5,", "\"weightKg\": 72.5, \"bioimpedanceBodyFatPercent\": 71,"))
@@ -231,7 +231,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void dobrasSoNaAvaliacaoPresencial() throws Exception {
+    void skinfoldsOnlyInTheInPersonAssessment() throws Exception {
         recordOnline(client(), """
                         {"measuredOn": "2026-11-20", "weightKg": 64.0, "skinfolds": {"triceps": 18}}
                         """)
@@ -240,7 +240,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soOClienteExcluiAsProprias() throws Exception {
+    void onlyTheClientDeletesItsOwn() throws Exception {
         String client = client();
         String id = json.readTree(recordOnline(client, BODY)
                         .andExpect(status().isCreated())
@@ -259,7 +259,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void dobraForaDaFaixaVolta400ComOCampo() throws Exception {
+    void aSkinfoldOutOfRangeReturns400WithTheField() throws Exception {
         String client = client();
         String personal = linkedPersonal(client);
 
@@ -272,7 +272,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs da V9 recusam mesmo sem passar pelo domínio (aprendizado check-com-in-em-coluna-anulavel). */
     @Test
-    void bancoRecusaDobraForaDaFaixaEDobraNaOnlineMesmoPorEscritaDireta() {
+    void theDatabaseRejectsASkinfoldOutOfRangeAndOnOnlineEvenByDirectWrite() {
         String insert = """
                 insert into body_assessment (id, client_id, assessment_type, measured_on, weight_kg, author_id,
                     author_role, created_at, skinfold_chest_mm)
@@ -304,7 +304,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
 
     /** A CHECK da V10 exige a altura junto da estimativa e só aceita a Marinha na online, mesmo sem o domínio. */
     @Test
-    void bancoRecusaMarinhaSemAlturaOuNaPresencialMesmoPorEscritaDireta() {
+    void theDatabaseRejectsNavyWithoutHeightOrOnInPersonEvenByDirectWrite() {
         String insert = """
                 insert into body_assessment (id, client_id, assessment_type, measured_on, weight_kg, author_id,
                     author_role, created_at, navy_percent, navy_height_cm)
@@ -336,7 +336,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
 
     /** A CHECK da V11 recusa bioimpedância fora de 3 a 70% mesmo sem o domínio. */
     @Test
-    void bancoRecusaBioimpedanciaForaDaFaixaMesmoPorEscritaDireta() {
+    void theDatabaseRejectsBioimpedanceOutOfRangeEvenByDirectWrite() {
         String insert = """
                 insert into body_assessment (id, client_id, assessment_type, measured_on, weight_kg, author_id,
                     author_role, created_at, bioimpedance_percent)
@@ -356,7 +356,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void serieDaEvolucaoCorporalParaOClienteEOProfissionalVinculado() throws Exception {
+    void theBodyEvolutionSeriesForTheClientAndTheLinkedProfessional() throws Exception {
         String client = client();
         String personal = linkedPersonal(client);
         recordOnline(client, BODY).andExpect(status().isCreated());
@@ -396,7 +396,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void serieSemVinculoOuComPeriodoInvertido() throws Exception {
+    void theSeriesWithoutLinkOrWithInvertedPeriod() throws Exception {
         String client = client();
         mvc.perform(get("/professionals/me/clients/" + client + "/assessments/series")
                         .header("Authorization", "Bearer conta-" + client))
