@@ -221,6 +221,11 @@ extração não depende de detalhe que não é contrato, como a ordem dos atribu
     no caso aceito; mutantes M8 e M9 de `mutations/DEV-0296.json`.
   - **Prevenção:** a saída de erro de uma CLI de verificação é guarda como as outras: tem teste e mutante. O teste
     controla todas as entradas da CLI, para que só a guarda em teste decida a saída.
+  - **Segunda rodada do QA** (SHA `445d4c0`): faltavam a saída 2 da CLI sem pasta e os dois ramos de `isRetired`
+    (arquivo ausente e mutante sem `file`/`find`). Correção: testes e mutantes M10 a M12, e, para não deixar outro
+    ramo de fora, M13 a M17 (ciclo de vida, filtro de `src/test`, `target`, lista com `+` e curinga `*`).
+    Prevenção: antes do PR, cada `if`, `catch` e `return` de decisão do script ganha mutante, não só as regras
+    que o critério cita.
 
 ## falha-no-meio-acontece-dentro-da-transacao
 

@@ -317,6 +317,9 @@ test('o check acusa nome e manifesto, e pula o mutante cujo trecho saiu do códi
     mkdirSync(join(root, 'mutations'));
     writeFileSync(join(tests, 'ATest.java'), 'class ATest {\n  @Test\n  void umTesteQueFica() {}\n  @Test\n  void aTestStays() {}\n}\n');
     writeFileSync(join(root, 'svc', 'src', 'main', 'java', 'A.java'), 'if (x < 1) {\n');
+    // O que o build gera em target não é conferido.
+    mkdirSync(join(root, 'svc', 'target', 'src', 'test'), { recursive: true });
+    writeFileSync(join(root, 'svc', 'target', 'src', 'test', 'BTest.java'), '@Test\nvoid outroTeste() {}\n');
     const mutant = (id, find, selector) => ({
       id,
       file: 'svc/src/main/java/A.java',
@@ -354,6 +357,9 @@ test('o mutante é aposentado só quando o trecho não está mais no arquivo', (
     assert.equal(isRetired({ file: 'A.java', find: 'if (a) {\n  b();' }, root), false);
     assert.equal(isRetired({ file: 'A.java', find: 'if (c) {' }, root), true);
     assert.equal(isRetired({ file: 'Gone.java', find: 'if (a) {' }, root), true);
+    // Mutante sem arquivo ou sem trecho não é aposentado: o -Dtest= dele continua conferido.
+    assert.equal(isRetired({ file: 'Gone.java', find: '' }, root), false);
+    assert.equal(isRetired({ find: 'if (c) {' }, root), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -388,11 +394,25 @@ test('a CLI do check de nomes sai com erro quando acha nome em português e pass
   }
 });
 
+test('a CLI do check de nomes sem pasta mostra o uso e sai com 2', () => {
+  const result = (() => {
+    try {
+      execFileSync(process.execPath, ['tools/repo-checks/check-test-names.mjs'], { stdio: 'pipe' });
+      return { status: 0, out: '' };
+    } catch (error) {
+      return { status: error.status, out: `${error.stdout}${error.stderr}` };
+    }
+  })();
+  assert.equal(result.status, 2);
+  assert.match(result.out, /Uso: node tools\/repo-checks\/check-test-names\.mjs/);
+});
+
 test('a CLI do check de nomes falha quando a pasta não tem nenhum teste Java', () => {
   const root = mkdtempSync(join(tmpdir(), 'names-empty-'));
   try {
     mkdirSync(join(root, 'svc', 'src', 'main'), { recursive: true });
-    writeFileSync(join(root, 'svc', 'src', 'main', 'A.java'), 'class A { void clienteRecebe404() {} }\n');
+    // Um teste com nome em português fora de src/test não conta: a pasta continua sem teste.
+    writeFileSync(join(root, 'svc', 'src', 'main', 'A.java'), '@Test\nvoid clienteRecebe404() {}\n');
     const result = runNamesCli(root, join(root, 'svc'));
     assert.equal(result.status, 1);
     assert.match(result.out, /Nenhum método de teste Java encontrado sob:/);

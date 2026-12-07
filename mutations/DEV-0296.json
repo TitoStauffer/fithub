@@ -81,6 +81,78 @@
             "find": "  if (result.errors.length > 0) {",
             "replace": "  if (result.errors.length < 0) {",
             "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M10",
+            "description": "A CLI sem pasta deixa de mostrar o uso e roda sem conferir nada",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "  if (args.length === 0) {",
+            "replace": "  if (args.length < 0) {",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M11",
+            "description": "Mutante cujo arquivo saiu do repositório volta a ser conferido",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "  } catch {\n    return true;\n  }",
+            "replace": "  } catch {\n    return false;\n  }",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M12",
+            "description": "Mutante sem arquivo ou sem trecho passa a ser tratado como aposentado",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "typeof find !== 'string' || find === '') return false;",
+            "replace": "typeof find !== 'string' || find === '') return true;",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M13",
+            "description": "O método de ciclo de vida @BeforeEach deixa de ser conferido",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "RepeatedTest|BeforeEach|AfterEach",
+            "replace": "RepeatedTest|AfterEach",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M14",
+            "description": "O código de produção (fora de src/test) passa a ser conferido como teste",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": " && path.includes(`${sep}src${sep}test${sep}`)",
+            "replace": "",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M15",
+            "description": "O que o build gera em target passa a ser conferido",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "new Set(['target', 'node_modules', '.git'])",
+            "replace": "new Set(['node_modules', '.git'])",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M16",
+            "description": "A lista de métodos com + no -Dtest= deixa de ser separada",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "methodList.split('+').filter(Boolean)",
+            "replace": "[methodList].filter(Boolean)",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M17",
+            "description": "O * do -Dtest= deixa de valer como curinga",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": ".replace(/\\*/g, '.*')",
+            "replace": ".replace(/\\*/g, 'X')",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
         }
     ]
 }
