@@ -211,6 +211,22 @@ extração não depende de detalhe que não é contrato, como a ordem dos atribu
     foi restaurado). Para uma regra que só fala quando algo dá errado, "rodou sem erro" não é sucesso: a checagem
     provoca o erro e confere o aviso.
 
+- **QA:** PR #570, SHA `e6af62e` (CHANGES_REQUESTED no critério 4; LOW no Code Review) — DEV-0296 (#569) · **PR:** #570
+  - **Impacto:** a CLI do [check-test-names.mjs](../../../tools/repo-checks/check-test-names.mjs) falha quando a pasta
+    não tem nenhum teste Java, mas essa guarda não tinha teste nem mutante, e a saída com erros não tinha mutante.
+    O teste da CLI lia os manifestos reais de `mutations/` contra uma pasta temporária, então saía com 1 mesmo sem
+    o nome em português: ele não isolava a guarda que dizia testar.
+  - **Correção:** os testes da CLI em [ci-scripts.test.mjs](../../../tools/repo-checks/ci-scripts.test.mjs) rodam com
+    uma pasta de manifestos vazia, conferem a saída 1 com a mensagem (nome em português e pasta sem teste) e a saída 0
+    no caso aceito; mutantes M8 e M9 de `mutations/DEV-0296.json`.
+  - **Prevenção:** a saída de erro de uma CLI de verificação é guarda como as outras: tem teste e mutante. O teste
+    controla todas as entradas da CLI, para que só a guarda em teste decida a saída.
+  - **Segunda rodada do QA** (SHA `445d4c0`): faltavam a saída 2 da CLI sem pasta e os dois ramos de `isRetired`
+    (arquivo ausente e mutante sem `file`/`find`). Correção: testes e mutantes M10 a M12, e, para não deixar outro
+    ramo de fora, M13 a M17 (ciclo de vida, filtro de `src/test`, `target`, lista com `+` e curinga `*`).
+    Prevenção: antes do PR, cada `if`, `catch` e `return` de decisão do script ganha mutante, não só as regras
+    que o critério cita.
+
 ## falha-no-meio-acontece-dentro-da-transacao
 
 **Regra:** o teste que prova "falha no meio não deixa estado pela metade" provoca a falha depois do primeiro efeito

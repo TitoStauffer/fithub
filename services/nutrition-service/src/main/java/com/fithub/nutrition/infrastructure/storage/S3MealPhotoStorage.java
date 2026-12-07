@@ -132,8 +132,16 @@ class S3MealPhotoStorage implements MealPhotoStorage {
 
     @Override
     public void delete(String objectKey) {
-        client.deleteObject(
-                DeleteObjectRequest.builder().bucket(bucket).key(objectKey).build());
+        try {
+            client.deleteObject(
+                    DeleteObjectRequest.builder().bucket(bucket).key(objectKey).build());
+        } catch (S3Exception missing) {
+            // O bucket que ainda não existe vem como 404 (NoSuchBucket): não há objeto a apagar, como em copy,
+            // describe e list (DEV-0295).
+            if (missing.statusCode() != 404) {
+                throw missing;
+            }
+        }
     }
 
     @Override

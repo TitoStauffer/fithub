@@ -47,7 +47,20 @@ etapas verificadas vão para o QA.
 - O `GitHub Reviewer` roda a guarda de asserção frágil
   ([check-fragile-asserts.mjs](../../tools/repo-checks/check-fragile-asserts.mjs), DEV-0273) nos testes Java de
   `services/` e `libs/`: `doesNotContain` com trecho que cabe num UUID reprova, porque falha quando o id aleatório o
-  contém. A ausência de um dado se confere pelo campo do JSON. Desde a DEV-0020
+  contém. A ausência de um dado se confere pelo campo do JSON.
+- O `GitHub Reviewer` também roda a guarda dos nomes de teste
+  ([check-test-names.mjs](../../tools/repo-checks/check-test-names.mjs), DEV-0296), com os testes em
+  [ci-scripts.test.mjs](../../tools/repo-checks/ci-scripts.test.mjs):
+  - nas pastas do passo `Check test names` do `ci.yml`, método de teste Java (e de ciclo de vida) com sublinhado,
+    acento ou palavra da lista em português reprova. A lista é heurística: barra o português comum, sem palavra que
+    também exista em inglês, e não prova que o nome é inglês;
+  - em todos os manifestos de `mutations/`, o `-Dtest=` precisa citar classe e método de teste que existem, para que
+    renomear ou apagar um teste não quebre um manifesto. Mutante aposentado (o trecho que ele muta saiu do código) não
+    é conferido: o manifesto fica como evidência do PR em que entrou;
+  - um PR que afirma "todo teste da pasta X está em inglês" ou "os manifestos continuam válidos" prova isso com o
+    check verde e a pasta X no passo do `ci.yml`, não citando cada arquivo (o orçamento de contexto corta as citações,
+    como no PR #566).
+- Desde a DEV-0020
   o `Apps` exige relatório (o `apps/web` publica em `reports/junit.xml`) e roda
   lint, typecheck, testes e build.
 - Snapshots de CI (`CI_SNAPSHOT_PATHS`):
