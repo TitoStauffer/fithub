@@ -34,3 +34,22 @@ Arquivo de foto do corpo é dado sensível (LGPD): um objeto órfão fere o dire
   - **Correção:** a confirmação copia o envio, no servidor, para uma chave `photo-<uuid>` que nenhuma URL alcança,
     confere tipo e tamanho na cópia e apaga o objeto do envio.
   - **Prevenção:** `putDeNovoNaUrlDeEnvioDepoisDeConfirmarNaoMudaAFotoGuardada` e o mutante M14.
+
+## bucket-ausente-e-tratado-em-toda-operacao
+
+**Regra:** o bucket é criado só no primeiro pedido de URL de envio (ambiente local e testes), então toda operação
+do armazenamento (`copy`, `describe`, `list` e `delete`) trata o bucket que ainda não existe como "não há objeto",
+nunca como erro. Teste que passa porque outro teste criou o bucket antes depende da ordem do JUnit; a guarda tem
+teste próprio contra um bucket que nunca foi criado.
+
+### Ocorrências
+
+- **Bug de validação:** verify local do nutrition-service na DEV-0243 (#449), depois da renomeação dos testes — DEV-0295 (#567) · **PR:** #568
+  - **Impacto:** confirmar a foto do prato com um envio que não existe, antes de o bucket existir, respondia 500 em
+    vez de 400: `copy` devolvia `false`, mas o [`S3MealPhotoStorage.delete`](../../../services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/storage/S3MealPhotoStorage.java)
+    lançava `NoSuchBucketException`. A renomeação mudou a ordem dos métodos e o teste que pedia a URL antes deixou de
+    rodar primeiro.
+  - **Correção:** o `delete` trata o 404 do bucket ausente como os outros métodos.
+  - **Prevenção:** [`S3MealPhotoStorageTest`](../../../services/nutrition-service/src/test/java/com/fithub/nutrition/infrastructure/storage/S3MealPhotoStorageTest.java)
+    roda contra um bucket que nunca foi criado, com o mutante M1 de `mutations/DEV-0295.json`. O client-service tem o
+    mesmo `delete`, mas o `ManagePhotos.confirm` recusa quando o `copy` devolve `false`, antes de apagar.
