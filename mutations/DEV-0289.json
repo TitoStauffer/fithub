@@ -1,0 +1,41 @@
+{
+    "issue": "DEV-0289",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O contrato gerado entra inteiro no contexto",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "      : isGeneratedApiContract(path)\n      ? generatedApiContractMarker(path, content)\n",
+            "replace": "",
+            "command": ["npm", "--prefix", "tools/github-reviewer", "test"]
+        },
+        {
+            "id": "M2",
+            "description": "O index.ts do api-types também sai do contexto",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "src\\/[a-z]+-service\\.ts)$/;",
+            "replace": "src\\/[a-z-]+\\.ts)$/;",
+            "command": ["npm", "--prefix", "tools/github-reviewer", "test"]
+        },
+        {
+            "id": "M3",
+            "description": "Caminho que só começa como contrato também sai do contexto",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "src\\/[a-z]+-service\\.ts)$/;",
+            "replace": "src\\/[a-z]+-service\\.ts)/;",
+            "command": ["npm", "--prefix", "tools/github-reviewer", "test"]
+        },
+        {
+            "id": "M4",
+            "description": "Outra pasta do api-types também sai do contexto",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "|src\\/[a-z]+-service",
+            "replace": "|[a-z]+\\/[a-z]+-service",
+            "command": ["npm", "--prefix", "tools/github-reviewer", "test"]
+        }
+    ]
+}
