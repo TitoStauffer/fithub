@@ -96,7 +96,7 @@ class FoodRestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void nutricionistaVinculadaCriaEditaEApagaEOPacienteLe() throws Exception {
+    void linkedNutritionistCreatesEditsAndDeletesAndTheClientReads() throws Exception {
         String location = create(
                         nutri(), client, body("ALLERGY", "Alergia à proteína do leite", "[\"leite\", \"queijo\"]"))
                 .andExpect(status().isCreated())
@@ -123,7 +123,7 @@ class FoodRestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoOuDeOutroPacienteResponde404EOPersonalNaoTemRota() throws Exception {
+    void withoutLinkOrOfAnotherClientResponds404AndThePersonalHasNoRoute() throws Exception {
         String location = create(nutri(), client, body("PREFERENCE", "Não gosta de peixe", "[\"peixe\"]"))
                 .andExpect(status().isCreated())
                 .andReturn()
@@ -160,7 +160,7 @@ class FoodRestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposForaDasRegrasEMaisDeTrinta() throws Exception {
+    void fieldsOutsideTheRulesAndMoreThanThirty() throws Exception {
         create(nutri(), client, body("ALLERGY", "a", "[\"leite\"]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("description"));
@@ -180,7 +180,7 @@ class FoodRestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRestricaoForaDasRegras() {
+    void theDatabaseRejectsRestrictionOutsideTheRules() {
         String insert = """
                 insert into food_restriction (id, client_id, kind, description, terms, recorded_by, created_at, updated_at)
                 values (:id, :client, :kind, :description, cast(:terms as text[]), :by, now(), now())

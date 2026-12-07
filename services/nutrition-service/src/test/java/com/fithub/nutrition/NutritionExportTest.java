@@ -126,7 +126,7 @@ class NutritionExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exportaOsPlanosRecebidosOsRegistrosComAFotoEAsRestricoes() throws Exception {
+    void exportsTheReceivedPlansTheLogsWithPhotoAndTheRestrictions() throws Exception {
         UUID client = seed("comi pizza");
         seed("de outra pessoa");
 
@@ -143,7 +143,7 @@ class NutritionExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSemNadaExportaListasVazias() throws Exception {
+    void anAccountWithNothingExportsEmptyLists() throws Exception {
         mvc.perform(get("/me/export").header("Authorization", "Bearer conta-" + UUID.randomUUID()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.planVersions", hasSize(0)))
@@ -152,7 +152,7 @@ class NutritionExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOuSemOPapelDeClienteNaoExporta() throws Exception {
+    void withoutTokenOrWithoutTheClientRoleDoesNotExport() throws Exception {
         mvc.perform(get("/me/export")).andExpect(status().isUnauthorized());
         mvc.perform(get("/me/export").header("Authorization", "Bearer sempapel-" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());

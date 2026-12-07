@@ -56,7 +56,7 @@ class RecipeTest {
     }
 
     @Test
-    void fibraFaltandoNumIngredienteEIngredienteNaoVegano() {
+    void fiberMissingInAnIngredientAndANonVeganIngredient() {
         Food rice = food("2.5", null, true);
         Food egg = food("13", "0", false);
         Recipe recipe = new Recipe(List.of(use(rice, "200"), use(egg, "50")), new BigDecimal("250"));
@@ -67,7 +67,7 @@ class RecipeTest {
     }
 
     @Test
-    void ingredientesERendimentoDentroDasFaixas() {
+    void ingredientsAndYieldWithinTheRanges() {
         Food rice = food("2.5", null, true);
         assertThatThrownBy(() -> new Recipe(List.of(), BigDecimal.TEN))
                 .isInstanceOfSatisfying(
@@ -84,7 +84,7 @@ class RecipeTest {
     }
 
     @Test
-    void limitesDosIngredientesEDoRendimento() {
+    void theIngredientAndYieldBounds() {
         Food rice = food("2.5", null, true);
         List<Recipe.Ingredient> thirtyOne = new ArrayList<>();
         for (int index = 0; index < 31; index++) {

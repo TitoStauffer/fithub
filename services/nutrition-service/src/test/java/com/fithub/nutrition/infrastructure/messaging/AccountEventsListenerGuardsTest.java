@@ -37,12 +37,12 @@ class AccountEventsListenerGuardsTest {
             """.formatted(UUID.randomUUID());
 
     @Test
-    void routingKeyDeOutroEventoERecusadaSemReentrega() {
+    void aRoutingKeyOfAnotherEventIsRejectedWithoutRedelivery() {
         assertRejected("account.professional-registered.v1", VALID);
     }
 
     @Test
-    void campoObrigatorioAusenteERecusadoSemReentrega() {
+    void aMissingRequiredFieldIsRejectedWithoutRedelivery() {
         String key = AccountEventsListener.SUBSCRIPTION_CHANGED;
         assertRejected(key, "{\"active\": true, \"occurredAt\": \"2026-11-25T12:00:00Z\"}");
         assertRejected(

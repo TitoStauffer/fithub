@@ -37,7 +37,7 @@ class FoodTest {
     }
 
     @Test
-    void valoresPor100DentroDasFaixas() {
+    void valuesPer100WithinTheRanges() {
         Food.Nutrients rice = per100("128.26", "2.5", "28.1", "0.2", null);
         assertThat(rice.energyKcal()).isEqualByComparingTo("128.3");
         assertThat(rice.fiberG()).isNull();
@@ -56,7 +56,7 @@ class FoodTest {
     }
 
     @Test
-    void nomeDonaEOrigem() {
+    void nameOwnerAndSource() {
         Food.Nutrients nutrients = per100("100", "1", "1", "1", null);
         assertThat(own("  Pão de fermentação natural  ", nutrients).name()).isEqualTo("Pão de fermentação natural");
         assertInvalid("name", () -> own("a", nutrients));
@@ -121,7 +121,7 @@ class FoodTest {
     }
 
     @Test
-    void oProprioSoEVistoPelaDona() {
+    void anOwnFoodIsSeenOnlyByItsOwner() {
         Food mine = own("Granola da casa", per100("400", "10", "60", "15", "8"));
         assertThat(mine.visibleTo(NUTRI)).isTrue();
         assertThat(mine.visibleTo(UUID.randomUUID())).isFalse();
@@ -129,7 +129,7 @@ class FoodTest {
     }
 
     @Test
-    void receitaSoNoProprioEmGramasArquivoSoNoProprioEArquivarDeNovoNaoMudaAData() {
+    void aRecipeOnlyInOwnInGramsArchiveOnlyInOwnAndArchivingAgainDoesNotChangeTheDate() {
         Food.Nutrients nutrients = per100("100", "1", "1", "1", null);
         Recipe recipe = new Recipe(
                 List.of(new Recipe.Ingredient(UUID.randomUUID(), new BigDecimal("100"))), new BigDecimal("100"));

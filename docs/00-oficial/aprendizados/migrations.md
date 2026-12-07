@@ -130,7 +130,7 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `not null` e dois CHECKs de faixa) e o domínio ganhou guardas de nulo, mas o manifesto só tinha um mutante por CHECK,
     nenhum para a PK, a FK, a cascata e o `not null` de `amount`, e nenhum para as guardas de nulo. Sem a cascata, apagar
     uma parcial com porções falharia, e nenhum teste apagava uma.
-  - **Correção:** `bancoRecusaRegistroForaDasRegras` grava as duas bordas de cada faixa, a porção duplicada, a porção de
+  - **Correção:** `theDatabaseRejectsLogOutsideTheRules` grava as duas bordas de cada faixa, a porção duplicada, a porção de
     registro inexistente e a quantidade nula; `deletingAPartialLogAlsoDeletesItsPortions` apaga uma parcial com porções;
     mutantes M15 a M28 de `mutations/DEV-0255.json`, um por termo, chave, cascata e guarda de nulo.
   - **Prevenção:** décima primeira ocorrência. Ao criar tabela, a FK e o `on delete cascade` são duas guardas distintas

@@ -222,7 +222,7 @@ class DietProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aNutricionistaVeSoOsPlanosDelaEOPacienteVeTodos() throws Exception {
+    void theNutritionistSeesOnlyHerPlansAndTheClientSeesAll() throws Exception {
         UUID first = publishedPlan(nutritionist);
         logged(first, 2, 0, "DONE", null, null, null);
         // Outra nutricionista vinculada depois publica o dela: o primeiro fica substituído hoje.
@@ -259,7 +259,7 @@ class DietProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoPeriodoInvalidoEPapeis() throws Exception {
+    void withoutALinkInvalidPeriodAndRoles() throws Exception {
         mvc.perform(get("/clients/" + client + "/progress/nutrition")
                         .header("Authorization", "Bearer nutri-" + UUID.randomUUID()))
                 .andExpect(status().isNotFound());
@@ -281,7 +281,7 @@ class DietProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void ultimaAtividadeDeCadaPacienteVinculado() throws Exception {
+    void theLastActivityOfEachLinkedClient() throws Exception {
         UUID plan = publishedPlan(nutritionist);
         logged(plan, 3, 0, "DONE", null, null, null);
         logged(plan, 1, 1, "DONE", null, null, null);

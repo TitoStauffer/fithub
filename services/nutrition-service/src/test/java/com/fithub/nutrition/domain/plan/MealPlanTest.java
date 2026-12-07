@@ -50,7 +50,7 @@ class MealPlanTest {
     }
 
     @Test
-    void quantidadeDoItemVaiDe0v1A5000() {
+    void itemQuantityGoesFrom0Point1To5000() {
         assertThat(item("0.1").amount()).isEqualByComparingTo("0.1");
         assertThat(item("5000").amount()).isEqualByComparingTo("5000");
         assertField(() -> item("0.09"), "amount");
@@ -60,7 +60,7 @@ class MealPlanTest {
     }
 
     @Test
-    void medidaVemComAQuantidadeDeMedidasDe0v1A100() {
+    void measureComesWithTheMeasureCountFrom0Point1To100() {
         UUID measure = UUID.randomUUID();
         assertThat(new MealItem(FOOD, BigDecimal.TEN, measure, new BigDecimal("0.1")).measureCount())
                 .isEqualByComparingTo("0.1");
@@ -73,7 +73,7 @@ class MealPlanTest {
     }
 
     @Test
-    void refeicaoTemNomeDe2A60ObservacaoAte500EAte30Itens() {
+    void mealHasNameFrom2To60NoteUpTo500AndUpTo30Items() {
         assertThat(new Meal(0, "Ca", null, null, List.of()).name()).isEqualTo("Ca");
         assertThat(new Meal(0, "a".repeat(60), null, "o".repeat(500), List.of()).note())
                 .hasSize(500);
@@ -86,7 +86,7 @@ class MealPlanTest {
     }
 
     @Test
-    void planoTemNomeDe2A80InicioObservacaoAte500EDe1A10Refeicoes() {
+    void planHasNameFrom2To80StartNoteUpTo500AndFrom1To10Meals() {
         UUID id = UUID.randomUUID();
         List<Meal> one = List.of(new Meal(0, "Café", null, null, List.of()));
         assertThat(new MealPlanVersion(id, 1, "ab", LocalDate.now(), null, one, null, NOW).name())
@@ -108,7 +108,7 @@ class MealPlanTest {
     }
 
     @Test
-    void erroDaRefeicaoApontaOCaminho() {
+    void theMealErrorPointsToThePath() {
         assertField(() -> draft(List.of(meal("Café", item("10")), meal("x", item("10")))), "meals[1].name");
         List<Meal.Draft> withNull = new ArrayList<>();
         withNull.add(null);
@@ -116,7 +116,7 @@ class MealPlanTest {
     }
 
     @Test
-    void publicarExigeAlimentoEmCadaRefeicao() {
+    void publishingRequiresAFoodInEachMeal() {
         MealPlan plan = draft(List.of(meal("Café", item("100")), meal("Almoço")));
         assertField(() -> plan.publish(NOW), "meals[1].items");
 
@@ -126,7 +126,7 @@ class MealPlanTest {
     }
 
     @Test
-    void soORascunhoEditaEPublicaESoOPublicadoESubstituido() {
+    void onlyTheDraftIsEditedAndPublishedAndOnlyThePublishedIsReplaced() {
         MealPlan plan = draft(List.of(meal("Café", item("100"))));
         assertThatThrownBy(() -> plan.replace(NOW)).isInstanceOf(MealPlanStateException.class);
         MealPlan published = plan.publish(NOW);
@@ -150,7 +150,7 @@ class MealPlanTest {
     }
 
     @Test
-    void ateDuasAlternativasSemRepetirOPrincipalNemAOutra() {
+    void upToTwoAlternativesWithoutRepeatingTheMainNorTheOther() {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         assertThat(withAlternatives(alternative(first, "80"), alternative(second, "50"))
@@ -169,7 +169,7 @@ class MealPlanTest {
     }
 
     @Test
-    void alternativaTemAlimentoEQuantidadeDe0v1A5000() {
+    void alternativeHasFoodAndQuantityFrom0Point1To5000() {
         assertThat(alternative(FOOD, "0.1").amount()).isEqualByComparingTo("0.1");
         assertThat(alternative(FOOD, "5000").amount()).isEqualByComparingTo("5000");
         assertField(() -> alternative(FOOD, "0.09"), "amount");
@@ -178,7 +178,7 @@ class MealPlanTest {
     }
 
     @Test
-    void diferencaEAAlternativaMenosOPrincipalComSinal() {
+    void theDifferenceIsTheAlternativeMinusTheMainWithSign() {
         Food.Amounts rice = new Food.Amounts(
                 new BigDecimal("128.0"),
                 new BigDecimal("2.5"),
@@ -203,7 +203,7 @@ class MealPlanTest {
     }
 
     @Test
-    void editarOPublicadoGeraAVersaoSeguinteJaPublicadaSemMexerNaAnterior() {
+    void editingThePublishedCreatesTheNextVersionAlreadyPublishedWithoutTouchingThePrevious() {
         MealPlan published = draft(List.of(meal("Café", item("100")))).publish(NOW);
         UUID nextId = UUID.randomUUID();
         Instant later = NOW.plusSeconds(60);
@@ -240,7 +240,7 @@ class MealPlanTest {
     }
 
     @Test
-    void editarORascunhoMudaNoLugarComBaseOpcional() {
+    void editingTheDraftChangesInPlaceWithOptionalBase() {
         MealPlan plan = draft(List.of(meal("Café", item("100"))));
         MealPlan withoutBase =
                 plan.edit(null, UUID.randomUUID(), "Outro", LocalDate.now(), null, List.of(meal("Ceia")), NOW);
@@ -253,7 +253,7 @@ class MealPlanTest {
     }
 
     @Test
-    void somaDosMacrosPerdeAFibraQuandoFaltaEmAlguma() {
+    void macroSumLosesFiberWhenMissingInAny() {
         Food.Amounts rice = new Food.Amounts(
                 new BigDecimal("128.0"),
                 new BigDecimal("2.5"),

@@ -159,7 +159,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void hojeMostraOPlanoPublicadoComOsMacrosSemAlertasEOsRegistrosDoDia() throws Exception {
+    void todayShowsThePublishedPlanWithMacrosWithoutAlertsAndTheDayLogs() throws Exception {
         mvc.perform(
                         post("/clients/" + client + "/food-restrictions")
                                 .header("Authorization", nutri())
@@ -188,7 +188,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oMesmoIdCorrigeEOutroIdNaMesmaRefeicaoResponde409() throws Exception {
+    void theSameIdCorrectsAndAnotherIdInTheSameMealResponds409() throws Exception {
         UUID logId = UUID.randomUUID();
         log(patient(), logId, body(planId, 0, "DONE", "[{\"itemPosition\": 0, \"alternative\": 1}]"))
                 .andExpect(status().isOk())
@@ -209,7 +209,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void depoisDoDiaNaoCorrigeNemApaga() throws Exception {
+    void afterTheDayItNeitherCorrectsNorDeletes() throws Exception {
         UUID yesterday = UUID.randomUUID();
         log(patient(), yesterday, body(planId, 0, "DONE", "[]")).andExpect(status().isOk());
         jdbc.sql("update meal_log set logged_on = logged_on - 1 where id = :id")
@@ -254,7 +254,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposForaDasRegrasApontamOCampo() throws Exception {
+    void fieldsOutsideTheRulesPointToTheField() throws Exception {
         record Case(String json, String field) {}
         for (Case wrong : List.of(
                 new Case(body(null, 0, "DONE", "[]"), "planId"),
@@ -286,7 +286,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soNoPlanoPublicadoDoProprioPaciente() throws Exception {
+    void onlyOnThePublishedPlanOfTheClientThemselves() throws Exception {
         String stranger = "Bearer conta-" + UUID.randomUUID();
         mvc.perform(get("/me/meal-plan/today").header("Authorization", stranger))
                 .andExpect(status().isNotFound());
@@ -316,7 +316,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oRegistroFicaNaVersaoEmQueFoiFeito() throws Exception {
+    void theLogStaysInTheVersionInWhichItWasMade() throws Exception {
         UUID logId = UUID.randomUUID();
         log(patient(), logId, body(planId, 0, "DONE", "[{\"itemPosition\": 0, \"alternative\": 1}]"))
                 .andExpect(status().isOk());
@@ -415,7 +415,7 @@ class MealLogApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRegistroForaDasRegras() {
+    void theDatabaseRejectsLogOutsideTheRules() {
         UUID version = jdbc.sql("select id from meal_plan_version where plan_id = :plan")
                 .param("plan", UUID.fromString(planId))
                 .query(UUID.class)

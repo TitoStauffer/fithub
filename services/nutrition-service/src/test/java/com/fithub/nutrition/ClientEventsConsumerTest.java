@@ -232,7 +232,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void vinculoAtivoDaAcessoAosDadosBasicosDoClienteEOEncerramentoCorta() throws Exception {
+    void anActiveLinkGrantsAccessToTheClientBasicDataAndEndingItCutsIt() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
@@ -456,7 +456,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void vinculoDePersonalNaoEProjetadoNoNutrition() throws Exception {
+    void aPersonalLinkIsNotProjectedInNutrition() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID otherType = UUID.randomUUID();
@@ -475,7 +475,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void reentregaEAtivacaoAtrasadaNaoReativamVinculoEncerrado() throws Exception {
+    void aRedeliveryAndALateActivationDoNotReactivateAnEndedLink() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
@@ -502,7 +502,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentoQueChegaAntesDaAtivacaoGanha() throws Exception {
+    void anEndingThatArrivesBeforeTheActivationWins() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
@@ -527,7 +527,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
 
     // Minimização (DEV-0153): sem vínculo ativo neste serviço, os dados básicos do cliente não são guardados.
     @Test
-    void clienteSemVinculoAtivoNaoTemCopiaLocal() throws Exception {
+    void aClientWithoutAnActiveLinkHasNoLocalCopy() throws Exception {
         UUID client = UUID.randomUUID();
 
         awaitProcessed(clientUpdated(client, "Ana", "2026-11-23T10:00:00Z"));
@@ -536,7 +536,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentoDoUltimoVinculoApagaACopiaLocal() throws Exception {
+    void endingTheLastLinkDeletesTheLocalCopy() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
@@ -555,7 +555,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
 
     // O encerramento de um vínculo antigo pode chegar depois da ativação de outro: a cópia continua.
     @Test
-    void encerramentoDeVinculoAntigoNaoApagaACopiaDeQuemTemOutroAtivo() throws Exception {
+    void endingAnOldLinkDoesNotDeleteTheCopyOfAClientWithAnotherActiveLink() throws Exception {
         UUID oldLink = UUID.randomUUID();
         UUID newLink = UUID.randomUUID();
         UUID client = UUID.randomUUID();
@@ -582,7 +582,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     // instante da exclusão (o encerramento dos vínculos, na mesma transação) continua descartado. Os instantes são
     // relativos ao relógio: o expurgo de 30 dias da lista, que roda na subida e a cada 6 h, não os alcança.
     @Test
-    void vinculoDeContaQueVoltouDepoisDaExclusaoEProjetado() throws Exception {
+    void aLinkOfAnAccountThatCameBackAfterDeletionIsProjected() throws Exception {
         UUID returned = UUID.randomUUID();
         UUID sameInstant = UUID.randomUUID();
         Instant event = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -626,7 +626,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventoDeClienteQueJaExcluiuAContaNaoVoltaAProjecao() throws Exception {
+    void anEventOfAClientWhoAlreadyDeletedTheAccountDoesNotBringTheProjectionBack() throws Exception {
         UUID deleted = UUID.randomUUID();
         UUID other = UUID.randomUUID();
         jdbc.sql("insert into deleted_account (client_id, deleted_at) values (:c, now())")
@@ -657,7 +657,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteAtualizadoAtrasadoNaoDesfazOMaisRecente() throws Exception {
+    void aLateClientUpdatedEventDoesNotUndoTheNewestOne() throws Exception {
         UUID link = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
@@ -675,7 +675,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void payloadForaDoContratoVaiParaAFilaDeMensagensMortasSemMudarAProjecao() throws Exception {
+    void aPayloadOutsideTheContractGoesToTheDeadLetterQueueWithoutChangingTheProjection() throws Exception {
         UUID link = UUID.randomUUID();
         publish("client.link-activated.v1", UUID.randomUUID().toString(), """
                 {"linkId": "%s", "clientId": "nao-e-uuid", "professionalType": "nutritionist"}
@@ -687,7 +687,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
 
     /** JSON válido que passa do Jackson e só é barrado pelas guardas do consumidor (aprendizado de mensageria). */
     @Test
-    void eventoDeVinculoComJsonValidoMasForaDoContratoVaiParaAFilaDeMensagensMortas() {
+    void aLinkEventWithValidJsonOutsideTheContractGoesToTheDeadLetterQueue() {
         UUID client = UUID.randomUUID();
         UUID nutri = UUID.randomUUID();
         Map<String, String> invalid =
@@ -714,7 +714,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteAtualizadoComJsonValidoMasForaDoContratoVaiParaAFilaDeMensagensMortas() {
+    void aClientUpdatedEventWithValidJsonOutsideTheContractGoesToTheDeadLetterQueue() {
         Map<String, String> invalid = Map.of("nome em branco", """
                 {"clientId": "%s", "name": "  ", "birthDate": null, "gender": null,
                  "occurredAt": "2026-11-23T12:00:00Z"}
@@ -741,7 +741,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
      */
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    void payloadRejeitadoNaoApareceNoLog(CapturedOutput output) {
+    void aRejectedPayloadDoesNotAppearInTheLog(CapturedOutput output) {
         UUID client = UUID.randomUUID();
         String marker = "Nome-Marcador-" + UUID.randomUUID();
         publish("client.client-updated.v1", UUID.randomUUID().toString(), """
@@ -756,7 +756,7 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaComSubForaDoFormatoNaoTemAcessoENaoViraErro() throws Exception {
+    void anAccountWithAMalformedSubHasNoAccessAndDoesNotBecomeAnError() throws Exception {
         mvc.perform(get("/clients/" + UUID.randomUUID()).header("Authorization", "Bearer nutri-nao-e-uuid"))
                 .andExpect(status().isNotFound());
     }

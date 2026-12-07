@@ -235,7 +235,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void desvioVaiNoRegistroAte500Caracteres() throws Exception {
+    void deviationGoesInTheLogUpTo500Characters() throws Exception {
         UUID logId = UUID.randomUUID();
         logMeal(patient(), logId, "  Comi pizza no lugar  ")
                 .andExpect(status().isOk())
@@ -251,7 +251,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void enviaConfirmaLeESubstituiAFotoDoPrato() throws Exception {
+    void uploadsConfirmsReadsAndReplacesTheMealPhoto() throws Exception {
         UUID logId = newLog("Troquei o arroz");
         String first = upload(logId);
         String url = json.readTree(confirm(patient(), logId, first)
@@ -280,7 +280,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void tipoEnvioOuArquivoInvalidosRespondem400() throws Exception {
+    void anInvalidTypeUploadOrFileReturns400() throws Exception {
         UUID logId = newLog(null);
         requestUpload(patient(), logId, "image/gif")
                 .andExpect(status().isBadRequest())
@@ -335,7 +335,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void depoisDoDiaAFotoNaoMudaEOutroPacienteNaoAlcanca() throws Exception {
+    void afterTheDayThePhotoDoesNotChangeAndAnotherClientCannotReachIt() throws Exception {
         UUID logId = newLog(null);
         String uploadId = upload(logId);
         String stranger = "Bearer conta-" + UUID.randomUUID();
@@ -354,7 +354,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void tirarAFotoOuApagarORegistroLevaOsArquivos() throws Exception {
+    void removingThePhotoOrDeletingTheLogRemovesTheFiles() throws Exception {
         UUID logId = newLog(null);
         confirm(patient(), logId, upload(logId)).andExpect(status().isOk());
         mvc.perform(delete("/me/meal-logs/" + logId + "/photo").header("Authorization", patient()))
@@ -369,7 +369,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void correcaoQueChegaJuntoComAFotoNaoATira() throws Exception {
+    void aCorrectionThatArrivesWithThePhotoDoesNotRemoveIt() throws Exception {
         UUID logId = newLog(null);
         MealLog stale = logs.findById(logId).orElseThrow();
         confirm(patient(), logId, upload(logId)).andExpect(status().isOk());
@@ -389,7 +389,7 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoLevaSoOEnvioQueNuncaFoiConfirmado() throws Exception {
+    void thePurgeRemovesOnlyTheUploadThatWasNeverConfirmed() throws Exception {
         UUID logId = newLog(null);
         String confirmed = upload(logId);
         confirm(patient(), logId, confirmed).andExpect(status().isOk());

@@ -81,7 +81,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void leituraDasRestricoesPelaNutricionistaFicaRegistradaEADoPacienteNao() throws Exception {
+    void theNutritionistReadingTheRestrictionsIsRecordedAndTheClientsIsNot() throws Exception {
         UUID nutritionist = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(nutritionist, client);
@@ -101,7 +101,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoNaoHaLeituraNemRegistro() throws Exception {
+    void withoutALinkThereIsNeitherReadNorRecord() throws Exception {
         UUID client = UUID.randomUUID();
 
         mvc.perform(get("/clients/" + client + "/food-restrictions")
@@ -112,7 +112,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aExportacaoDoPacienteTrazORegistro() throws Exception {
+    void theClientExportBringsTheRecord() throws Exception {
         UUID nutritionist = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(nutritionist, client);
@@ -147,7 +147,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRecursoForaDaLista() {
+    void theDatabaseRejectsAResourceOutsideTheList() {
         assertThatThrownBy(() -> jdbc.sql("""
                                 insert into professional_access_log (id, professional_id, client_id, resource,
                                                                      accessed_at)
@@ -183,7 +183,7 @@ class NutritionAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oPlanoComOAlertaDeRestricaoMostradoANutricionistaRegistraALeitura() throws Exception {
+    void thePlanWithTheRestrictionAlertShownToTheNutritionistRecordsTheRead() throws Exception {
         UUID nutritionist = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(nutritionist, client);

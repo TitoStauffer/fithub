@@ -34,7 +34,7 @@ class FoodImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void importarDeNovoNaoDuplicaAtualizaOQueMudouEPulaOIncompleto() {
+    void importingAgainDoesNotDuplicateUpdatesWhatChangedAndSkipsTheIncomplete() {
         ImportFoods.Result first = importing("taco/amostra.csv").run();
 
         assertThat(first.created()).isEqualTo(4);
