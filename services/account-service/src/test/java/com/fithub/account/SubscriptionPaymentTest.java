@@ -2,6 +2,7 @@ package com.fithub.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,14 +46,14 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * Pagamento da assinatura pelo checkout do Asaas (DEV-0100), ponta a ponta com o Asaas simulado: o checkout com o
- * preço certo, o webhook autenticado e idempotente, o período pago estendido e o fim do preço de lançamento.
+ * Pagamento da assinatura pelo checkout do Asaas (DEV-0100), ponta a ponta com o Asaas simulado: o checkout do plano
+ * escolhido com o preço do catálogo (DEV-0232), o webhook autenticado e idempotente e o período pago estendido como o
+ * plano da assinatura.
  */
 @TestPropertySource(
         properties = {
             "fithub.professional.role-retry.enabled=false",
-            "fithub.payment.asaas.webhook-token=" + SubscriptionPaymentTest.TOKEN,
-            "fithub.subscription.price.launch-until=2999-12-31"
+            "fithub.payment.asaas.webhook-token=" + SubscriptionPaymentTest.TOKEN
         })
 class SubscriptionPaymentTest extends ServiceIntegrationTest {
 
@@ -150,26 +151,108 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     // --- Checkout ---
 
     @Test
-    void checkoutIsCreatedWithTheLaunchPriceAndTheFirstChargeToday() throws Exception {
+    void checkoutChargesThePriceOfTheChosenPlanWithTheFirstChargeToday() throws Exception {
         String account = registered();
 
-        checkout(account)
+        checkout(account, "PROFESSIONAL")
                 .andExpect(status().isCreated())
                 .andExpect(
                         jsonPath("$.checkoutUrl").value(org.hamcrest.Matchers.startsWith("https://sandbox.asaas.com/")))
-                .andExpect(jsonPath("$.value").value(150.0))
-                .andExpect(jsonPath("$.launchPrice").value(true));
+                .andExpect(jsonPath("$.value").value(49.9))
+                .andExpect(jsonPath("$.plan").value("PROFESSIONAL"))
+                .andExpect(jsonPath("$.launchPrice").value(false));
 
         Map<String, Object> created = asaas.checkouts.getFirst();
         assertThat(created.get("professional")).isEqualTo(UUID.fromString(account));
-        assertThat((BigDecimal) created.get("value")).isEqualByComparingTo("150.00");
+        assertThat((BigDecimal) created.get("value")).isEqualByComparingTo("49.90");
         // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
         assertThat(created.get("due")).isEqualTo(LocalDate.now(ZONE));
-        assertThat(jdbc.sql("select launch from payment_checkout where id = ?")
-                        .param(created.get("id"))
-                        .query(Boolean.class)
+        assertThat(checkoutPlan((String) created.get("id"))).isEqualTo("PROFESSIONAL");
+    }
+
+    @Test
+    void theUnlimitedCheckoutChargesTheUnlimitedPrice() throws Exception {
+        String account = registered();
+
+        checkout(account, "UNLIMITED")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.value").value(99.9))
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"));
+
+        assertThat((BigDecimal) asaas.checkouts.getFirst().get("value")).isEqualByComparingTo("99.90");
+        assertThat(checkoutPlan((String) asaas.checkouts.getFirst().get("id"))).isEqualTo("UNLIMITED");
+    }
+
+    // A tela atual ainda não escolhe o plano (DEV-0301): sem corpo, ou sem plano, o checkout é o do Ilimitado.
+    @Test
+    void aCheckoutWithoutPlanSellsTheUnlimited() throws Exception {
+        checkout(registered())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.value").value(99.9));
+        checkoutWithBody(registered(), "{}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"));
+    }
+
+    @Test
+    void theFreePlanAndAnUnknownPlanAreBadRequestsWithoutCheckout() throws Exception {
+        String account = registered();
+
+        checkout(account, "START")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Plano sem checkout"));
+        checkout(account, "GOLD").andExpect(status().isBadRequest());
+
+        assertThat(asaas.checkouts).isEmpty();
+    }
+
+    // Trocar de plano com um checkout aberto não cria outro: o link aberto continua pagável, e dois gerariam duas
+    // assinaturas. A resposta diz o plano do checkout reaproveitado.
+    @Test
+    void anOpenCheckoutIsReusedWithItsOwnPlan() throws Exception {
+        String account = registered();
+        checkout(account, "PROFESSIONAL").andExpect(status().isCreated());
+
+        checkout(account, "UNLIMITED")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plan").value("PROFESSIONAL"))
+                .andExpect(jsonPath("$.value").value(49.9));
+
+        assertThat(asaas.checkouts).hasSize(1);
+    }
+
+    @Test
+    void aConfirmedPaymentCountsAsThePlanOfTheSubscription() throws Exception {
+        String account = registered();
+        String subscription = paidCheckout(account, "PROFESSIONAL");
+
+        webhook(paymentEvent(
+                        "evt_" + UUID.randomUUID(),
+                        "PAYMENT_CONFIRMED",
+                        "pay_" + UUID.randomUUID(),
+                        subscription,
+                        LocalDate.now(ZONE).plusDays(10).toString()))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.sql("select plan from subscription where professional_id = ?")
+                        .param(UUID.fromString(account))
+                        .query(String.class)
                         .single())
-                .isTrue();
+                .isEqualTo("PROFESSIONAL");
+        // O AssinaturaAlterada e o GET levam o limite do Profissional.
+        assertThat(jdbc.sql("select payload ->> 'maxActiveClients' from fithub_outbox_event"
+                                + " where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = ?"
+                                + " order by sequence desc limit 1")
+                        .param(account)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("15");
+        mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("PROFESSIONAL"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.maxActiveClients").value(15));
     }
 
     @Test
@@ -232,7 +315,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         // Paga o ciclo de 10/12 até o vencimento seguinte, 10/01, com 1 dia de folga para a próxima cobrança.
         Instant expected = LocalDate.of(2027, 1, 11).atStartOfDay(ZONE).toInstant();
         assertThat(paidUntil(account)).isEqualTo(expected);
-        // Até a DEV-0232, o plano vendido vale como o Ilimitado (DEV-0230).
+        // O checkout sem plano vende o Ilimitado (DEV-0232).
         assertThat(jdbc.sql("select plan from subscription where professional_id = ?")
                         .param(UUID.fromString(account))
                         .query(String.class)
@@ -297,52 +380,6 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
 
         assertThat(paidUntil(account))
                 .isEqualTo(LocalDate.of(2027, 2, 11).atStartOfDay(ZONE).toInstant());
-    }
-
-    @Test
-    void theLaunchPriceEndsAtTheThirdConfirmedPaymentOnlyOnce() throws Exception {
-        String account = registered();
-        String subscription = paidCheckout(account);
-
-        for (String due : new String[] {"2026-12-10", "2027-01-10"}) {
-            webhook(paymentEvent(
-                    "evt_" + UUID.randomUUID(), "PAYMENT_CONFIRMED", "pay_" + UUID.randomUUID(), subscription, due));
-        }
-        assertThat(asaas.valueChanges).isEmpty();
-        webhook(paymentEvent(
-                "evt_" + UUID.randomUUID(),
-                "PAYMENT_CONFIRMED",
-                "pay_" + UUID.randomUUID(),
-                subscription,
-                "2027-02-10"));
-        // No 3º pagamento, e não depois: a próxima cobrança já sai pelo preço cheio.
-        assertThat(asaas.valueChanges).hasSize(1);
-        webhook(paymentEvent(
-                "evt_" + UUID.randomUUID(),
-                "PAYMENT_CONFIRMED",
-                "pay_" + UUID.randomUUID(),
-                subscription,
-                "2027-03-10"));
-
-        assertThat(asaas.valueChanges).hasSize(1);
-        assertThat(asaas.valueChanges.getFirst().get("subscription")).isEqualTo(subscription);
-        assertThat((BigDecimal) asaas.valueChanges.getFirst().get("value")).isEqualByComparingTo("200.00");
-    }
-
-    @Test
-    void aSubscriptionWithoutTheLaunchPriceNeverChangesValue() throws Exception {
-        String account = registered();
-        String subscription = paidCheckout(account);
-        jdbc.sql("update payment_checkout set launch = false, value = 200.00 where professional_id = ?")
-                .param(UUID.fromString(account))
-                .update();
-
-        for (String due : new String[] {"2026-12-10", "2027-01-10", "2027-02-10", "2027-03-10"}) {
-            webhook(paymentEvent(
-                    "evt_" + UUID.randomUUID(), "PAYMENT_CONFIRMED", "pay_" + UUID.randomUUID(), subscription, due));
-        }
-
-        assertThat(asaas.valueChanges).isEmpty();
     }
 
     @Test
@@ -648,8 +685,8 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         Object professional = asaas.checkouts.getLast().get("professional");
 
         assertThatThrownBy(() -> jdbc.sql(
-                                "insert into payment_checkout (id, link, professional_id, launch, value, created_at)"
-                                        + " values (?, 'https://asaas.test/c', ?, false, 0, now())")
+                                "insert into payment_checkout (id, link, professional_id, plan, value, created_at)"
+                                        + " values (?, 'https://asaas.test/c', ?, 'UNLIMITED', 0, now())")
                         .params("chk_" + UUID.randomUUID(), professional)
                         .update())
                 .hasMessageContaining("ck_payment_checkout_value");
@@ -799,8 +836,8 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     }
 
     private void insertCheckout(String id, UUID professional) {
-        jdbc.sql("insert into payment_checkout (id, link, professional_id, launch, value, created_at)"
-                        + " values (?, 'https://asaas.test/c', ?, false, 150, now())")
+        jdbc.sql("insert into payment_checkout (id, link, professional_id, plan, value, created_at)"
+                        + " values (?, 'https://asaas.test/c', ?, 'UNLIMITED', 150, now())")
                 .params(id, professional)
                 .update();
     }
@@ -878,9 +915,31 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                 post("/professionals/me/subscription/checkout").header("Authorization", "Bearer conta-" + account));
     }
 
+    private ResultActions checkout(String account, String plan) throws Exception {
+        return checkoutWithBody(account, "{\"plan\": \"" + plan + "\"}");
+    }
+
+    private ResultActions checkoutWithBody(String account, String body) throws Exception {
+        return mvc.perform(post("/professionals/me/subscription/checkout")
+                .header("Authorization", "Bearer conta-" + account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private String checkoutPlan(String checkoutId) {
+        return jdbc.sql("select plan from payment_checkout where id = ?")
+                .param(checkoutId)
+                .query(String.class)
+                .single();
+    }
+
     /** Cria o checkout e simula que o Asaas criou a assinatura dele: devolve o id da assinatura. */
     private String paidCheckout(String account) throws Exception {
-        checkout(account).andExpect(status().isCreated());
+        return paidCheckout(account, "UNLIMITED");
+    }
+
+    private String paidCheckout(String account, String plan) throws Exception {
+        checkout(account, plan).andExpect(status().isCreated());
         String checkout = (String) asaas.checkouts.getLast().get("id");
         String subscription = "sub_" + UUID.randomUUID();
         asaas.checkoutOfSubscription.put(subscription, checkout);

@@ -309,10 +309,10 @@ sequenceDiagram
     participant ACC as account-service
     participant AS as Asaas
 
-    P->>ACC: POST /professionals/me/subscription/checkout
+    P->>ACC: POST /professionals/me/subscription/checkout { plan }
     ACC->>AS: cria checkout (cartão, recorrente, mensal)
     AS-->>ACC: id + link
-    ACC-->>P: 201 { checkoutUrl, value, launchPrice }
+    ACC-->>P: 201 { checkoutUrl, value, plan }
     P->>AS: paga na página do Asaas
     AS->>ACC: webhook SUBSCRIPTION_CREATED
     ACC->>AS: GET assinatura → checkoutSession
@@ -322,9 +322,8 @@ sequenceDiagram
     ACC-->>ACC: AssinaturaAlterada (outbox)
 ```
 
-- **Teste grátis:** 14 dias, sem cartão.
-- **Preço:** R$ 200 por mês. O preço de lançamento é R$ 150 nos 3 primeiros meses, para quem assina até a data de
-  corte, que é configurável.
+- **Planos:** Início grátis, Profissional e Ilimitado, por faixa de clientes ativos (DEV-0230). O checkout cobra o
+  preço do plano escolhido, que é configurável (DEV-0232).
 - **Uma assinatura por vez:** só uma assinatura viva por profissional, para não cobrar o cartão duas vezes.
 
 ---

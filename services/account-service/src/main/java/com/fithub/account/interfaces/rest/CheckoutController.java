@@ -1,6 +1,7 @@
 package com.fithub.account.interfaces.rest;
 
 import com.fithub.account.application.StartCheckout;
+import com.fithub.account.domain.subscription.Subscription;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,10 +15,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Checkout da assinatura mensal no Asaas (DEV-0100), para o profissional da conta autenticada. */
+/** Checkout da assinatura mensal no Asaas (DEV-0100), do plano escolhido (DEV-0232), para o profissional autenticado. */
 @RestController
 @Tag(name = "Assinatura", description = "Plano e estado da assinatura do profissional")
 class CheckoutController {
@@ -28,24 +30,45 @@ class CheckoutController {
         this.startCheckout = startCheckout;
     }
 
+    @Schema(name = "SubscriptionCheckoutRequest")
+    record CheckoutRequest(
+            @Schema(
+                    description = "O plano pago: PROFESSIONAL ou UNLIMITED. START é grátis e responde 400. Sem corpo ou"
+                            + " sem plano vale o UNLIMITED, o plano que a tela atual vende até a escolha de plano"
+                            + " (DEV-0301).",
+                    nullable = true)
+            Subscription.Plan plan) {}
+
     @Schema(name = "SubscriptionCheckout")
     record CheckoutResponse(
             @Schema(description = "Página de pagamento do Asaas, só com cartão de crédito.")
             String checkoutUrl,
 
-            @Schema(description = "Valor mensal da primeira cobrança.")
-            BigDecimal value,
+            @Schema(description = "Valor mensal do plano.") BigDecimal value,
 
-            @Schema(description = "Se o valor é o preço de lançamento, que vale nos primeiros meses pagos.")
+            @Schema(
+                    description =
+                            "O plano do checkout. Um checkout ainda aberto é reaproveitado com o plano dele, mesmo"
+                                    + " que outro tenha sido pedido.")
+            Subscription.Plan plan,
+
+            @Schema(description = "Sempre falso: o preço de lançamento saiu (DEV-0232).", deprecated = true)
             boolean launchPrice) {}
 
     @PostMapping(path = "/professionals/me/subscription/checkout", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             operationId = "startSubscriptionCheckout",
-            summary = "Cria o checkout da assinatura mensal no Asaas e devolve o link de pagamento",
+            summary = "Cria o checkout da assinatura mensal do plano escolhido no Asaas e devolve o link de pagamento",
             responses = {
-                @ApiResponse(responseCode = "201", description = "O checkout, com o link e o valor."),
+                @ApiResponse(responseCode = "201", description = "O checkout, com o link, o plano e o valor."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Plano inválido, ou o Início, que é grátis.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "401",
                         description = "Sem token válido.",
@@ -68,11 +91,17 @@ class CheckoutController {
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                         schema = @Schema(implementation = ApiProblem.class)))
             })
-    CheckoutResponse start(@AuthenticationPrincipal Jwt jwt) {
-        return switch (startCheckout.start(jwt.getSubject())) {
+    CheckoutResponse start(@AuthenticationPrincipal Jwt jwt, @RequestBody(required = false) CheckoutRequest request) {
+        Subscription.Plan plan =
+                request == null || request.plan() == null ? Subscription.Plan.UNLIMITED : request.plan();
+        return switch (startCheckout.start(jwt.getSubject(), plan)) {
             case StartCheckout.Result.Created created ->
-                new CheckoutResponse(
-                        created.link(), created.offer().value(), created.offer().launch());
+                new CheckoutResponse(created.link(), created.value(), created.plan(), false);
+            case StartCheckout.Result.FreePlan ignored ->
+                throw problem(
+                        HttpStatus.BAD_REQUEST,
+                        "Plano sem checkout",
+                        "O plano Início é grátis e não tem checkout. Escolha o Profissional ou o Ilimitado.");
             case StartCheckout.Result.NotProfessional ignored ->
                 throw problem(
                         HttpStatus.NOT_FOUND,

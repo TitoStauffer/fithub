@@ -1,5 +1,6 @@
 package com.fithub.account.domain.payment;
 
+import com.fithub.account.domain.subscription.Subscription;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -10,7 +11,12 @@ import java.util.UUID;
 public interface PaymentRecords {
 
     void addCheckout(
-            String checkoutId, String link, UUID professionalId, boolean launch, BigDecimal value, Instant createdAt);
+            String checkoutId,
+            String link,
+            UUID professionalId,
+            Subscription.Plan plan,
+            BigDecimal value,
+            Instant createdAt);
 
     Optional<CheckoutRecord> findCheckout(String checkoutId);
 
@@ -54,15 +60,11 @@ public interface PaymentRecords {
     /** Se a cobrança foi gravada (confirmada), estornada ou não. */
     boolean hasPayment(String paymentId);
 
-    /** Quantas cobranças confirmadas a assinatura tem. */
-    int countPayments(String subscriptionId);
+    record CheckoutRecord(String id, UUID professionalId) {}
 
-    /** O preço de lançamento da assinatura terminou: as próximas cobranças são do preço cheio. */
-    void endLaunch(String subscriptionId, Instant now);
+    /** O checkout aberto, com o plano que ele vende (DEV-0232). */
+    record OpenCheckout(String id, String link, BigDecimal value, Subscription.Plan plan) {}
 
-    record CheckoutRecord(String id, UUID professionalId, boolean launch) {}
-
-    record OpenCheckout(String id, String link, BigDecimal value, boolean launch) {}
-
-    record SubscriptionRecord(String id, UUID professionalId, boolean launch, boolean launchEnded) {}
+    /** A assinatura do meio de pagamento e o plano que ela paga: o do checkout que a gerou (DEV-0232). */
+    record SubscriptionRecord(String id, UUID professionalId, Subscription.Plan plan) {}
 }

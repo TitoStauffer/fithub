@@ -58,18 +58,10 @@ fithub:
       - /swagger-ui/**
       - /swagger-ui.html
       - /webhooks/asaas
-  subscription:
-    # Preço do plano mensal (DEV-0098, PRD seção 9.2). A data de corte do lançamento é provisória (o fim do beta):
-    # quem assina até ela paga o preço de lançamento nos primeiros meses pagos.
-    price:
-      monthly: ${FITHUB_SUBSCRIPTION_PRICE:200.00}
-      launch: ${FITHUB_SUBSCRIPTION_LAUNCH_PRICE:150.00}
-      launch-months: ${FITHUB_SUBSCRIPTION_LAUNCH_MONTHS:3}
-      launch-until: ${FITHUB_SUBSCRIPTION_LAUNCH_UNTIL:2027-06-30}
   plans:
-    # Planos do profissional por faixa de clientes ativos (DEV-0230, PRD seção 9.2). Mudar um número é trocar a
-    # variável e reiniciar o serviço; a mudança de limite republica o evento de todos os profissionais. Limite vazio é
-    # sem limite, e zero é aceito (nenhum cliente sem assinar).
+    # Planos do profissional por faixa de clientes ativos (DEV-0230, PRD seção 9.2). O preço é o que o checkout cobra
+    # (DEV-0232). Mudar um número é trocar a variável e reiniciar o serviço; a mudança de limite republica o evento de
+    # todos os profissionais. Limite vazio é sem limite, e zero é aceito (nenhum cliente sem assinar).
     start:
       price: ${FITHUB_PLAN_START_PRICE:0.00}
       max-active-clients: ${FITHUB_PLAN_START_MAX_CLIENTS:3}

@@ -2,8 +2,6 @@ package com.fithub.account.application;
 
 import com.fithub.account.domain.payment.PaymentGateway;
 import com.fithub.account.domain.payment.PaymentRecords;
-import com.fithub.account.domain.payment.Pricing;
-import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -26,8 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  * profissional não abrir outro checkout enquanto ela vive (Code Review do PR #328).</li>
  * <li><b>Assinatura inativada ou apagada:</b> registra o fim; o profissional pode assinar de novo.</li>
  * <li><b>Cobrança confirmada:</b> conta uma vez só, pelo id dela (o Asaas entrega pelo menos uma vez), e estende o
- * período pago até o vencimento seguinte, com 1 dia de folga para a próxima cobrança confirmar. No último mês do preço
- * de lançamento, o valor passa ao cheio.</li>
+ * período pago até o vencimento seguinte, com 1 dia de folga para a próxima cobrança confirmar. O período vale como o
+ * plano da assinatura, o do checkout que a gerou (DEV-0232).</li>
  * <li><b>Cobrança estornada ou com chargeback (DEV-0182, decisão do Tito em 27/11/2026):</b> o período pago termina no
  * momento do evento, nunca depois do que já estava. Conta uma vez só por cobrança, e a cobrança desconhecida é
  * ignorada com aviso. O que já foi entregue ao cliente continua com ele (BR-14).</li>
@@ -57,7 +55,6 @@ public class HandlePaymentEvent {
     private final PaymentGateway gateway;
     private final SubscriptionRepository subscriptions;
     private final SubscriptionEvents events;
-    private final Pricing pricing;
     private final Clock clock;
 
     public HandlePaymentEvent(
@@ -65,13 +62,11 @@ public class HandlePaymentEvent {
             PaymentGateway gateway,
             SubscriptionRepository subscriptions,
             SubscriptionEvents events,
-            Pricing pricing,
             Clock clock) {
         this.records = records;
         this.gateway = gateway;
         this.subscriptions = subscriptions;
         this.events = events;
-        this.pricing = pricing;
         this.clock = clock;
     }
 
@@ -152,11 +147,12 @@ public class HandlePaymentEvent {
         Instant paidUntil =
                 payment.dueDate().plusMonths(1).plusDays(1).atStartOfDay(ZONE).toInstant();
         subscriptions
-                // Até a DEV-0232 (cobrança por plano), o checkout vende um plano só, e ele vale como o Ilimitado.
-                .extendPaidUntil(subscription.get().professionalId(), paidUntil, Subscription.Plan.UNLIMITED)
+                .extendPaidUntil(
+                        subscription.get().professionalId(),
+                        paidUntil,
+                        subscription.get().plan())
                 // O instante do evento é o de depois do update, pelo mesmo motivo do estorno (DEV-0247).
                 .ifPresent(changed -> events.changed(changed, clock.instant()));
-        endLaunchAfterLastMonth(subscription.get(), now);
     }
 
     /**
@@ -172,16 +168,5 @@ public class HandlePaymentEvent {
             records.linkSubscription(subscriptionId, checkout, now);
             return records.findSubscription(subscriptionId);
         });
-    }
-
-    private void endLaunchAfterLastMonth(PaymentRecords.SubscriptionRecord subscription, Instant now) {
-        if (!subscription.launch() || subscription.launchEnded()) {
-            return;
-        }
-        if (records.countPayments(subscription.id()) >= pricing.launchMonths()) {
-            gateway.changeValue(subscription.id(), pricing.monthly());
-            records.endLaunch(subscription.id(), now);
-            log.info("Preço de lançamento da assinatura {} terminou", subscription.id());
-        }
     }
 }
