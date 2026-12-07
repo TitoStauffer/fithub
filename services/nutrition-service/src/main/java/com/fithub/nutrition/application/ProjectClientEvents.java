@@ -1,6 +1,8 @@
 package com.fithub.nutrition.application;
 
 import com.fithub.nutrition.domain.access.ClientDirectory;
+import com.fithub.nutrition.domain.access.ClientEntitlement;
+import com.fithub.nutrition.domain.access.ClientEntitlementProjection;
 import com.fithub.nutrition.domain.access.LinkProjection;
 import com.fithub.nutrition.domain.account.ClientErasure;
 import java.time.Instant;
@@ -26,11 +28,29 @@ public class ProjectClientEvents {
     private final LinkProjection links;
     private final ClientDirectory clients;
     private final ClientErasure erasure;
+    private final ClientEntitlementProjection entitlements;
 
-    public ProjectClientEvents(LinkProjection links, ClientDirectory clients, ClientErasure erasure) {
+    public ProjectClientEvents(
+            LinkProjection links,
+            ClientDirectory clients,
+            ClientErasure erasure,
+            ClientEntitlementProjection entitlements) {
         this.links = links;
         this.clients = clients;
         this.erasure = erasure;
+        this.entitlements = entitlements;
+    }
+
+    /**
+     * {@code DireitoDoClienteAlterado} (DEV-0292): o plano do cliente, para o limite do grátis na evolução da dieta. O
+     * direito de quem excluiu a conta sai junto com o encerramento dos vínculos, no mesmo instante da exclusão, e é
+     * descartado como eles.
+     */
+    public void entitlementChanged(UUID clientId, ClientEntitlement entitlement, Instant occurredAt) {
+        if (erasure.deletedAtOrAfter(clientId, occurredAt)) {
+            return;
+        }
+        entitlements.update(clientId, entitlement, occurredAt);
     }
 
     public void linkActivated(

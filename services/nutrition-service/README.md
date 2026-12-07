@@ -171,6 +171,21 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   dias. É o que abre um dia do calendário de adesão da web.
 - Tudo é calculado na leitura, sem tabela derivada. O personal não tem rota (BR-03).
 
+## Limite do cliente grátis (DEV-0292, PRD 9.2)
+
+- Consome o `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`, na fila `nutrition.client-events`) e guarda
+  em `client_entitlement` (V22) o `linkedUntil` e o `plusUntil`, como o training (DEV-0234). Vale o mais novo por
+  `occurredAt` e, no empate, o último a chegar. Payload sem `clientId`, `linked` ou `occurredAt` vai para a `.dlq`. O
+  direito anterior à exclusão da conta é descartado, como os eventos de vínculo, e a exclusão apaga a linha.
+- **Plano:** Plus enquanto o dia de hoje em São Paulo não passou do `linkedUntil` (vínculo ativo com qualquer
+  profissional) ou enquanto o instante de agora é anterior ao `plusUntil`; grátis no resto, sem esperar outro evento.
+  Cliente sem linha nunca teve vínculo: grátis. O client-service republica o direito de todos na versão 3, para o
+  nutrition receber o de quem já existe.
+- **No grátis**, `GET /me/progress/nutrition` com um período que começa mais de 90 dias antes de hoje, contando hoje,
+  responde 403 com o título "Limite do plano grátis" (só com `to`, conta o início padrão de 4 semanas antes dele). Sem
+  datas, o padrão de 4 semanas cabe no limite. Os registros de refeição e a exportação continuam completos (FR-62), e a
+  evolução que a nutricionista vê não muda.
+
 
 ## Assinatura e limite do plano (DEV-0101, DEV-0246)
 

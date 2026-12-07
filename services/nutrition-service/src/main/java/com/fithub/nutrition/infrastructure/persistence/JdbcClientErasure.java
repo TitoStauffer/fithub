@@ -39,6 +39,9 @@ class JdbcClientErasure implements ClientErasure {
                 .param("c", clientId)
                 .update();
         jdbc.sql("delete from client where client_id = :c").param("c", clientId).update();
+        jdbc.sql("delete from client_entitlement where client_id = :c")
+                .param("c", clientId)
+                .update();
         jdbc.sql("""
                         insert into deleted_account (client_id, deleted_at) values (:c, :at)
                         on conflict (client_id) do update set deleted_at = excluded.deleted_at

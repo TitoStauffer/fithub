@@ -1,6 +1,7 @@
 package com.fithub.nutrition.interfaces.rest;
 
 import com.fithub.nutrition.application.DietProgress;
+import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.progress.InvalidProgressException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,7 +50,7 @@ class MyDietProgressController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description = "A conta não é de cliente, ou o período começa antes dos 90 dias do grátis.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -64,5 +66,12 @@ class MyDietProgressController {
     @ExceptionHandler(InvalidProgressException.class)
     ProblemDetail invalid(InvalidProgressException exception) {
         return DietProgressResponses.invalid(exception);
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Limite do plano grátis");
+        return problem;
     }
 }

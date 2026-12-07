@@ -1,5 +1,6 @@
 package com.fithub.nutrition.application;
 
+import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.access.LinkProjection;
 import com.fithub.nutrition.domain.access.ProfessionalAccessAudit;
 import com.fithub.nutrition.domain.log.MealLogRepository;
@@ -43,6 +44,7 @@ public class DietProgress {
     private final MealLogRepository mealLogs;
     private final MealLogPhotos photos;
     private final ProfessionalAccessAudit audit;
+    private final ClientPlan clientPlan;
     private final Clock clock;
 
     public DietProgress(
@@ -53,6 +55,7 @@ public class DietProgress {
             MealLogRepository mealLogs,
             MealLogPhotos photos,
             ProfessionalAccessAudit audit,
+            ClientPlan clientPlan,
             Clock clock) {
         this.progress = progress;
         this.links = links;
@@ -61,6 +64,7 @@ public class DietProgress {
         this.mealLogs = mealLogs;
         this.photos = photos;
         this.audit = audit;
+        this.clientPlan = clientPlan;
         this.clock = clock;
     }
 
@@ -125,9 +129,20 @@ public class DietProgress {
         audit.record(UUID.fromString(nutritionistAccount), clientId, resource, clock.instant());
     }
 
-    /** A evolução do próprio paciente, em todos os planos dele. */
+    /**
+     * A evolução do próprio paciente, em todos os planos dele. No grátis (DEV-0292, PRD 9.2), o período começa no máximo
+     * 90 dias antes de hoje, contando hoje, como no training; os registros continuam completos (FR-62).
+     */
     public View mine(String clientAccount, LocalDate from, LocalDate to) {
-        return view(ViewFood.accountId(clientAccount), null, from, to);
+        UUID clientId = ViewFood.accountId(clientAccount);
+        LocalDate today = LocalDate.now(clock.withZone(ZONE));
+        LocalDate freeStart = today.minusDays(ClientPlan.FREE_PROGRESS_DAYS - 1L);
+        if (clientId != null
+                && ProgressPeriod.of(from, to, today).from().isBefore(freeStart)
+                && clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.progressPeriod();
+        }
+        return view(clientId, null, from, to);
     }
 
     /** A última atividade de cada paciente com vínculo ativo, nos planos da nutricionista (base da lista de inativos). */

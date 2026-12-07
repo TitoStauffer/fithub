@@ -27,7 +27,8 @@ public class ClientEntitlements {
      * (por exemplo, um consumidor novo, como a DEV-0234 e a DEV-0235).
      */
     // 2: o training passou a consumir o direito (DEV-0234).
-    public static final int PUBLICATION_VERSION = 2;
+    // 3: o nutrition passou a consumir o direito (DEV-0292).
+    public static final int PUBLICATION_VERSION = 3;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Logger log = LoggerFactory.getLogger(ClientEntitlements.class);
