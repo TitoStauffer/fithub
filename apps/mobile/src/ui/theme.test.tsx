@@ -166,6 +166,15 @@ describe('configuração do app', () => {
         expect(config.expo.ios?.userInterfaceStyle).toBeUndefined();
         expect(config.expo.android?.userInterfaceStyle).toBeUndefined();
     });
+
+    // DEV-0239: no Android em build próprio, o "automatic" só chega ao aparelho pelo expo-system-ui; sem ele, o
+    // "de acordo com o aparelho" fica sempre claro (no Expo Go e no iPhone funciona sem o pacote).
+    it('o Android em build próprio aplica o automatic pelo expo-system-ui', () => {
+        const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as {
+            dependencies?: Record<string, string>;
+        };
+        expect(pkg.dependencies?.['expo-system-ui']).toBeDefined();
+    });
 });
 
 // Critério 4 (DEV-0219): a barra de status, o cabeçalho e a barra de abas acompanham o tema, cada um com a sua asserção.
