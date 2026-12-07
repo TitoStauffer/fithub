@@ -315,8 +315,9 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
   qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
-  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. Por quanto
-  tempo ficam as fotos de quem está no grátis e sem login é a QUESTÃO-11.
+  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. A exceção são as
+  fotos de quem está no grátis e não entra no app há 6 meses, apagadas com aviso 30 dias antes (QUESTÃO-11,
+  ADR-012).
 
 ### 9.3 Perfil do cliente (dono: cliente)
 - **FR-07** — O cliente mantém seu perfil: nome, data de nascimento, gênero,
@@ -830,5 +831,7 @@ Então um novo recorde de supino é registrado
 - ~~**QUESTÃO-10**~~ — **Decidida pelo Tito em 26/11/2026:** o cliente aparece
   como inativo depois de 7 dias sem registro, e o profissional ajusta de 1 a 60
   dias na tela.
-- **QUESTÃO-11** — Por quanto tempo ficam as fotos de quem está no plano grátis
-  e não entra no app? A decisão vai para o ADR-012, com aviso antes de apagar.
+- ~~**QUESTÃO-11**~~ — **Decidida pelo Tito em 07/12/2026 (DEV-0238):** as fotos
+  de evolução e do prato de quem está no grátis e não entra no app há 6 meses são
+  apagadas, com aviso por e-mail 30 dias antes e o link para exportar; só as fotos
+  saem (ADR-012, item 7).

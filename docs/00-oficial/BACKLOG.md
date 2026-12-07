@@ -332,6 +332,7 @@ deste épico, porque o lançamento já cobra pelos planos novos.
 | DEV-0236 | Cliente Plus: assinatura pela web com o Asaas e 30 dias de Plus ao fim do vínculo | M | DEV-0233, DEV-0100 |
 | DEV-0237 | App: o que é Plus e os estados de limite, sem preço nem link de pagamento | M | DEV-0233 |
 | DEV-0238 | **Decisão:** retenção das fotos de quem não paga (QUESTÃO-11, ADR-012) | P | DEV-0107 |
+| DEV-0297 | Expurgo das fotos de quem está no grátis e sem login há 6 meses, com aviso 30 dias antes | G | DEV-0238, DEV-0233, DEV-0244 |
 
 As issues nascem em Backlog e passam pela Definition of Ready antes de começar.
 

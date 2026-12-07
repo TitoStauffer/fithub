@@ -1,6 +1,6 @@
 # Política de privacidade do FitHub
 
-**Versão:** v2 (planos e operadores, DEV-0294)
+**Versão:** v3 (fotos de quem está no grátis, DEV-0238)
 **Status:** rascunho para revisão jurídica (DEV-0103)
 
 Esta política explica como o FitHub trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei nº
@@ -69,6 +69,9 @@ Não coletamos IP nem identificador do aparelho no consentimento.
   treinos e refeições registrados, recordes, restrições, ficha própria, vínculos, consentimentos, o e-mail guardado
   para os avisos e o login. Não há
   prazo para desistir nem como recuperar a conta.
+- **Fotos no plano grátis:** se você está no grátis (sem Plus nem acompanhamento ativo) e não entra no app há 6
+  meses, apagamos as suas fotos de evolução e do prato. Avisamos por e-mail 30 dias antes, com o link para exportar
+  os seus dados, e entrar no app nesse prazo cancela a exclusão. O resto da conta continua.
 - **As fichas e os planos que o profissional criou** continuam com ele, sem nada que identifique você.
 - **Cópias de segurança** guardam o dado apagado por no máximo 30 dias, até expirarem. Nesse prazo guardamos só o
   identificador da conta excluída, para refazer a exclusão se uma cópia for restaurada.
