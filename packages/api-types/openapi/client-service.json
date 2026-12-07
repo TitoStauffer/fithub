@@ -769,6 +769,31 @@
         },
         "type" : "object"
       },
+      "InvitationPublicLookupRequest" : {
+        "description" : "Só o token do link (DEV-0229). O código não vale aqui: sem token, o convite não é encontrado.",
+        "properties" : {
+          "token" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "InvitationPublicPreview" : {
+        "properties" : {
+          "email" : {
+            "description" : "O e-mail do convite, para o cadastro abrir com ele; vazio no convite para compartilhar.",
+            "type" : [ "string", "null" ]
+          },
+          "professionalName" : {
+            "type" : "string"
+          },
+          "professionalType" : {
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "InvitationRequest" : {
         "properties" : {
           "email" : {
@@ -2040,6 +2065,56 @@
           }
         },
         "summary" : "Consulta um convite pelo token do link ou pelo código, para a tela de aceite",
+        "tags" : [ "Convites" ]
+      }
+    },
+    "/invitations/public-lookup" : {
+      "post" : {
+        "operationId" : "publicLookup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationPublicLookupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationPublicPreview"
+                }
+              }
+            },
+            "description" : "Quem convida e o e-mail do convite; nada do vínculo."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Convite não encontrado (token desconhecido ou ausente)."
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Convite vencido, já usado ou cancelado."
+          }
+        },
+        "security" : [ ],
+        "summary" : "Consulta um convite pelo token do link, sem login, para a tela de entrada (DEV-0229)",
         "tags" : [ "Convites" ]
       }
     },

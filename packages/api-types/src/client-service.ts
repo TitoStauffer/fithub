@@ -269,6 +269,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invitations/public-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consulta um convite pelo token do link, sem login, para a tela de entrada (DEV-0229) */
+        post: operations["publicLookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/{id}": {
         parameters: {
             query?: never;
@@ -843,6 +860,17 @@ export interface components {
             termsText?: string;
             /** @description Versão do termo mostrado; o aceite repete esta versão. */
             termsVersion?: string;
+        };
+        /** @description Só o token do link (DEV-0229). O código não vale aqui: sem token, o convite não é encontrado. */
+        InvitationPublicLookupRequest: {
+            token?: string | null;
+        };
+        InvitationPublicPreview: {
+            /** @description O e-mail do convite, para o cadastro abrir com ele; vazio no convite para compartilhar. */
+            email?: string | null;
+            professionalName?: string;
+            /** @enum {string} */
+            professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
         };
         InvitationRequest: {
             /**
@@ -1818,6 +1846,48 @@ export interface operations {
                 };
             };
             /** @description Convite ou código não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Convite vencido, já usado ou cancelado. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publicLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationPublicLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Quem convida e o e-mail do convite; nada do vínculo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPublicPreview"];
+                };
+            };
+            /** @description Convite não encontrado (token desconhecido ou ausente). */
             404: {
                 headers: {
                     [name: string]: unknown;

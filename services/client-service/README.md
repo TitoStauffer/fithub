@@ -50,6 +50,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 | `POST /invitations` | `personal` ou `nutritionist` | 201 com link, código e `emailSent`; 400 e-mail inválido; 403 sem o papel; 409 se o `ProfissionalCadastrado` ainda não chegou |
 | `GET /invitations` | idem | Convites do profissional, com a situação (`PENDING`, `EXPIRED`, `ACCEPTED`, `CANCELLED`) |
 | `DELETE /invitations/{id}` | idem | 204 (repetir também é 204); 404 se não for dele; 409 se já aceito |
+| `POST /invitations/public-lookup` | sem login (DEV-0229) | só `{"token"}` do link, nunca o código: nome e tipo do profissional e o e-mail do convite (vazio no convite para compartilhar), nada do vínculo; 404 desconhecido ou sem token; 410 vencido, usado ou cancelado. Fica em `fithub.security.public-paths` |
 | `POST /invitations/lookup` | qualquer conta | `{"token"}` ou `{"code"}`: nome e tipo do profissional e o que será compartilhado; 404 desconhecido; 410 vencido, usado ou cancelado |
 | `GET` e `POST /professionals/me/invite-code` | `personal` ou `nutritionist` | Consulta ou troca o código pessoal (o antigo deixa de valer) |
 

@@ -101,6 +101,13 @@ class InvitationApiTest extends ServiceIntegrationTest {
                 .content(body));
     }
 
+    /** A consulta da tela de entrada, sem login (DEV-0229). */
+    private ResultActions publicLookup(String body) throws Exception {
+        return mvc.perform(post("/invitations/public-lookup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
     private static String tokenOf(JsonNode invitation) {
         String link = invitation.get("link").asString();
         return link.substring(link.lastIndexOf('/') + 1);
@@ -222,6 +229,62 @@ class InvitationApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.professionalName").value("Paula Personal"));
         lookup("{\"token\": \"nao-existe\"}").andExpect(status().isNotFound());
         lookup("{\"code\": \"ZZZZ9999\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thePublicLookupShowsOnlyWhoInvitesAndTheInvitationEmailWithoutLogin() throws Exception {
+        String account = personal("Paula Personal");
+        JsonNode byEmail = created(account, "{\"email\": \"convidada@example.com\"}");
+        JsonNode shared = created(account, "{}");
+
+        publicLookup("{\"token\": \"%s\"}".formatted(tokenOf(byEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.professionalName").value("Paula Personal"))
+                .andExpect(jsonPath("$.professionalType").value("PERSONAL_TRAINER"))
+                .andExpect(jsonPath("$.email").value("convidada@example.com"))
+                .andExpect(jsonPath("$.kind").doesNotExist())
+                .andExpect(jsonPath("$.sharedData").doesNotExist())
+                .andExpect(jsonPath("$.followUpMonths").doesNotExist())
+                .andExpect(jsonPath("$.expiresAt").doesNotExist())
+                .andExpect(jsonPath("$.termsText").doesNotExist())
+                .andExpect(jsonPath("$.professionalRegistrationVerified").doesNotExist());
+        publicLookup("{\"token\": \"%s\"}".formatted(tokenOf(shared)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").isEmpty());
+    }
+
+    /** O código é curto: sem login, só o token do link encontra o convite (DEV-0229). */
+    @Test
+    void thePublicLookupRefusesTheCodeAndKeepsTheOtherRoutesBehindLogin() throws Exception {
+        JsonNode invitation = created(personal("Paula Personal"), "{}");
+        String code = invitation.get("code").asString();
+
+        publicLookup("{\"code\": \"%s\"}".formatted(code)).andExpect(status().isNotFound());
+        publicLookup("{\"token\": \"%s\"}".formatted(code)).andExpect(status().isNotFound());
+        publicLookup("{\"token\": \"nao-existe\"}").andExpect(status().isNotFound());
+        mvc.perform(post("/invitations/lookup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\": \"%s\"}".formatted(tokenOf(invitation))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void thePublicLookupOfAnExpiredOrUsedInvitationIsGone() throws Exception {
+        String account = personal("Paula Personal");
+        JsonNode expired = created(account, "{}");
+        JsonNode accepted = created(account, "{}");
+        jdbc.sql("""
+                        update invitation
+                           set created_at = timestamptz '2026-11-01T12:00:00Z',
+                               expires_at = timestamptz '2026-11-08T12:00:00Z'
+                         where id = :id
+                        """).param("id", UUID.fromString(expired.get("id").asString())).update();
+        jdbc.sql("update invitation set status = 'ACCEPTED', accepted_at = now() where id = :id")
+                .param("id", UUID.fromString(accepted.get("id").asString()))
+                .update();
+
+        publicLookup("{\"token\": \"%s\"}".formatted(tokenOf(expired))).andExpect(status().isGone());
+        publicLookup("{\"token\": \"%s\"}".formatted(tokenOf(accepted))).andExpect(status().isGone());
     }
 
     @Test

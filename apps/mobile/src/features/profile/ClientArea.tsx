@@ -9,6 +9,7 @@ import type { ShareText } from '../account/DownloadDataScreen';
 import { assessmentApiFrom, type AssessmentApi, type PhotoSource } from '../assessments/assessmentApi';
 import { expoPhotoSource } from '../assessments/expoPhotoSource';
 import { useSession } from '../auth/SessionProvider';
+import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
 import { mealsApiFrom, type MealsApi } from '../meals/mealsApi';
@@ -26,20 +27,18 @@ import { ClientTabs, type ClientApis } from './ClientTabs';
 import { messageOf, profileApiFrom, type ProfileApi } from './profileApi';
 import { ProfileFormScreen } from './ProfileFormScreen';
 
-/** De onde chegam os links abertos pelo sistema (`fithub://convite/<token>`); injetável nos testes. */
-export interface LinkSource {
-    getInitialURL(): Promise<string | null | undefined>;
-    addEventListener(type: 'url', handler: (event: { url: string }) => void): { remove(): void };
-}
+export type { LinkSource } from '../links/invitationLink';
 
 /**
  * Área do cliente depois do login (DEV-0041): sem perfil, vai para o cadastro, antes de tudo; com perfil, para as abas
- * (DEV-0196). O link de convite (DEV-0042) que chega antes do cadastro fica guardado e abre o aceite depois dele.
+ * (DEV-0196). O link de convite (DEV-0042) que chega antes do cadastro fica guardado e abre o aceite depois dele; o que
+ * chegou antes do login vem em `pendingInvitationToken` (DEV-0229).
  */
 export function ClientArea({
     api: injected,
     linksApi: injectedLinks,
     linkSource = Linking,
+    pendingInvitationToken,
     assessmentApi: injectedAssessments,
     photoSource = expoPhotoSource,
     workoutsApi: injectedWorkouts,
@@ -59,6 +58,8 @@ export function ClientArea({
     api?: ProfileApi;
     linksApi?: LinksApi;
     linkSource?: LinkSource;
+    /** O link de convite que chegou antes do login (DEV-0229); abre o aceite depois do perfil, como o link de agora. */
+    pendingInvitationToken?: string;
     assessmentApi?: AssessmentApi;
     photoSource?: PhotoSource;
     workoutsApi?: WorkoutsApi;
@@ -117,7 +118,7 @@ export function ClientArea({
     );
     const signOut = onSignOut ?? (() => void session.signOut());
     // Token do convite aberto pelo link (DEV-0042): vale depois do perfil, que o aceite exige.
-    const [invitationToken, setInvitationToken] = useState<string>();
+    const [invitationToken, setInvitationToken] = useState<string | undefined>(pendingInvitationToken);
     const [profile, setProfile] = useState<ClientProfile | null>();
     const [loadError, setLoadError] = useState<string>();
     const [attempt, setAttempt] = useState(0);

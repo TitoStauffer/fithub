@@ -22,8 +22,11 @@ export class InvalidSessionError extends Error {
 export interface AuthGateway {
     /** Abre o login no navegador do sistema. `undefined` quando a pessoa fecha sem entrar. */
     signIn(): Promise<Tokens | undefined>;
-    /** Abre o cadastro do Keycloak (DEV-0248); quem conclui volta já com a sessão. `undefined` quando fecha sem concluir. */
-    signUp(): Promise<Tokens | undefined>;
+    /**
+     * Abre o cadastro do Keycloak (DEV-0248); quem conclui volta já com a sessão. `undefined` quando fecha sem concluir.
+     * Com `loginHint`, o formulário abre com esse e-mail (o do convite, DEV-0229).
+     */
+    signUp(loginHint?: string): Promise<Tokens | undefined>;
     /** Troca o refresh token por tokens novos. Lança {@link InvalidSessionError} se o Keycloak recusar. */
     refresh(refreshToken: string): Promise<Tokens>;
     /** Revoga a sessão no Keycloak. */
@@ -53,8 +56,8 @@ export interface Session {
     /** Retoma a sessão guardada, se houver. Chamado ao abrir o app e em "tentar de novo". */
     restore(): Promise<void>;
     signIn(): Promise<void>;
-    /** Cria a conta no Keycloak e entra com ela (DEV-0248). */
-    signUp(): Promise<void>;
+    /** Cria a conta no Keycloak e entra com ela (DEV-0248); `loginHint` preenche o e-mail (DEV-0229). */
+    signUp(loginHint?: string): Promise<void>;
     signOut(): Promise<void>;
     /**
      * Access token válido para o cabeçalho Authorization; `force` renova sempre (depois de um 401).
@@ -196,8 +199,8 @@ export function createSession(
         async signIn() {
             await open(await gateway.signIn());
         },
-        async signUp() {
-            await open(await gateway.signUp());
+        async signUp(loginHint) {
+            await open(await gateway.signUp(loginHint));
         },
         async signOut() {
             // Sem token em memória (retomando ou com o Keycloak fora do ar), revoga o que está no cofre (DEV-0148).

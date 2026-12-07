@@ -63,7 +63,9 @@ export function createExpoAuthGateway(send: typeof fetch = fetch): AuthGateway {
     return {
         signIn: () => authorize(),
         // `prompt=create` (OIDC, suportado pelo Keycloak 26) abre direto o formulário de cadastro, no mesmo fluxo PKCE.
-        signUp: () => authorize({ prompt: 'create' }),
+        // O `login_hint` preenche o e-mail do convite no formulário (DEV-0229, conferido no Keycloak 26.8).
+        signUp: (loginHint) =>
+            authorize(loginHint ? { prompt: 'create', login_hint: loginHint } : { prompt: 'create' }),
         async refresh(refreshToken) {
             try {
                 const response = await refreshAsync(

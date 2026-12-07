@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 
 import App from './App';
@@ -7,16 +7,28 @@ import { createSession } from './src/features/auth/session';
 
 // O status do serviço não é assunto destes testes; os módulos nativos do Expo não rodam no Jest.
 jest.mock('./src/features/status/ServiceStatus', () => ({ ServiceStatus: () => null }));
+/** Os tokens de convite que a área do cliente recebeu do App (DEV-0229). */
+const mockReceivedInvitations: string[] = [];
 // A área do cliente tem testes próprios (ClientArea.test.tsx). Como ela, o falso mostra o "Sair" (no Perfil, nas abas da
 // DEV-0196) e o liga ao `onSignOut` que o App passa.
 jest.mock('./src/features/profile/ClientArea', () => {
     const { Button, Screen } = jest.requireActual('./src/ui');
     return {
-        ClientArea: ({ onSignOut }: { onSignOut: () => void }) => (
-            <Screen title="Área do cliente">
-                <Button onPress={onSignOut}>Sair</Button>
-            </Screen>
-        ),
+        ClientArea: ({
+            onSignOut,
+            pendingInvitationToken,
+        }: {
+            onSignOut: () => void;
+            pendingInvitationToken?: string;
+        }) => {
+            // A área do cliente guarda o token na primeira vez que o recebe; o App o esquece em seguida.
+            if (pendingInvitationToken) mockReceivedInvitations.push(pendingInvitationToken);
+            return (
+                <Screen title="Área do cliente">
+                    <Button onPress={onSignOut}>Sair</Button>
+                </Screen>
+            );
+        },
     };
 });
 jest.mock('expo-auth-session', () => ({ __esModule: true }));
@@ -36,6 +48,21 @@ function setup(storedRefreshToken?: string) {
     return { gateway, store, session: createSession(gateway, store) };
 }
 
+/** Links abertos pelo sistema, sob controle do teste: o inicial e os que chegam com o app aberto. */
+function fakeLinks(initial?: string) {
+    const handlers: ((event: { url: string }) => void)[] = [];
+    return {
+        getInitialURL: () => Promise.resolve(initial ?? null),
+        addEventListener: (_type: 'url', handler: (event: { url: string }) => void) => {
+            handlers.push(handler);
+            return { remove: () => handlers.splice(handlers.indexOf(handler), 1) };
+        },
+        open: (url: string) => handlers.forEach((handler) => handler({ url })),
+    };
+}
+
+const TOKEN = 'token-do-convite-1234567890';
+
 describe('App', () => {
     it('a barra de status acompanha o tema do aparelho (DEV-0219)', async () => {
         const scheme = jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('dark');
@@ -45,6 +72,50 @@ describe('App', () => {
         await screen.findByRole('button', { name: 'Entrar' });
         expect(mockStatusBarStyles.at(-1)).toBe('light');
         scheme.mockRestore();
+    });
+
+    it('o link aberto com o app na tela de entrada não se perde: depois do cadastro, vai para o aceite (DEV-0229)', async () => {
+        mockReceivedInvitations.length = 0;
+        const { session, gateway } = setup();
+        const links = fakeLinks();
+        await render(<App session={session} linkSource={links} />);
+        await screen.findByRole('button', { name: 'Entrar' });
+
+        await act(() => links.open(`fithub://convite/${TOKEN}`));
+        // A consulta sem login falha aqui (sem API no Jest): a tela continua a de sempre, com o token guardado.
+        await userEvent.press(screen.getByRole('button', { name: 'Criar conta' }));
+
+        expect(await screen.findByRole('button', { name: 'Sair' })).toBeOnTheScreen();
+        expect(mockReceivedInvitations).toContain(TOKEN);
+        expect(gateway.calls).toContain('signUp');
+    });
+
+    it('o link que abriu o app chega à área do cliente depois do login (DEV-0229)', async () => {
+        mockReceivedInvitations.length = 0;
+        const { session } = setup();
+        await render(<App session={session} linkSource={fakeLinks(`fithub://convite/${TOKEN}`)} />);
+
+        await userEvent.press(await screen.findByRole('button', { name: 'Entrar' }));
+
+        expect(await screen.findByRole('button', { name: 'Sair' })).toBeOnTheScreen();
+        expect(mockReceivedInvitations).toContain(TOKEN);
+    });
+
+    it('o convite entregue à área do cliente não volta depois de sair e entrar de novo (DEV-0229)', async () => {
+        mockReceivedInvitations.length = 0;
+        const { session } = setup();
+        const links = fakeLinks();
+        await render(<App session={session} linkSource={links} />);
+        await screen.findByRole('button', { name: 'Entrar' });
+        await act(() => links.open(`fithub://convite/${TOKEN}`));
+        await userEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+        await userEvent.press(await screen.findByRole('button', { name: 'Sair' }));
+
+        mockReceivedInvitations.length = 0;
+        await userEvent.press(await screen.findByRole('button', { name: 'Entrar' }));
+
+        expect(await screen.findByRole('button', { name: 'Sair' })).toBeOnTheScreen();
+        expect(mockReceivedInvitations).toEqual([]);
     });
 
     it('sem sessão, mostra a tela de entrada', async () => {
