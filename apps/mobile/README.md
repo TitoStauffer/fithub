@@ -90,6 +90,13 @@ está no ADR-007.
 - **Criar conta (DEV-0248):** a tela de entrada tem "Entrar" e "Criar conta". "Criar conta" abre o mesmo fluxo
   com `prompt=create`, que leva direto ao cadastro do Keycloak; quem conclui volta ao app já com a sessão. O
   formulário fica no Keycloak, com o tema `fithub` no visual da tela de entrada.
+- **Convite que cadastra (DEV-0229):** o link `fithub://convite/<token>` é lido também sem sessão, inclusive com o
+  app já aberto na tela de entrada. A tela consulta o convite sem login (`POST /invitations/public-lookup`, só com
+  o token) e mostra quem convida e o e-mail do convite; "Criar conta" abre o cadastro com `login_hint`, que
+  preenche esse e-mail, e "Já tenho conta · Entrar" abre o login. Convite vencido, usado ou cancelado vira o aviso
+  "Este convite não vale mais", e convite não encontrado deixa a tela como sempre. Depois do login ou do cadastro,
+  o token vai para a área do cliente, que abre o aceite depois do perfil, e sai da raiz do app, para não voltar
+  depois de sair da conta.
 - **O que fica guardado:** só o refresh token, no cofre do sistema (`expo-secure-store`). No iOS, ele
   fica no Keychain, restrito a este aparelho e acessível só com ele desbloqueado. No Android, é cifrado
   com uma chave do Keystore do aparelho; a opção de acesso do iOS não tem efeito ali. O access token fica só em memória. Nada de token em

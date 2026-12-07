@@ -99,8 +99,8 @@ export function fakeGateway(): FakeGateway {
                 ? Promise.reject(gateway.signInResult)
                 : Promise.resolve(gateway.signInResult);
         },
-        signUp() {
-            gateway.calls.push('signUp');
+        signUp(loginHint) {
+            gateway.calls.push(loginHint ? `signUp:${loginHint}` : 'signUp');
             return gateway.signUpResult instanceof Error
                 ? Promise.reject(gateway.signUpResult)
                 : Promise.resolve(gateway.signUpResult);

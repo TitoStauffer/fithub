@@ -178,6 +178,17 @@ async function post<T>(apiFetch: ApiFetch, url: string, body?: unknown): Promise
     return (await response.json()) as T;
 }
 
+/** O que a tela de entrada mostra do convite, sem login (DEV-0229): quem convida e o e-mail do convite. */
+export type InvitationPublicPreview = Schemas['InvitationPublicPreview'];
+
+/**
+ * Consulta o convite pelo token do link sem login (DEV-0229): só o token, nunca o código, e sem o Bearer token (a
+ * pessoa ainda não entrou). O token vai no corpo, nunca na URL.
+ */
+export function lookupPublicInvitation(token: string, send: ApiFetch = fetch, baseUrl = clientApiUrl()) {
+    return post<InvitationPublicPreview>(send, `${baseUrl}/invitations/public-lookup`, { token });
+}
+
 /** Consulta o convite pelo token do link ou pelo código (DEV-0035); o segredo vai no corpo, nunca na URL. */
 export function lookupInvitation(
     apiFetch: ApiFetch,

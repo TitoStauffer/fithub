@@ -57,6 +57,16 @@ management:
         enabled: true
 
 fithub:
+  security:
+    # Os caminhos padrão da java-commons, mais a consulta pública do convite pelo token do link (DEV-0229), que
+    # mostra só quem convida e o e-mail do convite.
+    public-paths:
+      - /actuator/health
+      - /actuator/health/**
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /swagger-ui.html
+      - /invitations/public-lookup
   messaging:
     # Exchange topic de origem dos eventos deste serviço (ADR-003).
     exchange: fithub.client

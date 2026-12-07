@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -41,8 +42,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Convites do profissional ao cliente (DEV-0035, FR-10). Criar, listar e cancelar exigem o papel
- * {@code personal} ou {@code nutritionist}; consultar um convite (tela de aceite) basta estar autenticado. O
- * token e o código vão no corpo, nunca na URL, para não aparecerem em log de acesso.
+ * {@code personal} ou {@code nutritionist}; consultar um convite (tela de aceite) basta estar autenticado, e a
+ * consulta pública (tela de entrada, DEV-0229) aceita só o token do link, sem login. O token e o código vão no corpo,
+ * nunca na URL, para não aparecerem em log de acesso.
  */
 @RestController
 @RequestMapping("/invitations")
@@ -127,6 +129,23 @@ class InvitationController {
     record LookupRequest(
             @Schema(nullable = true) String token,
             @Schema(nullable = true) String code) {}
+
+    @Schema(
+            name = "InvitationPublicLookupRequest",
+            description =
+                    "Só o token do link (DEV-0229). O código não vale aqui: sem token, o convite não é encontrado.")
+    record PublicLookupRequest(@Schema(nullable = true) String token) {}
+
+    @Schema(name = "InvitationPublicPreview")
+    record PublicPreviewResponse(
+            String professionalName,
+            ProfessionalType professionalType,
+
+            @Schema(
+                    nullable = true,
+                    description = "O e-mail do convite, para o cadastro abrir com ele; vazio no convite para"
+                            + " compartilhar.")
+            String email) {}
 
     @Schema(name = "InvitationPreview")
     record PreviewResponse(
@@ -335,6 +354,35 @@ class InvitationController {
                 preview.followUpMonths(),
                 ConsentTerms.CURRENT_VERSION,
                 ConsentTerms.CURRENT_TEXT);
+    }
+
+    @PostMapping(path = "/public-lookup", produces = MediaType.APPLICATION_JSON_VALUE)
+    @SecurityRequirements
+    @Operation(
+            summary = "Consulta um convite pelo token do link, sem login, para a tela de entrada (DEV-0229)",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Quem convida e o e-mail do convite; nada do vínculo.",
+                        content = @Content(schema = @Schema(implementation = PublicPreviewResponse.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "Convite não encontrado (token desconhecido ou ausente).",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "410",
+                        description = "Convite vencido, já usado ou cancelado.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class)))
+            })
+    PublicPreviewResponse publicLookup(@RequestBody PublicLookupRequest request) {
+        var preview = manageInvitations.publicPreviewByToken(request.token());
+        return new PublicPreviewResponse(preview.professionalName(), preview.professionalType(), preview.email());
     }
 
     @ExceptionHandler(ManageInvitations.NotFoundException.class)

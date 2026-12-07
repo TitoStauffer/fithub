@@ -140,6 +140,28 @@ public class ManageInvitations {
         return previewOf(invitations.findByTokenHash(InviteSecrets.hash(token)).orElseThrow(NotFoundException::new));
     }
 
+    /**
+     * O que a tela de entrada mostra antes do login (DEV-0229): quem convida e o e-mail do convite, para o cadastro
+     * já abrir com ele. Nada do vínculo, nem o que será compartilhado: isso fica na consulta autenticada.
+     *
+     * @param email o e-mail do convite; nulo no convite para compartilhar
+     */
+    public record PublicPreview(String professionalName, ProfessionalType professionalType, String email) {}
+
+    /**
+     * Consulta sem login, só pelo token do link (DEV-0229): o código, curto, nunca vale aqui. Convite vencido, usado
+     * ou cancelado é 410, e token desconhecido é 404, como na consulta autenticada.
+     */
+    public PublicPreview publicPreviewByToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new NotFoundException();
+        }
+        Invitation invitation =
+                invitations.findByTokenHash(InviteSecrets.hash(token)).orElseThrow(NotFoundException::new);
+        Preview preview = previewOf(invitation);
+        return new PublicPreview(preview.professionalName(), preview.professionalType(), invitation.email());
+    }
+
     /** Consulta pelo código: primeiro o código de um convite, depois o código pessoal de um profissional. */
     public Preview previewByCode(String rawCode) {
         String code = InviteSecrets.normalizeCode(rawCode).orElseThrow(NotFoundException::new);

@@ -130,6 +130,15 @@ describe('criar conta (DEV-0248)', () => {
         await expect(session.getAccessToken()).resolves.toBe('access-signup');
     });
 
+    it('o cadastro pelo convite leva o e-mail do convite ao Keycloak (DEV-0229)', async () => {
+        const { session, gateway } = setup();
+        await session.restore();
+        await session.signUp('convidada@example.com');
+
+        expect(gateway.calls).toEqual(['signUp:convidada@example.com']);
+        expect(session.status()).toBe('signedIn');
+    });
+
     it('fechar o cadastro sem concluir não muda nada', async () => {
         const { session, gateway, store } = setup();
         await session.restore();

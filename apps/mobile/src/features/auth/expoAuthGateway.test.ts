@@ -154,6 +154,18 @@ describe('cadastro (DEV-0248)', () => {
         expect(mocked.__requests[0]?.extraParams).toBeUndefined();
     });
 
+    it('com o e-mail do convite, o cadastro abre com ele preenchido (DEV-0229)', async () => {
+        mocked.__prompt.mockResolvedValue({ type: 'success', params: { code: 'codigo', state: 's' } });
+        mocked.exchangeCodeAsync.mockResolvedValue(response());
+
+        await createExpoAuthGateway().signUp('convidada@example.com');
+
+        expect(mocked.__requests[0]?.extraParams).toEqual({
+            prompt: 'create',
+            login_hint: 'convidada@example.com',
+        });
+    });
+
     it('fechar o cadastro sem concluir não é erro', async () => {
         mocked.__prompt.mockResolvedValue({ type: 'dismiss' });
 

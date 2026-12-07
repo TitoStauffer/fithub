@@ -1,0 +1,221 @@
+{
+    "issue": "DEV-0229",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A consulta pública exige login",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/application.yml",
+            "find": "      - /invitations/public-lookup",
+            "replace": "      - /invitations/public-lookup-off",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Todas as rotas de convite ficam sem login",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/application.yml",
+            "find": "      - /invitations/public-lookup",
+            "replace": "      - /invitations/**",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A consulta pública sem token não é recusada antes de procurar",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "    public PublicPreview publicPreviewByToken(String token) {\n        if (token == null || token.isBlank()) {",
+            "replace": "    public PublicPreview publicPreviewByToken(String token) {\n        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A consulta pública mostra o convite vencido ou usado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        Preview preview = previewOf(invitation);",
+            "replace": "        Professional who = professionals.findById(invitation.professionalId()).orElseThrow(NotFoundException::new);\n        Preview preview = new Preview(Preview.Kind.INVITATION, who.name(), who.type(), false, Set.of(), null, 0);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "\"Criar conta\" pelo convite abre o cadastro sem o e-mail",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "(action === 'signUp' ? session.signUp(email) : session.signIn())",
+            "replace": "(action === 'signUp' ? session.signUp() : session.signIn())",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/SignInScreen.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O convite que não vale mais não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "error.status === 410 &&",
+            "replace": "error.status === 999 &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/SignInScreen.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O cadastro não leva o e-mail do convite ao Keycloak",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/expoAuthGateway.ts",
+            "find": "authorize(loginHint ? { prompt: 'create', login_hint: loginHint } : { prompt: 'create' })",
+            "replace": "authorize({ prompt: 'create' })",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/expoAuthGateway.test.ts"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A sessão não repassa o e-mail do convite",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/session.ts",
+            "find": "await open(await gateway.signUp(loginHint));",
+            "replace": "await open(await gateway.signUp());",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/auth/session.test.ts"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O link que chega com o app aberto na tela de entrada se perde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/invitationLink.ts",
+            "find": "const subscription = linkSource.addEventListener('url', (event) => open(event.url));",
+            "replace": "const subscription = { remove: () => undefined };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O App não entrega o convite à área do cliente",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "pendingInvitationToken={invitationToken}",
+            "replace": "pendingInvitationToken={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O convite entregue volta depois de sair e entrar",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "if (status === 'signedIn' && invitationToken) clearInvitation();",
+            "replace": "if (false) clearInvitation();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A área do cliente ignora o convite que chegou antes do login",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientArea.tsx",
+            "find": "useState<string | undefined>(pendingInvitationToken)",
+            "replace": "useState<string | undefined>(undefined)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        }
+    ]
+}

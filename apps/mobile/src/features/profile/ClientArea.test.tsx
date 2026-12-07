@@ -671,4 +671,27 @@ describe('abas (DEV-0196)', () => {
         await waitFor(() => expect(headerTitles()).toContain('Paula Personal quer acompanhar você'));
         expect(links.lookup).toHaveBeenCalledWith({ token: TOKEN });
     });
+
+    it('o convite que chegou antes do login também abre o aceite depois do cadastro do perfil (DEV-0229)', async () => {
+        const user = userEvent.setup();
+        const links = linksApi();
+        await render(
+            <ClientArea
+                api={fakeApi()}
+                linksApi={links}
+                pendingInvitationToken={TOKEN}
+                linkSource={{
+                    getInitialURL: async () => null,
+                    addEventListener: () => ({ remove: () => undefined }),
+                }}
+            />,
+        );
+
+        expect(await screen.findByText('Seu perfil')).toBeOnTheScreen();
+        await fillProfile(user);
+        await user.press(screen.getByRole('button', { name: 'Salvar perfil' }));
+
+        await waitFor(() => expect(headerTitles()).toContain('Paula Personal quer acompanhar você'));
+        expect(links.lookup).toHaveBeenCalledWith({ token: TOKEN });
+    });
 });
