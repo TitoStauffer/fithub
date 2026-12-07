@@ -260,6 +260,46 @@
                 "-Dtest=ClientEventsConsumerTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M14",
+            "description": "A escolha do histórico aceita nulo e o vínculo vale como compartilhado",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V23__historico_compartilhado.sql",
+            "find": "boolean not null default true;",
+            "replace": "boolean default true;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Os recordes com o histórico compartilhado leem o início que não existe",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ClientRecords.java",
+            "find": "since.isEmpty() || !performance.date()",
+            "replace": "!performance.date()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SessionSetsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

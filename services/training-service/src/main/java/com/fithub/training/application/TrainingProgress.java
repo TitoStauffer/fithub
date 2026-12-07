@@ -25,8 +25,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Evolução do treino (DEV-0091, FR-56, FR-58, FR-59): aderência, carga e volume por exercício e a última atividade de
- * cada aluno, calculadas na leitura. O personal com vínculo ativo vê as fichas dele (BR-02; a ficha própria do aluno
- * não entra, QUESTÃO-03); o aluno vê todas as dele. A nutricionista não tem rota (BR-03).
+ * cada aluno, calculadas na leitura. O personal com vínculo ativo vê a aderência nas fichas dele (BR-02) e a evolução
+ * dos exercícios nas sessões de todas as fichas do aluno, inclusive a própria; sem o histórico compartilhado, só do
+ * dia do início do vínculo em diante (FR-65, DEV-0291). O aluno vê todas as dele. A nutricionista não tem rota (BR-03).
  */
 @Service
 public class TrainingProgress {

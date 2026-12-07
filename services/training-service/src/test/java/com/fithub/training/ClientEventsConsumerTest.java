@@ -1,6 +1,7 @@
 package com.fithub.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,6 +30,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -418,6 +420,23 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                 .param("link", expired)
                 .update();
         assertThat(links.historyStart(professional, client)).contains(LocalDate.of(2026, 11, 23));
+    }
+
+    // Sem o not null, a escolha nula faria `not shares_training_history` dar nulo, e o vínculo valeria como
+    // compartilhado.
+    @Test
+    void theDatabaseRequiresTheTrainingHistoryChoice() {
+        assertThatThrownBy(() -> jdbc.sql("""
+                                insert into client_link (link_id, client_id, professional_id, status, activated_at,
+                                    shares_training_history)
+                                values (:link, :client, :professional, 'ACTIVE', now(), null)
+                                """)
+                        .param("link", UUID.randomUUID())
+                        .param("client", UUID.randomUUID())
+                        .param("professional", UUID.randomUUID())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("shares_training_history");
     }
 
     // A renovação que chega antes da ativação não sabe a escolha: até a ativação chegar, vale como não compartilhado.
