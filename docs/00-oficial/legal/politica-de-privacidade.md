@@ -71,7 +71,7 @@ Não coletamos IP nem identificador do aparelho no consentimento.
   prazo para desistir nem como recuperar a conta.
 - **Fotos no plano grátis:** se você está no grátis (sem Plus nem acompanhamento ativo) e não entra no app há 6
   meses, apagamos as suas fotos de evolução e do prato. Avisamos por e-mail 30 dias antes, com o link para exportar
-  os seus dados, e entrar no app nesse prazo cancela a exclusão. O resto da conta continua.
+  os seus dados. Entrar no app, assinar o Plus ou começar um acompanhamento nesse prazo cancela a exclusão. O resto da conta continua.
 - **As fichas e os planos que o profissional criou** continuam com ele, sem nada que identifique você.
 - **Cópias de segurança** guardam o dado apagado por no máximo 30 dias, até expirarem. Nesse prazo guardamos só o
   identificador da conta excluída, para refazer a exclusão se uma cópia for restaurada.
