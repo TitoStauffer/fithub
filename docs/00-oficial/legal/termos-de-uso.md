@@ -1,6 +1,6 @@
 # Termos de uso do FitHub
 
-**Versão:** v2 (planos e operadores, DEV-0294)
+**Versão:** v3 (fotos de quem está no grátis, DEV-0238)
 **Status:** rascunho para revisão jurídica (DEV-0103)
 
 ## 1. Quem somos
@@ -41,7 +41,9 @@ responsabilidade dele e do seu conselho (CREF ou CRN).
     libera tudo do cliente;
   - com vínculo ativo, tem tudo do Plus sem custo, porque o profissional paga, enquanto o vínculo durar;
   - quando o vínculo vence ou é encerrado, ganha 30 dias de Plus;
-  - em qualquer plano, continua vendo o que já recebeu e pode exportar os próprios dados.
+  - em qualquer plano, continua vendo o que já recebeu e pode exportar os próprios dados. A exceção são as fotos:
+    no grátis, sem entrar no app há 6 meses, elas são apagadas, com aviso por e-mail 30 dias antes e o link para
+    exportar ([política de privacidade](politica-de-privacidade.md), seção 6).
 - **Profissional:**
   - o plano Início é grátis até um número limitado de clientes ativos e exige o registro no conselho conferido;
   - os planos pagos, por assinatura mensal, aumentam o limite de clientes ativos ou o tiram;

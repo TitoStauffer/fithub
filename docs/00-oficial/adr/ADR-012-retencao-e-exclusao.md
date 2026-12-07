@@ -87,8 +87,9 @@ DEV-0105), e cada serviço trata o que tem.
   `VinculoEncerrado`, a lista de ids e o seu expurgo. O login sai na DEV-0161, e os consumidores do training e do
   nutrition, com a anonimização das prescrições, ficam na DEV-0162 e na DEV-0163.
 - A DEV-0106 e o registro da DEV-0040 ganham o expurgo de 6 meses.
-- O item 7 é implementado pela DEV-0297 (#575): o registro do último acesso, que ainda não existe, o aviso e o expurgo.
+- O item 7 é implementado em três partes: o registro do último acesso, que ainda não existe (DEV-0297, #575), o aviso
+  e o expurgo das fotos de evolução com o evento novo (DEV-0298, #577) e as fotos do prato no nutrition (DEV-0299, #578).
 - A DEV-0108 precisa de backups com retenção de 30 dias, e o teste de restauração reaplica as exclusões da lista.
-- A política de privacidade (seção 6) passa a citar estes prazos.
+- A política de privacidade (seção 6) passa a citar estes prazos, e os termos de uso (seção 5), a exceção das fotos.
 - **O que se perde:** a exclusão não tem volta, e o profissional deixa de saber de quem era a prescrição anonimizada.
   Era esse o objetivo da escolha: o mínimo de dado depois que a pessoa sai.

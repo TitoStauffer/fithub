@@ -225,7 +225,7 @@ Profissional perde acesso aos dados novos e aos compartilhados do cliente (BR-05
    ↓
 Profissional mantém apenas o que ele prescreveu (registro do trabalho)
    ↓
-Cliente mantém todo o histórico e ganha 30 dias de Plus
+Cliente mantém todo o histórico (no grátis, as fotos seguem a BR-16) e ganha 30 dias de Plus
 ```
 
 ### 8.5 Troca de profissional
@@ -306,12 +306,12 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Registrar treino e peso | Sim | Sim |
 | Ficha própria | 1 ficha | Ilimitadas no Plus; com personal ativo, só para consulta (DEV-0256) |
 | Gráficos e análises de evolução | Últimos 90 dias | Todo o período |
-| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre | Todo o histórico, sempre |
+| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre; as fotos saem depois de 6 meses sem entrar no app, com aviso (BR-16) | Todo o histórico, sempre |
 | Recordes | Automáticos | Automáticos e manuais |
 | Medidas e % de gordura online | Não | Sim |
 | Envio de fotos de evolução | Não | Sim |
 | Registro de refeições | Não | Sim: no plano da nutricionista vinculada ou, sem vínculo, no último plano recebido (só no Plus) |
-| Ver o que já recebeu e exportar os próprios dados | Sempre | Sempre |
+| Ver o que já recebeu e exportar os próprios dados | Sempre (as fotos, até a exclusão da BR-16) | Sempre |
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
   qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
@@ -498,7 +498,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   perde acesso imediato a qualquer dado novo do cliente e aos dados compartilhados. Ele mantém apenas
   as prescrições que ele mesmo criou.
 - **BR-06** — O cliente mantém todo o histórico após o fim de qualquer vínculo,
-  incluindo as prescrições recebidas (somente leitura).
+  incluindo as prescrições recebidas (somente leitura). No grátis, as fotos seguem
+  a exceção da BR-16.
 - **BR-07** — Máximo de 1 personal e 1 nutricionista ativos por cliente.
   Para trocar, o vínculo atual é encerrado, no mesmo passo do aceite do novo
   (FR-13).
@@ -521,7 +522,10 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   ou mais (QUESTÃO-05).
 - **BR-16** — O plano do cliente limita o que ele cria de novo e as análises,
   nunca o acesso nem a exportação do que já é dele (FR-62). A lista completa dos
-  registros fica visível em qualquer plano.
+  registros fica visível em qualquer plano. A única exceção são as fotos (de
+  evolução e do prato) de quem está no grátis e não entra no app há 6 meses: elas
+  são apagadas, com aviso por e-mail 30 dias antes e o link para exportar
+  (ADR-012, item 7; DEV-0238).
 
 ---
 
