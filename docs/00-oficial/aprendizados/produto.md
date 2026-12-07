@@ -27,3 +27,12 @@ aparecer.
   - **Correção:** o FR-65, o FR-34, a QUESTÃO-03, a linha da DEV-0069 e o comentário da V23 registram a decisão.
   - **Prevenção:** uma decisão do Tito que muda uma regra escrita entra no PRD no mesmo PR que a implementa. Antes do
     PR, procure no PRD e no `estado-atual.md` o que a mudança contradiz (aqui, "invisível ao personal").
+- **Revisão:** Code Review do PR #565, no SHA `ee6973d` (MEDIUM: CHANGES_REQUESTED) — DEV-0294 (#564) · **PR:** #565
+  - **Impacto:** o §5 novo dos Termos de uso dizia que o plano Início exige o registro conferido, e o §3, que o PR não
+    tocou, continuava dizendo que o FitHub não confere o registro. A política nomeava a Hostinger e o servidor no Brasil
+    como operador sem que nenhum documento oficial registrasse a escolha. As duas coisas iriam para a pessoa usuária.
+  - **Correção:** o §3 dos Termos e a linha do registro na política descrevem a conferência (DEV-0231); a hospedagem
+    entrou no ENGENHARIA §7; a política cita a v4 do termo de consentimento.
+  - **Prevenção:** vale para os textos legais como para o PRD: ao mudar uma seção, ler o documento inteiro procurando o
+    mesmo assunto (aqui, "registro" e "conselho"). Um fato novo num texto público (operador, local dos dados) é
+    registrado antes na fonte oficial.
