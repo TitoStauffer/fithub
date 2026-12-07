@@ -22,8 +22,10 @@ responsabilidade dele e do seu conselho (CREF ou CRN).
 
 - Para usar o FitHub é preciso ter 18 anos ou mais.
 - A pessoa informa dados verdadeiros e mantém a senha em sigilo.
-- O profissional declara o número do seu registro no conselho. O FitHub não confere esse registro junto ao conselho,
-  e a responsabilidade pela informação é de quem declara.
+- O profissional declara o número do seu registro no conselho, e a responsabilidade pela informação é de quem
+  declara. Para liberar o plano Início, o FitHub confere o registro na consulta pública do conselho e, conferido,
+  mostra ao cliente o selo "registro conferido". A conferência vale para o momento em que foi feita: o FitHub não
+  garante a situação do profissional junto ao conselho depois dela.
 
 ## 4. O cliente é dono dos seus dados
 
@@ -44,8 +46,8 @@ responsabilidade dele e do seu conselho (CREF ou CRN).
   - o plano Início é grátis até um número limitado de clientes ativos e exige o registro no conselho conferido;
   - os planos pagos, por assinatura mensal, aumentam o limite de clientes ativos ou o tiram;
   - cliente ativo é o que tem vínculo ativo;
-  - sem assinatura válida, ou acima do limite do plano, o profissional não cria nem edita prescrições, e o que já
-    entregou continua visível para o cliente.
+  - sem assinatura válida, acima do limite do plano ou, no Início, sem o registro conferido, o profissional não
+    cria nem edita prescrições, e o que já entregou continua visível para o cliente.
 - **Preços e pagamento:** os preços e os limites de cada plano aparecem na página de assinatura antes da contratação.
   O pagamento é feito pelo Asaas, com cartão de crédito em cobrança recorrente. A mudança de preço vale para as
   cobranças seguintes.

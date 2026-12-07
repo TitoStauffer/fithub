@@ -23,7 +23,7 @@ Esta política explica como o FitHub trata dados pessoais, de acordo com a Lei G
 | Cliente | Restrições de mobilidade (região do corpo e descrição), registradas pelo personal (dado sensível) | Alertar o personal na ficha sobre exercícios que envolvem a região |
 | Cliente | Restrições alimentares (alergias, intolerâncias e preferências), registradas pela nutricionista (dado sensível) | Alertar a nutricionista no plano sobre alimentos com o termo |
 | Cliente | Treinos, recordes (calculados e lançados), refeições, desvios e fotos do prato | Acompanhar a aderência e a evolução |
-| Profissional | Tipo e número do registro no conselho (declarado) | Identificar o profissional |
+| Profissional | Tipo e número do registro no conselho (declarado) e a conferência dele: situação, quem conferiu e quando | Identificar o profissional, liberar o plano Início e mostrar o selo "registro conferido" |
 | Profissional | Assinatura: plano e datas | Liberar o lado profissional |
 | Cliente | Plano (grátis, Plus ou acompanhado) e datas da assinatura do Plus | Liberar o que o plano inclui |
 
@@ -34,7 +34,7 @@ Não coletamos IP nem identificador do aparelho no consentimento.
 | Tratamento | Base legal |
 |---|---|
 | Conta e funcionamento do app | Execução do contrato (art. 7º, V) |
-| Dados de saúde, avaliações, fotos e restrições compartilhados com o profissional, ou registrados por ele | Consentimento específico e destacado do cliente, no [termo de consentimento](termo-de-consentimento.md) de cada vínculo (art. 11, I). As restrições de mobilidade e alimentares estão no termo desde a versão v2, e a data do acompanhamento, com a renovação por até 30 dias, desde a v3 |
+| Dados de saúde, avaliações, fotos e restrições compartilhados com o profissional, ou registrados por ele | Consentimento específico e destacado do cliente, no [termo de consentimento](termo-de-consentimento.md) de cada vínculo (art. 11, I). As restrições de mobilidade e alimentares estão no termo desde a versão v2, e a data do acompanhamento, com a renovação por até 30 dias, desde a v3. Desde a v4, o cliente escolhe no aceite se o personal vê o histórico de treinos de antes do vínculo |
 | Perfil de saúde que o próprio cliente informa (condições e observações) | Consentimento específico do cliente, colhido no app na primeira vez que ele preenche o perfil de saúde, com a versão do termo e o momento (art. 11, I) |
 | Assinatura e cobrança do profissional e do Plus do cliente | Execução do contrato e cumprimento de obrigação legal |
 | Registros de acesso de profissionais a dados sensíveis | Legítimo interesse e dever de segurança (art. 7º, IX, e art. 46; NFR-03) |
