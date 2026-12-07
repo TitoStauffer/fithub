@@ -51,7 +51,7 @@ etapas verificadas vão para o QA.
 - O `GitHub Reviewer` também roda a guarda dos nomes de teste
   ([check-test-names.mjs](../../tools/repo-checks/check-test-names.mjs), DEV-0296), com os testes em
   [ci-scripts.test.mjs](../../tools/repo-checks/ci-scripts.test.mjs):
-  - nas pastas do passo `Check test names` do `ci.yml`, método de teste Java (e de ciclo de vida) com sublinhado,
+  - em `services/` e `libs/` (as pastas do passo `Check test names` do `ci.yml`, desde a DEV-0243), método de teste Java (e de ciclo de vida) com sublinhado,
     acento ou palavra da lista em português reprova. A lista é heurística: barra o português comum, sem palavra que
     também exista em inglês, e não prova que o nome é inglês;
   - em todos os manifestos de `mutations/`, o `-Dtest=` precisa citar classe e método de teste que existem, para que
