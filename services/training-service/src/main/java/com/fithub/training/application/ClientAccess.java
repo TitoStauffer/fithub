@@ -3,6 +3,8 @@ package com.fithub.training.application;
 import com.fithub.training.domain.access.ClientDirectory;
 import com.fithub.training.domain.access.ClientNotFoundException;
 import com.fithub.training.domain.access.LinkProjection;
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +28,15 @@ public class ClientAccess {
         if (!links.hasActiveLink(accountId(professionalAccount), clientId)) {
             throw new ClientNotFoundException();
         }
+    }
+
+    /**
+     * Exige vínculo ativo e diz desde quando o personal vê as sessões e os recordes do aluno (DEV-0291): o dia do início
+     * do vínculo, quando o cliente escolheu não compartilhar o histórico; vazio quando compartilha.
+     */
+    public Optional<LocalDate> historyStart(String professionalAccount, UUID clientId) {
+        requireActiveLink(professionalAccount, clientId);
+        return links.historyStart(accountId(professionalAccount), clientId);
     }
 
     /** Conta sem {@code sub} em UUID não tem vínculo com ninguém: é tratada como sem acesso, não como erro. */

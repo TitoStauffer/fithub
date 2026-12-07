@@ -74,10 +74,22 @@ public class TrainingProgress {
     /** A última atividade de um aluno vinculado; vazia se ele nunca finalizou um treino nas fichas do personal. */
     public record Activity(UUID clientId, Instant lastActivityAt) {}
 
-    /** A evolução do aluno vinculado, nas fichas do personal. Sem vínculo ativo, 404. */
+    /**
+     * A evolução do aluno vinculado. Sem vínculo ativo, 404. A aderência é às fichas do personal. A evolução dos
+     * exercícios vem das sessões do aluno em todas as fichas (DEV-0291): com o histórico compartilhado no aceite, todas;
+     * sem ele, só as do dia em que o vínculo começou em diante.
+     */
     public View ofClient(String personalAccount, UUID clientId, LocalDate from, LocalDate to) {
-        clientAccess.requireActiveLink(personalAccount, clientId);
-        return view(clientId, ViewExercise.accountId(personalAccount), from, to);
+        Optional<LocalDate> since = clientAccess.historyStart(personalAccount, clientId);
+        ProgressPeriod period = ProgressPeriod.of(from, to, today());
+        Instant start = since.map(day -> day.atStartOfDay(ZONE).toInstant())
+                .filter(linkStart -> linkStart.isAfter(start(period)))
+                .orElse(start(period));
+        // Com o vínculo começando depois do período, o início passa do fim, e a consulta não traz sessão nenhuma.
+        List<ProgressRepository.ExerciseSession> sessions =
+                progress.exerciseSessions(clientId, null, start, end(period));
+        return new View(
+                period, adherence(clientId, ViewExercise.accountId(personalAccount), period), exercises(sessions));
     }
 
     /**

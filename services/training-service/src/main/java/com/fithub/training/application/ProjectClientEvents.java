@@ -53,7 +53,13 @@ public class ProjectClientEvents {
     }
 
     public void linkActivated(
-            UUID linkId, UUID clientId, UUID professionalId, String type, Instant occurredAt, LocalDate followUpUntil) {
+            UUID linkId,
+            UUID clientId,
+            UUID professionalId,
+            String type,
+            Instant occurredAt,
+            LocalDate followUpUntil,
+            boolean sharesTrainingHistory) {
         // Evento anterior à exclusão da conta, que chegou atrasado (reprocessado da .dlq, por exemplo): não volta a
         // gravar
         // o id nem o nome do cliente (DEV-0165, ADR-012). O consumo marca o evento como processado do mesmo jeito. O
@@ -62,7 +68,7 @@ public class ProjectClientEvents {
             return;
         }
         if (LINK_TYPE.equals(type)) {
-            links.activate(linkId, clientId, professionalId, occurredAt, followUpUntil);
+            links.activate(linkId, clientId, professionalId, occurredAt, followUpUntil, sharesTrainingHistory);
         }
     }
 

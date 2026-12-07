@@ -357,6 +357,54 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         assertThat(view(professional, client)).isEqualTo(404);
     }
 
+    /** VinculoAtivado com a escolha do histórico (DEV-0291) como texto; {@code null} omite o campo (evento antigo). */
+    private String activateSharing(UUID linkId, UUID client, UUID professional, String shares) {
+        String choice = shares == null ? "" : ", \"sharesTrainingHistory\": " + shares;
+        String payload = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "personal_trainer",
+                 "consentScope": ["profile"], "followUpUntil": "%s"%s, "occurredAt": "2026-11-23T12:00:00Z"}
+                """.formatted(linkId, client, professional, today().plusDays(30), choice);
+        assertThat(EventContracts.validate(EventContract.LINK_ACTIVATED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+        publish("client.link-activated.v1", eventId, payload);
+        return eventId;
+    }
+
+    // Sem compartilhar, o personal vê o histórico do dia do início do vínculo em diante (no calendário de São Paulo);
+    // compartilhando, ou no evento de antes da DEV-0291, vê tudo.
+    @Test
+    void theChoiceInTheActivationDecidesSinceWhenThePersonalSeesTheHistory() throws Exception {
+        UUID notShared = UUID.randomUUID();
+        UUID shared = UUID.randomUUID();
+        UUID legacy = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+
+        awaitProcessed(activateSharing(UUID.randomUUID(), notShared, professional, "false"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), shared, professional, "true"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), legacy, professional, null));
+
+        assertThat(links.historyStart(professional, notShared)).contains(LocalDate.of(2026, 11, 23));
+        assertThat(links.historyStart(professional, shared)).isEmpty();
+        assertThat(links.historyStart(professional, legacy)).isEmpty();
+        // Outro personal, sem vínculo com o aluno, não tem início nenhum (o acesso é recusado antes, pelo vínculo).
+        assertThat(links.historyStart(UUID.randomUUID(), notShared)).isEmpty();
+    }
+
+    // A renovação que chega antes da ativação não sabe a escolha: até a ativação chegar, vale como não compartilhado.
+    @Test
+    void aRenewalBeforeTheActivationDoesNotShareTheHistoryUntilTheActivationArrives() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+
+        awaitProcessed(renew(link, client, professional, today().plusDays(30), "2026-11-24T12:00:00Z"));
+        assertThat(links.historyStart(professional, client)).contains(today());
+
+        awaitProcessed(activateSharing(link, client, professional, "true"));
+        assertThat(links.historyStart(professional, client)).isEmpty();
+    }
+
     // A renovação de um vínculo projetado sem data (de antes da DEV-0240) passa a valer: o acesso ganha o prazo.
     @Test
     void aRenewalGivesTheDateToALinkProjectedWithoutIt() throws Exception {

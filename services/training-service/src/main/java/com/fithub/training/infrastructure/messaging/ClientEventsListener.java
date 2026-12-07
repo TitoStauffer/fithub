@@ -61,7 +61,8 @@ class ClientEventsListener {
 
     /**
      * Campos dos eventos de vínculo (contratos v1). A data do acompanhamento vem no VinculoAtivado (opcional) e no
-     * VinculoRenovado (obrigatória), desde a DEV-0240.
+     * VinculoRenovado (obrigatória), desde a DEV-0240. A escolha do histórico de treinos vem no VinculoAtivado, desde a
+     * DEV-0291 (opcional: sem ela, o evento antigo vale como compartilhado).
      */
     record LinkEvent(
             UUID linkId,
@@ -69,6 +70,7 @@ class ClientEventsListener {
             UUID professionalId,
             String professionalType,
             LocalDate followUpUntil,
+            Boolean sharesTrainingHistory,
             Instant occurredAt) {}
 
     /** ClienteAtualizado v1. */
@@ -118,7 +120,8 @@ class ClientEventsListener {
                         event.professionalId(),
                         event.professionalType(),
                         event.occurredAt(),
-                        event.followUpUntil());
+                        event.followUpUntil(),
+                        !Boolean.FALSE.equals(event.sharesTrainingHistory()));
             }
             case LINK_ENDED -> {
                 LinkEvent event = parseLink(message);
