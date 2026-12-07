@@ -1,0 +1,205 @@
+{
+    "issue": "DEV-0236",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O encerramento antes do fim do acompanhamento não antecipa a cobertura",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "return endedAt != null && endedAt.isBefore(followUpEnd) ? endedAt : followUpEnd;",
+            "replace": "return followUpEnd;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A cobertura acaba no início do último dia de acompanhamento, não no fim",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "followUpUntil.plusDays(1).atStartOfDay(ZONE)",
+            "replace": "followUpUntil.plusDays(0).atStartOfDay(ZONE)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O Plus depois do vínculo dura 31 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "Duration.ofDays(30)",
+            "replace": "Duration.ofDays(31)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O Plus depois do vínculo não acaba no plusUntil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (plusUntil != null && now.isBefore(plusUntil)) {",
+            "replace": "if (plusUntil != null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O vínculo deixa de vir antes da cortesia no motivo do Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (linkedOn(LocalDate.ofInstant(now, ZONE))) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O último dia de acompanhamento passa a contar também os vínculos encerrados",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": ".filter(CoveredLink::active)",
+            "replace": ".filter(link -> true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O vínculo encerrado conta do fim do acompanhamento, não do encerramento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "link.active() ? null : link.endedAt()",
+            "replace": "null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O plusUntil passa a ser o do vínculo que terminou primeiro",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": ".max(Instant::compareTo)",
+            "replace": ".min(Instant::compareTo)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O evento deixa de levar o plusUntil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxEntitlementEvents.java",
+            "find": "entitlement.plusUntil(),",
+            "replace": "null,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A tela deixa de receber o motivo do Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientEntitlementController.java",
+            "find": "view.reason().orElse(null),",
+            "replace": "null,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

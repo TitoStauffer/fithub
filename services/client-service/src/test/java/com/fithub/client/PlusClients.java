@@ -43,9 +43,15 @@ final class PlusClients {
                 .asString();
     }
 
-    /** O cliente encerra o vínculo e volta ao grátis. */
-    static void end(MockMvc mvc, String client, String linkId) throws Exception {
+    /**
+     * O cliente encerra o vínculo e volta ao grátis: o encerramento é levado para antes dos 30 dias de Plus depois do
+     * fim do vínculo (DEV-0236), que senão ainda valeriam.
+     */
+    static void end(MockMvc mvc, JdbcClient jdbc, String client, String linkId) throws Exception {
         mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().is2xxSuccessful());
+        jdbc.sql("update client_link set ended_at = ended_at - interval '31 days' where id = :id")
+                .param("id", UUID.fromString(linkId))
+                .update();
     }
 }

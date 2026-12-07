@@ -325,16 +325,20 @@ deste épico, porque o lançamento já cobra pelos planos novos.
 | DEV-0229 | Convite que cadastra: o link leva ao cadastro com o e-mail preenchido e depois ao aceite | M | DEV-0035 |
 | DEV-0230 | account-service: planos do profissional por faixa de clientes ativos | M | DEV-0099, DEV-0224 |
 | DEV-0231 | Conferência do registro CREF/CRN para o plano Início | M | DEV-0029 |
-| DEV-0232 | Asaas: cobrança dos planos Profissional e Ilimitado e tela de plano na web | M | DEV-0230, DEV-0100 |
+| DEV-0232 | Asaas: checkout por plano do profissional (Profissional e Ilimitado); a troca e a tela saíram para a DEV-0300 e a DEV-0301 | M | DEV-0230, DEV-0100 |
 | DEV-0233 | Direitos do cliente: grátis, Plus e acompanhado | M | DEV-0224 |
 | DEV-0234 | training: limites do cliente grátis (fichas, histórico e recordes manuais) | M | DEV-0233 |
 | DEV-0235 | client-service: limites do cliente grátis (medidas online e fotos novas) | M | DEV-0233 |
-| DEV-0236 | Cliente Plus: assinatura pela web com o Asaas e 30 dias de Plus ao fim do vínculo | M | DEV-0233, DEV-0100 |
+| DEV-0236 | Cliente: 30 dias de Plus ao fim do vínculo; a assinatura e a página saíram para a DEV-0302 e a DEV-0303 | M | DEV-0233 |
 | DEV-0237 | App: o que é Plus e os estados de limite, sem preço nem link de pagamento | M | DEV-0233 |
 | DEV-0238 | **Decisão:** retenção das fotos de quem não paga (QUESTÃO-11, ADR-012) | P | DEV-0107 |
 | DEV-0297 | client-service: registro do último acesso do cliente (expurgo das fotos do grátis, ADR-012 item 7) | M | DEV-0238 |
 | DEV-0298 | Aviso e expurgo das fotos de evolução de quem está no grátis e sem entrar há 6 meses, com o evento ao nutrition | M | DEV-0297, DEV-0233, DEV-0244 |
 | DEV-0299 | nutrition: apagar as fotos do prato no expurgo do grátis | M | DEV-0298 |
+| DEV-0300 | Troca de plano do profissional: subir na hora, descer no fim do período | M | DEV-0232 |
+| DEV-0301 | Web: tela de plano com escolha, troca e clientes ativos | M | DEV-0232, DEV-0300 |
+| DEV-0302 | Cliente Plus: assinatura no Asaas, mensal ou anual, com o evento ao client-service | M | DEV-0236, DEV-0100 |
+| DEV-0303 | Web: página /plus para o cliente assinar e cancelar o Plus | M | DEV-0302 |
 
 As issues nascem em Backlog e passam pela Definition of Ready antes de começar.
 

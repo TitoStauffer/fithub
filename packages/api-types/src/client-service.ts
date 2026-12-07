@@ -596,15 +596,20 @@ export interface components {
              */
             linkedUntil?: string | null;
             /**
-             * @description FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.
+             * @description FREE (grátis) ou PLUS, agora.
              * @enum {string}
              */
             plan?: "FREE" | "PLUS";
             /**
-             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.
+             * Format: date-time
+             * @description Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em UTC; ausente sem nenhum vínculo.
+             */
+            plusUntil?: string;
+            /**
+             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.
              * @enum {string}
              */
-            reason?: "LINKED";
+            reason?: "LINKED" | "AFTER_LINK";
         };
         /** @description Todos os dados que o client-service tem do cliente. */
         ClientExport: {

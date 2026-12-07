@@ -49,20 +49,35 @@ class JdbcLinkRepository implements LinkRepository {
                 .optional();
     }
 
+    /** O que o direito precisa de cada vínculo do cliente. */
+    private record CoveredLink(boolean active, LocalDate followUpUntil, Instant endedAt) {}
+
     @Override
     public ClientEntitlement entitlementOf(UUID clientId, LocalDate today) {
-        return jdbc.sql("""
-                        select bool_or(follow_up_until >= :today) as linked, max(follow_up_until) as until
-                          from client_link
-                         where client_id = :clientId and status = 'ACTIVE'
+        // Todos os vínculos do cliente, ativos e encerrados: o encerrado ainda dá os 30 dias de Plus (DEV-0236).
+        List<CoveredLink> coverage = jdbc.sql("""
+                        select status, follow_up_until, ended_at from client_link where client_id = :clientId
                         """)
                 .param("clientId", clientId)
-                .param("today", today)
-                .query((row, index) -> new ClientEntitlement(
-                        clientId,
-                        Boolean.TRUE.equals(row.getObject("linked", Boolean.class)),
-                        row.getObject("until", LocalDate.class)))
-                .single();
+                .query((row, index) -> {
+                    Timestamp endedAt = row.getTimestamp("ended_at");
+                    return new CoveredLink(
+                            Link.Status.valueOf(row.getString("status")) == Link.Status.ACTIVE,
+                            row.getObject("follow_up_until", LocalDate.class),
+                            endedAt == null ? null : endedAt.toInstant());
+                })
+                .list();
+        LocalDate until = coverage.stream()
+                .filter(CoveredLink::active)
+                .map(CoveredLink::followUpUntil)
+                .max(LocalDate::compareTo)
+                .orElse(null);
+        Instant plusUntil = coverage.stream()
+                .map(link -> ClientEntitlement.plusAfter(
+                        ClientEntitlement.coverageEnd(link.followUpUntil(), link.active() ? null : link.endedAt())))
+                .max(Instant::compareTo)
+                .orElse(null);
+        return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil);
     }
 
     @Override

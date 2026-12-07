@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,17 +29,25 @@ class ClientEntitlementController {
 
     @Schema(name = "ClientEntitlement")
     record EntitlementResponse(
-            @Schema(description = "FREE (grátis) ou PLUS, no dia de hoje em America/Sao_Paulo.")
+            @Schema(description = "FREE (grátis) ou PLUS, agora.")
             ClientEntitlement.Plan plan,
 
-            @Schema(description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional); ausente no grátis.")
+            @Schema(
+                    description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30"
+                            + " dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.")
             @JsonInclude(JsonInclude.Include.NON_NULL)
             ClientEntitlement.Reason reason,
 
             @Schema(
                     description = "Último dia de acompanhamento entre os vínculos ativos; nulo sem vínculo ativo.",
                     nullable = true)
-            LocalDate linkedUntil) {}
+            LocalDate linkedUntil,
+
+            @Schema(
+                    description = "Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em"
+                            + " UTC; ausente sem nenhum vínculo.")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Instant plusUntil) {}
 
     @GetMapping(path = "/clients/me/entitlement", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -56,10 +65,10 @@ class ClientEntitlementController {
             })
     EntitlementResponse mine(@AuthenticationPrincipal Jwt jwt) {
         ClientEntitlements.View view = entitlements.of(jwt.getSubject());
-        boolean plus = view.plan() == ClientEntitlement.Plan.PLUS;
         return new EntitlementResponse(
                 view.plan(),
-                plus ? ClientEntitlement.Reason.LINKED : null,
-                view.entitlement().linkedUntil());
+                view.reason().orElse(null),
+                view.entitlement().linkedUntil(),
+                view.entitlement().plusUntil());
     }
 }

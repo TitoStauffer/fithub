@@ -24,7 +24,7 @@ class OutboxEntitlementEvents implements EntitlementEvents {
         this.outbox = outbox;
     }
 
-    /** Payload v1. O {@code plusUntil} (Plus assinado ou de cortesia) chega na DEV-0236; nulo não sai no JSON. */
+    /** Payload v1. O {@code plusUntil} são os 30 dias de Plus depois do fim do vínculo (DEV-0236); nulo não sai. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Changed(UUID clientId, boolean linked, LocalDate linkedUntil, Instant plusUntil, Instant occurredAt) {}
 
@@ -32,6 +32,11 @@ class OutboxEntitlementEvents implements EntitlementEvents {
     public void changed(ClientEntitlement entitlement, Instant at) {
         outbox.append(
                 CHANGED,
-                new Changed(entitlement.clientId(), entitlement.linked(), entitlement.linkedUntil(), null, at));
+                new Changed(
+                        entitlement.clientId(),
+                        entitlement.linked(),
+                        entitlement.linkedUntil(),
+                        entitlement.plusUntil(),
+                        at));
     }
 }
