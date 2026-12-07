@@ -461,7 +461,7 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void theNutricionistaTypeBecomesNutritionistInTheEvent() throws Exception {
+    void theNutritionistTypeBecomesNutritionistInTheEvent() throws Exception {
         String account = newAccount();
         register(account, """
                         {"type": "NUTRITIONIST", "registrationNumber": "54321", "registrationState": "RJ"}
