@@ -27,6 +27,14 @@ aparecer.
   - **Correção:** o FR-65, o FR-34, a QUESTÃO-03, a linha da DEV-0069 e o comentário da V23 registram a decisão.
   - **Prevenção:** uma decisão do Tito que muda uma regra escrita entra no PRD no mesmo PR que a implementa. Antes do
     PR, procure no PRD e no `estado-atual.md` o que a mudança contradiz (aqui, "invisível ao personal").
+- **Revisão:** Code Review do PR #563, no SHA `2577a00` (MEDIUM: CHANGES_REQUESTED) — DEV-0212 (#400) · **PR:** #563
+  - **Impacto:** a projeção nova do nome do profissional passou a ser apagada no `ContaExcluida`. O ADR-012 e o
+    `estado-atual.md` dizem que, na exclusão do lado cliente, o lado profissional da mesma conta fica. Os alunos desse
+    profissional perderiam o "com <nome>" para sempre, porque o `ProfissionalCadastrado` só sai no cadastro.
+  - **Correção:** a exclusão não toca a projeção `professional`. O `AccountDeletionConsumerTest` confere que a linha da
+    mesma conta continua depois do `ContaExcluida`.
+  - **Prevenção:** dado novo que guarda o id de uma conta entra na exclusão só depois de conferir no ADR-012 de qual
+    lado da conta ele é. `ContaExcluida` é a exclusão do lado cliente, não da conta inteira.
 - **Revisão:** Code Review do PR #565, no SHA `ee6973d` (MEDIUM: CHANGES_REQUESTED) — DEV-0294 (#564) · **PR:** #565
   - **Impacto:** o §5 novo dos Termos de uso dizia que o plano Início exige o registro conferido, e o §3, que o PR não
     tocou, continuava dizendo que o FitHub não confere o registro. A política nomeava a Hostinger e o servidor no Brasil

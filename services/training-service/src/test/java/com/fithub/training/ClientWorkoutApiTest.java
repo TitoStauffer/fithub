@@ -8,13 +8,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.eventcontracts.EventContract;
+import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import com.fithub.training.domain.exercise.Attribution;
 import com.fithub.training.domain.exercise.Equipment;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.ExerciseRepository;
 import com.fithub.training.domain.exercise.MuscleGroup;
+import java.nio.charset.StandardCharsets;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,6 +29,9 @@ import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -52,6 +59,9 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    RabbitTemplate rabbit;
 
     private UUID personal;
     private UUID client;
@@ -638,5 +648,99 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
         }
         mvc.perform(get("/me/sessions").param("exercise", "a".repeat(120)).header("Authorization", clientToken()))
                 .andExpect(status().isOk());
+    }
+
+    private void professionalRegistered(String eventId, String name, String occurredAt) {
+        String payload = """
+                {"professionalId": "%s", "professionalType": "personal_trainer", "name": "%s", "occurredAt": "%s"}
+                """.formatted(personal, name, occurredAt);
+        assertThat(EventContracts.validate(EventContract.PROFESSIONAL_REGISTERED_V1, payload))
+                .isEmpty();
+        MessageProperties properties = new MessageProperties();
+        properties.setMessageId(eventId);
+        properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        rabbit.send(
+                "fithub.account",
+                "account.professional-registered.v1",
+                new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
+    }
+
+    private void awaitProcessed(String eventId) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        while (System.nanoTime() < deadline) {
+            Integer count = jdbc.sql("select count(*) from fithub_processed_event where event_id = cast(:id as uuid)")
+                    .param("id", eventId)
+                    .query(Integer.class)
+                    .single();
+            if (count > 0) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("O evento não foi processado.");
+    }
+
+    // DEV-0212: as guardas da V24 mesmo por escrita direta. A chave é o alvo do "on conflict" do upsert; sem o not null
+    // do occurred_at, a comparação de ordem daria nulo e congelaria o nome (Code Review do PR #563).
+    @Test
+    void theDatabaseRefusesADuplicateProfessionalAndANullNameOrDateEvenByDirectWrite() {
+        String insert = "insert into professional (professional_id, name, occurred_at) values (:id, :name, :at)";
+        UUID id = UUID.randomUUID();
+        jdbc.sql(insert)
+                .param("id", id)
+                .param("name", "Paula")
+                .param("at", java.sql.Timestamp.from(Instant.now()))
+                .update();
+
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", id)
+                        .param("name", "Outra")
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("professional_pkey");
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("name", null, Types.VARCHAR)
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("\"name\"");
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("name", "Paula")
+                        .param("at", null, Types.TIMESTAMP)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("occurred_at");
+    }
+
+    // DEV-0212: o cartão da tela Hoje mostra de quem é a ficha. O nome vem do ProfissionalCadastrado, sem chamada ao
+    // account-service; a ficha própria não tem profissional.
+    @Test
+    void theActivePlanBringsTheNameOfTheProfessionalWhoPublishedItAndTheOwnPlanDoesNot() throws Exception {
+        String personalPlan = publishedPlan(TODAY, 8);
+        String own = ownPlan(clientToken(), "Minha", true);
+        String personalPlanName = "$[?(@.planId == '" + personalPlan + "')].professionalName";
+        String ownPlanName = "$[?(@.planId == '" + own + "')].professionalName";
+
+        // Antes do cadastro chegar, a ficha sai sem o nome, e não falha.
+        mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(personalPlanName).isEmpty());
+
+        String registered = UUID.randomUUID().toString();
+        professionalRegistered(registered, "Paula Personal", "2026-11-20T09:00:00Z");
+        awaitProcessed(registered);
+        mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
+                .andExpect(jsonPath(personalPlanName).value("Paula Personal"))
+                .andExpect(jsonPath(ownPlanName).isEmpty());
+
+        // Um cadastro mais antigo, chegando atrasado, não troca o nome.
+        String older = UUID.randomUUID().toString();
+        professionalRegistered(older, "Nome Antigo", "2026-11-19T09:00:00Z");
+        awaitProcessed(older);
+        mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
+                .andExpect(jsonPath(personalPlanName).value("Paula Personal"));
     }
 }

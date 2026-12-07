@@ -94,6 +94,10 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         jdbc.sql("insert into client (client_id, name, updated_at) values (:c, 'Ana Aluna', now())")
                 .param("c", client)
                 .update();
+        // A mesma conta também é de profissional (ADR-009): o nome dele está na projeção (DEV-0212).
+        jdbc.sql("insert into professional (professional_id, name, occurred_at) values (:c, 'Ana Aluna', now())")
+                .param("c", client)
+                .update();
         return new Seeded(client, personal, personalPlan, ownPlan);
     }
 
@@ -214,6 +218,10 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         assertThat(count("select count(*) from workout_plan where client_id = :id", other.client()))
                 .isEqualTo(2);
         assertThat(count("select count(*) from deleted_account where client_id = :id", deleted.client()))
+                .isEqualTo(1);
+        // O lado profissional da mesma conta fica (ADR-012): os alunos dele continuam vendo de quem é a ficha
+        // (DEV-0212, Code Review do PR #563).
+        assertThat(count("select count(*) from professional where professional_id = :id", deleted.client()))
                 .isEqualTo(1);
     }
 

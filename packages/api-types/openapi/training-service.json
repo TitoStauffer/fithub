@@ -38,6 +38,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "professionalName" : {
+            "description" : "Nome de exibição do profissional que publicou a ficha (DEV-0212); ausente na ficha própria do aluno.",
+            "type" : "string"
+          },
           "startsOn" : {
             "format" : "date",
             "type" : "string"

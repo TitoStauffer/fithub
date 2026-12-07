@@ -1,5 +1,6 @@
 package com.fithub.training.application;
 
+import com.fithub.training.domain.access.ProfessionalDirectory;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.ExerciseRepository;
 import com.fithub.training.domain.plan.InvalidPlanException;
@@ -33,12 +34,19 @@ public class ClientWorkouts {
     private final PlanRepository plans;
     private final SessionRepository sessions;
     private final ExerciseRepository exercises;
+    private final ProfessionalDirectory professionals;
     private final Clock clock;
 
-    public ClientWorkouts(PlanRepository plans, SessionRepository sessions, ExerciseRepository exercises, Clock clock) {
+    public ClientWorkouts(
+            PlanRepository plans,
+            SessionRepository sessions,
+            ExerciseRepository exercises,
+            ProfessionalDirectory professionals,
+            Clock clock) {
         this.plans = plans;
         this.sessions = sessions;
         this.exercises = exercises;
+        this.professionals = professionals;
         this.clock = clock;
     }
 
@@ -49,13 +57,16 @@ public class ClientWorkouts {
      * @param expired se a validade passou: o aluno continua vendo e registrando (PRD §13)
      * @param openSession a sessão aberta nessa ficha, para "continuar treino"
      * @param exercises os exercícios da ficha (principais e alternativas), para a tela mostrar nome e mídia
+     * @param professionalName o nome de quem publicou a ficha (DEV-0212); vazio na ficha própria e enquanto o
+     *     training não recebeu o cadastro do profissional
      */
     public record ActivePlan(
             WorkoutPlan plan,
             int nextDivision,
             boolean expired,
             Optional<WorkoutSession> openSession,
-            Map<UUID, Exercise> exercises) {}
+            Map<UUID, Exercise> exercises,
+            Optional<String> professionalName) {}
 
     /** As fichas publicadas do aluno, cada uma com o próximo treino. */
     public List<ActivePlan> activePlans(String clientAccount) {
@@ -72,7 +83,8 @@ public class ClientWorkouts {
                                 plan.current().divisions().size()),
                         today.isAfter(plan.expiresOn()),
                         sessions.open(plan.id()),
-                        exercisesOf(plan)))
+                        exercisesOf(plan),
+                        Optional.ofNullable(plan.personalId()).flatMap(professionals::name)))
                 .toList();
     }
 

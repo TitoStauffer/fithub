@@ -1,0 +1,221 @@
+{
+    "issue": "DEV-0212",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O ProfissionalCadastrado sem id do profissional vai para o consumo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/AccountEventsListener.java",
+            "find": "        if (event.professionalId() == null\n                || event.name() == null\n",
+            "replace": "        if (event.name() == null\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=AccountEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O ProfissionalCadastrado com nome em branco vai para o consumo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/AccountEventsListener.java",
+            "find": "                || event.name().isBlank()\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=AccountEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O ProfissionalCadastrado sem a data vai para o consumo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/messaging/AccountEventsListener.java",
+            "find": "                || event.name().isBlank()\n                || event.occurredAt() == null) {\n            throw new AmqpRejectAndDontRequeueException(\"ProfissionalCadastrado",
+            "replace": "                || event.name().isBlank()) {\n            throw new AmqpRejectAndDontRequeueException(\"ProfissionalCadastrado",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=AccountEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um cadastro mais antigo, chegando atrasado, troca o nome",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcProfessionalDirectory.java",
+            "find": "                         where professional.occurred_at < excluded.occurred_at\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A projeção aceita o mesmo profissional duas vezes",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    professional_id uuid primary key,\n",
+            "replace": "    professional_id uuid not null,\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A projeção aceita o profissional sem nome",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    name varchar(200) not null,\n",
+            "replace": "    name varchar(200),\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A projeção aceita o profissional sem a data do evento",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    occurred_at timestamptz not null\n",
+            "replace": "    occurred_at timestamptz\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A ficha própria sai com professionalName nulo em vez de sem a chave",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyWorkoutController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            @Schema(\n                    description = \"Nome de exibição do profissional",
+            "replace": "            @Schema(\n                    description = \"Nome de exibição do profissional",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A ficha ativa sai sem o nome do profissional",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyWorkoutController.java",
+            "find": "                    active.professionalName().orElse(null),\n",
+            "replace": "                    null,\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O administrador do broker não liga o ProfissionalCadastrado à fila do training",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "training.account-events fithub.account account.professional-registered.v1\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingServiceSkeletonTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O cartão da tela Hoje não diz de quem é a ficha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "{`com ${plan.professionalName}`}",
+            "replace": "{plan.name}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/home/today.test.tsx"
+            ]
+        }
+    ]
+}

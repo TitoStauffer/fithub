@@ -13,6 +13,7 @@ nutrition.client-events fithub.client client.client-updated.v1
 nutrition.client-events fithub.client client.account-deleted.v1
 nutrition.client-events fithub.client client.entitlement-changed.v1
 training.account-events fithub.account account.subscription-changed.v1
+training.account-events fithub.account account.professional-registered.v1
 training.client-events fithub.client client.link-activated.v1
 training.client-events fithub.client client.link-ended.v1
 training.client-events fithub.client client.link-renewed.v1
