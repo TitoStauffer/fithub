@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fithub.client.application.RecordProfessional;
+import com.fithub.client.domain.link.ConsentTerms;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.time.Instant;
@@ -63,7 +64,7 @@ class ClientExportTest extends ServiceIntegrationTest {
         return json.readTree(mvc.perform(post("/links")
                                 .header("Authorization", "Bearer conta-" + client)
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"token\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}"
+                                .content(("{\"token\": \"%s\", " + AcceptBodies.CONSENT + "}")
                                         .formatted(invitation.substring(invitation.lastIndexOf('/') + 1))))
                         .andExpect(status().isCreated())
                         .andReturn()
@@ -149,7 +150,7 @@ class ClientExportTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Nina Nutri')].endedBy")
                         .value("CLIENT"))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Nina Nutri')].consent.termsVersion")
-                        .value("v3"))
+                        .value(ConsentTerms.CURRENT_VERSION))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].status")
                         .value("ACTIVE"))
                 .andExpect(jsonPath("$.links[?(@.professionalName == 'Paula Personal')].followUpUntil")

@@ -73,7 +73,7 @@ class AssessmentApiTest extends ServiceIntegrationTest {
         mvc.perform(post("/links")
                         .header("Authorization", "Bearer conta-" + client)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}".formatted(code)))
+                        .content(("{\"code\": \"%s\", " + AcceptBodies.CONSENT + "}").formatted(code)))
                 .andExpect(status().isCreated());
         return personal;
     }

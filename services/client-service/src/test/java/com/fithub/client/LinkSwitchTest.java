@@ -119,7 +119,7 @@ class LinkSwitchTest extends ServiceIntegrationTest {
         return mvc.perform(post("/links")
                 .header("Authorization", "Bearer conta-" + client)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{%s, \"consent\": true, \"termsVersion\": \"v3\"%s}"
+                .content(("{%s, " + AcceptBodies.CONSENT + "%s}")
                         .formatted(target, replace ? ", \"replaceCurrent\": true" : "")));
     }
 

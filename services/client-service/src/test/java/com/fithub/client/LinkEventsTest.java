@@ -149,7 +149,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
         return mvc.perform(post("/links")
                 .header("Authorization", "Bearer conta-" + client)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}".formatted(code)));
+                .content(("{\"code\": \"%s\", " + AcceptBodies.CONSENT + "}").formatted(code)));
     }
 
     private String linkOf(String client, String professional) throws Exception {
