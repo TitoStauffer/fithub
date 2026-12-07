@@ -358,9 +358,10 @@ um build sem rede.
 **Regra:** além do limite de 32 arquivos, o Code Review lê cada arquivo alterado **inteiro** e só aceita até 500 KB
 no total (`MAX_SOURCE_BYTES` em `tools/github-reviewer/src/agent-review-inputs.ts`); acima disso, falha fechado
 com "Pull Request source files exceed the supported review context size". Um arquivo gerado grande conta inteiro,
-mesmo com uma linha mudada: o OpenAPI e os tipos gerados de um serviço passam de 100 KB cada. Antes do push, somar o
-tamanho dos arquivos alterados fora do vault; regravar o OpenAPI de dois serviços num PR que já é grande vai para um
-PR à parte.
+mesmo com uma linha mudada. Antes do push, somar o tamanho dos arquivos alterados fora do vault e dividir o PR perto
+de 500 KB. Desde a DEV-0289, os contratos gerados dos serviços (`packages/api-types/openapi/*-service.json` e
+`packages/api-types/src/*-service.ts`) são a exceção: entram no contexto só pelo caminho, tamanho e SHA-256, e o
+diff deles continua inteiro (o diff tem limite próprio de 350 KB).
 
 ### Ocorrências
 
@@ -371,6 +372,13 @@ PR à parte.
   - **Correção:** a descrição do 403 e os arquivos gerados saíram do PR e foram para a DEV-0266.
   - **Prevenção:** antes do push, `git diff --name-only origin/master | grep -v docs/00-oficial` e somar `wc -c`
     dos que existem; perto de 500 KB, dividir.
+- **Origem:** Code Review do PR #541 (DEV-0279), em 06/12/2026 · **PR:** da DEV-0289
+  - **Impacto:** o Code Review falhou duas vezes com o mesmo erro: a mudança de contrato em dois serviços passava do
+    limite só pelos arquivos gerados.
+  - **Correção:** os contratos gerados entram no contexto como caminho, tamanho e SHA-256 (DEV-0289); o teste de cada
+    serviço e o do api-types conferem que eles batem com o código.
+  - **Prevenção:** `tools/github-reviewer/test/agent-review-inputs.test.mjs` e os mutantes de
+    `mutations/DEV-0289.json`.
 
 ## cota-da-api-dos-agentes
 
