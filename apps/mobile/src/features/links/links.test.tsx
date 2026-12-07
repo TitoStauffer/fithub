@@ -69,6 +69,11 @@ function links(overrides: Partial<LinksApi> = {}): LinksApi {
     };
 }
 
+/** Marca uma das opções do histórico de treinos no convite de personal (DEV-0228). */
+async function chooseHistory(user: ReturnType<typeof userEvent.setup>, option: string) {
+    await user.press(await screen.findByRole('radio', { name: option }));
+}
+
 function source(initialUrl: string | null = null): LinkSource {
     return {
         getInitialURL: async () => initialUrl,
@@ -147,9 +152,17 @@ describe('aceite do convite', () => {
         expect(api.accept).not.toHaveBeenCalled();
 
         await user.press(screen.getByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }));
+        // No convite de personal, também falta a escolha do histórico (DEV-0228).
+        expect(screen.getByRole('button', { name: 'Aceitar' })).toBeDisabled();
+        await chooseHistory(user, 'Só a partir de hoje');
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
 
-        expect(api.accept).toHaveBeenCalledWith({ token: TOKEN, consent: true, termsVersion: 'v1' });
+        expect(api.accept).toHaveBeenCalledWith({
+            token: TOKEN,
+            consent: true,
+            termsVersion: 'v1',
+            shareTrainingHistory: false,
+        });
         await expectHeader('Meus vínculos');
         expect(api.list).toHaveBeenCalled();
     });
@@ -180,8 +193,14 @@ describe('aceite do convite', () => {
         await expectHeader('Paula Personal quer acompanhar você');
         expect(api.lookup).toHaveBeenCalledWith({ code: 'abcd-2345' });
         await user.press(screen.getByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }));
+        await chooseHistory(user, 'Compartilhar meu histórico');
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
-        expect(api.accept).toHaveBeenCalledWith({ code: 'abcd-2345', consent: true, termsVersion: 'v1' });
+        expect(api.accept).toHaveBeenCalledWith({
+            code: 'abcd-2345',
+            consent: true,
+            termsVersion: 'v1',
+            shareTrainingHistory: true,
+        });
     });
 
     it('código desconhecido e convite sem validade mostram a mensagem certa', async () => {
@@ -229,6 +248,7 @@ describe('aceite do convite', () => {
         await user.press(
             await screen.findByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }),
         );
+        await chooseHistory(user, 'Compartilhar meu histórico');
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -259,6 +279,7 @@ describe('aceite do convite', () => {
         await user.press(
             await screen.findByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }),
         );
+        await chooseHistory(user, 'Compartilhar meu histórico');
         await user.press(screen.getByRole('button', { name: 'Aceitar' }));
 
         expect(await screen.findByText('Você já tem um personal ativo: Rui.')).toBeOnTheScreen();
@@ -288,7 +309,56 @@ describe('aceite do convite', () => {
         await user.press(consent);
         await user.press(screen.getByRole('button', { name: 'Trocar de personal' }));
         await waitFor(() => expect(accept).toHaveBeenCalledTimes(3));
-        expect(accept.mock.calls[2]?.[0]).toMatchObject({ replaceCurrent: true, consent: true });
+        expect(accept.mock.calls[2]?.[0]).toMatchObject({
+            replaceCurrent: true,
+            consent: true,
+            shareTrainingHistory: true,
+        });
+    });
+
+    it('no convite de personal, nenhuma opção do histórico vem marcada e o texto explica cada uma (DEV-0228)', async () => {
+        await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links()}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+
+        expect(await screen.findByText('Seu histórico de treinos')).toBeOnTheScreen();
+        expect(
+            screen.getByText(
+                'Paula Personal pode ver os treinos e os recordes que você registrou antes deste acompanhamento (com outros personais ou na sua própria ficha)?',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.getByRole('radio', { name: 'Compartilhar meu histórico' })).not.toBeChecked();
+        expect(screen.getByRole('radio', { name: 'Só a partir de hoje' })).not.toBeChecked();
+        expect(
+            screen.getByText('Ele vê só o que você registrar depois do aceite. O histórico continua seu.'),
+        ).toBeOnTheScreen();
+    });
+
+    it('no convite de nutricionista, não há escolha do histórico e o aceite não a envia (DEV-0228)', async () => {
+        const user = userEvent.setup();
+        const api = links({
+            lookup: jest.fn(async () => ({
+                ...PREVIEW,
+                professionalName: 'Nina Nutri',
+                professionalType: 'NUTRITIONIST' as const,
+            })),
+        });
+        await render(
+            <ClientArea api={profileApi} linksApi={api} linkSource={source(`fithub://convite/${TOKEN}`)} />,
+        );
+
+        await user.press(
+            await screen.findByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }),
+        );
+        expect(screen.queryByText('Seu histórico de treinos')).not.toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Aceitar' }));
+
+        expect(api.accept).toHaveBeenCalledWith({ token: TOKEN, consent: true, termsVersion: 'v1' });
+        expect(jest.mocked(api.accept).mock.calls[0]?.[0]).not.toHaveProperty('shareTrainingHistory');
     });
 });
 

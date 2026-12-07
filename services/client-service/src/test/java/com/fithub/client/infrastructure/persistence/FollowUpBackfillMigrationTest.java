@@ -99,8 +99,8 @@ class FollowUpBackfillMigrationTest extends ServiceIntegrationTest {
 
         assertThatThrownBy(() -> jdbc.sql(
                                 "insert into client_link (id, client_id, professional_id, professional_type, status,"
-                                        + " started_at, follow_up_until) values (:id, :client, :professional,"
-                                        + " 'PERSONAL_TRAINER', 'ACTIVE', now(), null)")
+                                        + " started_at, follow_up_until, shares_training_history) values (:id, :client, :professional,"
+                                        + " 'PERSONAL_TRAINER', 'ACTIVE', now(), null, true)")
                         .param("id", UUID.randomUUID())
                         .param("client", UUID.randomUUID())
                         .param("professional", professional)
@@ -144,10 +144,10 @@ class FollowUpBackfillMigrationTest extends ServiceIntegrationTest {
     private void link(UUID id, UUID professional, String status) {
         boolean ended = status.equals("ENDED");
         jdbc.sql("insert into client_link (id, client_id, professional_id, professional_type, status, started_at,"
-                        + " ended_at, ended_by, follow_up_until) values (:id, :client, :professional,"
+                        + " ended_at, ended_by, follow_up_until, shares_training_history) values (:id, :client, :professional,"
                         + " 'PERSONAL_TRAINER', :status, timestamptz '2026-09-01 12:00:00+00', "
                         + (ended ? "timestamptz '2026-10-15 02:00:00+00', 'CLIENT'" : "null, null")
-                        + ", :unset)")
+                        + ", :unset, true)")
                 .param("id", id)
                 .param("client", UUID.randomUUID())
                 .param("professional", professional)

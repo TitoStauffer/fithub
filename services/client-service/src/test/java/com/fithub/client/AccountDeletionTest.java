@@ -384,8 +384,8 @@ class AccountDeletionTest extends ServiceIntegrationTest {
         String ownClient = UUID.randomUUID().toString();
         jdbc.sql("""
                         insert into client_link (id, client_id, professional_id, professional_type, status, started_at,
-                            follow_up_until)
-                        values (:id, :c, :p, 'PERSONAL_TRAINER', 'ACTIVE', now(), current_date + 90)
+                            follow_up_until, shares_training_history)
+                        values (:id, :c, :p, 'PERSONAL_TRAINER', 'ACTIVE', now(), current_date + 90, true)
                         """)
                 .param("id", UUID.randomUUID())
                 .param("c", UUID.fromString(ownClient))

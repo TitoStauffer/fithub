@@ -8,11 +8,20 @@ import org.junit.jupiter.api.Test;
 class ConsentTermsTest {
 
     @Test
-    void onlyV3IsTheCurrentVersion() {
-        assertThat(ConsentTerms.CURRENT_VERSION).isEqualTo("v3");
-        assertThat(ConsentTerms.isCurrent("v3")).isTrue();
-        assertThat(ConsentTerms.isCurrent("v2")).isFalse();
+    void onlyV4IsTheCurrentVersion() {
+        assertThat(ConsentTerms.CURRENT_VERSION).isEqualTo("v4");
+        assertThat(ConsentTerms.isCurrent("v4")).isTrue();
+        assertThat(ConsentTerms.isCurrent("v3")).isFalse();
         assertThat(ConsentTerms.isCurrent(null)).isFalse();
+    }
+
+    @Test
+    void theTextTellsTheTrainingHistoryChoice() {
+        assertThat(ConsentTerms.CURRENT_TEXT)
+                .contains(
+                        "você escolhe se ele também vê os treinos e os recordes que você registrou antes deste vínculo")
+                .contains("com outros personais ou na sua própria ficha")
+                .contains("ele vê só o que você registrar a partir do aceite");
     }
 
     @Test

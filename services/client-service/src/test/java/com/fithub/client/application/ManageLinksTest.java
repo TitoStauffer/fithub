@@ -29,7 +29,14 @@ class ManageLinksTest {
     void renewingFailsWhenTheLinkEndedOrLeftTheGracePeriodBetweenTheReadAndTheWrite() {
         UUID professional = UUID.randomUUID();
         Link link = Link.start(
-                UUID.randomUUID(), UUID.randomUUID(), professional, ProfessionalType.PERSONAL_TRAINER, null, NOW, 3);
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                professional,
+                ProfessionalType.PERSONAL_TRAINER,
+                null,
+                NOW,
+                3,
+                true);
         LinkRepository links = mock(LinkRepository.class);
         when(links.findById(link.id())).thenReturn(Optional.of(link));
         when(links.renew(any(), any())).thenReturn(false);

@@ -355,8 +355,8 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
         acceptToken(client, invitation).andExpect(status().isCreated());
         String insert = """
                 insert into client_link (id, client_id, professional_id, professional_type, status, invitation_id,
-                    started_at, follow_up_until)
-                values (:id, :client, :professional, 'PERSONAL_TRAINER', 'ACTIVE', :invitation, now(), current_date + 90)
+                    started_at, follow_up_until, shares_training_history)
+                values (:id, :client, :professional, 'PERSONAL_TRAINER', 'ACTIVE', :invitation, now(), current_date + 90, true)
                 """;
 
         assertThatThrownBy(() -> jdbc.sql(insert)

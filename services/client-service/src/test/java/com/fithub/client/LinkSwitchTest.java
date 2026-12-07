@@ -269,7 +269,7 @@ class LinkSwitchTest extends ServiceIntegrationTest {
                 usedInTheMeantime, professionals, profiles, links, events, clientEvents, transaction, clock);
 
         assertThatThrownBy(() -> acceptInvitation.accept(new AcceptInvitation.Command(
-                        client, null, invitation, true, ConsentTerms.CURRENT_VERSION, true)))
+                        client, null, invitation, true, ConsentTerms.CURRENT_VERSION, true, true)))
                 .isInstanceOf(ManageInvitations.GoneException.class);
 
         assertThat(state(current)).isEqualTo("ACTIVE|");

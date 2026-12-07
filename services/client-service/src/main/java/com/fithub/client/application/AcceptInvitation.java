@@ -63,7 +63,8 @@ public class AcceptInvitation {
 
     /**
      * O que o cliente enviou. {@code clientAccount} vem sempre do token. {@code replaceCurrent} confirma a troca: o
-     * vínculo atual do mesmo tipo é encerrado no mesmo passo (DEV-0227).
+     * vínculo atual do mesmo tipo é encerrado no mesmo passo (DEV-0227). {@code shareTrainingHistory} é a escolha do
+     * cliente sobre o histórico de treinos (DEV-0228): obrigatória no convite de personal, ignorada no de nutricionista.
      */
     public record Command(
             String clientAccount,
@@ -71,7 +72,8 @@ public class AcceptInvitation {
             String code,
             Boolean consent,
             String termsVersion,
-            boolean replaceCurrent) {}
+            boolean replaceCurrent,
+            Boolean shareTrainingHistory) {}
 
     public record Result(Link link, Professional professional) {}
 
@@ -113,6 +115,11 @@ public class AcceptInvitation {
         UUID clientId = UUID.fromString(command.clientAccount());
         Target target = targetOf(command);
         Professional professional = target.professional();
+        boolean personal = professional.type() == ProfessionalType.PERSONAL_TRAINER;
+        if (personal && command.shareTrainingHistory() == null) {
+            throw new InvalidInvitationException(
+                    "shareTrainingHistory", "Escolha se o personal vê o seu histórico de treinos.");
+        }
         Instant now = clock.instant();
         Link link = Link.start(
                 UuidV7.next(clock),
@@ -122,7 +129,9 @@ public class AcceptInvitation {
                 target.invitation().map(Invitation::id).orElse(null),
                 now,
                 // A duração vem do convite; pelo código pessoal do profissional, vale o padrão (DEV-0224).
-                target.invitation().map(Invitation::followUpMonths).orElse(FollowUp.DEFAULT_MONTHS));
+                target.invitation().map(Invitation::followUpMonths).orElse(FollowUp.DEFAULT_MONTHS),
+                // O nutricionista não vê treino (BR-03): a escolha só vale no vínculo com personal.
+                personal && command.shareTrainingHistory());
 
         transaction.executeWithoutResult(status -> {
             links.findActive(clientId, professional.type()).ifPresent(active -> {

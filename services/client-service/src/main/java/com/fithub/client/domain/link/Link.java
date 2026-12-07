@@ -22,6 +22,8 @@ import java.util.UUID;
  * @param endedAt quando foi encerrado, ou {@code null} se ativo
  * @param endedBy quem encerrou, ou {@code null} se ativo
  * @param followUpUntil o último dia de acesso do profissional, no calendário de {@link FollowUp#ZONE}
+ * @param sharesTrainingHistory se o personal vê as sessões e os recordes de antes do vínculo (DEV-0228); sempre
+ *     {@code false} no vínculo com nutricionista, que não vê treino (BR-03)
  */
 public record Link(
         UUID id,
@@ -33,7 +35,8 @@ public record Link(
         Instant startedAt,
         Instant endedAt,
         Party endedBy,
-        LocalDate followUpUntil) {
+        LocalDate followUpUntil,
+        boolean sharesTrainingHistory) {
 
     /** O que está gravado. Vencido não é gravado: sai da data ({@link #stateOn}). */
     public enum Status {
@@ -70,9 +73,15 @@ public record Link(
         if ((status == Status.ENDED) != (endedAt != null && endedBy != null)) {
             throw new IllegalArgumentException("Vínculo encerrado precisa de data e de quem encerrou.");
         }
+        if (sharesTrainingHistory && type != ProfessionalType.PERSONAL_TRAINER) {
+            throw new IllegalArgumentException("Só o vínculo com personal compartilha o histórico de treinos.");
+        }
     }
 
-    /** Vínculo novo, ativo a partir de agora, com o acompanhamento durando estes meses a partir de hoje. */
+    /**
+     * Vínculo novo, ativo a partir de agora, com o acompanhamento durando estes meses a partir de hoje e a escolha do
+     * cliente sobre o histórico de treinos.
+     */
     public static Link start(
             UUID id,
             UUID clientId,
@@ -80,9 +89,21 @@ public record Link(
             ProfessionalType type,
             UUID invitationId,
             Instant now,
-            int followUpMonths) {
+            int followUpMonths,
+            boolean sharesTrainingHistory) {
         LocalDate until = FollowUp.until(FollowUp.today(now), followUpMonths);
-        return new Link(id, clientId, professionalId, type, Status.ACTIVE, invitationId, now, null, null, until);
+        return new Link(
+                id,
+                clientId,
+                professionalId,
+                type,
+                Status.ACTIVE,
+                invitationId,
+                now,
+                null,
+                null,
+                until,
+                sharesTrainingHistory);
     }
 
     /** O estado no dia: encerrado, ativo até a data do acompanhamento (inclusive) ou vencido depois dela. */
@@ -110,7 +131,18 @@ public record Link(
         if (until.isBefore(today) || until.isAfter(FollowUp.maxUntil(today))) {
             throw new InvalidFollowUpException();
         }
-        return new Link(id, clientId, professionalId, type, status, invitationId, startedAt, endedAt, endedBy, until);
+        return new Link(
+                id,
+                clientId,
+                professionalId,
+                type,
+                status,
+                invitationId,
+                startedAt,
+                endedAt,
+                endedBy,
+                until,
+                sharesTrainingHistory);
     }
 
     /** O prazo para renovar acabou, ou o vínculo foi encerrado. */
@@ -146,6 +178,16 @@ public record Link(
             return this;
         }
         return new Link(
-                id, clientId, professionalId, type, Status.ENDED, invitationId, startedAt, now, by, followUpUntil);
+                id,
+                clientId,
+                professionalId,
+                type,
+                Status.ENDED,
+                invitationId,
+                startedAt,
+                now,
+                by,
+                followUpUntil,
+                sharesTrainingHistory);
     }
 }

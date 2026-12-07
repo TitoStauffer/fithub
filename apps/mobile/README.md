@@ -154,6 +154,9 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
   (`professionalRegistrationVerified`), a tela de aceite mostra o selo com "O FitHub conferiu o registro no
   conselho." e a lista de vínculos mostra o selo ao lado do profissional. Sem conferência, ou com o registro
   recusado, nada aparece.
+- **Histórico de treinos no aceite (DEV-0228):** no convite de personal, a tela pergunta se ele vê os treinos e os
+  recordes de antes do vínculo ("Compartilhar meu histórico" ou "Só a partir de hoje"). Nenhuma opção vem marcada,
+  e o Aceitar só libera com a escolha e a confirmação. No convite de nutricionista, a pergunta não aparece.
 
 ## Avaliação online e fotos (DEV-0050)
 

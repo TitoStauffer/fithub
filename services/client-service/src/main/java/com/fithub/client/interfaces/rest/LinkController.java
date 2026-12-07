@@ -76,7 +76,13 @@ class LinkController {
                     nullable = true,
                     description = "Confirma a troca (DEV-0227): encerra o vínculo atual com outro profissional do mesmo"
                             + " tipo no mesmo passo. Sem ela, esse caso responde 409 com currentProfessionalName.")
-            Boolean replaceCurrent) {}
+            Boolean replaceCurrent,
+
+            @Schema(
+                    nullable = true,
+                    description = "Se o personal vê as sessões e os recordes de antes do vínculo (DEV-0228)."
+                            + " Obrigatório no convite de personal (400 sem ele); ignorado no de nutricionista.")
+            Boolean shareTrainingHistory) {}
 
     @Schema(name = "Link")
     record LinkResponse(
@@ -150,7 +156,8 @@ class LinkController {
                 request.code(),
                 request.consent(),
                 request.termsVersion(),
-                Boolean.TRUE.equals(request.replaceCurrent())));
+                Boolean.TRUE.equals(request.replaceCurrent()),
+                request.shareTrainingHistory()));
         // O e-mail do cliente, atualizado no aceite, para o aviso do fim do acompanhamento (DEV-0244).
         accountContacts.remember(jwt.getSubject(), jwt.getClaimAsString("email"));
         return ResponseEntity.status(HttpStatus.CREATED)

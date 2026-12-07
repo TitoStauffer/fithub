@@ -1,0 +1,236 @@
+{
+    "issue": "DEV-0228",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O aceite do convite de personal passa sem a escolha do histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AcceptInvitation.java",
+            "find": "if (personal && command.shareTrainingHistory() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O vínculo com nutricionista guarda o compartilhamento do histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/AcceptInvitation.java",
+            "find": "personal && command.shareTrainingHistory());",
+            "replace": "Boolean.TRUE.equals(command.shareTrainingHistory()));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O domínio aceita o vínculo com nutricionista compartilhando o histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/Link.java",
+            "find": "if (sharesTrainingHistory && type != ProfessionalType.PERSONAL_TRAINER) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O banco grava sempre o histórico compartilhado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": ".param(\"sharesTrainingHistory\", link.sharesTrainingHistory())",
+            "replace": ".param(\"sharesTrainingHistory\", true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O evento de ativação leva sempre o histórico compartilhado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/OutboxLinkEvents.java",
+            "find": "                        link.sharesTrainingHistory(),\n",
+            "replace": "                        true,\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Os vínculos que já existem deixam de compartilhar o histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V24__historico_de_treinos_no_aceite.sql",
+            "find": "boolean not null default true;",
+            "replace": "boolean not null default false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Os vínculos com nutricionista que já existem ficam compartilhando o histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V24__historico_de_treinos_no_aceite.sql",
+            "find": "update client_link set shares_training_history = false where professional_type = 'NUTRITIONIST';",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A coluna mantém o padrão e aceita o insert sem a escolha",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V24__historico_de_treinos_no_aceite.sql",
+            "find": "alter table client_link alter column shares_training_history drop default;",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O banco aceita o vínculo com nutricionista compartilhando o histórico",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V24__historico_de_treinos_no_aceite.sql",
+            "find": "check (professional_type = 'PERSONAL_TRAINER' or not shares_training_history);",
+            "replace": "check (true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=TrainingHistoryChoiceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O botão de aceitar libera o convite de personal sem a escolha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "const ready = agreed && (!personal || shareHistory !== undefined);",
+            "replace": "const ready = agreed;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O aceite do nutricionista manda a escolha do histórico",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "...(preview.professionalType === 'PERSONAL_TRAINER'\n                    ? { shareTrainingHistory: shareHistory }\n                    : {}),",
+            "replace": "...{ shareTrainingHistory: shareHistory },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O convite de personal não mostra a escolha do histórico",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "{personal ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/links/links.test.tsx"
+            ]
+        }
+    ]
+}

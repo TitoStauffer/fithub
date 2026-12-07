@@ -44,7 +44,8 @@ class OutboxLinkEventsEntitlementTest {
                 ProfessionalType.PERSONAL_TRAINER,
                 null,
                 LINK_TIME,
-                3);
+                3,
+                true);
         ClientEntitlement entitlement = new ClientEntitlement(link.clientId(), true, link.followUpUntil());
         when(links.entitlementOf(eq(link.clientId()), any())).thenReturn(entitlement);
         OutboxLinkEvents events = new OutboxLinkEvents(
