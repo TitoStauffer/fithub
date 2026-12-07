@@ -3,11 +3,13 @@ package com.fithub.account.application;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalEvents;
 import com.fithub.account.domain.professional.ProfessionalRepository;
+import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
@@ -76,14 +78,16 @@ public class ReviewRegistration {
         }
         return transaction.execute(status -> {
             Professional current = professionals.findById(professionalId).orElseThrow(NotFoundException::new);
+            // A assinatura fica travada antes da conferência (DEV-0270). Um pagamento ou estorno em andamento leu o
+            // registro antigo: ele termina antes, e o instante desta conferência, tomado depois da trava, sai mais novo
+            // que o dele. Um que chega depois espera o commit e já lê o registro conferido.
+            Optional<Subscription> subscription = subscriptions.lockByProfessional(professionalId);
             Instant now = clock.instant();
             return professionals
                     .review(professionalId, result.situation(), adminAccount, now)
                     .map(changed -> {
                         events.registrationReviewed(changed, now);
-                        subscriptions
-                                .findByProfessional(professionalId)
-                                .ifPresent(subscription -> subscriptionEvents.changed(subscription, now));
+                        subscription.ifPresent(locked -> subscriptionEvents.changed(locked, now));
                         return changed;
                     })
                     .orElse(current);

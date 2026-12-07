@@ -7,16 +7,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.account.application.ReviewRegistration;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
+import com.fithub.account.domain.subscription.Subscription;
+import com.fithub.account.domain.subscription.SubscriptionEvents;
+import com.fithub.account.domain.subscription.SubscriptionRepository;
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -31,6 +41,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Conferência do registro pelo admin (DEV-0231, FR-60): só o papel admin lista e marca; sem o registro conferido, o
@@ -46,6 +57,21 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    TransactionOperations transaction;
+
+    @Autowired
+    SubscriptionRepository subscriptions;
+
+    @Autowired
+    SubscriptionEvents subscriptionEvents;
+
+    @Autowired
+    ReviewRegistration reviewRegistration;
+
+    @Autowired
+    Clock clock;
 
     @TestConfiguration
     static class Fakes {
@@ -265,5 +291,93 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_professional_situation");
+    }
+
+    // --- DEV-0270: a conferência trava a assinatura, como a republicação dos limites (DEV-0247) ---
+
+    /** O que o pagamento faz na transação dele: estende o período e grava o evento com o instante de depois do update. */
+    private void payment(UUID professional, CountDownLatch updated, CountDownLatch proceed) {
+        transaction.executeWithoutResult(status -> {
+            Subscription changed = subscriptions
+                    .extendPaidUntil(professional, Instant.now().plusSeconds(86_400), Subscription.Plan.UNLIMITED)
+                    .orElseThrow();
+            updated.countDown();
+            await(proceed);
+            subscriptionEvents.changed(changed, clock.instant());
+        });
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // O pagamento em andamento leu o registro antigo: a conferência espera o commit dele, e o evento dela sai depois,
+    // com o limite do registro conferido. Sem a trava, o evento do pagamento, mais novo, voltaria o limite para zero.
+    @Test
+    void aReviewWaitsForAPaymentInProgressAndPublishesAfterIt() throws Exception {
+        String professional = registered();
+        CountDownLatch updated = new CountDownLatch(1);
+        CountDownLatch proceed = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> payment = pool.submit(() -> payment(UUID.fromString(professional), updated, proceed));
+            await(updated);
+            Future<?> review = pool.submit(() -> {
+                review("admin-" + ADMIN, professional, "VERIFIED").andExpect(status().isOk());
+                return null;
+            });
+            Thread.sleep(500);
+            assertThat(review.isDone()).as("a conferência esperou o pagamento").isFalse();
+            proceed.countDown();
+            payment.get(10, TimeUnit.SECONDS);
+            review.get(10, TimeUnit.SECONDS);
+        } finally {
+            proceed.countDown();
+            pool.shutdownNow();
+        }
+
+        List<String> changed = events("account.subscription-changed.v1", professional);
+        String paid = changed.get(changed.size() - 2);
+        String reviewed = changed.getLast();
+        assertThat((Integer) JsonPath.read(paid, "$.freeMaxActiveClients")).isZero();
+        assertThat((Integer) JsonPath.read(reviewed, "$.freeMaxActiveClients")).isEqualTo(3);
+        assertThat(Instant.parse(JsonPath.read(reviewed, "$.occurredAt")))
+                .isAfterOrEqualTo(Instant.parse(JsonPath.read(paid, "$.occurredAt")));
+    }
+
+    // O contrário: com a conferência em andamento, o pagamento espera o commit dela e já lê o registro conferido.
+    @Test
+    void aPaymentWaitsForAReviewInProgressAndReadsTheVerifiedRegistration() throws Exception {
+        String professional = registered();
+        CountDownLatch reviewed = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        CountDownLatch updated = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> review = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                reviewRegistration.review(UUID.fromString(professional), Professional.ReviewResult.VERIFIED, ADMIN);
+                reviewed.countDown();
+                await(commit);
+            }));
+            await(reviewed);
+            Future<?> payment =
+                    pool.submit(() -> payment(UUID.fromString(professional), updated, new CountDownLatch(0)));
+            Thread.sleep(500);
+            assertThat(payment.isDone()).as("o pagamento esperou a conferência").isFalse();
+            commit.countDown();
+            review.get(10, TimeUnit.SECONDS);
+            payment.get(10, TimeUnit.SECONDS);
+        } finally {
+            commit.countDown();
+            pool.shutdownNow();
+        }
+
+        String paid = events("account.subscription-changed.v1", professional).getLast();
+        assertThat((Integer) JsonPath.read(paid, "$.freeMaxActiveClients")).isEqualTo(3);
     }
 }

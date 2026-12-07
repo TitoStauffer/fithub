@@ -46,6 +46,14 @@ class JdbcSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
+    public Optional<Subscription> lockByProfessional(UUID professionalId) {
+        return jdbc.sql("select " + COLUMNS + " from subscription where professional_id = :professionalId for update")
+                .param("professionalId", professionalId)
+                .query(JdbcSubscriptionRepository::map)
+                .optional();
+    }
+
+    @Override
     public Optional<Subscription> extendPaidUntil(UUID professionalId, Instant until, Subscription.Plan plan) {
         return jdbc.sql("""
                         update subscription
