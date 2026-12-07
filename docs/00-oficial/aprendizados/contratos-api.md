@@ -75,6 +75,13 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     `mutations/DEV-0255.json` tira o `@JsonInclude`.
   - **Prevenção:** segunda repetição depois da regra escrita. Ao acrescentar campo com `@JsonInclude(NON_NULL)`, o
     mutante que tira a anotação entra no manifesto junto com o teste de chave ausente, no mesmo commit.
+- **Revisão:** Code Review do PR #563, no SHA `2577a00` (MEDIUM) — DEV-0212 (#400) · **PR:** #563
+  - **Impacto:** `professionalName`, novo e opcional na ficha ativa, tinha o `@JsonInclude(NON_NULL)` e o teste da
+    ausência, mas nenhum mutante tirava a anotação. Sem ela, a ficha própria iria ao app com `"professionalName": null`.
+  - **Correção:** mutante M11 de `mutations/DEV-0212.json`, derrubado pelo `ClientWorkoutApiTest`, cujo filtro com
+    `isEmpty()` recusa `[null]`.
+  - **Prevenção:** terceira repetição depois da regra escrita. A anotação é uma guarda do contrato: entra na lista de
+    guardas do manifesto como as validações e as constraints.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 

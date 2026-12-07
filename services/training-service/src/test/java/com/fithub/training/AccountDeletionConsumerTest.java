@@ -160,8 +160,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 count("select count(*) from mobility_restriction where client_id = :id", client),
                 count("select count(*) from workout_plan where client_id = :id", client),
                 count("select count(*) from client_link where client_id = :id", client),
-                count("select count(*) from client where client_id = :id", client),
-                count("select count(*) from professional where professional_id = :id", client));
+                count("select count(*) from client where client_id = :id", client));
     }
 
     private void publish(String eventId, UUID client) {
@@ -198,14 +197,14 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     void apagaTudoDoClienteEAsFichasDoPersonalFicamSemOIdDele() throws Exception {
         Seeded deleted = seed();
         Seeded other = seed();
-        assertThat(leftovers(deleted.client())).containsExactly(2, 2, 1, 1, 2, 1, 1, 1);
+        assertThat(leftovers(deleted.client())).containsExactly(2, 2, 1, 1, 2, 1, 1);
         String eventId = UUID.randomUUID().toString();
 
         publish(eventId, deleted.client());
         awaitProcessed(eventId);
 
         assertThat(leftovers(deleted.client())).containsOnly(0);
-        assertThat(leftovers(other.client())).containsExactly(2, 2, 1, 1, 2, 1, 1, 1);
+        assertThat(leftovers(other.client())).containsExactly(2, 2, 1, 1, 2, 1, 1);
         // A ficha do personal fica, com as versões, e o id do aluno trocado por outro que não é o de ninguém.
         UUID anonymous = jdbc.sql("select client_id from workout_plan where id = :id")
                 .param("id", deleted.personalPlan())
@@ -219,6 +218,10 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         assertThat(count("select count(*) from workout_plan where client_id = :id", other.client()))
                 .isEqualTo(2);
         assertThat(count("select count(*) from deleted_account where client_id = :id", deleted.client()))
+                .isEqualTo(1);
+        // O lado profissional da mesma conta fica (ADR-012): os alunos dele continuam vendo de quem é a ficha
+        // (DEV-0212, Code Review do PR #563).
+        assertThat(count("select count(*) from professional where professional_id = :id", deleted.client()))
                 .isEqualTo(1);
     }
 

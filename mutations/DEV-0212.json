@@ -83,11 +83,11 @@
         },
         {
             "id": "M5",
-            "description": "A exclusão da conta deixa o nome do profissional na projeção",
+            "description": "A projeção aceita o mesmo profissional duas vezes",
             "area": "java",
-            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcClientErasure.java",
-            "find": "        jdbc.sql(\"delete from professional where professional_id = :c\")\n                .param(\"c\", clientId)\n                .update();\n",
-            "replace": "",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    professional_id uuid primary key,\n",
+            "replace": "    professional_id uuid not null,\n",
             "command": [
                 "mvn",
                 "-B",
@@ -97,7 +97,67 @@
                 "services/training-service",
                 "-am",
                 "test",
-                "-Dtest=AccountDeletionConsumerTest",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A projeção aceita o profissional sem nome",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    name varchar(200) not null,\n",
+            "replace": "    name varchar(200),\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A projeção aceita o profissional sem a data do evento",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V24__nome_do_profissional.sql",
+            "find": "    occurred_at timestamptz not null\n",
+            "replace": "    occurred_at timestamptz\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A ficha própria sai com professionalName nulo em vez de sem a chave",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyWorkoutController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            @Schema(\n                    description = \"Nome de exibição do profissional",
+            "replace": "            @Schema(\n                    description = \"Nome de exibição do profissional",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },

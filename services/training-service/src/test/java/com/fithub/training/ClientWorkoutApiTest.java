@@ -680,6 +680,41 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
         throw new AssertionError("O evento não foi processado.");
     }
 
+    // DEV-0212: as guardas da V24 mesmo por escrita direta. A chave é o alvo do "on conflict" do upsert; sem o not null
+    // do occurred_at, a comparação de ordem daria nulo e congelaria o nome (Code Review do PR #563).
+    @Test
+    void theDatabaseRefusesADuplicateProfessionalAndANullNameOrDateEvenByDirectWrite() {
+        String insert = "insert into professional (professional_id, name, occurred_at) values (:id, :name, :at)";
+        UUID id = UUID.randomUUID();
+        jdbc.sql(insert)
+                .param("id", id)
+                .param("name", "Paula")
+                .param("at", java.sql.Timestamp.from(Instant.now()))
+                .update();
+
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", id)
+                        .param("name", "Outra")
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("professional_pkey");
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("name", null, Types.VARCHAR)
+                        .param("at", java.sql.Timestamp.from(Instant.now()))
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("\"name\"");
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("name", "Paula")
+                        .param("at", null, Types.TIMESTAMP)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("occurred_at");
+    }
+
     // DEV-0212: o cartão da tela Hoje mostra de quem é a ficha. O nome vem do ProfissionalCadastrado, sem chamada ao
     // account-service; a ficha própria não tem profissional.
     @Test

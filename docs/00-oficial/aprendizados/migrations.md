@@ -152,3 +152,13 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     mutante M14 de `mutations/DEV-0291.json`.
   - **Prevenção:** décima terceira ocorrência. O `alter table ... add column` entra na varredura como o `create table`:
     o `not null` e o `default` da mesma coluna são duas guardas, cada uma com teste e mutante.
+- **Revisão:** Code Review do PR #563, no SHA `2577a00` (MEDIUM) — DEV-0212 (#400) · **PR:** #563
+  - **Impacto:** a V24 do training criou a projeção `professional` com PK (alvo do `on conflict` do upsert) e dois
+    `not null`, sem teste de escrita direta nem mutante. Sem o `not null` de `occurred_at`, a comparação de ordem do
+    upsert daria nulo e o nome nunca mais mudaria.
+  - **Correção:** `theDatabaseRefusesADuplicateProfessionalAndANullNameOrDateEvenByDirectWrite` grava a chave
+    duplicada e cada coluna nula, esperando o nome da constraint ou da coluna; mutantes M5, M9 e M10 de
+    `mutations/DEV-0212.json`.
+  - **Prevenção:** décima quarta ocorrência, de novo numa tabela de projeção de consumidor novo. O manifesto foi
+    montado a partir do código Java e do teste de API; a migration ficou de fora. Antes de rodar os mutantes, abrir a
+    migration da entrega e marcar cada linha do `create table` no manifesto.

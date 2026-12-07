@@ -272,7 +272,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 O consumidor dos eventos do client-service também recebe o `ContaExcluida` (`client.account-deleted.v1`) e aplica o
 [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md), na transação do consumo idempotente:
 
-- **Sai de vez:** sessões e séries registradas (com os comentários), recordes manuais, restrições de mobilidade, a ficha própria e as projeções do cliente e dos vínculos. Se a conta também é de profissional, o nome dele sai da projeção `professional` (DEV-0212).
+- **Sai de vez:** sessões e séries registradas (com os comentários), recordes manuais, restrições de mobilidade, a ficha própria e as projeções do cliente e dos vínculos. A projeção `professional` (DEV-0212) fica: é o lado profissional da mesma conta, que o ADR-012 mantém.
 - **Fica:** as fichas dos personais, com todas as versões, com o id do cliente trocado por um id aleatório (o mesmo para todas
   as prescrições dessa pessoa).
 - **Lista de contas excluídas** (`deleted_account`): só o id e a data, com expurgo a cada
