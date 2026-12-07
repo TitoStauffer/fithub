@@ -82,6 +82,15 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     `isEmpty()` recusa `[null]`.
   - **Prevenção:** terceira repetição depois da regra escrita. A anotação é uma guarda do contrato: entra na lista de
     guardas do manifesto como as validações e as constraints.
+- **Revisão:** Code Review do PR #583, no SHA `6e9fbd1` (MEDIUM: CHANGES_REQUESTED; um LOW) — DEV-0236 (#438) · **PR:** #583
+  - **Impacto:** o `plusUntil`, novo e opcional em `GET /clients/me/entitlement`, tinha o `@JsonInclude(NON_NULL)`, mas
+    o único caso sem ele (cliente sem vínculo) não conferia o campo, e nenhum mutante tirava a anotação. O `reason`, da
+    DEV-0233, era conferido com `doesNotExist()`. Sem a anotação, a web e o app receberiam `null` contra o tipo gerado.
+  - **Correção:** o teste confere `not(hasKey("reason"))` e `not(hasKey("plusUntil"))` no corpo; mutantes M11 e M12 de
+    `mutations/DEV-0236.json` tiram as anotações. O LOW pediu um mutante por termo das guardas compostas (M13 a M15).
+  - **Prevenção:** quarta repetição depois da regra escrita. Antes do PR, procure no diff cada `@JsonInclude` novo e
+    confira que o manifesto tem o mutante que o tira; vale também para os campos vizinhos do mesmo record que o teste
+    toca.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 

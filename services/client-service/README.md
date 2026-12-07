@@ -110,7 +110,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado é da
   DEV-0302.
 - Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
-  `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e,
+  `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e
   `plusUntil` (que o vínculo ativo já leva, porque o vencimento do acompanhamento não gera evento). O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
 - A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor

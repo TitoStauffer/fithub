@@ -146,7 +146,10 @@ class ClientEntitlementTest extends ServiceIntegrationTest {
         mvc.perform(get("/clients/me/entitlement").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan").value("FREE"))
-                .andExpect(jsonPath("$.reason").doesNotExist())
+                // Chave ausente, não nula: o contrato declara reason e plusUntil só como opcionais (Code Review do
+                // #583).
+                .andExpect(jsonPath("$").value(Matchers.not(Matchers.hasKey("reason"))))
+                .andExpect(jsonPath("$").value(Matchers.not(Matchers.hasKey("plusUntil"))))
                 .andExpect(jsonPath("$.linkedUntil").value(Matchers.nullValue()));
         mvc.perform(get("/clients/me/entitlement")).andExpect(status().isUnauthorized());
     }

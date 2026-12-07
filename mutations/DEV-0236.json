@@ -200,6 +200,106 @@
                 "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M11",
+            "description": "A API devolve \"plusUntil\": null ao cliente sem vínculo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientEntitlementController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            Instant plusUntil",
+            "replace": "            Instant plusUntil",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A API devolve \"reason\": null no grátis",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientEntitlementController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            ClientEntitlement.Reason reason",
+            "replace": "            ClientEntitlement.Reason reason",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Qualquer encerramento antecipa a cobertura, mesmo depois do fim do acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "endedAt != null && endedAt.isBefore(followUpEnd)",
+            "replace": "endedAt != null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A cobertura deixa de conferir se o vínculo foi encerrado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "endedAt != null && endedAt.isBefore(followUpEnd)",
+            "replace": "endedAt.isBefore(followUpEnd)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O Plus depois do vínculo deixa de conferir se há plusUntil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "plusUntil != null && now.isBefore(plusUntil)",
+            "replace": "now.isBefore(plusUntil)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
