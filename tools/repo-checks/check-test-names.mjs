@@ -34,7 +34,8 @@ export const PORTUGUESE_WORDS = new Set(
     'senha registro perfil paciente pacientes nome numero formato fora acima abaixo limite contrato recusado ' +
     'recusada inexistente exige exigem recebe papel disponivel caracteres altura termo diferente atual nada ' +
     'tamanho pagina comeca vai atribuicao fonte licenca autor regiao descricao curinga buscado ignora maiusculas ' +
-    'acentos criar editar usam regras modelo campo rascunho edita publica publicado substituido'
+    'acentos criar editar usam regras modelo campo rascunho edita publica publicado substituido limites peso ' +
+    'aceito aceitos aceitas homem homens mulher mulheres alergia intolerancia alertam'
   ).split(/\s+/),
 );
 

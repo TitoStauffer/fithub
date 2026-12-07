@@ -66,7 +66,7 @@ class AssessmentTest {
     }
 
     @Test
-    void limitesDoPesoSaoAceitos() {
+    void theWeightBoundsAreAccepted() {
         assertThat(online(TODAY, "20", null).weightKg()).isEqualByComparingTo("20");
         assertThat(online(TODAY, "400.0", null).weightKg()).isEqualByComparingTo("400");
     }

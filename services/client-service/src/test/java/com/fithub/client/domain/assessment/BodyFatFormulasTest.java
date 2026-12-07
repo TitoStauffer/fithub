@@ -23,7 +23,7 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void pollock3EPollock7DoHomem() {
+    void pollock3AndPollock7ForMen() {
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.MALE, 30, MAN)).contains(new BigDecimal("13.6"));
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.MALE, 30, MAN)).contains(new BigDecimal("13.9"));
     }

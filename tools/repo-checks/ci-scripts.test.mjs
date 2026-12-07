@@ -263,6 +263,10 @@ test('nome de teste com sublinhado, acento ou palavra em português é recusado'
   assert.equal(nameProblem('pedidoInválido'), 'tem acento');
   assert.equal(nameProblem('clienteSemVinculoRecebe404'), 'tem palavra em português (cliente, sem, vinculo, recebe)');
   assert.equal(nameProblem('expurgoTiraSoOQuePassouDe6Meses'), 'tem palavra em português (que, de)');
+  // Escaparam da lista na primeira versão e foram achados no Code Review do PR #571 (DEV-0243).
+  assert.equal(nameProblem('limitesDoPesoSaoAceitos'), 'tem palavra em português (limites, peso, aceitos)');
+  assert.equal(nameProblem('pollock3EPollock7DoHomem'), 'tem palavra em português (homem)');
+  assert.equal(nameProblem('soAlergiaEIntoleranciaAlertam'), 'tem palavra em português (alergia, intolerancia, alertam)');
 });
 
 test('nome de teste em inglês passa, inclusive com palavras que existem nas duas línguas', () => {

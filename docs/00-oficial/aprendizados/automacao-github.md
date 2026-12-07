@@ -439,3 +439,21 @@ ausente, explícito para o modelo; qualquer outro erro continua falhando fechado
     `mutations/DEV-0275.json`.
   - **Prevenção:** ao mudar a lista de snapshots, lembre que ela vale para os PRs já abertos; o que o modelo recebe
     de um arquivo ausente é o aviso, e a prova do que rodou continua sendo o CI do próprio HEAD.
+
+## check-heuristico-prova-so-o-que-a-lista-cobre
+
+**Regra:** um check por lista (palavras, padrões) prova só o que a lista cobre. O PR que afirma "todo" sobre uma pasta
+revisa à mão, antes de subir, o que o check não decide: no caso dos nomes de teste, a lista das palavras distintas de
+todos os nomes. Cada palavra que escapou entra na lista, com caso de teste e mutante.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #571, SHA `faec9ac` (MEDIUM e LOW) — DEV-0243 (#449) · **PR:** #571
+  - **Impacto:** com o [check-test-names.mjs](../../../tools/repo-checks/check-test-names.mjs) verde, dois testes do
+    client-service (`limitesDoPesoSaoAceitos`, `pollock3EPollock7DoHomem`) continuavam em português; o critério
+    "todo método em inglês" foi marcado sem estar cumprido.
+  - **Correção:** os dois nomes e `soAlergiaEIntoleranciaAlertam` (nutrition) renomeados, achados numa revisão à mão
+    das 1.108 palavras distintas dos nomes dos quatro serviços e de `libs`; as palavras que escaparam entram na lista,
+    com caso em [ci-scripts.test.mjs](../../../tools/repo-checks/ci-scripts.test.mjs) e o mutante M1 de
+    `mutations/DEV-0243.json`.
+  - **Prevenção:** esta regra.
