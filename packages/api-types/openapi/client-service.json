@@ -1197,6 +1197,7 @@
     },
     "/clients/me/assessments/series" : {
       "get" : {
+        "description" : "No plano grátis (DEV-0272), a série começa no máximo 90 dias antes de hoje, contando hoje: sem from, começa nesse dia.",
         "operationId" : "getMyBodySeries",
         "parameters" : [ {
           "in" : "query",
@@ -1245,6 +1246,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Plano grátis e período que começa antes dos últimos 90 dias."
           }
         },
         "summary" : "A série histórica da evolução corporal do cliente (todo o histórico, ou de from a to)",

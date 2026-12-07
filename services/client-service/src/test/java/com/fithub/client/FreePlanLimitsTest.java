@@ -11,6 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fithub.client.application.RecordProfessional;
 import com.fithub.testing.service.ServiceIntegrationTest;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -147,5 +150,84 @@ class FreePlanLimitsTest extends ServiceIntegrationTest {
                         .value(70.5));
         mvc.perform(delete("/clients/me/assessments/" + assessment).header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isNoContent());
+    }
+
+    @Autowired
+    Clock clock;
+
+    /** Hoje no calendário de São Paulo, pelo relógio do serviço (fixo nos testes). */
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of("America/Sao_Paulo")));
+    }
+
+    /** Pesos a 100, 90, 89 e 10 dias de hoje: o limite do grátis (90 dias contando hoje) começa a 89 dias. */
+    private void weightsAroundTheFreeWindow(String client) throws Exception {
+        for (int daysAgo : new int[] {100, 90, 89, 10}) {
+            recordOnline(
+                            client,
+                            WEIGHT_ONLY.replace(
+                                    "2026-11-20", today().minusDays(daysAgo).toString()))
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    private ResultActions series(String client, String query) throws Exception {
+        return mvc.perform(
+                get("/clients/me/assessments/series" + query).header("Authorization", "Bearer conta-" + client));
+    }
+
+    private void expectSeriesLimit(ResultActions result) throws Exception {
+        result.andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.detail").value(containsString("últimos 90 dias")));
+    }
+
+    @Test
+    void theFreeSeriesWithoutDatesStartsNinetyDaysAgoCountingToday() throws Exception {
+        String client = client();
+        weightsAroundTheFreeWindow(client);
+
+        // O app pede a série sem datas: no grátis, ela começa no limite, e não é recusada.
+        series(client, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(2))
+                .andExpect(jsonPath("$.weightKg[0].date")
+                        .value(today().minusDays(89).toString()));
+        // Só o fim, dentro do limite: começa no limite.
+        series(client, "?to=" + today().minusDays(89))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(1));
+        // A lista das avaliações continua completa (FR-62).
+        mvc.perform(get("/clients/me/assessments").header("Authorization", "Bearer conta-" + client))
+                .andExpect(jsonPath("$.length()").value(4));
+    }
+
+    @Test
+    void theFreeSeriesRefusesAPeriodThatStartsBeforeTheLimit() throws Exception {
+        String client = client();
+        weightsAroundTheFreeWindow(client);
+
+        series(client, "?from=" + today().minusDays(89))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(2));
+        expectSeriesLimit(series(client, "?from=" + today().minusDays(90)));
+        expectSeriesLimit(series(client, "?to=" + today().minusDays(90)));
+    }
+
+    @Test
+    void aLinkedClientIsPlusAndSeesTheWholeSeries() throws Exception {
+        String client = client();
+        weightsAroundTheFreeWindow(client);
+        PlusClients.link(mvc, jdbc, json, recordProfessional, client);
+
+        series(client, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(4));
+        series(client, "?from=" + today().minusDays(100))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(4));
+        series(client, "?to=" + today().minusDays(90))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg.length()").value(2));
     }
 }

@@ -114,12 +114,14 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   novo sobe a versão para ele receber o direito de quem já existe. Está na versão 2, desde o consumo do training
   (DEV-0234).
 
-### Limites do grátis no client-service (DEV-0235, PRD 9.2)
+### Limites do grátis no client-service (DEV-0235, DEV-0272, PRD 9.2)
 
 - A avaliação online registra só o peso: circunferências ou % de gordura da bioimpedância dão 403 "Limite do plano
   grátis". As dobras, online, já eram recusadas (400).
 - Não entram fotos novas: pedir a URL de envio e confirmar o envio dão 403. A confirmação também é barrada, para a URL
   pedida ainda no Plus não guardar foto depois da queda para o grátis.
+- A série da evolução corporal começa no máximo 90 dias antes de hoje, contando hoje (DEV-0272): sem `from`, começa
+  nesse dia, como o app pede; um período que começa antes dá 403. A série que o profissional vê não muda.
 - O que o cliente já tem continua visível, na exportação e excluível (FR-62). A avaliação presencial é do
   profissional vinculado e não passa por esse limite.
 
@@ -158,7 +160,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 | `DELETE /clients/me/assessments/{id}` | cliente | 204; 404 se não for dele |
 | `POST /professionals/me/clients/{clientId}/assessments` | profissional com vínculo ativo | 201, avaliação `PRESENTIAL` com o profissional como autor; 404 sem vínculo |
 | `GET /professionals/me/clients/{clientId}/assessments` | idem | Histórico do cliente |
-| `GET /clients/me/assessments/series` | cliente | Série da evolução corporal (DEV-0093); `from` e `to` opcionais, 400 se invertidos |
+| `GET /clients/me/assessments/series` | cliente | Série da evolução corporal (DEV-0093); `from` e `to` opcionais, 400 se invertidos; no grátis, começa no máximo 90 dias antes de hoje e dá 403 se o período começar antes (DEV-0272) |
 | `GET /professionals/me/clients/{clientId}/assessments/series` | profissional com vínculo ativo | A mesma série do cliente; 404 sem vínculo |
 
 - Peso de 20 a 400 kg; circunferências (pescoço, tórax, cintura, abdômen, quadril, braço, antebraço, coxa e

@@ -46,7 +46,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A série histórica da evolução corporal do cliente (todo o histórico, ou de from a to) */
+        /**
+         * A série histórica da evolução corporal do cliente (todo o histórico, ou de from a to)
+         * @description No plano grátis (DEV-0272), a série começa no máximo 90 dias antes de hoje, contando hoje: sem from, começa nesse dia.
+         */
         get: operations["getMyBodySeries"];
         put?: never;
         post?: never;
@@ -1141,6 +1144,15 @@ export interface operations {
             };
             /** @description Sem token válido. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Plano grátis e período que começa antes dos últimos 90 dias. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

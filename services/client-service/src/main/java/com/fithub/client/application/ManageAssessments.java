@@ -26,6 +26,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class ManageAssessments {
 
+    /** Quantos dias, contando hoje, a série corporal mostra no grátis (PRD 9.2, como os gráficos do training). */
+    public static final int FREE_SERIES_DAYS = 90;
+
     private final AssessmentRepository assessments;
     private final LinkRepository links;
     private final ClientProfileRepository profiles;
@@ -99,9 +102,23 @@ public class ManageAssessments {
         return found;
     }
 
-    /** A série da evolução corporal do próprio cliente (DEV-0093); sem as datas, todo o histórico. */
+    /**
+     * A série da evolução corporal do próprio cliente (DEV-0093); sem as datas, todo o histórico. No grátis (DEV-0272,
+     * PRD 9.2), a série começa no máximo 90 dias antes de hoje, contando hoje: sem {@code from}, começa nesse dia (o
+     * app pede a série sem datas), e um período que começa antes é 403. A lista das avaliações continua completa.
+     */
     public BodySeries seriesMine(String clientAccount, LocalDate from, LocalDate to) {
-        return BodySeries.of(listMine(clientAccount), from, to);
+        LocalDate start = from;
+        if (entitlements.planOf(UUID.fromString(clientAccount)) == ClientEntitlement.Plan.FREE) {
+            LocalDate freeStart = LocalDate.now(clock.withZone(FollowUp.ZONE)).minusDays(FREE_SERIES_DAYS - 1L);
+            boolean before = from != null ? from.isBefore(freeStart) : to != null && to.isBefore(freeStart);
+            if (before) {
+                throw new FreePlanLimitException(
+                        "No plano grátis, os gráficos mostram os últimos 90 dias. Todo o período faz parte do Plus.");
+            }
+            start = from != null ? from : freeStart;
+        }
+        return BodySeries.of(listMine(clientAccount), start, to);
     }
 
     /** A série do cliente vinculado, para o profissional (BR-04); sem vínculo ativo, 404 (BR-05). */

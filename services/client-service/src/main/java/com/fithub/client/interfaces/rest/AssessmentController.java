@@ -347,11 +347,17 @@ class AssessmentController {
     @Operation(
             operationId = "getMyBodySeries",
             summary = "A série histórica da evolução corporal do cliente (todo o histórico, ou de from a to)",
+            description = "No plano grátis (DEV-0272), a série começa no máximo 90 dias antes de hoje, contando hoje:"
+                    + " sem from, começa nesse dia.",
             responses = {
                 @ApiResponse(responseCode = "200", description = "Peso, circunferências e % de gordura por método."),
                 @ApiResponse(
                         responseCode = "400",
                         description = "Período invertido; o campo vem em errors.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Plano grátis e período que começa antes dos últimos 90 dias.",
                         content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "401",
