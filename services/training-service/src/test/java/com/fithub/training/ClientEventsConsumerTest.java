@@ -1,6 +1,7 @@
 package com.fithub.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,6 +30,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -355,6 +357,100 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                         .single())
                 .isEqualTo("ENDED");
         assertThat(view(professional, client)).isEqualTo(404);
+    }
+
+    /** VinculoAtivado com a escolha do histórico (DEV-0291) como texto; {@code null} omite o campo (evento antigo). */
+    private String activateSharing(UUID linkId, UUID client, UUID professional, String shares) {
+        String choice = shares == null ? "" : ", \"sharesTrainingHistory\": " + shares;
+        String payload = """
+                {"linkId": "%s", "clientId": "%s", "professionalId": "%s", "professionalType": "personal_trainer",
+                 "consentScope": ["profile"], "followUpUntil": "%s"%s, "occurredAt": "2026-11-23T12:00:00Z"}
+                """.formatted(linkId, client, professional, today().plusDays(30), choice);
+        assertThat(EventContracts.validate(EventContract.LINK_ACTIVATED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+        publish("client.link-activated.v1", eventId, payload);
+        return eventId;
+    }
+
+    // Sem compartilhar, o personal vê o histórico do dia do início do vínculo em diante (no calendário de São Paulo);
+    // compartilhando, ou no evento de antes da DEV-0291, vê tudo.
+    @Test
+    void theChoiceInTheActivationDecidesSinceWhenThePersonalSeesTheHistory() throws Exception {
+        UUID notShared = UUID.randomUUID();
+        UUID shared = UUID.randomUUID();
+        UUID legacy = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+
+        awaitProcessed(activateSharing(UUID.randomUUID(), notShared, professional, "false"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), shared, professional, "true"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), legacy, professional, null));
+
+        assertThat(links.historyStart(professional, notShared)).contains(LocalDate.of(2026, 11, 23));
+        assertThat(links.historyStart(professional, shared)).isEmpty();
+        assertThat(links.historyStart(professional, legacy)).isEmpty();
+        // Outro personal, sem vínculo com o aluno, não tem início nenhum (o acesso é recusado antes, pelo vínculo).
+        assertThat(links.historyStart(UUID.randomUUID(), notShared)).isEmpty();
+    }
+
+    // Só o vínculo ativo e dentro do acompanhamento decide o início: um vínculo antigo do mesmo par, encerrado ou com o
+    // acompanhamento vencido, sem compartilhar, não restringe o vínculo atual que compartilha.
+    @Test
+    void anOldLinkThatDidNotShareDoesNotLimitTheCurrentOne() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+        UUID ended = UUID.randomUUID();
+        UUID expired = UUID.randomUUID();
+
+        awaitProcessed(activateSharing(ended, client, professional, "false"));
+        awaitProcessed(activateSharing(expired, client, professional, "false"));
+        awaitProcessed(activateSharing(UUID.randomUUID(), client, professional, "true"));
+        jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where link_id = :link")
+                .param("link", ended)
+                .update();
+        jdbc.sql("update client_link set follow_up_until = :yesterday where link_id = :link")
+                .param("yesterday", today().minusDays(1))
+                .param("link", expired)
+                .update();
+
+        assertThat(links.historyStart(professional, client)).isEmpty();
+        // Controle: o vencido, com o acompanhamento em dia, volta a restringir.
+        jdbc.sql("update client_link set follow_up_until = :tomorrow where link_id = :link")
+                .param("tomorrow", today().plusDays(1))
+                .param("link", expired)
+                .update();
+        assertThat(links.historyStart(professional, client)).contains(LocalDate.of(2026, 11, 23));
+    }
+
+    // Sem o not null, a escolha nula faria `not shares_training_history` dar nulo, e o vínculo valeria como
+    // compartilhado.
+    @Test
+    void theDatabaseRequiresTheTrainingHistoryChoice() {
+        assertThatThrownBy(() -> jdbc.sql("""
+                                insert into client_link (link_id, client_id, professional_id, status, activated_at,
+                                    shares_training_history)
+                                values (:link, :client, :professional, 'ACTIVE', now(), null)
+                                """)
+                        .param("link", UUID.randomUUID())
+                        .param("client", UUID.randomUUID())
+                        .param("professional", UUID.randomUUID())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("shares_training_history");
+    }
+
+    // A renovação que chega antes da ativação não sabe a escolha: até a ativação chegar, vale como não compartilhado.
+    @Test
+    void aRenewalBeforeTheActivationDoesNotShareTheHistoryUntilTheActivationArrives() throws Exception {
+        UUID link = UUID.randomUUID();
+        UUID client = UUID.randomUUID();
+        UUID professional = UUID.randomUUID();
+
+        awaitProcessed(renew(link, client, professional, today().plusDays(30), "2026-11-24T12:00:00Z"));
+        assertThat(links.historyStart(professional, client)).contains(today());
+
+        awaitProcessed(activateSharing(link, client, professional, "true"));
+        assertThat(links.historyStart(professional, client)).isEmpty();
     }
 
     // A renovação de um vínculo projetado sem data (de antes da DEV-0240) passa a valer: o acesso ganha o prazo.

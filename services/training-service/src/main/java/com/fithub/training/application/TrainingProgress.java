@@ -25,8 +25,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Evolução do treino (DEV-0091, FR-56, FR-58, FR-59): aderência, carga e volume por exercício e a última atividade de
- * cada aluno, calculadas na leitura. O personal com vínculo ativo vê as fichas dele (BR-02; a ficha própria do aluno
- * não entra, QUESTÃO-03); o aluno vê todas as dele. A nutricionista não tem rota (BR-03).
+ * cada aluno, calculadas na leitura. O personal com vínculo ativo vê a aderência nas fichas dele (BR-02) e a evolução
+ * dos exercícios nas sessões de todas as fichas do aluno, inclusive a própria; sem o histórico compartilhado, só do
+ * dia do início do vínculo em diante (FR-65, DEV-0291). O aluno vê todas as dele. A nutricionista não tem rota (BR-03).
  */
 @Service
 public class TrainingProgress {
@@ -74,10 +75,22 @@ public class TrainingProgress {
     /** A última atividade de um aluno vinculado; vazia se ele nunca finalizou um treino nas fichas do personal. */
     public record Activity(UUID clientId, Instant lastActivityAt) {}
 
-    /** A evolução do aluno vinculado, nas fichas do personal. Sem vínculo ativo, 404. */
+    /**
+     * A evolução do aluno vinculado. Sem vínculo ativo, 404. A aderência é às fichas do personal. A evolução dos
+     * exercícios vem das sessões do aluno em todas as fichas (DEV-0291): com o histórico compartilhado no aceite, todas;
+     * sem ele, só as do dia em que o vínculo começou em diante.
+     */
     public View ofClient(String personalAccount, UUID clientId, LocalDate from, LocalDate to) {
-        clientAccess.requireActiveLink(personalAccount, clientId);
-        return view(clientId, ViewExercise.accountId(personalAccount), from, to);
+        Optional<LocalDate> since = clientAccess.historyStart(personalAccount, clientId);
+        ProgressPeriod period = ProgressPeriod.of(from, to, today());
+        Instant start = since.map(day -> day.atStartOfDay(ZONE).toInstant())
+                .filter(linkStart -> linkStart.isAfter(start(period)))
+                .orElse(start(period));
+        // Com o vínculo começando depois do período, o início passa do fim, e a consulta não traz sessão nenhuma.
+        List<ProgressRepository.ExerciseSession> sessions =
+                progress.exerciseSessions(clientId, null, start, end(period));
+        return new View(
+                period, adherence(clientId, ViewExercise.accountId(personalAccount), period), exercises(sessions));
     }
 
     /**

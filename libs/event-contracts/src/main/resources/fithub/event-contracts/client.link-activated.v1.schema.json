@@ -26,6 +26,10 @@
       "format": "date",
       "description": "Último dia do acompanhamento, no calendário de America/Sao_Paulo (DEV-0224, DEV-0240). Depois dele o profissional perde o acesso até renovar (VinculoRenovado). Opcional: evento sem o campo, de antes da DEV-0240, vale sem data."
     },
+    "sharesTrainingHistory": {
+      "type": "boolean",
+      "description": "Se o personal vê as sessões e os recordes de antes do vínculo, escolha do cliente no aceite (DEV-0291, DEV-0228). Sempre false com nutritionist. Opcional: o evento sem o campo, de antes da escolha, vale como compartilhado."
+    },
     "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o vínculo foi ativado, em UTC (ISO-8601)." }
   },
   "examples": [

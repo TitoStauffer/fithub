@@ -262,11 +262,13 @@ class ProgressApiTest extends ServiceIntegrationTest {
         finishedSession(abc, 2, squat, "40x10");
         finishedSession(own, 3, legPress, "100x10");
 
+        // A aderência é às fichas do personal. Com o histórico compartilhado (DEV-0291), a evolução dos exercícios
+        // traz também a ficha própria.
         mvc.perform(get("/clients/" + client + "/progress/training" + period())
                         .header("Authorization", personalToken()))
                 .andExpect(jsonPath("$.adherence.done").value(1))
                 .andExpect(jsonPath("$.adherence.expected").value(6.0))
-                .andExpect(jsonPath("$.exercises.length()").value(1));
+                .andExpect(jsonPath("$.exercises.length()").value(2));
         // O aluno vê as duas fichas: a ABC (3 por semana) e a própria (1 por semana).
         mvc.perform(get("/me/progress/training" + period()).header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk())
@@ -274,6 +276,77 @@ class ProgressApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.adherence.expected").value(8.0))
                 .andExpect(jsonPath("$.adherence.percent").value(25.0))
                 .andExpect(jsonPath("$.exercises.length()").value(2));
+    }
+
+    /** O cliente não compartilhou o histórico no aceite (DEV-0291); o vínculo começou há {@code daysAgo} dias. */
+    private void historyNotShared(int daysAgo) {
+        jdbc.sql("""
+                        update client_link set shares_training_history = false,
+                            activated_at = now() - make_interval(days => :days)
+                        where client_id = :client and professional_id = :personal
+                        """)
+                .param("days", daysAgo)
+                .param("client", client)
+                .param("personal", personal)
+                .update();
+    }
+
+    @Test
+    void withoutTheSharedHistoryThePersonalSeesOnlyTheSessionsSinceTheLinkStarted() throws Exception {
+        UUID abc = abcPlan(30);
+        UUID own = ownPlan(30);
+        finishedSession(abc, 2, squat, "40x10");
+        finishedSession(abc, 6, squat, "50x10");
+        finishedSession(own, 7, legPress, "100x10");
+        historyNotShared(2);
+
+        // Só o treino do dia em que o vínculo começou em diante; a ficha própria, de antes, fica de fora.
+        mvc.perform(get("/clients/" + client + "/progress/training" + period())
+                        .header("Authorization", personalToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises.length()").value(1))
+                .andExpect(jsonPath("$.exercises[0].exerciseId").value(squat.toString()))
+                .andExpect(jsonPath("$.exercises[0].points.length()").value(1))
+                .andExpect(jsonPath("$.exercises[0].points[0].maxLoadKg").value(40.0));
+        // Período todo antes do vínculo: nenhum treino.
+        mvc.perform(get("/clients/" + client + "/progress/training?from=" + TODAY.minusDays(10) + "&to="
+                                + TODAY.minusDays(3))
+                        .header("Authorization", personalToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises.length()").value(0));
+        // O aluno continua vendo tudo.
+        mvc.perform(get("/me/progress/training" + period()).header("Authorization", "Bearer conta-" + client))
+                .andExpect(jsonPath("$.exercises.length()").value(2));
+    }
+
+    @Test
+    void withoutTheSharedHistoryALinkOlderThanThePeriodStillRespectsThePeriod() throws Exception {
+        UUID abc = abcPlan(30);
+        finishedSession(abc, 3, squat, "40x10");
+        finishedSession(abc, 10, squat, "50x10");
+        historyNotShared(20);
+
+        // O vínculo começou antes do período pedido: vale o início do período, não o do vínculo.
+        mvc.perform(get("/clients/" + client + "/progress/training?from=" + TODAY.minusDays(6) + "&to=" + TODAY)
+                        .header("Authorization", personalToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[0].points.length()").value(1))
+                .andExpect(jsonPath("$.exercises[0].points[0].maxLoadKg").value(40.0));
+    }
+
+    @Test
+    void withTheSharedHistoryThePersonalSeesTheSessionsBeforeTheLink() throws Exception {
+        UUID abc = abcPlan(30);
+        finishedSession(abc, 2, squat, "40x10");
+        finishedSession(abc, 6, squat, "50x10");
+        historyNotShared(2);
+        jdbc.sql("update client_link set shares_training_history = true where client_id = :client")
+                .param("client", client)
+                .update();
+
+        mvc.perform(get("/clients/" + client + "/progress/training" + period())
+                        .header("Authorization", personalToken()))
+                .andExpect(jsonPath("$.exercises[0].points.length()").value(2));
     }
 
     @Test

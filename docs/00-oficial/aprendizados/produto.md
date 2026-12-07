@@ -20,3 +20,10 @@ aparecer.
     qualquer plano), e o FR-62 e a BR-16 dizem o mesmo.
   - **Prevenção:** reler, antes do PR, cada trecho do PRD que trata do mesmo assunto da regra nova. Na primeira rodada
     do mesmo PR, o FR-64 já tinha divergido do BR-05 pelo mesmo motivo.
+- **Revisão:** Code Review do PR #552, no SHA `4dcf03e` (MEDIUM: CHANGES_REQUESTED) — DEV-0291 (#550) · **PR:** #552
+  - **Impacto:** a evolução com o histórico compartilhado passou a trazer as sessões da ficha própria, conforme a
+    decisão do Tito de 01/12/2026. O PRD (FR-34, QUESTÃO-03) e o `estado-atual.md` ainda diziam que a ficha própria é
+    invisível ao personal, e a decisão só estava citada no PR. A revisão não teve como confirmá-la.
+  - **Correção:** o FR-65, o FR-34, a QUESTÃO-03, a linha da DEV-0069 e o comentário da V23 registram a decisão.
+  - **Prevenção:** uma decisão do Tito que muda uma regra escrita entra no PRD no mesmo PR que a implementa. Antes do
+    PR, procure no PRD e no `estado-atual.md` o que a mudança contradiz (aqui, "invisível ao personal").

@@ -153,6 +153,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     mutante M11 de `mutations/DEV-0256.json`, rodando só esse teste.
   - **Prevenção:** o filtro pelo dono (`client_id`, `professional_id`) também é termo. O caso que o prova grava, no
     próprio teste, a linha de outra pessoa que passaria sem ele; não conta com dado deixado por outro teste.
+- **Revisão:** Code Review do PR #552, no SHA `4dcf03e` (MEDIUM e LOW) — DEV-0291 (#550) · **PR:** #552
+  - **Impacto:** em `TrainingProgress.ofClient`, o filtro que prende o início do vínculo ao período pedido não tinha
+    caso nem mutante: nenhum teste tinha um vínculo não compartilhado mais antigo que o período. Os filtros
+    `professional_id`, `status` e acompanhamento da consulta `historyStart` também não tinham mutante.
+  - **Correção:** `withoutTheSharedHistoryALinkOlderThanThePeriodStillRespectsThePeriod` e os mutantes M10 a M13 de
+    `mutations/DEV-0291.json`.
+  - **Prevenção:** a regra vale também para o filtro em Java (`.filter` de um `Optional` ou de uma lista) que
+    combina a consulta com o período pedido. Na tabela, o caso "o limite novo cai fora do período" é uma linha.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

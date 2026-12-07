@@ -144,3 +144,11 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     coluna nula, esperando o nome da constraint ou da coluna; mutantes M9 a M13 de `mutations/DEV-0268.json`.
   - **Prevenção:** décima segunda ocorrência, no PR seguinte à décima primeira. A tabela de projeção de um consumidor
     novo entra na mesma lista: antes do PR, percorrer cada linha do `create table` e pôr teste e mutante em cada uma.
+- **Revisão:** Code Review do PR #552, no SHA `12b57ca` (MEDIUM) — DEV-0291 (#550) · **PR:** #552
+  - **Impacto:** a V23 do training acrescentou `shares_training_history boolean not null default true`. O mutante do
+    `default` existia, mas o `not null` não tinha teste nem mutante. Com nulo, `not shares_training_history` daria nulo
+    e o vínculo valeria como compartilhado: o personal veria o histórico de antes do vínculo (falha aberta).
+  - **Correção:** `theDatabaseRequiresTheTrainingHistoryChoice` grava a escolha nula e espera o nome da coluna;
+    mutante M14 de `mutations/DEV-0291.json`.
+  - **Prevenção:** décima terceira ocorrência. O `alter table ... add column` entra na varredura como o `create table`:
+    o `not null` e o `default` da mesma coluna são duas guardas, cada uma com teste e mutante.

@@ -22,7 +22,7 @@ identificador (AGENTS.md). A exchange é a `topic` do serviço de origem, `fithu
 
 | Evento (ENGENHARIA.md §3) | Routing key | Campos | Consumidores |
 |---|---|---|---|
-| VinculoAtivado | `client.link-activated.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `consentScope`, `followUpUntil` (opcional, desde a DEV-0240), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
+| VinculoAtivado | `client.link-activated.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `consentScope`, `followUpUntil` (opcional, desde a DEV-0240), `sharesTrainingHistory` (opcional, desde a DEV-0291; ausente vale como compartilhado), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
 | VinculoEncerrado | `client.link-ended.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `endedBy` (`client`, `professional` ou, desde a DEV-0241, `system`), `occurredAt` | training, nutrition (publicado pelo client-service desde a DEV-0038) |
 | DireitoDoClienteAlterado | `client.entitlement-changed.v1` | `clientId`, `linked`, `linkedUntil` (ausente sem vínculo ativo), `plusUntil` (opcional, DEV-0236), `occurredAt` | training, nutrition e o próprio client-service, para os limites do grátis (publicado pelo client-service desde a DEV-0233; consumido pelo training desde a DEV-0234; o client-service lê o próprio direito desde a DEV-0235) |
 | VinculoRenovado | `client.link-renewed.v1` | `linkId`, `clientId`, `professionalId`, `professionalType`, `followUpUntil`, `occurredAt` | training, nutrition (publicado pelo client-service e consumido desde a DEV-0240) |

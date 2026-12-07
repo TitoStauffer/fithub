@@ -739,6 +739,42 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
+    void withoutTheSharedHistoryThePersonalSeesOnlyTheRecordsSinceTheLinkStarted() throws Exception {
+        for (String record : new String[] {
+            manualRecord(squat, "100", 3, TODAY.minusDays(5)),
+            manualRecord(squat, "80", 3, TODAY.minusDays(1)),
+            manualRecord(legPress, "200", 3, TODAY.minusDays(5))
+        }) {
+            mvc.perform(post("/me/records")
+                            .header("Authorization", clientToken())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(record))
+                    .andExpect(status().isCreated());
+        }
+        // O cliente não compartilhou o histórico no aceite (DEV-0291), e o vínculo começou ontem.
+        jdbc.sql("""
+                        update client_link set shares_training_history = false, activated_at = now() - interval '1 day'
+                        where client_id = :client
+                        """).param("client", client).update();
+
+        mvc.perform(get("/clients/" + client + "/records").header("Authorization", "Bearer personal-" + personal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].exerciseId").value(squat.toString()))
+                .andExpect(jsonPath("$[0].maxLoad.valueKg").value(80.0))
+                .andExpect(jsonPath("$[0].previousMaxLoads.length()").value(0));
+        // O aluno continua vendo os dele, todos.
+        mvc.perform(get("/me/records").header("Authorization", clientToken()))
+                .andExpect(jsonPath("$.length()").value(2));
+
+        jdbc.sql("update client_link set shares_training_history = true where client_id = :client")
+                .param("client", client)
+                .update();
+        mvc.perform(get("/clients/" + client + "/records").header("Authorization", "Bearer personal-" + personal))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
     void bancoRecusaRecordeManualForaDasRegras() {
         record Row(String load, int reps, String constraint) {}
         for (Row row : new Row[] {

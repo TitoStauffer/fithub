@@ -349,8 +349,13 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   perde o acesso como num encerramento (BR-05), tanto aos dados novos quanto
   aos compartilhados, e pode renovar sozinho por até 30 dias. Depois
   disso, o vínculo se encerra e só volta por convite novo e novo consentimento.
-- **FR-65** — Na troca de personal, o cliente escolhe se o novo personal vê as
-  sessões e os recordes anteriores. A escolha entra no termo de consentimento.
+- **FR-65** — No aceite do convite de personal (troca ou primeiro vínculo), o
+  cliente escolhe se o personal vê as sessões e os recordes anteriores ao vínculo.
+  A escolha entra no termo de consentimento. "Compartilhar" inclui as sessões da
+  ficha própria e das fichas de outros personais; sem compartilhar, o personal vê
+  só o que for registrado a partir do dia do aceite. Os vínculos de antes da
+  escolha contam como compartilhados (decisão do Tito em 01/12/2026, DEV-0228 e
+  DEV-0291).
 
 ### 9.5 Avaliação corporal (dono: cliente; registrada por cliente ou profissional)
 - **FR-14** — Registro de peso e circunferências (pescoço, tórax, cintura,
@@ -406,7 +411,9 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   própria (feita pelo cliente) pode coexistir (QUESTÃO-03), mas, com vínculo de
   personal ativo dentro do acompanhamento, fica só para consulta: a ficha que vale é
   a do personal. Encerrado ou vencido o vínculo, a edição volta (decisão do Tito em
-  01/12/2026, DEV-0256).
+  01/12/2026, DEV-0256). O personal não lê a ficha própria; as sessões dela só
+  entram na evolução e nos recordes que ele vê quando o cliente compartilha o
+  histórico (FR-65).
 
 ### 9.9 Lado nutricionista — alimentos
 - **FR-35** — Base de alimentos da Tabela TACO com macros (proteína,
@@ -792,7 +799,9 @@ Então um novo recorde de supino é registrado
 - ~~**QUESTÃO-03**~~ — **Decidida pelo Tito em 26/11/2026:** a ficha própria do
   cliente coexiste com a do personal e é invisível ao personal (decisão provisória
   da DEV-0069 confirmada). Desde 01/12/2026 (DEV-0256), com personal ativo, ela fica
-  só para consulta.
+  só para consulta. Também em 01/12/2026, o Tito decidiu que as sessões dela entram
+  no histórico que o cliente compartilha com o personal (FR-65); a ficha em si
+  continua invisível a ele.
 - ~~**QUESTÃO-04**~~ — **Decidida pelo Tito em 26/11/2026:** o cliente corrige
   o registro de treino ou de refeição até o fim do dia (America/Sao_Paulo);
   depois ele fica imutável.

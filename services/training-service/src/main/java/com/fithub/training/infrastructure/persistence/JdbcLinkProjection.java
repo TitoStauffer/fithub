@@ -5,6 +5,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -27,15 +28,23 @@ class JdbcLinkProjection implements LinkProjection {
             " and (follow_up_until is null or follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)";
 
     @Override
-    public void activate(UUID linkId, UUID clientId, UUID professionalId, Instant occurredAt, LocalDate followUpUntil) {
+    public void activate(
+            UUID linkId,
+            UUID clientId,
+            UUID professionalId,
+            Instant occurredAt,
+            LocalDate followUpUntil,
+            boolean sharesTrainingHistory) {
         // Se o vínculo já existe (ativado antes, encerrado antes de a ativação chegar, ou criado por uma renovação que
-        // chegou antes), o estado não muda. A data só entra se for de um evento mais novo que o da data guardada.
+        // chegou antes), o estado não muda. A data só entra se for de um evento mais novo que o da data guardada. A
+        // escolha do histórico só vem na ativação (DEV-0291): ela completa o vínculo criado antes por outro evento.
         jdbc.sql("""
                         insert into client_link (link_id, client_id, professional_id, status, activated_at,
-                            follow_up_until, follow_up_at)
-                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :at, :until, :followUpAt)
+                            follow_up_until, follow_up_at, shares_training_history)
+                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :at, :until, :followUpAt, :shares)
                         on conflict (link_id) do update set
                             activated_at = coalesce(client_link.activated_at, excluded.activated_at),
+                            shares_training_history = excluded.shares_training_history,
                             follow_up_until = case when excluded.follow_up_at is not null
                                     and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)
                                 then excluded.follow_up_until else client_link.follow_up_until end,
@@ -49,16 +58,34 @@ class JdbcLinkProjection implements LinkProjection {
                 .param("at", Timestamp.from(occurredAt))
                 .param("until", followUpUntil)
                 .param("followUpAt", followUpUntil == null ? null : Timestamp.from(occurredAt))
+                .param("shares", sharesTrainingHistory)
                 .update();
     }
 
     @Override
+    public Optional<LocalDate> historyStart(UUID professionalId, UUID clientId) {
+        // Sem a ativação (vínculo criado por uma renovação que chegou antes), a escolha ainda não chegou: a renovação
+        // gravou não compartilhado, e o início vale a partir de hoje (minimização).
+        return jdbc.sql("""
+                        select (coalesce(activated_at, now()) at time zone 'America/Sao_Paulo')::date as start
+                        from client_link
+                        where professional_id = :professionalId and client_id = :clientId and status = 'ACTIVE'
+                            and not shares_training_history""" + WITHIN_FOLLOW_UP + " order by activated_at desc nulls first limit 1")
+                .param("professionalId", professionalId)
+                .param("clientId", clientId)
+                .query(LocalDate.class)
+                .optional();
+    }
+
+    @Override
     public void renew(UUID linkId, UUID clientId, UUID professionalId, LocalDate followUpUntil, Instant occurredAt) {
-        // Renovação que chega antes da ativação cria o vínculo ativo; a ativação depois só completa o activated_at. O
-        // status nunca muda aqui: encerrado continua encerrado.
+        // Renovação que chega antes da ativação cria o vínculo ativo; a ativação depois completa o activated_at e a
+        // escolha do histórico, que até lá vale como não compartilhado (DEV-0291). O status nunca muda aqui: encerrado
+        // continua encerrado.
         jdbc.sql("""
-                        insert into client_link (link_id, client_id, professional_id, status, follow_up_until, follow_up_at)
-                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :until, :at)
+                        insert into client_link (link_id, client_id, professional_id, status, follow_up_until, follow_up_at,
+                            shares_training_history)
+                        values (:linkId, :clientId, :professionalId, 'ACTIVE', :until, :at, false)
                         on conflict (link_id) do update set
                             follow_up_until = excluded.follow_up_until,
                             follow_up_at = excluded.follow_up_at

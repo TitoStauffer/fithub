@@ -121,7 +121,7 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 
 | Evento | Routing key | Origem | Consumidores | Para quê |
 |---|---|---|---|---|
-| `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento) | `client.link-activated.v1` | client | training, nutrition | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) |
+| `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento, escolha do histórico de treinos) | `client.link-activated.v1` | client | training, nutrition | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) e, no training, o histórico de antes do vínculo só se o cliente compartilhou (DEV-0291; opcional no v1, sem ele vale como compartilhado) |
 | `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition | Cortar acesso |
 | `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
 | `DireitoDoClienteAlterado` | `client.entitlement-changed.v1` | client | training (desde a DEV-0234), client (DEV-0235), nutrition | Plano grátis ou Plus do cliente: Plus até o último dia de acompanhamento dos vínculos ativos ou até o `plusUntil` (DEV-0233, FR-61) |

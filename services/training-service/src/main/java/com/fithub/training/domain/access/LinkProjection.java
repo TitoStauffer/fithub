@@ -3,6 +3,7 @@ package com.fithub.training.domain.access;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -12,10 +13,17 @@ import java.util.UUID;
 public interface LinkProjection {
 
     /**
-     * Vínculo ativado, com a data do acompanhamento quando o evento a traz (DEV-0240; nula no evento antigo). Não
-     * reativa um vínculo que já chegou encerrado nem volta para trás a data de uma renovação que chegou antes.
+     * Vínculo ativado, com a data do acompanhamento quando o evento a traz (DEV-0240; nula no evento antigo) e a escolha
+     * do cliente sobre o histórico de treinos (DEV-0291). Não reativa um vínculo que já chegou encerrado nem volta para
+     * trás a data de uma renovação que chegou antes.
      */
-    void activate(UUID linkId, UUID clientId, UUID professionalId, Instant occurredAt, LocalDate followUpUntil);
+    void activate(
+            UUID linkId,
+            UUID clientId,
+            UUID professionalId,
+            Instant occurredAt,
+            LocalDate followUpUntil,
+            boolean sharesTrainingHistory);
 
     /**
      * A data do acompanhamento mudou (DEV-0240). Vale a do evento mais novo; nunca reativa um vínculo encerrado, e
@@ -37,6 +45,13 @@ public interface LinkProjection {
 
     /** Se o profissional tem vínculo ativo com o cliente, dentro da data do acompanhamento (DEV-0240). */
     boolean hasActiveLink(UUID professionalId, UUID clientId);
+
+    /**
+     * Desde quando o personal vê as sessões e os recordes do aluno (DEV-0291): o dia em que o vínculo ativo começou, no
+     * calendário de São Paulo, quando o cliente escolheu não compartilhar o histórico; vazio quando compartilha. Vínculo
+     * cuja ativação ainda não chegou conta como não compartilhado, a partir de hoje.
+     */
+    Optional<LocalDate> historyStart(UUID professionalId, UUID clientId);
 
     /** Os alunos com vínculo ativo com o personal (DEV-0091). */
     List<UUID> activeClients(UUID professionalId);
