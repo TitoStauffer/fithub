@@ -70,7 +70,7 @@ class MealLogTest {
     }
 
     @Test
-    void registraARefeicaoComAsAlternativasUsadasNaVersao() {
+    void logsTheMealWithTheAlternativesUsedInTheVersion() {
         MealPlanVersion version = version();
         MealLog log = MealLog.record(
                 UUID.randomUUID(),
@@ -93,7 +93,7 @@ class MealLogTest {
     }
 
     @Test
-    void refeicaoEstadoEAlternativasForaDasRegras() {
+    void mealStateAndAlternativesOutsideTheRules() {
         assertField(() -> log(0, null, List.of()), "status");
         assertField(() -> log(null, MealLog.Status.DONE, List.of()), "mealPosition");
         assertField(() -> log(-1, MealLog.Status.DONE, List.of()), "mealPosition");
@@ -207,7 +207,7 @@ class MealLogTest {
     }
 
     @Test
-    void corrigeSoNoMesmoDiaENaMesmaRefeicao() {
+    void correctsOnlyOnTheSameDayAndInTheSameMeal() {
         MealPlanVersion version = version();
         MealLog log = MealLog.record(
                 UUID.randomUUID(),
@@ -257,7 +257,7 @@ class MealLogTest {
     }
 
     @Test
-    void desvioAte500SemEspacosNasPontas() {
+    void deviationUpTo500WithoutSpacesAtTheEnds() {
         assertThat(withDeviation("  Comi pizza no lugar  ").deviation()).isEqualTo("Comi pizza no lugar");
         assertThat(withDeviation("   ").deviation()).isNull();
         assertThat(withDeviation(null).deviation()).isNull();
@@ -274,7 +274,7 @@ class MealLogTest {
     }
 
     @Test
-    void fotoSoNoDiaDoRegistroEACorrecaoNaoATira() {
+    void photoOnlyOnTheLogDayAndTheCorrectionDoesNotRemoveIt() {
         MealLog log = withDeviation(null);
         MealLog.Photo photo = new MealLog.Photo("meal-logs/x/y/photo-1", NOW);
         MealLog withPhoto = log.withPhoto(photo, TODAY, NOW);
@@ -291,7 +291,7 @@ class MealLogTest {
     }
 
     @Test
-    void fotoSoJpegOuPng() {
+    void photoOnlyJpegOrPng() {
         assertThat(MealLog.requirePhotoContentType("image/jpeg")).isEqualTo("image/jpeg");
         assertThat(MealLog.requirePhotoContentType("image/png")).isEqualTo("image/png");
         assertField(() -> MealLog.requirePhotoContentType("image/gif"), "contentType");

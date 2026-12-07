@@ -116,7 +116,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void nutricionistaLeATacoEOProprio() throws Exception {
+    void nutritionistReadsTacoAndOwn() throws Exception {
         UUID me = UUID.randomUUID();
         Food taco = taco();
         Food mine = ownOf(me);
@@ -142,7 +142,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oProprioDeOutraNutricionistaRespondeComoInexistente() throws Exception {
+    void anotherNutritionistsOwnFoodRespondsAsNonexistent() throws Exception {
         Food theirs = ownOf(UUID.randomUUID());
 
         mvc.perform(get("/foods/" + theirs.id()).header("Authorization", "Bearer nutri-" + UUID.randomUUID()))
@@ -152,7 +152,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soONutricionistaLeAlimentos() throws Exception {
+    void onlyTheNutritionistReadsFoods() throws Exception {
         Food taco = taco();
 
         mvc.perform(get("/foods/" + taco.id()).header("Authorization", "Bearer personal-" + UUID.randomUUID()))
@@ -163,7 +163,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaAlimentoForaDasRegras() {
+    void theDatabaseRejectsFoodOutsideTheRules() {
         String insert = """
                 insert into food (id, kind, owner_id, name, base_unit, energy_kcal, protein_g, carbs_g, fat_g, fiber_g,
                     vegan, external_source, external_id, created_at, updated_at)
@@ -227,7 +227,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void medidaCaseiraESoDaNutricionistaQueCadastrou() throws Exception {
+    void homeMeasureBelongsOnlyToTheNutritionistWhoRegisteredIt() throws Exception {
         UUID me = UUID.randomUUID();
         UUID other = UUID.randomUUID();
         Food taco = taco();
@@ -254,7 +254,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void medidaForaDasRegrasNomeRepetidoEMaisDeDez() throws Exception {
+    void measureOutsideTheRulesRepeatedNameAndMoreThanTen() throws Exception {
         UUID me = UUID.randomUUID();
         Food taco = taco();
         String token = "nutri-" + me;
@@ -280,7 +280,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaMedidaForaDasRegrasENomeRepetido() {
+    void theDatabaseRejectsMeasureOutsideTheRulesAndRepeatedName() {
         Food taco = taco();
         UUID owner = UUID.randomUUID();
         String insert = """
@@ -371,7 +371,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void nutricionistaCriaEditaEArquivaOProprioEOutraRecebe404() throws Exception {
+    void nutritionistCreatesEditsAndArchivesOwnAndAnotherGets404() throws Exception {
         UUID me = UUID.randomUUID();
         String token = "nutri-" + me;
         String other = "nutri-" + UUID.randomUUID();
@@ -412,7 +412,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void receitaCalculaOsValoresPor100EEVeganaSoComTodosOsIngredientesVeganos() throws Exception {
+    void recipeComputesValuesPer100AndIsVeganOnlyWithAllVeganIngredients() throws Exception {
         String token = "nutri-" + UUID.randomUUID();
         Food rice = tacoWith("Arroz, tipo 1, cozido", "2.5", true);
         Food beans = tacoWith("Feijão, carioca, cozido", "4.8", true);
@@ -435,7 +435,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void ingredienteDeOutraNutricionistaInexistenteOuReceitaResponde400() throws Exception {
+    void ingredientOfAnotherNutritionistNonexistentOrRecipeResponds400() throws Exception {
         String token = "nutri-" + UUID.randomUUID();
         Food rice = taco();
         Food theirs = ownOf(UUID.randomUUID());
@@ -453,7 +453,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaArquivoOuReceitaNaTacoEIngredienteForaDasRegras() {
+    void theDatabaseRejectsArchivedOrRecipeInTacoAndIngredientOutsideTheRules() {
         Food taco = taco();
         Food mine = ownOf(UUID.randomUUID());
         for (String[] update : new String[][] {
@@ -486,7 +486,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void receitaEmMlArquivarDeNovoEAlimentoQueJaEIngredienteNaoViraReceita() throws Exception {
+    void recipeInMlArchivingAgainAndFoodAlreadyAnIngredientDoesNotBecomeRecipe() throws Exception {
         String token = "nutri-" + UUID.randomUUID();
         Food rice = taco();
         createFood(token, """
@@ -525,7 +525,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaPosicaoDeIngredienteERendimentoForaDaFaixa() {
+    void theDatabaseRejectsIngredientPositionAndYieldOutsideTheRange() {
         Food taco = taco();
         Food mine = ownOf(UUID.randomUUID());
         assertThatThrownBy(() -> jdbc.sql("""
@@ -558,7 +558,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void buscaSemAcentoComFiltroVeganoSoOsVisiveisEOProprioAntesDaTacoNoEmpate() throws Exception {
+    void searchWithoutAccentsWithVeganFilterOnlyVisibleOnesAndOwnBeforeTacoOnTie() throws Exception {
         String tag = "zq" + UUID.randomUUID().toString().substring(0, 8);
         String me = "nutri-" + UUID.randomUUID();
         String other = "nutri-" + UUID.randomUUID();
@@ -663,7 +663,7 @@ class FoodApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void parametrosDaBuscaForaDasRegrasApontamOCampo() throws Exception {
+    void searchParametersOutsideTheRulesPointToTheField() throws Exception {
         String token = "nutri-" + UUID.randomUUID();
         for (String[] query : new String[][] {
             {"page=-1", "page"},

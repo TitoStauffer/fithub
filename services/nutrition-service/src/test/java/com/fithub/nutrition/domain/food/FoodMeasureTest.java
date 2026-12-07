@@ -27,7 +27,7 @@ class FoodMeasureTest {
     }
 
     @Test
-    void duasColheresDe25GDeUmAlimentoCom10GDeProteinaDao50GE5GDeProteina() {
+    void twoSpoonsOf25GOfAFoodWith10GOfProteinGive50GAnd5GOfProtein() {
         FoodMeasure spoon = measure("  Colher de sopa  ", "25");
         assertThat(spoon.name()).isEqualTo("Colher de sopa");
         BigDecimal grams = spoon.toBaseUnit(new BigDecimal("2"));
@@ -56,7 +56,7 @@ class FoodMeasureTest {
     }
 
     @Test
-    void nomeEValorDentroDasFaixas() {
+    void nameAndValueWithinTheRanges() {
         assertThat(measure("Unidade", "0.1").amount()).isEqualByComparingTo("0.1");
         assertThat(measure("Fatia", "2000").amount()).isEqualByComparingTo("2000");
         assertInvalid("name", () -> measure("a", "10"));

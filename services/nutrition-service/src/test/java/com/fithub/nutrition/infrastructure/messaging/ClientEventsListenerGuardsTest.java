@@ -38,7 +38,7 @@ class ClientEventsListenerGuardsTest {
     }
 
     @Test
-    void contaExcluidaSemCampoObrigatorioERecusadaSemReentrega() {
+    void anAccountDeletedEventWithoutRequiredFieldIsRejectedWithoutRedelivery() {
         assertRejected("{\"occurredAt\": \"2026-11-25T12:00:00Z\"}");
         assertRejected("{\"clientId\": \"" + UUID.randomUUID() + "\"}");
         assertRejected("não é JSON");

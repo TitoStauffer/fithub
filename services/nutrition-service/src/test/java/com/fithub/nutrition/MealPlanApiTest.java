@@ -193,7 +193,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void macrosDoItemDaRefeicaoEDoDia() throws Exception {
+    void macrosOfTheMealItemAndOfTheDay() throws Exception {
         FoodMeasure ladle = measure(beans, nutritionist, "25");
         String beansByMeasure =
                 "{\"foodId\": \"" + beans.id() + "\", \"measureId\": \"" + ladle.id() + "\", \"measureCount\": 2}";
@@ -232,7 +232,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void publicarExigeAlimentoEmCadaRefeicaoESubstituiOAnterior() throws Exception {
+    void publishingRequiresAFoodInEachMealAndReplacesThePrevious() throws Exception {
         String first = locationOf(create(
                 nutri(), client, plan("Plano um", meal("Café", item(rice.id(), "50")), meal("Almoço"))));
         publish(nutri(), first)
@@ -259,7 +259,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoOuDeOutraNutricionistaResponde404EOPersonalNaoTemRota() throws Exception {
+    void withoutLinkOrOfAnotherNutritionistResponds404AndThePersonalHasNoRoute() throws Exception {
         String location = simplePlan();
         String stranger = "Bearer nutri-" + UUID.randomUUID();
         String body = plan("Plano", meal("Almoço", item(rice.id(), "100")));
@@ -276,7 +276,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void autoraSemVinculoAindaLeOPlanoMasNaoEditaNemPublica() throws Exception {
+    void authorWithoutLinkStillReadsThePlanButDoesNotEditOrPublish() throws Exception {
         String location = simplePlan();
         jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where client_id = :client")
                 .param("client", client)
@@ -293,7 +293,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alimentoOuMedidaIndisponivelResponde400NoCampo() throws Exception {
+    void unavailableFoodOrMeasureResponds400OnTheField() throws Exception {
         UUID other = UUID.randomUUID();
         Food othersOwn = food(Food.Kind.OWN, other, "Granola dela", "400", "10", "60", "15", "8");
         create(nutri(), client, plan("Plano", meal("Café", item(rice.id(), "10"), item(othersOwn.id(), "40"))))
@@ -315,7 +315,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alimentoArquivadoSoSeJaEstavaNoPlano() throws Exception {
+    void archivedFoodOnlyIfItWasAlreadyInThePlan() throws Exception {
         Food granola = food(Food.Kind.OWN, nutritionist, "Granola da casa", "400", "10", "60", "15", "8");
         String location = locationOf(create(nutri(), client, plan("Plano", meal("Café", item(granola.id(), "40")))));
         foods.save(granola.archive(Instant.now()));
@@ -329,7 +329,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposForaDasRegrasApontamOCaminho() throws Exception {
+    void fieldsOutsideTheRulesPointToThePath() throws Exception {
         String ok = item(rice.id(), "100");
         record Case(String json, String field) {}
         List<String> thirtyOne = Collections.nCopies(31, ok);
@@ -374,7 +374,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void rascunhoLidoAntesDaPublicacaoNaoRegravaOPlanoPublicado() throws Exception {
+    void draftReadBeforePublicationDoesNotRewriteThePublishedPlan() throws Exception {
         String location = simplePlan();
         MealPlan stale = plans.findById(idOf(location)).orElseThrow();
         publish(nutri(), location).andExpect(status().isOk());
@@ -396,7 +396,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void publicacaoLidaAntesDaEdicaoNaoPublicaOConteudoAntigo() throws Exception {
+    void publicationReadBeforeTheEditDoesNotPublishTheOldContent() throws Exception {
         String location = simplePlan();
         MealPlan stale = plans.findById(idOf(location)).orElseThrow();
         update(nutri(), location, plan("Plano editado", meal("Almoço", item(rice.id(), "100")), meal("Jantar")))
@@ -421,7 +421,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alternativasMostramADiferencaDeCadaMacroComSinalEFicamForaDaSoma() throws Exception {
+    void alternativesShowTheDifferenceOfEachMacroWithSignAndStayOutOfTheSum() throws Exception {
         Food pasta = food(Food.Kind.TACO, null, "Macarrão, trigo, cozido", "102", "3.4", "19.9", "1.2", "1.5");
         String location = locationOf(create(
                 nutri(),
@@ -463,7 +463,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void terceiraRepetidaOuDeOutraNutricionistaResponde400NoCampo() throws Exception {
+    void aThirdOrRepeatedOrAnotherNutritionistsAlternativeResponds400OnTheField() throws Exception {
         Food pasta = food(Food.Kind.TACO, null, "Macarrão, trigo, cozido", "102", "3.4", "19.9", "1.2", "1.5");
         Food othersOwn = food(Food.Kind.OWN, UUID.randomUUID(), "Granola dela", "400", "10", "60", "15", "8");
         Food potato = food(Food.Kind.TACO, null, "Batata, inglesa, cozida", "52", "1.2", "11.9", "0", "1.3");
@@ -500,7 +500,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alternativaArquivadaSoSeJaEstavaNoPlano() throws Exception {
+    void archivedAlternativeOnlyIfItWasAlreadyInThePlan() throws Exception {
         Food granola = food(Food.Kind.OWN, nutritionist, "Granola da casa", "400", "10", "60", "15", "8");
         String location = locationOf(create(
                 nutri(),
@@ -526,7 +526,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaAlternativaForaDasRegras() {
+    void theDatabaseRejectsAlternativeOutsideTheRules() {
         UUID plan = UUID.randomUUID();
         UUID version = UUID.randomUUID();
         insertPlan(plan, client, "DRAFT");
@@ -594,7 +594,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void editarOPublicadoCriaAVersaoSeguinteEAAnteriorContinuaIgual() throws Exception {
+    void editingThePublishedCreatesTheNextVersionAndThePreviousStaysTheSame() throws Exception {
         String location = publishedPlan();
         update(nutri(), location, basedOn(1, plan("Plano revisado", meal("Jantar", item(beans.id(), "80")))))
                 .andExpect(status().isOk())
@@ -624,7 +624,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void versaoBaseDesatualizadaOuAusenteEPlanoSubstituido() throws Exception {
+    void anOutdatedOrMissingBaseVersionOrAReplacedPlan() throws Exception {
         String location = publishedPlan();
         String body = plan("Plano revisado", meal("Jantar", item(beans.id(), "80")));
         update(nutri(), location, body)
@@ -652,7 +652,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void pacienteLeSoAsVersoesDoPlanoPublicadoQueRecebeu() throws Exception {
+    void clientReadsOnlyTheVersionsOfThePublishedPlanTheyReceived() throws Exception {
         String location = publishedPlan();
         String planId = location.substring(location.lastIndexOf('/') + 1);
         update(nutri(), location, basedOn(1, plan("Plano revisado", meal("Jantar", item(beans.id(), "80")))))
@@ -686,7 +686,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void versaoPublicadaNuncaERegravadaNoLugar() throws Exception {
+    void aPublishedVersionIsNeverRewrittenInPlace() throws Exception {
         String location = publishedPlan();
         MealPlan fresh = plans.findById(idOf(location)).orElseThrow();
         MealPlanVersion current = fresh.current();
@@ -714,7 +714,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void versaoNovaLidaAntesDeOutraEdicaoNaoEGravada() throws Exception {
+    void aNewVersionReadBeforeAnotherEditIsNotWritten() throws Exception {
         String location = publishedPlan();
         MealPlan stale = plans.findById(idOf(location)).orElseThrow();
         update(nutri(), location, basedOn(1, plan("Primeira edição", meal("Jantar", item(beans.id(), "80")))))
@@ -764,7 +764,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alergiaEIntoleranciaAlertamOAlimentoEAReceitaSemBloquearAPublicacao() throws Exception {
+    void allergyAndIntoleranceFlagTheFoodAndTheRecipeWithoutBlockingPublication() throws Exception {
         Food milk = milk();
         Food banana = food(Food.Kind.TACO, null, "Banana, prata, crua", "98", "1.3", "26", "0.1", "2");
         UUID shake = shakeWith(milk.id(), banana.id());
@@ -800,7 +800,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoOuParaOPacienteNaoHaAlerta() throws Exception {
+    void withoutLinkOrForTheClientThereIsNoAlert() throws Exception {
         Food milk = milk();
         restrict("ALLERGY", "Alergia à proteína do leite", "leite");
         String location =
@@ -823,7 +823,7 @@ class MealPlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaPlanoForaDasRegras() {
+    void theDatabaseRejectsPlanOutsideTheRules() {
         UUID plan = UUID.randomUUID();
         UUID version = UUID.randomUUID();
         insertPlan(plan, client, "DRAFT");

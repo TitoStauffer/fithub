@@ -18,7 +18,7 @@ import org.springframework.core.io.ClassPathResource;
 class TacoCsvSourceTest {
 
     @Test
-    void legendaDaPlanilhaTracoENaoAplicavelValemZero() {
+    void theSpreadsheetDashAndNotApplicableLegendsCountAsZero() {
         assertThat(TacoCsvSource.value("Tr")).isEqualByComparingTo("0");
         assertThat(TacoCsvSource.value("NA")).isEqualByComparingTo("0");
         assertThat(TacoCsvSource.value("*")).isNull();
@@ -31,13 +31,13 @@ class TacoCsvSourceTest {
     }
 
     @Test
-    void camposComVirgulaEntreAspas() {
+    void fieldsWithCommaInQuotes() {
         assertThat(TacoCsvSource.fields("1,\"Arroz, tipo 1, cozido\",Cereais,G,\"a \"\"b\"\"\""))
                 .containsExactly("1", "Arroz, tipo 1, cozido", "Cereais", "G", "a \"b\"");
     }
 
     @Test
-    void oCsvVersionadoTemAs597LinhasDaTacoESoAsSeisIncompletasFicamDeFora() {
+    void theVersionedCsvHas597TacoRowsAndOnlyTheSixIncompleteAreLeftOut() {
         List<FoodCatalogSource.Entry> entries = new ArrayList<>();
         new TacoCsvSource(new ClassPathResource("taco/taco-4a-edicao.csv")).forEach(entries::add);
 

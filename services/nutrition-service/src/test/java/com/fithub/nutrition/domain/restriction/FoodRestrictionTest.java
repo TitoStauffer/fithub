@@ -27,7 +27,7 @@ class FoodRestrictionTest {
     }
 
     @Test
-    void descricaoETermosDentroDasFaixas() {
+    void descriptionAndTermsWithinTheRanges() {
         FoodRestriction allergy = restriction(
                 FoodRestriction.Kind.ALLERGY, "  Alergia à proteína do leite  ", List.of(" leite ", "queijo"));
         assertThat(allergy.description()).isEqualTo("Alergia à proteína do leite");
@@ -55,7 +55,7 @@ class FoodRestrictionTest {
     }
 
     @Test
-    void alertaPeloTermoNoNomeSemDiferenciarMaiusculasNemAcentos() {
+    void alertByTermInTheNameIgnoringCaseAndAccents() {
         FoodRestriction allergy =
                 restriction(FoodRestriction.Kind.ALLERGY, "Alergia ao leite", List.of("LEITE", "lactose"));
         assertThat(allergy.alertsFor("Leite, de vaca, integral")).isTrue();
@@ -74,7 +74,7 @@ class FoodRestrictionTest {
     }
 
     @Test
-    void soAlergiaEIntoleranciaAlertam() {
+    void onlyAllergyAndIntoleranceAlert() {
         assertThat(FoodRestriction.Kind.ALLERGY.alerts()).isTrue();
         assertThat(FoodRestriction.Kind.INTOLERANCE.alerts()).isTrue();
         assertThat(FoodRestriction.Kind.PREFERENCE.alerts()).isFalse();

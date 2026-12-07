@@ -35,7 +35,7 @@ class DietAdherenceTest {
     }
 
     @Test
-    void periodoPadraoSaoAsUltimas4SemanasEVaiAte26() {
+    void theDefaultPeriodIsTheLast4WeeksAndGoesUpTo26() {
         LocalDate today = LocalDate.of(2026, 11, 25);
         ProgressPeriod standard = ProgressPeriod.of(null, null, today);
         assertThat(standard.from()).isEqualTo(today.minusDays(27));
@@ -46,7 +46,7 @@ class DietAdherenceTest {
     }
 
     @Test
-    void feitaValeUmParcialMeioENaoFeitaZero() {
+    void doneCountsOnePartialHalfAndNotDoneZero() {
         // 4 refeições por dia, em 2 dias com 1 feita e 1 parcial por dia: 3 de 8 (37,5%).
         DietAdherence.Result result = DietAdherence.of(
                 new ProgressPeriod(D0, D0.plusDays(1)),
@@ -87,7 +87,7 @@ class DietAdherenceTest {
     }
 
     @Test
-    void prescritasSaoAsDaVersaoEmVigorEnquantoOPlanoValia() {
+    void prescribedAreThoseOfTheVersionInForceWhileThePlanWasValid() {
         ProgressPeriod threeDays = new ProgressPeriod(D0, D0.plusDays(2));
         // A versão 2, com 2 refeições, vale do terceiro dia em diante.
         DietAdherence.Result edited = DietAdherence.of(
@@ -112,7 +112,7 @@ class DietAdherenceTest {
     }
 
     @Test
-    void noDiaDaTrocaPrescreveSoOPlanoNovoEOsRegistrosDosDoisContamAteOPrescrito() {
+    void onTheSwitchDayOnlyTheNewPlanPrescribesAndLogsOfBothCountUpToThePrescribed() {
         UUID replaced = UUID.randomUUID();
         UUID current = UUID.randomUUID();
         ProgressPeriod twoDays = new ProgressPeriod(D0, D0.plusDays(1));
@@ -159,7 +159,7 @@ class DietAdherenceTest {
     }
 
     @Test
-    void semPlanoNaoHaPercentualERegistroDeOutroPlanoNaoConta() {
+    void withoutPlanThereIsNoPercentageAndALogOfAnotherPlanDoesNotCount() {
         DietAdherence.Result empty = DietAdherence.of(new ProgressPeriod(D0, D0), List.of(), List.of(log(D0, "DONE")));
         assertThat(empty.prescribed()).isZero();
         assertThat(empty.percent()).isNull();
