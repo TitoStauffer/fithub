@@ -149,6 +149,8 @@ async function loadChangedSourceFiles(
       ? themeFontMarker(path, bytes as Buffer)
       : isEncodedReviewFixture(path)
       ? encodedFixtureMarker(path, content)
+      : isGeneratedApiContract(path)
+      ? generatedApiContractMarker(path, content)
       : isNpmLockfile(path) ? summarizeNpmLockfile(path, content)
         : isPnpmLockfile(path) ? summarizePnpmLockfile(path, content) : content;
     const contentBytes = Buffer.byteLength(reviewContent, 'utf8');
@@ -441,6 +443,21 @@ function listAnomalies(entries: string[]): string {
 
 function encodedFixtureMarker(path: string, content: string): string {
   return `[encoded test fixture source omitted from model context; path=${path}; sourceBytes=${Buffer.byteLength(content, 'utf8')}; sourceSha256=${hash(content)}]`;
+}
+
+// DEV-0289: o OpenAPI e os tipos gerados de cada serviço somam cerca de 200 KB, e um PR que muda o
+// contrato de dois serviços passava do limite do contexto (PR #541). Eles são gerados: o teste de cada
+// serviço confere o OpenAPI contra o código, e o teste do api-types confere os tipos contra o OpenAPI.
+// O diff continua inteiro no contexto e mostra cada linha mudada; o arquivo inteiro vira caminho,
+// tamanho e SHA-256. Só os contratos dos serviços entram aqui: o index.ts e o resto do pacote vão inteiros.
+const GENERATED_API_CONTRACT_PATH = /^packages\/api-types\/(?:openapi\/[a-z]+-service\.json|src\/[a-z]+-service\.ts)$/;
+
+function isGeneratedApiContract(path: string): boolean {
+  return GENERATED_API_CONTRACT_PATH.test(path);
+}
+
+function generatedApiContractMarker(path: string, content: string): string {
+  return `[generated API contract source omitted from model context; the diff carries every changed line, and CI checks the contract against the service code; path=${path}; sourceBytes=${Buffer.byteLength(content, 'utf8')}; sourceSha256=${hash(content)}]`;
 }
 
 function isVaultManagedDocument(path: string): boolean {

@@ -126,6 +126,43 @@ test('represents encoded review fixtures by hash instead of duplicating their pa
   assert.doesNotMatch(inputs.sourceFiles[0].content, new RegExp(content.slice(0, 100)));
 });
 
+// DEV-0289: o OpenAPI e os tipos gerados dos serviços entram no contexto só pelo caminho, tamanho e hash.
+function generatedContract(label, bytes) {
+  return `// ${label}\n` + `export interface paths { "/route": { get: never } }\n`.repeat(Math.ceil(bytes / 50));
+}
+
+test('keeps a contract change in two services within the source budget, with the generated files by hash', async () => {
+  const contracts = {
+    'packages/api-types/openapi/client-service.json': generatedContract('client openapi', 130_000),
+    'packages/api-types/src/client-service.ts': generatedContract('client types', 130_000),
+    'packages/api-types/openapi/nutrition-service.json': generatedContract('nutrition openapi', 130_000),
+    'packages/api-types/src/nutrition-service.ts': generatedContract('nutrition types', 130_000),
+  };
+  const total = Object.values(contracts).reduce((sum, content) => sum + Buffer.byteLength(content), 0);
+  assert.ok(total > 500_000, 'the fixture must exceed the source budget when sent whole');
+  const inputs = await loadAgentReviewInputs(createFetch({
+    files: [...Object.keys(contracts).map((filename) => ({ filename, status: 'modified' })), { filename: 'src/example.ts', status: 'modified' }],
+    sources: contracts,
+  }), 'owner/repo', 7, { head: { sha: headSha }, base: { sha: baseSha } }, 'token');
+
+  for (const [path, content] of Object.entries(contracts)) {
+    const marker = inputs.sourceFiles.find((file) => file.path === path).content;
+    assert.match(marker, /^\[generated API contract source omitted from model context; the diff carries every changed line/);
+    assert.match(marker, new RegExp(`sourceBytes=${Buffer.byteLength(content)}; sourceSha256=${createHash('sha256').update(content).digest('hex')}`));
+    assert.doesNotMatch(marker, /export interface paths/);
+  }
+  assert.deepEqual(inputs.sourceFiles.find((file) => file.path === 'src/example.ts'), { path: 'src/example.ts', revision: 'head', content: 'export const value = 42;\n' });
+});
+
+test('keeps the rest of the api-types package whole, so a large index still exceeds the budget', async () => {
+  for (const path of ['packages/api-types/src/index.ts', 'packages/api-types/openapi/client-service.json.ts', 'packages/api-types/scripts/client-service.ts']) {
+    await assert.rejects(loadAgentReviewInputs(createFetch({
+      files: [{ filename: path, status: 'modified' }],
+      sources: { [path]: generatedContract('not a service contract', 600_000) },
+    }), 'owner/repo', 7, { head: { sha: headSha }, base: { sha: baseSha } }, 'token'), /exceed the supported review context size/);
+  }
+});
+
 // DEV-0222: a fonte woff2 do tema do Keycloak é a única exceção à recusa de binário.
 const THEME_FONT = 'infra/keycloak/themes/fithub/login/resources/fonts/plus-jakarta-sans-latin-wght-normal.woff2';
 const woff2 = (signature = 'wOF2') => Buffer.concat([Buffer.from(signature, 'latin1'), Buffer.from([0, 1, 0, 0, 0, 255, 0, 7])]);
