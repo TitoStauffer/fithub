@@ -53,7 +53,7 @@ class ClientProfileTest {
     }
 
     @Test
-    void menorDe18AnosERecusadoEnquantoAQuestao05EstiverAberta() {
+    void underEighteenIsRefusedWhileQuestion05IsOpen() {
         assertThat(fieldOf(() -> profile("Ana", TODAY.minusYears(18).plusDays(1), 165)))
                 .isEqualTo("birthDate");
     }

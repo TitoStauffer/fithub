@@ -54,7 +54,7 @@ class AssessmentTest {
     }
 
     @Test
-    void medicaoNoFuturoERecusadaEHojeEAceita() {
+    void aFutureMeasurementIsRefusedAndTodayIsAccepted() {
         assertThat(fieldOf(() -> online(TODAY.plusDays(1), "72", null))).isEqualTo("measuredOn");
         assertThat(online(TODAY, "72", null).measuredOn()).isEqualTo(TODAY);
     }

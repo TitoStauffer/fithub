@@ -88,7 +88,7 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void marinhaDoHomemEDaMulher() {
+    void navyFormulaForMenAndWomen() {
         assertThat(BodyFatFormulas.navy(Assessment.Sex.MALE, 178, girths("38", "85", null)))
                 .contains(new BigDecimal("16.4"));
         assertThat(BodyFatFormulas.navy(Assessment.Sex.FEMALE, 165, girths("33", "70", "98")))

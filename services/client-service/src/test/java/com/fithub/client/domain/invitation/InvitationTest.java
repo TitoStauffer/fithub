@@ -73,7 +73,7 @@ class InvitationTest {
     }
 
     @Test
-    void emailAcimaDe254CaracteresERecusado() {
+    void anEmailOver254CharactersIsRefused() {
         assertThatThrownBy(() -> invitation("a".repeat(250) + "@x.com")).isInstanceOf(InvalidInvitationException.class);
     }
 

@@ -160,7 +160,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoTiraSoOQuePassouDe6Meses() {
+    void thePurgeRemovesOnlyWhatIsOlderThan6Months() {
         // No teste, agora é 23/11/2026 12:00 UTC: 6 meses antes é 23/05/2026 12:00.
         UUID old = insert("2026-05-23T11:59:59Z");
         UUID exactly = insert("2026-05-23T12:00:00Z");

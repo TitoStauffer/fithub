@@ -95,7 +95,7 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalENutricionistaVinculadosLeemPerfilESaude() throws Exception {
+    void aLinkedPersonalAndNutritionistReadProfileAndHealth() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER);
         String nutri = professional(ProfessionalType.NUTRITIONIST);
