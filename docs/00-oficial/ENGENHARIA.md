@@ -421,7 +421,7 @@ novos serviços quando cada épico chegar. Ele não é evoluído no lugar.
 | Ambiente | Como roda |
 |---|---|
 | **Local** | `docker compose -f infra/compose/docker-compose.dev.yml up -d --wait` sobe Postgres (um banco por serviço), RabbitMQ, Keycloak, SeaweedFS (S3) e Mailpit ([infra/README.md](../../infra/README.md)). Os serviços rodam na IDE ou também via compose |
-| **Produção** | VPS com Docker Compose ([ADR-014](adr/ADR-014-borda-e-deploy.md)): Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ, Postgres em container com volume, SeaweedFS para as fotos e os serviços. Cada container tem limite de memória (DEV-0211), e a soma (8,7 GB) pede uma VPS de 16 GB ([infra/README.md](../../infra/README.md)) |
+| **Produção** | VPS da Hostinger (KVM 4, data center em Campinas, SP, Brasil; contratada pelo Tito em 01/12/2026) com Docker Compose ([ADR-014](adr/ADR-014-borda-e-deploy.md)): Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ, Postgres em container com volume, SeaweedFS para as fotos e os serviços. Cada container tem limite de memória (DEV-0211), e a soma (8,7 GB) pede uma VPS de 16 GB ([infra/README.md](../../infra/README.md)) |
 | **Staging** | Fora do início. Criar quando houver usuários reais (mesma VPS, outro compose) |
 
 - **Backups:** dump diário de cada banco num volume da VPS, com 30 dias de
