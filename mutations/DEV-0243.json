@@ -1,0 +1,14 @@
+{
+    "issue": "DEV-0243",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "As palavras achadas no Code Review do PR #571 saem da lista do check de nomes",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "'aceito aceitos aceitas homem homens mulher mulheres alergia intolerancia alertam'",
+            "replace": "'aceito'",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        }
+    ]
+}

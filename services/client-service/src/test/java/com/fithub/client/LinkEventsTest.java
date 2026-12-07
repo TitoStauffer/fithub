@@ -178,7 +178,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceiteGravaOVinculoAtivadoPeloContratoComOEscopoDoConsentimento() throws Exception {
+    void acceptanceWritesTheLinkActivatedEventByContractWithTheConsentScope() throws Exception {
         String client = client();
         String nutri = professional();
         String linkId = linkOf(client, nutri);
@@ -246,7 +246,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentoGravaOVinculoEncerradoUmaVezSo() throws Exception {
+    void endingWritesTheLinkEndedEventOnlyOnce() throws Exception {
         String client = client();
         String nutri = professional();
         String linkId = linkOf(client, nutri);
@@ -266,7 +266,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentosSimultaneosPublicamUmEventoSo() throws Exception {
+    void simultaneousEndingsPublishOnlyOneEvent() throws Exception {
         for (int round = 0; round < 8; round++) {
             String client = client();
             String nutri = professional();
@@ -294,7 +294,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     // O training e o nutrition só guardam os dados básicos do cliente com vínculo ativo (DEV-0153): eles chegam
     // num ClienteAtualizado gravado logo depois do VinculoAtivado, na mesma transação e na ordem do outbox.
     @Test
-    void aceiteRepublicaOsDadosBasicosDoClienteLogoDepoisDoVinculoAtivado() throws Exception {
+    void acceptanceRepublishesTheClientBasicDataRightAfterTheLinkActivated() throws Exception {
         String client = client();
         linkOf(client, professional());
 
@@ -317,7 +317,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceiteDesfeitoNaoDeixaVinculoNemEvento() throws Exception {
+    void anUndoneAcceptanceLeavesNeitherLinkNorEvent() throws Exception {
         String client = client();
         events.failAfterWriting.set(true);
 
@@ -332,7 +332,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void encerramentoDesfeitoMantemOVinculoAtivoESemEvento() throws Exception {
+    void aRolledBackEndingKeepsTheLinkActiveAndWithoutEvent() throws Exception {
         String client = client();
         String linkId = linkOf(client, professional());
         events.failAfterWriting.set(true);
@@ -348,7 +348,7 @@ class LinkEventsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventosChegamAoRabbitMqNaExchangeDoServicoComAsRoutingKeysDosContratos() throws Exception {
+    void eventsReachRabbitMqOnTheServiceExchangeWithTheContractRoutingKeys() throws Exception {
         Queue queue = new Queue("teste.dev0038." + UUID.randomUUID(), true, false, false);
         amqp.declareQueue(queue);
         TopicExchange exchange = new TopicExchange("fithub.client");

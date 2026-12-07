@@ -123,7 +123,7 @@ class ClientExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exportaTudoDoClienteComOsVinculosOConsentimentoEAsLeiturasDaSaude() throws Exception {
+    void exportsEverythingOfTheClientWithTheLinksTheConsentAndTheHealthReads() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula Personal");
         String nutritionist = professional(ProfessionalType.NUTRITIONIST, "Nina Nutri");
         String client = fullClient(personal, nutritionist, "joelho");
@@ -168,7 +168,7 @@ class ClientExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSemNadaExportaListasVaziasSemPerfilNemSaude() throws Exception {
+    void anAccountWithNothingExportsEmptyListsWithoutProfileOrHealth() throws Exception {
         String body = mvc.perform(
                         get("/clients/me/export").header("Authorization", "Bearer conta-" + UUID.randomUUID()))
                 .andExpect(status().isOk())
@@ -186,7 +186,7 @@ class ClientExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void vinculoAtivoSaiSemDataNemAutorDoEncerramento() throws Exception {
+    void anActiveLinkComesOutWithoutEndDateOrEndAuthor() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula Personal");
         String nutritionist = professional(ProfessionalType.NUTRITIONIST, "Nina Nutri");
         String client = fullClient(personal, nutritionist, "joelho");
@@ -209,7 +209,7 @@ class ClientExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOuSemOPapelDeClienteNaoExporta() throws Exception {
+    void withoutTokenOrWithoutTheClientRoleDoesNotExport() throws Exception {
         mvc.perform(get("/clients/me/export")).andExpect(status().isUnauthorized());
         mvc.perform(get("/clients/me/export").header("Authorization", "Bearer sempapel-" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());

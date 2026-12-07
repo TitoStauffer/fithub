@@ -105,7 +105,7 @@ class LinkTest {
     }
 
     @Test
-    void parteDoVinculoEOClienteOuOProfissional() {
+    void aPartyToTheLinkIsTheClientOrTheProfessional() {
         Link link = active();
 
         assertThat(link.partyOf(CLIENT)).contains(Link.Party.CLIENT);
@@ -114,7 +114,7 @@ class LinkTest {
     }
 
     @Test
-    void encerrarGravaDataEAutorEEncerrarDeNovoNaoMudaNada() {
+    void endingRecordsDateAndAuthorAndEndingAgainChangesNothing() {
         Link ended = active().end(Link.Party.CLIENT, NOW.plusSeconds(60));
 
         assertThat(ended.status()).isEqualTo(Link.Status.ENDED);
@@ -124,7 +124,7 @@ class LinkTest {
     }
 
     @Test
-    void vinculoEncerradoSemDataOuAutorEInvalido() {
+    void anEndedLinkWithoutDateOrAuthorIsInvalid() {
         assertThatThrownBy(() -> new Link(
                         UUID.randomUUID(),
                         CLIENT,
@@ -141,7 +141,7 @@ class LinkTest {
     }
 
     @Test
-    void ninguemSeVinculaASiMesmo() {
+    void noOneLinksToThemselves() {
         assertThatThrownBy(() -> Link.start(
                         UUID.randomUUID(), CLIENT, CLIENT, ProfessionalType.NUTRITIONIST, null, NOW, 3, false))
                 .isInstanceOf(LinkRuleException.class);

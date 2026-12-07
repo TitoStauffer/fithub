@@ -122,7 +122,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceitePeloLinkCriaOVinculoEGravaOConsentimentoComDataEscopoEVersao() throws Exception {
+    void acceptanceByLinkCreatesTheLinkAndRecordsTheConsentWithDateScopeAndVersion() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula Personal");
         JsonNode invitation = invite(personal, ProfessionalType.PERSONAL_TRAINER);
@@ -151,7 +151,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceitePeloCodigoDoConviteOuPeloCodigoPessoalDoProfissional() throws Exception {
+    void acceptanceByTheInvitationCodeOrByTheProfessionalPersonalCode() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula Personal");
         String nutri = professional(ProfessionalType.NUTRITIONIST, "Nina Nutri");
@@ -180,7 +180,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semConsentimentoExplicitoNaoCriaVinculoNemConsentimento() throws Exception {
+    void withoutExplicitConsentCreatesNeitherLinkNorConsent() throws Exception {
         String client = client();
         JsonNode invitation =
                 invite(professional(ProfessionalType.PERSONAL_TRAINER, "Paula"), ProfessionalType.PERSONAL_TRAINER);
@@ -197,7 +197,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void termoDiferenteDoAtualDevolve409ENadaEGravado() throws Exception {
+    void aTermOtherThanTheCurrentReturns409AndNothingIsWritten() throws Exception {
         String client = client();
         JsonNode invitation =
                 invite(professional(ProfessionalType.PERSONAL_TRAINER, "Paula"), ProfessionalType.PERSONAL_TRAINER);
@@ -212,7 +212,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void clienteSemPerfilNaoAceita() throws Exception {
+    void aClientWithoutProfileCannotAccept() throws Exception {
         JsonNode invitation =
                 invite(professional(ProfessionalType.PERSONAL_TRAINER, "Paula"), ProfessionalType.PERSONAL_TRAINER);
 
@@ -222,7 +222,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void comUmPersonalAtivoAceitarOutroDevolve409ComAOrientacao() throws Exception {
+    void withAnActivePersonalAcceptingAnotherReturns409WithGuidance() throws Exception {
         String client = client();
         acceptToken(
                         client,
@@ -244,7 +244,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void mesmoProfissionalDeNovoDevolve409() throws Exception {
+    void theSameProfessionalAgainReturns409() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         acceptToken(client, invite(personal, ProfessionalType.PERSONAL_TRAINER)).andExpect(status().isCreated());
@@ -255,7 +255,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void conviteUsadoVencidoOuCanceladoNaoViraVinculo() throws Exception {
+    void aUsedExpiredOrCanceledInvitationDoesNotBecomeALink() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         JsonNode used = invite(personal, ProfessionalType.PERSONAL_TRAINER);
         JsonNode expired = invite(personal, ProfessionalType.PERSONAL_TRAINER);
@@ -279,7 +279,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void profissionalNaoSeVinculaASiMesmo() throws Exception {
+    void aProfessionalDoesNotLinkToThemselves() throws Exception {
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         withProfile(personal);
 
@@ -290,7 +290,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceitesSimultaneosDeDoisPersonaisDeixamUmVinculoSo() throws Exception {
+    void simultaneousAcceptancesOfTwoPersonalsLeaveOnlyOneLink() throws Exception {
         String client = client();
         List<JsonNode> invitations = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
@@ -318,7 +318,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aceitesSimultaneosDoMesmoConviteViramUmVinculoSo() throws Exception {
+    void simultaneousAcceptancesOfTheSameInvitationBecomeOnlyOneLink() throws Exception {
         JsonNode invitation =
                 invite(professional(ProfessionalType.PERSONAL_TRAINER, "Paula"), ProfessionalType.PERSONAL_TRAINER);
         List<String> clients = new ArrayList<>();
@@ -347,7 +347,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaSegundoVinculoAtivoDoMesmoTipoConviteRepetidoEVinculoConsigoMesmo() throws Exception {
+    void theDatabaseRejectsASecondActiveLinkOfTheSameTypeARepeatedInvitationAndASelfLink() throws Exception {
         String client = client();
         String personal = professional(ProfessionalType.PERSONAL_TRAINER, "Paula");
         String other = professional(ProfessionalType.PERSONAL_TRAINER, "Pedro");

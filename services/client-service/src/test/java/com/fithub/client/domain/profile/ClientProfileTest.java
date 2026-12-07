@@ -38,7 +38,7 @@ class ClientProfileTest {
     }
 
     @Test
-    void perfilValidoTiraEspacosDoNomeECalculaAIdade() {
+    void aValidProfileTrimsTheNameAndComputesTheAge() {
         ClientProfile profile = profile("  Ana Cliente ", LocalDate.parse("1990-11-24"), 165);
 
         assertThat(profile.name()).isEqualTo("Ana Cliente");
@@ -48,19 +48,19 @@ class ClientProfileTest {
     }
 
     @Test
-    void exatamente18AnosHojeEAceito() {
+    void exactly18YearsOldTodayIsAccepted() {
         assertThat(profile("Ana", TODAY.minusYears(18), 165).ageOn(TODAY)).isEqualTo(18);
     }
 
     @Test
-    void menorDe18AnosERecusadoEnquantoAQuestao05EstiverAberta() {
+    void underEighteenIsRefusedWhileQuestion05IsOpen() {
         assertThat(fieldOf(() -> profile("Ana", TODAY.minusYears(18).plusDays(1), 165)))
                 .isEqualTo("birthDate");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"2026-11-23", "2030-01-01"})
-    void nascimentoHojeOuNoFuturoERecusado(String birthDate) {
+    void aBirthTodayOrInTheFutureIsRejected(String birthDate) {
         // A mensagem é a do nascimento no passado, não a da idade mínima: é o que a pessoa precisa corrigir.
         assertThatThrownBy(() -> profile("Ana", LocalDate.parse(birthDate), 165))
                 .isInstanceOf(InvalidProfileException.class)
@@ -72,13 +72,13 @@ class ClientProfileTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
-    void nomeVazioERecusado(String name) {
+    void anEmptyNameIsRejected(String name) {
         assertThat(fieldOf(() -> profile(name, LocalDate.parse("1990-01-01"), 165)))
                 .isEqualTo("name");
     }
 
     @Test
-    void nomeAcimaDe200CaracteresERecusado() {
+    void aNameOver200CharactersIsRejected() {
         assertThat(profile("a".repeat(200), LocalDate.parse("1990-01-01"), 165).name())
                 .hasSize(200);
         assertThat(fieldOf(() -> profile("a".repeat(201), LocalDate.parse("1990-01-01"), 165)))
@@ -87,13 +87,13 @@ class ClientProfileTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 99, 251, -170})
-    void alturaForaDe100a250ERecusada(int heightCm) {
+    void aHeightOutside100To250IsRejected(int heightCm) {
         assertThat(fieldOf(() -> profile("Ana", LocalDate.parse("1990-01-01"), heightCm)))
                 .isEqualTo("heightCm");
     }
 
     @Test
-    void limitesDaAlturaSaoAceitos() {
+    void theHeightBoundsAreAccepted() {
         assertThat(profile("Ana", LocalDate.parse("1990-01-01"), 100).heightCm())
                 .isEqualTo(100);
         assertThat(profile("Ana", LocalDate.parse("1990-01-01"), 250).heightCm())
@@ -101,7 +101,7 @@ class ClientProfileTest {
     }
 
     @Test
-    void camposObrigatoriosAusentesSaoRecusadosComOCampo() {
+    void missingRequiredFieldsAreRejectedWithTheField() {
         assertThat(fieldOf(() -> profile("Ana", null, 165))).isEqualTo("birthDate");
         assertThat(fieldOf(() -> ClientProfile.of(
                         "conta-1",
@@ -128,7 +128,7 @@ class ClientProfileTest {
     }
 
     @Test
-    void dadosCompartilhadosSaoNomeNascimentoEGenero() {
+    void theSharedDataAreNameBirthDateAndGender() {
         ClientProfile base = profile("Ana", LocalDate.parse("1990-01-01"), 165);
         ClientProfile otherHeightAndGoal = ClientProfile.of(
                 "conta-1",
@@ -160,7 +160,7 @@ class ClientProfileTest {
     }
 
     @Test
-    void perfilSemContaERecusado() {
+    void aProfileWithoutAccountIsRejected() {
         assertThatThrownBy(() -> ClientProfile.of(
                         " ",
                         "Ana",

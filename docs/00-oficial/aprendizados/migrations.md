@@ -20,7 +20,7 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     CHECKs novas da V9 (`ck_body_assessment_skinfolds` e `ck_body_assessment_skinfolds_presential`), e o PR citava
     o `AssessmentTest` como evidência sem ele cobrir a faixa. Remover a guarda não derrubaria nenhum teste.
   - **Correção:** casos parametrizados para cada dobra em `AssessmentTest`, um teste de API com 400 no campo e
-    `bancoRecusaDobraForaDaFaixaEDobraNaOnlineMesmoPorEscritaDireta`.
+    `theDatabaseRejectsASkinfoldOutOfRangeAndOnOnlineEvenByDirectWrite`.
   - **Prevenção:** mutantes M7 a M10 de `mutations/DEV-0045.json`. Antes de citar um teste como evidência de um
     critério, conferir que ele falha sem a guarda: CHECK nova sempre leva teste de escrita direta no banco.
 - **Revisão:** Code Review do PR #261, no SHA `682113f` (MEDIUM) — DEV-0077 (#69) · **PR:** #261

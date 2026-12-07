@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class InviteSecretsTest {
 
     @Test
-    void codigoTem8CaracteresSemLetrasOuNumerosAmbiguos() {
+    void theCodeHas8CharactersWithoutAmbiguousLettersOrDigits() {
         for (int i = 0; i < 500; i++) {
             String code = InviteSecrets.newCode();
             assertThat(code).hasSize(8).matches("[A-HJ-NP-Z2-9]{8}").doesNotContain("0", "O", "1", "I");
@@ -20,7 +20,7 @@ class InviteSecretsTest {
     }
 
     @Test
-    void tokenTem256BitsEmBase64Url() {
+    void theTokenHas256BitsInBase64Url() {
         String token = InviteSecrets.newToken();
 
         // 32 bytes em base64url sem preenchimento = 43 caracteres.
@@ -28,7 +28,7 @@ class InviteSecretsTest {
     }
 
     @Test
-    void segredosNaoSeRepetem() {
+    void secretsDoNotRepeat() {
         Set<String> tokens = new HashSet<>();
         Set<String> codes = new HashSet<>();
         for (int i = 0; i < 1000; i++) {
@@ -41,7 +41,7 @@ class InviteSecretsTest {
     }
 
     @Test
-    void hashESha256EmHexadecimalENaoContemOSegredo() {
+    void theHashIsSha256InHexAndDoesNotContainTheSecret() {
         String hash = InviteSecrets.hash("ABCD2345");
 
         assertThat(hash).hasSize(64).matches("[0-9a-f]{64}").doesNotContain("ABCD2345");
@@ -50,14 +50,14 @@ class InviteSecretsTest {
     }
 
     @Test
-    void codigoDigitadoComEspacoHifenOuMinusculaENormalizado() {
+    void aTypedCodeWithSpaceHyphenOrLowercaseIsNormalized() {
         assertThat(InviteSecrets.normalizeCode(" abcd-2345 ")).contains("ABCD2345");
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"ABCD234", "ABCD23456", "ABCD2340", "ABCDO345", "ABCD2I45"})
-    void textoQueNaoPodeSerCodigoENormalizadoParaVazio(String raw) {
+    void textThatCannotBeACodeIsNormalizedToEmpty(String raw) {
         assertThat(InviteSecrets.normalizeCode(raw)).isEmpty();
     }
 }

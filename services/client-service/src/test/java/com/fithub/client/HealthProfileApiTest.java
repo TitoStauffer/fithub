@@ -78,7 +78,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenASaudeERecusada() throws Exception {
+    void withoutATokenTheHealthProfileIsRejected() throws Exception {
         mvc.perform(put("/clients/me/health")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(HEALTH))
@@ -87,7 +87,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semOPerfilDoClienteASaudeERecusadaCom409() throws Exception {
+    void withoutTheClientProfileTheHealthDataIsRejectedWith409() throws Exception {
         String account = newAccount();
 
         save(account, HEALTH)
@@ -98,7 +98,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void gravaELeASaudeComCondicoesSemRepeticao() throws Exception {
+    void savesAndReadsTheHealthDataWithConditionsWithoutRepetition() throws Exception {
         String account = accountWithProfile();
         read(account)
                 .andExpect(status().isNotFound())
@@ -120,7 +120,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void novaGravacaoSubstituiAAnteriorSemCriarOutra() throws Exception {
+    void aNewSaveReplacesThePreviousWithoutCreatingAnother() throws Exception {
         String account = accountWithProfile();
         save(account, HEALTH).andExpect(status().isOk());
 
@@ -135,7 +135,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void cadaContaSoVeAPropriaSaudeEAContaVemDoToken() throws Exception {
+    void eachAccountSeesOnlyItsOwnHealthDataAndTheAccountComesFromTheToken() throws Exception {
         String account = accountWithProfile();
         String other = accountWithProfile();
 
@@ -148,7 +148,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposInvalidosVoltamComOCampoSemRepetirODadoDeSaude() throws Exception {
+    void invalidFieldsReturnWithTheFieldWithoutRepeatingTheHealthData() throws Exception {
         String account = accountWithProfile();
 
         save(account, """
@@ -175,7 +175,7 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oDadoDeSaudeNuncaApareceNoLog(CapturedOutput output) throws Exception {
+    void theHealthDataNeverAppearsInTheLog(CapturedOutput output) throws Exception {
         String account = accountWithProfile();
 
         save(account, HEALTH).andExpect(status().isOk());

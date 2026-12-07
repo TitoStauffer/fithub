@@ -118,7 +118,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void criarOPerfilGravaOEventoPeloContratoSemSaudeObjetivoNemAltura() throws Exception {
+    void creatingTheProfileWritesTheEventByContractWithoutHealthGoalOrHeight() throws Exception {
         String account = UUID.randomUUID().toString();
 
         save(account, BODY).andExpect(status().isCreated());
@@ -165,7 +165,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void mudarSoAlturaEObjetivoNaoPublicaEvento() throws Exception {
+    void changingOnlyHeightAndGoalPublishesNoEvent() throws Exception {
         String account = UUID.randomUUID().toString();
         save(account, BODY).andExpect(status().isCreated());
 
@@ -177,7 +177,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void mudarNomeNascimentoOuGeneroPublicaOEstadoCompleto() throws Exception {
+    void changingNameBirthDateOrGenderPublishesTheFullState() throws Exception {
         String account = UUID.randomUUID().toString();
         save(account, BODY).andExpect(status().isCreated());
 
@@ -202,7 +202,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void gravacaoDesfeitaNaoDeixaNemOPerfilNemOEvento() throws Exception {
+    void aRolledBackWriteLeavesNeitherTheProfileNorTheEvent() throws Exception {
         String account = UUID.randomUUID().toString();
         events.failAfterWriting.set(true);
 
@@ -217,7 +217,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void atualizacaoDesfeitaMantemOPerfilAnteriorESemEventoNovo() throws Exception {
+    void anUndoneUpdateKeepsThePreviousProfileAndNoNewEvent() throws Exception {
         String account = UUID.randomUUID().toString();
         save(account, BODY).andExpect(status().isCreated());
         events.failAfterWriting.set(true);
@@ -233,7 +233,7 @@ class ClientUpdatedEventTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventoChegaAoRabbitMqNaExchangeDoServicoComARoutingKeyDoContrato() throws Exception {
+    void theEventReachesRabbitMqOnTheServiceExchangeWithTheContractRoutingKey() throws Exception {
         // Fila só do teste, ligada à exchange do client-service antes da gravação (o broker descarta
         // mensagem sem fila ligada). Durável porque o RabbitMQ 4 não aceita fila transitória compartilhada;
         // apagada no fim.

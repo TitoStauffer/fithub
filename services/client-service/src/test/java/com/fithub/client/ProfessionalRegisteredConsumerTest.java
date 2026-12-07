@@ -62,7 +62,7 @@ class ProfessionalRegisteredConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventoCriaOProfissionalNaProjecaoComCodigoPessoal() throws Exception {
+    void theEventCreatesTheProfessionalInTheProjectionWithPersonalCode() throws Exception {
         UUID professionalId = UUID.randomUUID();
 
         publish(UUID.randomUUID().toString(), payload(professionalId, "nutritionist", "Nina Nutri"));
@@ -80,7 +80,7 @@ class ProfessionalRegisteredConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void reentregaDoMesmoEventoNaoDuplicaNemTrocaOCodigo() throws Exception {
+    void redeliveryOfTheSameEventNeitherDuplicatesNorChangesTheCode() throws Exception {
         UUID professionalId = UUID.randomUUID();
         String eventId = UUID.randomUUID().toString();
         publish(eventId, payload(professionalId, "personal_trainer", "Paula Personal"));
@@ -110,7 +110,7 @@ class ProfessionalRegisteredConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void eventoForaDoContratoVaiParaAFilaDeMensagensMortas() throws Exception {
+    void anEventOutsideTheContractGoesToTheDeadLetterQueue() throws Exception {
         String marker = UUID.randomUUID().toString();
 
         publish(UUID.randomUUID().toString(), """
@@ -132,7 +132,7 @@ class ProfessionalRegisteredConsumerTest extends ServiceIntegrationTest {
 
     /** JSON válido que só as guardas do consumidor recusam (aprendizado de mensageria). */
     @Test
-    void eventoComNomeEmBrancoOuSemDataVaiParaAFilaDeMensagensMortas() {
+    void anEventWithBlankNameOrWithoutDateGoesToTheDeadLetterQueue() {
         for (String template : List.of("""
                 {"professionalId": "%s", "professionalType": "personal_trainer", "name": "  ",
                  "occurredAt": "2026-11-23T10:00:00Z"}

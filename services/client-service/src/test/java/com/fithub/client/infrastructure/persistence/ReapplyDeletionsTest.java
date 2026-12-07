@@ -106,7 +106,7 @@ class ReapplyDeletionsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oExpurgoReapagaODadoDeQuemEstaNaListaSemMudarADataNemTocarNosOutros() throws Exception {
+    void thePurgeErasesTheDataOfThoseOnTheListAgainWithoutChangingTheDateOrTouchingOthers() throws Exception {
         UUID deleted = client();
         UUID other = client();
         // Data relativa: o expurgo roda com o relógio real antes de reaplicar, e uma data fixa sairia da lista depois
@@ -147,7 +147,7 @@ class ReapplyDeletionsTest extends ServiceIntegrationTest {
     // convite para outro e-mail continua. O convite para o mesmo e-mail criado depois da exclusão (a pessoa voltou com
     // uma conta nova) também continua (Code Review do PR #352).
     @Test
-    void aReaplicacaoLimpaOEmailDosConvitesRestauradosPeloHashDaLista() {
+    void theReapplicationClearsTheEmailOfRestoredInvitationsByTheListHash() {
         UUID deleted = UUID.randomUUID();
         String hash = sha256("restaurado-" + deleted + "@teste.fithub");
         jdbc.sql(
@@ -227,7 +227,7 @@ class ReapplyDeletionsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semRestauracaoODadoDeUmIdDaListaFica() throws Exception {
+    void withoutARestoreTheDataOfAnIdOnTheListStays() throws Exception {
         // Quem também é profissional pode recriar o perfil de cliente depois de excluir a conta de cliente: sem
         // marcador de restauração, a reaplicação não toca nesse dado novo (Code Review do PR #316).
         jdbc.sql("delete from restore_pending").update();

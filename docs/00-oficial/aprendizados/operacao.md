@@ -51,7 +51,7 @@ tabela que o backup restaurado talvez não tenha: a restauração cria a tabela 
     profissional, e o vínculo aceito de novo, sem `VinculoEncerrado`.
   - **Correção:** a `restore.sh` grava uma linha em `restore_pending`, e os serviços reaplicam só com ela e a
     apagam no fim.
-  - **Prevenção:** esta regra, o teste `semRestauracaoODadoDeUmIdDaListaFica` nos três serviços e os mutantes do
+  - **Prevenção:** esta regra, o teste `withoutARestoreTheDataOfAnIdOnTheListStays` nos três serviços e os mutantes do
     marcador.
 - **Revisão:** Code Review CHANGES_REQUESTED do PR #316, no SHA `d920891` (MEDIUM) — DEV-0172 (#313) · **PR:** #316
   - **Impacto:** a `restore.sh` só gravava o marcador quando a tabela existia no banco restaurado. Num backup de

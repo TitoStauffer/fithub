@@ -23,19 +23,19 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void pollock3EPollock7DoHomem() {
+    void pollock3AndPollock7ForMen() {
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.MALE, 30, MAN)).contains(new BigDecimal("13.6"));
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.MALE, 30, MAN)).contains(new BigDecimal("13.9"));
     }
 
     @Test
-    void pollock3EPollock7DaMulher() {
+    void pollock3AndPollock7ForWomen() {
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.FEMALE, 35, WOMAN)).contains(new BigDecimal("24.4"));
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.FEMALE, 35, WOMAN)).contains(new BigDecimal("23.6"));
     }
 
     @Test
-    void cadaSexoUsaAsDobrasDoProprioProtocolo3() {
+    void eachSexUsesTheSkinfoldsOfItsOwnProtocol3() {
         // Só as dobras do homem: a mulher não tem tríceps e suprailíaca, então o Pollock 3 dela fica vazio.
         Skinfolds onlyMaleSites = folds("10", null, null, null, "20", null, "15");
 
@@ -48,19 +48,19 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void semSexoOuSemIdadeNaoHaResultado() {
+    void withoutSexOrWithoutAgeThereIsNoResult() {
         assertThat(BodyFatFormulas.pollock3(null, 30, MAN)).isEmpty();
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.MALE, null, MAN)).isEmpty();
     }
 
     @Test
-    void idadeMudaOResultado() {
+    void ageChangesTheResult() {
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.MALE, 50, MAN))
                 .isNotEqualTo(BodyFatFormulas.pollock7(Assessment.Sex.MALE, 30, MAN));
     }
 
     @Test
-    void menorDe18OuIdadeNegativaNaoTemResultado() {
+    void underEighteenOrNegativeAgeHasNoResult() {
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.MALE, 17, MAN)).isEmpty();
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.FEMALE, -1, WOMAN)).isEmpty();
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.MALE, 18, MAN)).isPresent();
@@ -68,7 +68,7 @@ class BodyFatFormulasTest {
 
     /** Dobras no mínimo da faixa: a equação de Siri daria cerca de −0,9% para um homem de 18 anos. */
     @Test
-    void resultadoForaDaFaixaPlausivelEDescartado() {
+    void aResultOutsideThePlausibleRangeIsDiscarded() {
         Skinfolds minimum = folds("1", "1", "1", "1", "1", "1", "1");
         assertThat(BodyFatFormulas.pollock3(Assessment.Sex.MALE, 18, minimum)).isEmpty();
         assertThat(BodyFatFormulas.pollock7(Assessment.Sex.MALE, 18, minimum)).isEmpty();
@@ -88,7 +88,7 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void marinhaDoHomemEDaMulher() {
+    void navyFormulaForMenAndWomen() {
         assertThat(BodyFatFormulas.navy(Assessment.Sex.MALE, 178, girths("38", "85", null)))
                 .contains(new BigDecimal("16.4"));
         assertThat(BodyFatFormulas.navy(Assessment.Sex.FEMALE, 165, girths("33", "70", "98")))
@@ -96,7 +96,7 @@ class BodyFatFormulasTest {
     }
 
     @Test
-    void marinhaSemMedidaNecessariaNaoTemResultado() {
+    void navyWithoutARequiredMeasurementHasNoResult() {
         // Mulher sem quadril, cintura menor que o pescoço, sem altura ou sem sexo: avaliação gravada sem a estimativa.
         assertThat(BodyFatFormulas.navy(Assessment.Sex.FEMALE, 165, girths("33", "70", null)))
                 .isEmpty();

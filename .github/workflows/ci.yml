@@ -147,7 +147,7 @@ jobs:
       # da DEV-0243 acrescenta o serviço que renomeou; o último troca a lista por `services libs`.
       - name: Check test names
         working-directory: .
-        run: node tools/repo-checks/check-test-names.mjs services/account-service libs
+        run: node tools/repo-checks/check-test-names.mjs services/account-service services/client-service libs
 
       # Mutantes declarados em mutations/<CHAVE>.json alterados no PR, área tools (DEV-0116).
       - name: Mutation (tools)
