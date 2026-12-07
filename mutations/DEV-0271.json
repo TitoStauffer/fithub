@@ -1,0 +1,50 @@
+{
+    "issue": "DEV-0271",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O binding novo do nutrition fica fora da topologia do broker",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "nutrition.client-events fithub.client client.entitlement-changed.v1\n",
+            "replace": "",
+            "command": ["mvn", "-B", "-ntp", "-q", "-pl", "services/nutrition-service", "-am", "test", "-Dtest=NutritionServiceSkeletonTest", "-Dsurefire.failIfNoSpecifiedTests=false"]
+        },
+        {
+            "id": "M2",
+            "description": "A fila do account fica fora da topologia do broker",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "account.client-events fithub.client client.account-deleted.v1\n",
+            "replace": "",
+            "command": ["mvn", "-B", "-ntp", "-q", "-pl", "services/account-service", "-am", "test", "-Dtest=AccountServiceSkeletonTest", "-Dsurefire.failIfNoSpecifiedTests=false"]
+        },
+        {
+            "id": "M3",
+            "description": "O script declara a fila com argumentos diferentes dos do serviço",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/declare-topology.sh",
+            "find": "\\\"x-dead-letter-routing-key\\\":\\\"$queue.dlq\\\"",
+            "replace": "\\\"x-dead-letter-routing-key\\\":\\\"$queue.dead\\\"",
+            "command": ["mvn", "-B", "-ntp", "-q", "-pl", "services/training-service", "-am", "test", "-Dtest=TrainingServiceSkeletonTest", "-Dsurefire.failIfNoSpecifiedTests=false"]
+        },
+        {
+            "id": "M4",
+            "description": "O rabbitmq-users não declara a topologia",
+            "area": "tools",
+            "file": "infra/compose/rabbitmq/init-users.sh",
+            "find": "sh /init/declare-topology.sh /init/topology --host rabbitmq",
+            "replace": "true /init/declare-topology.sh /init/topology --host rabbitmq",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M5",
+            "description": "O compose não entrega a topologia ao rabbitmq-users",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "      - ./rabbitmq/topology:/init/topology:ro\n",
+            "replace": "",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        }
+    ]
+}

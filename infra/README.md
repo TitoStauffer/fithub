@@ -219,7 +219,8 @@ points → FitHub e-mail**, use **Test**.
    No RabbitMQ, o administrador (`RABBITMQ_ADMIN_*`) fica só para a operação: cada serviço tem o seu usuário
    (`<SERVIÇO>_RABBITMQ_PASSWORD`), que só publica na própria exchange e só configura as próprias filas e a própria
    exchange. As quatro exchanges são declaradas pelo `rabbitmq-users`, e os serviços sobem com
-   `FITHUB_MESSAGING_DECLARE_SOURCE_EXCHANGES=false` (DEV-0177). No S3, o client e o nutrition têm cada um
+   `FITHUB_MESSAGING_DECLARE_SOURCE_EXCHANGES=false` (DEV-0177). O `rabbitmq-users` também declara as filas e os
+   bindings dos consumidores de `compose/rabbitmq/topology` antes de os serviços subirem (DEV-0271). No S3, o client e o nutrition têm cada um
    a sua identidade (`CLIENT_S3_*`, `NUTRITION_S3_*`), só com o próprio bucket.
 4. **Asaas (DEV-0100, [ADR-015](../docs/00-oficial/adr/ADR-015-pagamento-asaas.md)):**
    - crie a conta de produção (pede CNPJ, MEI serve, e conta bancária) e gere a chave da API;

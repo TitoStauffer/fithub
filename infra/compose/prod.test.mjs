@@ -138,6 +138,17 @@ test('cada serviço entra no RabbitMQ com o próprio usuário, que só publica n
   }
 });
 
+test('o rabbitmq-users declara as filas e os bindings da topologia antes dos serviços', () => {
+  // DEV-0271: com o binding pronto antes do consumidor, a republicação na subida do produtor não se perde.
+  const script = read('infra/compose/rabbitmq/init-users.sh');
+  assert.ok(script.includes('sh /init/declare-topology.sh /init/topology'), 'o script declara a topologia');
+  const mounts = resolved.config.services['rabbitmq-users'].volumes.map((volume) => volume.target);
+  assert.ok(mounts.includes('/init/declare-topology.sh') && mounts.includes('/init/topology'), mounts.join(', '));
+  for (const name of Object.keys(SERVICES)) {
+    assert.equal(resolved.config.services[name].depends_on['rabbitmq-users'].condition, 'service_completed_successfully', name);
+  }
+});
+
 test('cada identidade S3 só tem o bucket do seu serviço', () => {
   const script = read('infra/compose/seaweedfs/start.sh');
   assert.ok(script.includes('\n  identity client-service "$client_key" "$client_secret" fithub-photos\n'));

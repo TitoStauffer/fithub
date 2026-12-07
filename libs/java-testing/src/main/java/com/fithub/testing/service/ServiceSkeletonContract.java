@@ -7,12 +7,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Exchange;
+import org.springframework.amqp.core.Queue;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
@@ -115,6 +122,64 @@ public abstract class ServiceSkeletonContract extends ServiceIntegrationTest {
                 .allSatisfy(exchange -> assertThat(exchange.shouldDeclare())
                         .as(exchange.getName())
                         .isFalse());
+    }
+
+    // Todo binding do serviço já existe antes de ele subir, declarado pelo rabbitmq-users a partir do arquivo de
+    // topologia (DEV-0271): sem isso, o evento que outro serviço publica na própria subida (uma republicação) se perde
+    // sem rota até o consumidor novo declarar o binding.
+    @Test
+    void everyBindingIsDeclaredByTheBrokerAdministratorBeforeTheService() throws IOException {
+        Set<String> topology;
+        try (Stream<String> lines = Files.lines(ServiceIntegrationTest.TOPOLOGY_DIRECTORY.resolve("topology"))) {
+            topology = lines.filter(line -> !line.isBlank() && !line.startsWith("#"))
+                    .map(String::strip)
+                    .collect(Collectors.toSet());
+        }
+        List<String> bindings = Stream.concat(
+                        context.getBeansOfType(Binding.class).values().stream(),
+                        context.getBeansOfType(Declarables.class).values().stream()
+                                .flatMap(declarables -> declarables.getDeclarablesByType(Binding.class).stream()))
+                .filter(binding -> binding.getDestinationType() == Binding.DestinationType.QUEUE)
+                .map(binding -> binding.getDestination() + " " + binding.getExchange() + " " + binding.getRoutingKey())
+                .toList();
+
+        assertThat(bindings).as("o serviço consome de outro serviço").isNotEmpty();
+        assertThat(topology).as("infra/compose/rabbitmq/topology").containsAll(bindings);
+    }
+
+    // A fila que o rabbitmq-users declarou tem os argumentos que o serviço declara (DEV-0271). Com argumentos
+    // diferentes, o RabbitMQ recusa a redeclaração do serviço, o Spring só registra o erro e segue, e a fila fica com a
+    // DLQ do script: a diferença tem que falhar aqui, e não passar despercebida em produção.
+    @Test
+    void theBrokerQueuesHaveTheArgumentsTheServiceDeclares() throws Exception {
+        var listing = RABBITMQ.execInContainer(
+                "rabbitmqctl", "list_queues", "name", "arguments", "--formatter", "json", "-q");
+        assertThat(listing.getExitCode()).as(listing.getStderr()).isZero();
+        List<String> brokerQueues = listing.getStdout().lines().toList();
+        List<Queue> queues = Stream.concat(
+                        context.getBeansOfType(Queue.class).values().stream(),
+                        context.getBeansOfType(Declarables.class).values().stream()
+                                .flatMap(declarables -> declarables.getDeclarablesByType(Queue.class).stream()))
+                .toList();
+
+        assertThat(queues).as("o serviço consome de outro serviço").isNotEmpty();
+        for (Queue queue : queues) {
+            String broker = brokerQueues.stream()
+                    .filter(line -> line.contains("\"name\":\"" + queue.getName() + "\""))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Fila " + queue.getName() + " fora do broker"));
+            Map<String, Object> arguments = queue.getArguments();
+            for (Map.Entry<String, Object> argument : arguments.entrySet()) {
+                assertThat(broker)
+                        .as(queue.getName())
+                        .contains("[\"" + argument.getKey() + "\",\"longstr\",\"" + argument.getValue() + "\"]");
+            }
+            assertThat(broker.split("x-dead-letter", -1).length - 1)
+                    .as(queue.getName() + ": argumentos de DLQ no broker")
+                    .isEqualTo((int) arguments.keySet().stream()
+                            .filter(key -> key.startsWith("x-dead-letter"))
+                            .count());
+        }
     }
 
     // O driver do Postgres sem o Detail na mensagem de erro, no pool de verdade do serviço (DEV-0183): o padrão da
