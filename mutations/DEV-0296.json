@@ -1,0 +1,68 @@
+{
+    "issue": "DEV-0296",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Nome de teste com sublinhado passa",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "if (name.includes('_')) return 'tem sublinhado';",
+            "replace": "if (name.includes('\\u0000')) return 'tem sublinhado';",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M2",
+            "description": "Nome de teste com acento passa",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "return 'tem acento';",
+            "replace": "return undefined;",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M3",
+            "description": "Palavra da lista em português passa",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "const found = words(name).filter((word) => PORTUGUESE_WORDS.has(word));",
+            "replace": "const found = [];",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M4",
+            "description": "Classe de teste inexistente no -Dtest= passa",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "problems.push(`classe de teste inexistente: ${classPattern}`);",
+            "replace": "",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M5",
+            "description": "Método de teste inexistente no -Dtest= passa",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "problems.push(`método de teste inexistente: ${classPattern}#${method}`);",
+            "replace": "",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M6",
+            "description": "Mutante cujo trecho saiu do código volta a ser conferido",
+            "area": "tools",
+            "file": "tools/repo-checks/check-test-names.mjs",
+            "find": "  return !text.replace(/\\r\\n/g, '\\n').includes(find.replace(/\\r\\n/g, '\\n'));",
+            "replace": "  return false;",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        },
+        {
+            "id": "M7",
+            "description": "O CI deixa de rodar o check de nomes de teste",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "        run: node tools/repo-checks/check-test-names.mjs libs\n",
+            "replace": "        run: node tools/repo-checks/check-test-names.mjs --help || true\n",
+            "command": ["node", "--test", "tools/repo-checks/ci-scripts.test.mjs"]
+        }
+    ]
+}
