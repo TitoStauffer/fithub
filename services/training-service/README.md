@@ -136,6 +136,11 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   da sequência (`nextDivision`, `nextDivisionLetter`), a marca de vencida (o aluno continua vendo e registrando) e a
   sessão aberta, se houver. Os itens trazem nome, mídia e atribuição do exercício e das alternativas, inclusive o
   exercício próprio do personal (BR-13): o aluno não usa as rotas de exercício do personal.
+- **De quem é a ficha** (DEV-0212): `professionalName` traz o nome de exibição do personal que publicou a ficha, para
+  o cartão da tela Hoje. Vem da projeção `professional` (migration V24), alimentada pelo `ProfissionalCadastrado`
+  (`account.professional-registered.v1`, fila `training.account-events`); o evento mais novo por `occurredAt` vence.
+  Ausente na ficha própria e para o profissional de quem o evento ainda não chegou (quem se cadastrou antes desta
+  entrega, porque o account-service só publica o evento no cadastro).
 - **Sessão** (`workout_session`, migration V10): `PUT /me/sessions/{sessionId}` com `planId` inicia o próximo treino; o id
   é gerado pelo app, então repetir não duplica. Uma sessão aberta por ficha (outra responde 409; índice único
   `ux_workout_session_open`). `POST /me/sessions/{sessionId}/finish` finaliza; finalizar de novo não muda nada.
@@ -267,7 +272,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 O consumidor dos eventos do client-service também recebe o `ContaExcluida` (`client.account-deleted.v1`) e aplica o
 [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md), na transação do consumo idempotente:
 
-- **Sai de vez:** sessões e séries registradas (com os comentários), recordes manuais, restrições de mobilidade, a ficha própria e as projeções do cliente e dos vínculos.
+- **Sai de vez:** sessões e séries registradas (com os comentários), recordes manuais, restrições de mobilidade, a ficha própria e as projeções do cliente e dos vínculos. Se a conta também é de profissional, o nome dele sai da projeção `professional` (DEV-0212).
 - **Fica:** as fichas dos personais, com todas as versões, com o id do cliente trocado por um id aleatório (o mesmo para todas
   as prescrições dessa pessoa).
 - **Lista de contas excluídas** (`deleted_account`): só o id e a data, com expurgo a cada

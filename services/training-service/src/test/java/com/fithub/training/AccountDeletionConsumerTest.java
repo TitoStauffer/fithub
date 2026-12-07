@@ -94,6 +94,10 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         jdbc.sql("insert into client (client_id, name, updated_at) values (:c, 'Ana Aluna', now())")
                 .param("c", client)
                 .update();
+        // A mesma conta também é de profissional (ADR-009): o nome dele está na projeção (DEV-0212).
+        jdbc.sql("insert into professional (professional_id, name, occurred_at) values (:c, 'Ana Aluna', now())")
+                .param("c", client)
+                .update();
         return new Seeded(client, personal, personalPlan, ownPlan);
     }
 
@@ -156,7 +160,8 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 count("select count(*) from mobility_restriction where client_id = :id", client),
                 count("select count(*) from workout_plan where client_id = :id", client),
                 count("select count(*) from client_link where client_id = :id", client),
-                count("select count(*) from client where client_id = :id", client));
+                count("select count(*) from client where client_id = :id", client),
+                count("select count(*) from professional where professional_id = :id", client));
     }
 
     private void publish(String eventId, UUID client) {
@@ -193,14 +198,14 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     void apagaTudoDoClienteEAsFichasDoPersonalFicamSemOIdDele() throws Exception {
         Seeded deleted = seed();
         Seeded other = seed();
-        assertThat(leftovers(deleted.client())).containsExactly(2, 2, 1, 1, 2, 1, 1);
+        assertThat(leftovers(deleted.client())).containsExactly(2, 2, 1, 1, 2, 1, 1, 1);
         String eventId = UUID.randomUUID().toString();
 
         publish(eventId, deleted.client());
         awaitProcessed(eventId);
 
         assertThat(leftovers(deleted.client())).containsOnly(0);
-        assertThat(leftovers(other.client())).containsExactly(2, 2, 1, 1, 2, 1, 1);
+        assertThat(leftovers(other.client())).containsExactly(2, 2, 1, 1, 2, 1, 1, 1);
         // A ficha do personal fica, com as versões, e o id do aluno trocado por outro que não é o de ninguém.
         UUID anonymous = jdbc.sql("select client_id from workout_plan where id = :id")
                 .param("id", deleted.personalPlan())

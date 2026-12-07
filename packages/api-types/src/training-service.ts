@@ -592,6 +592,8 @@ export interface components {
             openSessionId?: string;
             /** Format: uuid */
             planId?: string;
+            /** @description Nome de exibição do profissional que publicou a ficha (DEV-0212); ausente na ficha própria do aluno. */
+            professionalName?: string;
             /** Format: date */
             startsOn?: string;
             /** Format: int32 */

@@ -300,6 +300,12 @@ function WorkoutCard({
             <Text variant="subtitle" color="onAccent">
                 {plan.name}
             </Text>
+            {/* De quem é a ficha (DEV-0212); a própria do aluno não tem profissional. */}
+            {plan.professionalName ? (
+                <Text variant="secondary" color="onAccent">
+                    {`com ${plan.professionalName}`}
+                </Text>
+            ) : null}
             <Text variant="secondary" color="onAccent">
                 {exercises === 1 ? '1 exercício' : `${exercises} exercícios`}
             </Text>

@@ -185,6 +185,18 @@ describe('TodayScreen (DEV-0197)', () => {
         expect(await screen.findByText('1 exercício')).toBeOnTheScreen();
     });
 
+    it('a ficha do profissional diz de quem é (DEV-0212)', async () => {
+        const fromPersonal: ActivePlan = { ...PLAN, professionalName: 'Paula Personal' };
+        await renderToday(apis({ plans: [fromPersonal] }));
+        expect(await screen.findByText('com Paula Personal')).toBeOnTheScreen();
+    });
+
+    it('a ficha própria, sem profissional, não diz de quem é (DEV-0212)', async () => {
+        await renderToday(apis({ plans: [PLAN] }));
+        expect(await screen.findByText('Hipertrofia')).toBeOnTheScreen();
+        expect(screen.queryByText(/^com /)).not.toBeOnTheScreen();
+    });
+
     it('falha ao iniciar o treino avisa sem sair da tela', async () => {
         const user = userEvent.setup();
         const deps = apis();

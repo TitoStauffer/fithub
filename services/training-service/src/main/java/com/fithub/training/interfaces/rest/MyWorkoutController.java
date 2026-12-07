@@ -142,6 +142,12 @@ class MyWorkoutController {
             @Schema(description = "Sessão aberta nessa ficha, para continuar o treino; ausente se não houver.")
             UUID openSessionId,
 
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    description = "Nome de exibição do profissional que publicou a ficha (DEV-0212); ausente na ficha"
+                            + " própria do aluno.")
+            String professionalName,
+
             List<DivisionResponse> divisions) {
 
         static ActivePlanResponse of(ClientWorkouts.ActivePlan active) {
@@ -158,6 +164,7 @@ class MyWorkoutController {
                     active.nextDivision(),
                     divisions.get(active.nextDivision()).letter(),
                     active.openSession().map(WorkoutSession::id).orElse(null),
+                    active.professionalName().orElse(null),
                     IntStream.range(0, divisions.size())
                             .mapToObj(position -> new DivisionResponse(
                                     position,

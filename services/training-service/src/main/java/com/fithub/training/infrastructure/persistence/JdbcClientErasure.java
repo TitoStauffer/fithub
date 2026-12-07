@@ -51,6 +51,11 @@ class JdbcClientErasure implements ClientErasure {
         jdbc.sql("delete from client_entitlement where client_id = :c")
                 .param("c", clientId)
                 .update();
+        // A mesma conta pode ser de profissional (ADR-009): o nome dele sai da projeção (DEV-0212), e as fichas que
+        // ele publicou deixam de mostrar de quem são.
+        jdbc.sql("delete from professional where professional_id = :c")
+                .param("c", clientId)
+                .update();
         jdbc.sql("""
                         insert into deleted_account (client_id, deleted_at) values (:c, :at)
                         on conflict (client_id) do update set deleted_at = excluded.deleted_at
