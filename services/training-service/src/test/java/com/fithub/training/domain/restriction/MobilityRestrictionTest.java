@@ -22,7 +22,7 @@ class MobilityRestrictionTest {
     }
 
     @Test
-    void guardaADescricaoSemEspacosNasPontas() {
+    void keepsTheDescriptionTrimmed() {
         MobilityRestriction restriction =
                 MobilityRestriction.record(CLIENT, BodyRegion.KNEE, "  Dor ao agachar.  ", PERSONAL, NOW);
 
@@ -32,7 +32,7 @@ class MobilityRestrictionTest {
     }
 
     @Test
-    void exigeRegiaoEDescricaoDe1A500Caracteres() {
+    void requiresRegionAndADescriptionOf1To500Characters() {
         assertInvalid("region", () -> MobilityRestriction.record(CLIENT, null, "Dor.", PERSONAL, NOW));
         assertInvalid("description", () -> MobilityRestriction.record(CLIENT, BodyRegion.KNEE, " ", PERSONAL, NOW));
         assertInvalid("description", () -> MobilityRestriction.record(CLIENT, BodyRegion.KNEE, null, PERSONAL, NOW));

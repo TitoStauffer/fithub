@@ -113,7 +113,7 @@ do mesmo relógio (o do produtor dos eventos), e o teste cobre o evento posterio
     `deleted_account` seria descartado: o profissional com vínculo ativo e consentimento receberia 404, sem aviso.
   - **Correção:** `ClientErasure.deletedAtOrAfter(clientId, occurredAt)`, com `deleted_at >= :at`; o `deleted_at` é o
     `occurredAt` do `ContaExcluida`, do mesmo client-service.
-  - **Prevenção:** esta regra, o teste `vinculoDeContaQueVoltouDepoisDaExclusaoEProjetado` e os mutantes M4, M5, M9 e
+  - **Prevenção:** esta regra, o teste `aLinkOfAnAccountThatCameBackAfterDeletionIsProjected` e os mutantes M4, M5, M9 e
     M10 de `mutations/DEV-0165.json`.
 - **Revisão:** Code Review do PR #352, no SHA `1a67505` (LOW) — DEV-0174 (#317) · **PR:** #352
   - **Impacto:** a reaplicação depois de restaurar limpava pelo hash da lista o e-mail de todo convite da pessoa,

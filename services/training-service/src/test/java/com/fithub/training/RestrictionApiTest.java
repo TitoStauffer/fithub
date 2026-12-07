@@ -139,7 +139,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoAtivoTudoRespondeComoInexistente() throws Exception {
+    void withoutAnActiveLinkEverythingRespondsAsNonexistent() throws Exception {
         String knee = create("KNEE", "Dor no joelho.");
         UUID other = UUID.randomUUID();
         UUID ended = UUID.randomUUID();
@@ -167,7 +167,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void restricaoDeOutroAlunoRespondeComoInexistente() throws Exception {
+    void aRestrictionOfAnotherClientRespondsAsNonexistent() throws Exception {
         UUID otherClient = UUID.randomUUID();
         insertLink(personal, otherClient, "ACTIVE");
         String knee = create("KNEE", "Dor no joelho.");
@@ -187,7 +187,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void regiaoForaDaListaOuDescricaoForaDoTamanhoApontaOCampo() throws Exception {
+    void aRegionOutsideTheListOrADescriptionOutOfSizePointsToTheField() throws Exception {
         for (String[] invalid : new String[][] {
             {body("JOELHO", "Dor."), "region"},
             {body(null, "Dor."), "region"},
@@ -205,7 +205,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alunoLeSoAsPropriasRestricoes() throws Exception {
+    void aClientReadsOnlyTheirOwnRestrictions() throws Exception {
         create("KNEE", "Dor no joelho.");
         UUID otherClient = UUID.randomUUID();
         insertLink(personal, otherClient, "ACTIVE");
@@ -223,7 +223,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soOPapelDePersonalGerenciaRestricoes() throws Exception {
+    void onlyTheProfessionalRoleManagesRestrictions() throws Exception {
         mvc.perform(get(path()).header("Authorization", "Bearer conta-" + personal))
                 .andExpect(status().isForbidden());
         mvc.perform(get(path())).andExpect(status().isUnauthorized());
@@ -232,7 +232,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs da V7 recusam sem passar pelo domínio. */
     @Test
-    void bancoRecusaRegiaoForaDaListaEDescricaoEmBranco() {
+    void theDatabaseRejectsARegionOutsideTheListAndABlankDescription() {
         String insert = """
                 insert into mobility_restriction (id, client_id, region, description, recorded_by, created_at,
                     updated_at)

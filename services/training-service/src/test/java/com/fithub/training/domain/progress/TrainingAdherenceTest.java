@@ -25,7 +25,7 @@ class TrainingAdherenceTest {
     }
 
     @Test
-    void periodoPadraoSaoAsUltimas4SemanasEVaiAte26() {
+    void theDefaultPeriodIsTheLast4WeeksAndGoesUpTo26() {
         LocalDate today = LocalDate.of(2026, 11, 25);
         ProgressPeriod standard = ProgressPeriod.of(null, null, today);
         assertThat(standard.to()).isEqualTo(today);
@@ -39,7 +39,7 @@ class TrainingAdherenceTest {
     }
 
     @Test
-    void fichaAbcEsperaTresPorSemanaEContaOsFinalizados() {
+    void anAbcPlanExpectsThreePerWeekAndCountsTheFinishedOnes() {
         ProgressPeriod twoWeeks = new ProgressPeriod(MONDAY, MONDAY.plusDays(13));
         TrainingAdherence.Result result = TrainingAdherence.of(
                 twoWeeks,
@@ -57,7 +57,7 @@ class TrainingAdherenceTest {
     }
 
     @Test
-    void esperadoProporcionalAosDiasEmQueCadaFichaValeu() {
+    void expectedIsProportionalToTheDaysEachPlanWasInEffect() {
         ProgressPeriod week = new ProgressPeriod(MONDAY, MONDAY.plusDays(6));
         // Publicada na quinta: 4 dias da semana, 3 × 4 / 7 = 1,7.
         assertThat(TrainingAdherence.of(week, List.of(plan(MONDAY.plusDays(3), null, 3)), List.of())
@@ -82,7 +82,7 @@ class TrainingAdherenceTest {
     }
 
     @Test
-    void ultimaSemanaPodeSerMenorESemFichaNaoHaPercentual() {
+    void theLastWeekCanBeShorterAndWithoutAPlanThereIsNoPercentage() {
         ProgressPeriod tenDays = new ProgressPeriod(MONDAY, MONDAY.plusDays(9));
         TrainingAdherence.Result result =
                 TrainingAdherence.of(tenDays, List.of(plan(MONDAY, null, 3)), List.of(MONDAY.plusDays(9)));

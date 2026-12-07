@@ -194,7 +194,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void apagaTudoDoClienteEAsFichasDoPersonalFicamSemOIdDele() throws Exception {
+    void deletesAllClientDataAndTheProfessionalPlansLoseTheirId() throws Exception {
         Seeded deleted = seed();
         Seeded other = seed();
         assertThat(leftovers(deleted.client())).containsExactly(2, 2, 1, 1, 2, 1, 1);
@@ -226,7 +226,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void reentregaEOutroEventoDaMesmaContaNaoFalham() throws Exception {
+    void aRedeliveryAndAnotherEventFromTheSameAccountDoNotFail() throws Exception {
         Seeded deleted = seed();
         String first = UUID.randomUUID().toString();
         String second = UUID.randomUUID().toString();
@@ -242,7 +242,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoTiraDaListaSoQuemFoiExcluidoHaMaisDe30Dias() {
+    void thePurgeRemovesFromTheListOnlyThoseErasedMoreThan30DaysAgo() {
         Instant now = Instant.now();
         UUID old = insertDeleted(now.minus(Duration.ofDays(31)));
         UUID recent = insertDeleted(now.minus(Duration.ofDays(29)));

@@ -54,7 +54,7 @@ class ExerciseTest {
     }
 
     @Test
-    void guardaOsCamposSemEspacosNasPontasETrocaTextoEmBrancoPorVazio() {
+    void keepsTheFieldsTrimmedAndReplacesBlankTextWithEmpty() {
         Exercise exercise =
                 own("  Rosca direta  ", Set.of(MuscleGroup.BICEPS), "   ", " https://videos.example/rosca ");
 
@@ -64,7 +64,7 @@ class ExerciseTest {
     }
 
     @Test
-    void nomePrecisaTerDe2A120Caracteres() {
+    void theNameNeeds2To120Characters() {
         assertInvalid("name", () -> own("A", Set.of(MuscleGroup.BICEPS), null, null));
         assertInvalid("name", () -> own(null, Set.of(MuscleGroup.BICEPS), null, null));
         assertInvalid("name", () -> own("x".repeat(121), Set.of(MuscleGroup.BICEPS), null, null));
@@ -73,13 +73,13 @@ class ExerciseTest {
     }
 
     @Test
-    void exigeAoMenosUmGrupoMuscular() {
+    void requiresAtLeastOneMuscleGroup() {
         assertInvalid("muscleGroups", () -> own("Rosca direta", Set.of(), null, null));
         assertInvalid("muscleGroups", () -> own("Rosca direta", null, null, null));
     }
 
     @Test
-    void instrucoesTemAte4000Caracteres() {
+    void theInstructionsHaveUpTo4000Characters() {
         assertInvalid("instructions", () -> own("Rosca direta", Set.of(MuscleGroup.BICEPS), "x".repeat(4001), null));
         assertThat(own("Rosca direta", Set.of(MuscleGroup.BICEPS), "x".repeat(4000), null)
                         .instructions())
@@ -98,12 +98,12 @@ class ExerciseTest {
                 "videos.example/rosca",
                 "https://videos.example/com espaco"
             })
-    void midiaSoAceitaEnderecoHttpsComHost(String mediaUrl) {
+    void mediaOnlyAcceptsAnHttpsAddressWithHost(String mediaUrl) {
         assertInvalid("mediaUrl", () -> own("Rosca direta", Set.of(MuscleGroup.BICEPS), null, mediaUrl));
     }
 
     @Test
-    void midiaTemAte500Caracteres() {
+    void theMediaHasUpTo500Characters() {
         String base = "https://videos.example/";
         assertInvalid(
                 "mediaUrl",
@@ -114,7 +114,7 @@ class ExerciseTest {
     }
 
     @Test
-    void exercicioProprioTemDonoEODoCatalogoNaoTem() {
+    void anOwnExerciseHasAnOwnerAndACatalogOneHasNone() {
         assertInvalid("ownerId", () -> catalog(OWNER));
         assertInvalid(
                 "ownerId",
@@ -133,7 +133,7 @@ class ExerciseTest {
     }
 
     @Test
-    void catalogoEVisivelParaTodosEOProprioSoParaODono() {
+    void theCatalogIsVisibleToEveryoneAndAnOwnExerciseOnlyToItsOwner() {
         Exercise own = own("Rosca direta", Set.of(MuscleGroup.BICEPS), null, null);
 
         assertThat(catalog(null).visibleTo(UUID.randomUUID())).isTrue();
@@ -144,7 +144,7 @@ class ExerciseTest {
     }
 
     @Test
-    void atribuicaoExigeFonteIdLicencaEAutor() {
+    void theAttributionRequiresSourceIdLicenseAndAuthor() {
         assertInvalid("attribution.license", () -> new Attribution("wger", "192", " ", "wger.de contributors"));
         assertInvalid("attribution.author", () -> new Attribution("wger", "192", "CC-BY-SA 4.0", null));
         assertInvalid("attribution.source", () -> new Attribution("", "192", "CC-BY-SA 4.0", "autor"));
@@ -168,7 +168,7 @@ class ExerciseTest {
 
     /** DEV-0054, ADR-010: a mídia importada só entra com o crédito dela, e o crédito só existe com a mídia. */
     @Test
-    void midiaImportadaPrecisaDoCreditoDelaESoExisteComOLink() {
+    void importedMediaNeedsItsCreditAndOnlyExistsWithTheLink() {
         Attribution textOnly = new Attribution("wger", "192", "CC-BY-SA 3", "wger.de");
         Attribution withMedia = new Attribution("wger", "192", "CC-BY-SA 3", "wger.de", "CC-BY-SA 4", "Everkinetic");
 
@@ -189,7 +189,7 @@ class ExerciseTest {
 
     /** DEV-0056: só o dono edita e arquiva; o catálogo não é de ninguém e não se arquiva. */
     @Test
-    void soODonoAlteraEOCatalogoNaoEDeNinguem() {
+    void onlyTheOwnerChangesAndTheCatalogBelongsToNobody() {
         Exercise own = own("Rosca direta", Set.of(MuscleGroup.BICEPS), null, null);
 
         assertThat(own.ownedBy(OWNER)).isTrue();
@@ -200,7 +200,7 @@ class ExerciseTest {
     }
 
     @Test
-    void arquivadoNaoMudaMaisEArquivarDeNovoMantemAData() {
+    void anArchivedExerciseNoLongerChangesAndArchivingAgainKeepsTheDate() {
         Exercise own = own("Rosca direta", Set.of(MuscleGroup.BICEPS), null, null);
         Instant later = NOW.plusSeconds(3600);
 
@@ -220,7 +220,7 @@ class ExerciseTest {
     }
 
     @Test
-    void soExercicioProprioPodeSerArquivado() {
+    void onlyAnOwnExerciseCanBeArchived() {
         assertInvalid(
                 "archivedAt",
                 () -> new Exercise(

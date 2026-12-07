@@ -154,7 +154,7 @@ class PlanAlertsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void agachamentoComRestricaoDeJoelhoAlertaESalvaEPublicaMesmoAssim() throws Exception {
+    void aSquatWithAKneeRestrictionAlertsAndStillSavesAndPublishes() throws Exception {
         String knee = restrict("KNEE", "Condromalácia patelar.");
 
         mvc.perform(post("/clients/" + client + "/plans")
@@ -181,7 +181,7 @@ class PlanAlertsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exercicioSemRelacaoNaoAlertaEAlternativaComRegiaoAlerta() throws Exception {
+    void anUnrelatedExerciseDoesNotAlertAndAnAlternativeWithTheRegionDoes() throws Exception {
         restrict("ANKLE_FOOT", "Entorse recente no tornozelo.");
 
         String planId = createPlan(item(bench, calfRaise));
@@ -208,7 +208,7 @@ class PlanAlertsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoOAutorLeAFichaSemAsRestricoesDoAluno() throws Exception {
+    void withoutALinkTheAuthorReadsThePlanWithoutTheClientRestrictions() throws Exception {
         restrict("KNEE", "Dor no joelho.");
         String planId = createPlan(item(squat));
         jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where professional_id = :personal")

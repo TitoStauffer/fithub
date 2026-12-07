@@ -223,7 +223,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void confirmarOPrescritoRegistraEORepetidoNaoDuplica() throws Exception {
+    void confirmingThePrescribedSetRecordsItAndARepeatDoesNotDuplicate() throws Exception {
         UUID session = startSession(publishedPlan());
         UUID setId = UUID.randomUUID();
 
@@ -262,7 +262,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void seriesFicamNaVersaoDaSessaoEOProximoTreinoUsaANova() throws Exception {
+    void setsStayInTheSessionVersionAndTheNextWorkoutUsesTheNewOne() throws Exception {
         String planId = publishedPlan();
         UUID first = startSession(planId);
         record(first, UUID.randomUUID(), set(0, 1, "40", 10));
@@ -291,7 +291,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void corrigirEApagarSoNoMesmoDia() throws Exception {
+    void correctingAndDeletingOnlyOnTheSameDay() throws Exception {
         UUID session = startSession(publishedPlan());
         UUID kept = UUID.randomUUID();
         UUID removed = UUID.randomUUID();
@@ -320,7 +320,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void preenchimentoTrazAsSeriesDoUltimoTreinoComOExercicio() throws Exception {
+    void prefillBringsTheSetsOfTheLastWorkoutWithTheExercise() throws Exception {
         String planId = publishedPlan();
         UUID first = startSession(planId);
         record(first, UUID.randomUUID(), set(0, 1, "40", 10));
@@ -339,7 +339,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void serieForaDasRegrasOuForaDoTreinoApontaOCampo() throws Exception {
+    void aSetOutsideTheRulesOrOutsideTheWorkoutPointsToTheField() throws Exception {
         UUID session = startSession(publishedPlan());
 
         for (String[] invalid : new String[][] {
@@ -359,7 +359,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void sessaoDeOutroAlunoRespondeComoInexistente() throws Exception {
+    void aSessionOfAnotherClientRespondsAsNonexistent() throws Exception {
         String planId = publishedPlan();
         UUID session = startSession(planId);
         UUID setId = UUID.randomUUID();
@@ -380,7 +380,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** Code Review do PR #249: o mesmo id não muda a série de item nem de número. */
     @Test
-    void corrigirPeloMesmoIdNaoMudaASerieDeExercicioNemDeNumero() throws Exception {
+    void correctingByTheSameIdDoesNotMoveTheSetToAnotherExerciseOrNumber() throws Exception {
         UUID session = startSession(twoItemPlan(client));
         UUID setId = UUID.randomUUID();
         record(session, setId, set(0, 1, "40", 10));
@@ -402,7 +402,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** Code Review do PR #249: o id de uma série de outro treino (do próprio aluno ou de outro) não a altera. */
     @Test
-    void serieDeOutroTreinoNaoECorrigidaNemApagadaPeloId() throws Exception {
+    void aSetOfAnotherWorkoutIsNeitherCorrectedNorDeletedById() throws Exception {
         String planId = twoItemPlan(client);
         UUID mine = startSession(planId);
         UUID setId = UUID.randomUUID();
@@ -434,7 +434,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** O upsert não toca série de outra sessão, mesmo se a leitura da aplicação for driblada (concorrência). */
     @Test
-    void gravacaoNoBancoNaoSobrescreveSerieDeOutraSessao() throws Exception {
+    void aWriteInTheDatabaseDoesNotOverwriteASetOfAnotherSession() throws Exception {
         String planId = twoItemPlan(client);
         UUID first = startSession(planId);
         UUID setId = UUID.randomUUID();
@@ -479,7 +479,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** DEV-0067: a série registra a alternativa prevista, e o pré-preenchimento usa o exercício realmente feito. */
     @Test
-    void serieComAlternativaPrevistaEPreenchimentoDoExercicioFeito() throws Exception {
+    void aSetWithAPlannedAlternativeAndPrefillOfTheExerciseDone() throws Exception {
         String planId = planWithAlternative();
         UUID first = startSession(planId);
         UUID other = saveExercise("Cadeira extensora");
@@ -511,7 +511,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** DEV-0067: comentário e sensação do treino, no prazo da correção. */
     @Test
-    void comentarioESensacaoDoTreino() throws Exception {
+    void theWorkoutCommentAndFeeling() throws Exception {
         UUID session = startSession(publishedPlan());
 
         mvc.perform(put("/me/sessions/" + session + "/feedback")
@@ -564,7 +564,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
      * da finalização não reabre o treino nem troca o comentário gravado.
      */
     @Test
-    void gravacaoDaSessaoDesatualizadaNaoReabreONemApagaOComentario() throws Exception {
+    void savingAStaleSessionNeitherReopensItNorErasesTheComment() throws Exception {
         UUID session = startSession(publishedPlan());
         mvc.perform(put("/me/sessions/" + session + "/feedback")
                         .header("Authorization", clientToken())
@@ -586,7 +586,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs e a unicidade da V11 recusam sem passar pelo domínio. */
     @Test
-    void bancoRecusaCargaRepeticoesSerieItemELugarRepetido() throws Exception {
+    void theDatabaseRejectsLoadRepsSetItemAndARepeatedPosition() throws Exception {
         UUID session = startSession(publishedPlan());
         String insert = """
                 insert into workout_set (id, session_id, item_position, set_number, exercise_id, load_kg, reps,
@@ -633,7 +633,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void recordesDasSeriesEDoLancamentoManual() throws Exception {
+    void recordsFromTheSetsAndFromTheManualEntry() throws Exception {
         UUID session = startSession(publishedPlan());
         UUID heaviest = UUID.randomUUID();
         record(session, heaviest, set(0, 1, "100", 1));
@@ -678,7 +678,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void recordeSoComMaisDe12RepeticoesNaoTem1rm() throws Exception {
+    void aRecordWithMoreThan12RepsHasNoOneRm() throws Exception {
         UUID session = startSession(publishedPlan());
         record(session, UUID.randomUUID(), set(0, 1, "50", 15));
 
@@ -688,7 +688,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void lancamentoManualForaDasRegrasEDeOutroAluno() throws Exception {
+    void aManualEntryOutsideTheRulesAndOfAnotherClient() throws Exception {
         mvc.perform(post("/me/records")
                         .header("Authorization", clientToken())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -718,7 +718,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalVinculadoLeOsRecordesDoAluno() throws Exception {
+    void aLinkedProfessionalReadsTheClientRecords() throws Exception {
         mvc.perform(post("/me/records")
                         .header("Authorization", clientToken())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -775,7 +775,7 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRecordeManualForaDasRegras() {
+    void theDatabaseRejectsAManualRecordOutsideTheRules() {
         record Row(String load, int reps, String constraint) {}
         for (Row row : new Row[] {
             new Row("0", 1, "ck_manual_record_load"),

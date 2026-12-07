@@ -16,7 +16,7 @@ class ExerciseSearchTest {
     }
 
     @Test
-    void tamanhoVaiDe1A50EPaginaComecaEm0() {
+    void sizeGoesFrom1To50AndPageStartsAt0() {
         assertThat(new ExerciseSearch(null, null, null, 0, 1).size()).isEqualTo(1);
         assertThat(new ExerciseSearch(null, null, null, 3, ExerciseSearch.MAX_SIZE).size())
                 .isEqualTo(50);
@@ -26,7 +26,7 @@ class ExerciseSearchTest {
     }
 
     @Test
-    void nomeEmBrancoNaoFiltraENomeLongoDemaisERecusado() {
+    void aBlankNameDoesNotFilterAndATooLongNameIsRejected() {
         assertThat(new ExerciseSearch("  ", null, null, 0, 20).name()).isNull();
         assertThat(new ExerciseSearch(" supino ", null, null, 0, 20).name()).isEqualTo("supino");
         assertInvalid("name", () -> new ExerciseSearch("a".repeat(121), null, null, 0, 20));

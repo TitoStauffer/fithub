@@ -143,7 +143,7 @@ class TrainingExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exportaAsFichasQueOClienteVeAsSessoesOsRecordesEAsRestricoes() throws Exception {
+    void exportsThePlansTheClientSeesTheSessionsTheRecordsAndTheRestrictions() throws Exception {
         UUID client = seed("cansado");
         seed("de outra pessoa");
 
@@ -164,7 +164,7 @@ class TrainingExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaSemNadaExportaListasVazias() throws Exception {
+    void anAccountWithNothingExportsEmptyLists() throws Exception {
         mvc.perform(get("/me/export").header("Authorization", "Bearer conta-" + UUID.randomUUID()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plans.length()").value(0))
@@ -174,7 +174,7 @@ class TrainingExportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semTokenOuSemOPapelDeClienteNaoExporta() throws Exception {
+    void withoutTokenOrWithoutTheClientRoleDoesNotExport() throws Exception {
         mvc.perform(get("/me/export")).andExpect(status().isUnauthorized());
         mvc.perform(get("/me/export").header("Authorization", "Bearer sempapel-" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());

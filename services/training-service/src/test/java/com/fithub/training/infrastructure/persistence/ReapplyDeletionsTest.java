@@ -69,7 +69,7 @@ class ReapplyDeletionsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void oExpurgoReapagaODadoDeQuemEstaNaListaSemMudarADataNemTocarNosOutros() {
+    void thePurgeErasesTheDataOfThoseOnTheListAgainWithoutChangingTheDateOrTouchingOthers() {
         UUID deleted = client();
         UUID other = client();
         Instant deletedAt = Instant.now().minusSeconds(86_400);
@@ -97,7 +97,7 @@ class ReapplyDeletionsTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semRestauracaoODadoDeUmIdDaListaFica() throws Exception {
+    void withoutARestoreTheDataOfAnIdOnTheListStays() throws Exception {
         // Quem também é profissional pode recriar o perfil de cliente depois de excluir a conta de cliente: sem
         // marcador de restauração, a reaplicação não toca nesse dado novo (Code Review do PR #316).
         jdbc.sql("delete from restore_pending").update();

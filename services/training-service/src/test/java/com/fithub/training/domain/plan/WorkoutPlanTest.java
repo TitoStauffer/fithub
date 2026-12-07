@@ -40,7 +40,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void divisoesRecebemALetraDaPosicaoEONomeOpcional() {
+    void splitsGetTheLetterOfTheirPositionAndAnOptionalName() {
         WorkoutPlan plan = draft(Arrays.asList("Peito", null, "  ", " Pernas "));
 
         assertThat(plan.current().divisions())
@@ -55,7 +55,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void limitesDoNomeDaValidadeEDasDivisoes() {
+    void limitsOfTheNameTheValidityAndTheSplits() {
         List<PlanVersion.DivisionDraft> one = named(List.of("A"));
         assertInvalid("name", () -> WorkoutPlan.newDraft(CLIENT, PERSONAL, "a", START, 8, one, NOW));
         assertInvalid("name", () -> WorkoutPlan.newDraft(CLIENT, PERSONAL, "a".repeat(81), START, 8, one, NOW));
@@ -73,7 +73,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void rascunhoEditaNaMesmaVersaoEPublicadaNaoEditaNemPublicaDeNovo() {
+    void aDraftEditsInTheSameVersionAndAPublishedPlanNeitherEditsNorPublishesAgain() {
         WorkoutPlan plan = draft(List.of("A", "B"));
         Instant later = NOW.plusSeconds(60);
 
@@ -96,7 +96,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void soOAutorEDonoDaFicha() {
+    void onlyTheAuthorOwnsThePlan() {
         WorkoutPlan plan = draft(List.of("A"));
 
         assertThat(plan.authoredBy(PERSONAL)).isTrue();
@@ -105,7 +105,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void publicarExigeAoMenosUmExercicioEmCadaDivisao() {
+    void publishingRequiresAtLeastOneExerciseInEachSplit() {
         WorkoutPlan plan = WorkoutPlan.newDraft(
                 CLIENT,
                 PERSONAL,
@@ -124,7 +124,7 @@ class WorkoutPlanTest {
 
     /** DEV-0061: a publicada ganha a versão seguinte; a base desatualizada e a substituída não editam. */
     @Test
-    void editarAPublicadaCriaAVersaoSeguinte() {
+    void editingThePublishedPlanCreatesTheNextVersion() {
         WorkoutPlan published = WorkoutPlan.newDraft(
                         CLIENT, PERSONAL, "Hipertrofia", START, 8, List.of(withExercise("A")), NOW)
                 .publish(NOW);
@@ -159,7 +159,7 @@ class WorkoutPlanTest {
     }
 
     @Test
-    void fichaPropriaNaoTemPersonalESoODonoAMexe() {
+    void anOwnPlanHasNoProfessionalAndOnlyTheOwnerChangesIt() {
         WorkoutPlan own = WorkoutPlan.newOwnDraft(CLIENT, "Minha", START, 4, List.of(withExercise("Pernas")), NOW);
         WorkoutPlan fromPersonal = draft(List.of("Pernas"));
 

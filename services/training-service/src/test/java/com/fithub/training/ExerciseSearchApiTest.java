@@ -115,7 +115,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void nomeIgnoraMaiusculasEAcentos() throws Exception {
+    void theNameIgnoresCaseAndAccents() throws Exception {
         catalog("Extensão de Tríceps " + tag, MuscleGroup.TRICEPS, Equipment.CABLE);
 
         mvc.perform(search(personal(), "name=EXTENSAO DE TRICEPS " + tag))
@@ -127,7 +127,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void filtrosSeCombinamComONomeEOResultadoVemPorNome() throws Exception {
+    void filtersCombineWithTheNameAndTheResultIsOrderedByName() throws Exception {
         catalog(tag + " Supino", MuscleGroup.CHEST, Equipment.BARBELL);
         catalog(tag + " Crucifixo", MuscleGroup.CHEST, Equipment.DUMBBELL);
         catalog(tag + " Remada", MuscleGroup.BACK, Equipment.BARBELL);
@@ -146,7 +146,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void proprioDeOutroPersonalNuncaAparece() throws Exception {
+    void anotherProfessionalOwnExerciseNeverAppears() throws Exception {
         UUID me = UUID.randomUUID();
         catalog(tag + " Comum", MuscleGroup.CHEST, Equipment.BARBELL);
         save(tag + " Meu", me, Set.of(MuscleGroup.CHEST), Equipment.BARBELL);
@@ -163,7 +163,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void paginaTrazOTotalEOTamanhoPadrao() throws Exception {
+    void thePageBringsTheTotalAndTheDefaultSize() throws Exception {
         for (String name : List.of("A", "B", "C")) {
             catalog(tag + " " + name, MuscleGroup.ABS, Equipment.BODYWEIGHT);
         }
@@ -183,7 +183,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void curingaDoLikeNoNomeBuscadoEhTextoLiteral() throws Exception {
+    void aLikeWildcardInTheSearchedNameIsLiteralText() throws Exception {
         catalog(tag + " 100% esforço", MuscleGroup.ABS, Equipment.BODYWEIGHT);
 
         // `_` e `%` não viram curinga: "<tag>_" não acha "<tag> " nem nada mais.
@@ -196,7 +196,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void filtroInvalidoRespondeBadRequestComOCampo() throws Exception {
+    void anInvalidFilterRespondsBadRequestWithTheField() throws Exception {
         for (String[] query : new String[][] {
             {"muscleGroup=PESCOCO", "muscleGroup"},
             {"equipment=trampolim", "equipment"},
@@ -214,7 +214,7 @@ class ExerciseSearchApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alunoBuscaSoNoCatalogoENutricionistaNaoBusca() throws Exception {
+    void aClientSearchesOnlyTheCatalogAndANutritionistCannotSearch() throws Exception {
         catalog(tag + " Comum", MuscleGroup.CHEST, Equipment.BARBELL);
         save(tag + " Do personal", UUID.randomUUID(), Set.of(MuscleGroup.CHEST), Equipment.BARBELL);
 
