@@ -2223,7 +2223,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou o período começa antes dos 90 dias do grátis. */
             403: {
                 headers: {
                     [name: string]: unknown;

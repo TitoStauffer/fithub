@@ -5,6 +5,7 @@ import com.fithub.commons.messaging.ProcessedEvents;
 import com.fithub.nutrition.application.EraseDeletedClient;
 import com.fithub.nutrition.application.ProjectClientEvents;
 import com.fithub.nutrition.domain.access.ClientDirectory;
+import com.fithub.nutrition.domain.access.ClientEntitlement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -24,7 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Consumidor dos eventos do client-service (DEV-0151): {@code VinculoAtivado}, {@code VinculoEncerrado} e
- * {@code ClienteAtualizado}, e o {@code ContaExcluida} (DEV-0163), que apaga o cliente. Os eventos do mesmo cliente
+ * {@code ClienteAtualizado}, o {@code ContaExcluida} (DEV-0163), que apaga o cliente, e o
+ * {@code DireitoDoClienteAlterado} (DEV-0292), o plano do cliente. Os eventos do mesmo cliente
  * chegam na ordem do outbox (publicador único): o {@code VinculoEncerrado} da exclusão vem antes do
  * {@code ContaExcluida}. Fila durável própria, consumo idempotente pela {@code java-commons} e fila de
  * mensagens mortas para payload fora do contrato ou falha depois das tentativas. Nada do payload vai para log.
@@ -38,6 +40,7 @@ class ClientEventsListener {
     static final String LINK_RENEWED = "client.link-renewed.v1";
     static final String CLIENT_UPDATED = "client.client-updated.v1";
     static final String ACCOUNT_DELETED = "client.account-deleted.v1";
+    static final String ENTITLEMENT_CHANGED = "client.entitlement-changed.v1";
     static final String QUEUE = "nutrition.client-events";
     static final String DEAD_LETTER_QUEUE = QUEUE + ".dlq";
 
@@ -75,6 +78,10 @@ class ClientEventsListener {
     /** ContaExcluida v1. */
     record AccountDeleted(UUID clientId, Instant occurredAt) {}
 
+    /** DireitoDoClienteAlterado v1 (DEV-0233); o {@code linked} é obrigatório no contrato, e o plano sai das datas. */
+    record EntitlementChanged(
+            UUID clientId, Boolean linked, LocalDate linkedUntil, Instant plusUntil, Instant occurredAt) {}
+
     @Bean
     Declarables clientEventsTopology(FithubMessagingProperties messaging) {
         TopicExchange exchange = messaging.sourceExchange(EXCHANGE);
@@ -87,6 +94,7 @@ class ClientEventsListener {
         Binding renewed = BindingBuilder.bind(queue).to(exchange).with(LINK_RENEWED);
         Binding updated = BindingBuilder.bind(queue).to(exchange).with(CLIENT_UPDATED);
         Binding deleted = BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DELETED);
+        Binding entitlement = BindingBuilder.bind(queue).to(exchange).with(ENTITLEMENT_CHANGED);
         return new Declarables(
                 exchange,
                 queue,
@@ -95,7 +103,8 @@ class ClientEventsListener {
                 ended,
                 renewed,
                 updated,
-                deleted);
+                deleted,
+                entitlement);
     }
 
     @RabbitListener(queues = QUEUE)
@@ -143,6 +152,13 @@ class ClientEventsListener {
                 AccountDeleted event = parseDeleted(message);
                 yield () -> eraseDeletedClient.accountDeleted(event.clientId(), event.occurredAt());
             }
+            case ENTITLEMENT_CHANGED -> {
+                EntitlementChanged event = parseEntitlement(message);
+                yield () -> projectClientEvents.entitlementChanged(
+                        event.clientId(),
+                        new ClientEntitlement(event.linkedUntil(), event.plusUntil()),
+                        event.occurredAt());
+            }
             default -> throw new AmqpRejectAndDontRequeueException("Routing key fora do que esta fila consome.");
         };
         processedEvents.processOnce(QUEUE, message, handler);
@@ -173,6 +189,14 @@ class ClientEventsListener {
         AccountDeleted event = read(message, AccountDeleted.class);
         if (event.clientId() == null || event.occurredAt() == null) {
             throw new AmqpRejectAndDontRequeueException("ContaExcluida fora do contrato.");
+        }
+        return event;
+    }
+
+    private EntitlementChanged parseEntitlement(Message message) {
+        EntitlementChanged event = read(message, EntitlementChanged.class);
+        if (event.clientId() == null || event.linked() == null || event.occurredAt() == null) {
+            throw new AmqpRejectAndDontRequeueException("DireitoDoClienteAlterado fora do contrato.");
         }
         return event;
     }
