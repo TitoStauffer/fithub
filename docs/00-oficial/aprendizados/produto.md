@@ -44,3 +44,13 @@ aparecer.
   - **Prevenção:** vale para os textos legais como para o PRD: ao mudar uma seção, ler o documento inteiro procurando o
     mesmo assunto (aqui, "registro" e "conselho"). Um fato novo num texto público (operador, local dos dados) é
     registrado antes na fonte oficial.
+- **Revisão:** Code Review do PR #576, no SHA `c8c4345` (MEDIUM: CHANGES_REQUESTED; dois LOW) — DEV-0238 (#440) · **PR:** #576
+  - **Impacto:** a exceção nova (as fotos de quem está no grátis e sem entrar há 6 meses saem) entrou no FR-62 e no
+    ADR-012, mas a BR-16 ("nunca o acesso nem a exportação do que já é dele"), a tabela do grátis da seção 9.2 ("fotos:
+    todo o histórico, sempre") e os termos de uso continuavam prometendo o contrário. A implementação teria de escolher
+    qual leitura vale, num tema de acesso do titular aos próprios dados.
+  - **Correção:** a BR-16, a BR-06, a jornada 8.4, as duas linhas da tabela e o §5 dos termos (v3) citam a exceção; o
+    README legal mostra a v3 dos dois textos; a DEV-0297, de tamanho G, virou três issues M (DEV-0297 a DEV-0299).
+  - **Prevenção:** regra que cria uma exceção procura as promessas absolutas sobre o mesmo dado ("sempre", "nunca",
+    "todo o histórico", "qualquer plano") no PRD e nos textos legais antes do PR; cada uma ganha a exceção ou a razão de
+    não precisar.

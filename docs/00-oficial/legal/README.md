@@ -1,15 +1,15 @@
 # Documentos legais
 
 **Status:** rascunho para revisão jurídica (DEV-0103)
-**Última revisão:** 07/12/2026 (DEV-0294: planos de 30/11, hospedagem e meio de pagamento)
+**Última revisão:** 07/12/2026 (DEV-0238: fotos de quem está no grátis; antes, DEV-0294: planos de 30/11, hospedagem e meio de pagamento)
 
 Textos que a pessoa usuária lê e aceita. Cada documento tem uma versão. Mudar o texto exige uma versão nova, e a
 versão anterior continua no histórico do git, como prova do que foi aceito.
 
 | Documento | Versão | Quem aceita | Onde a versão fica registrada |
 |---|---|---|---|
-| [Termos de uso](termos-de-uso.md) | v2 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
-| [Política de privacidade](politica-de-privacidade.md) | v2 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
+| [Termos de uso](termos-de-uso.md) | v3 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
+| [Política de privacidade](politica-de-privacidade.md) | v3 | Todos, no cadastro | Ainda não registrada (lançamento, E13) |
 | [Termo de consentimento do vínculo](termo-de-consentimento.md) | v4 | Cliente, ao aceitar cada convite, e de novo no vínculo quando a versão muda | `consent` do client-service, com data, escopo e versão (DEV-0036, DEV-0160, DEV-0242, DEV-0228, NFR-01) |
 | [Termo do perfil de saúde](termo-perfil-de-saude.md) | v1 | Cliente, na primeira vez que preenche o perfil de saúde | `health_consent` do client-service, com a versão e o momento (DEV-0179) |
 

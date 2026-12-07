@@ -225,7 +225,7 @@ Profissional perde acesso aos dados novos e aos compartilhados do cliente (BR-05
    ↓
 Profissional mantém apenas o que ele prescreveu (registro do trabalho)
    ↓
-Cliente mantém todo o histórico e ganha 30 dias de Plus
+Cliente mantém todo o histórico (no grátis, as fotos seguem a BR-16) e ganha 30 dias de Plus
 ```
 
 ### 8.5 Troca de profissional
@@ -306,17 +306,18 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Registrar treino e peso | Sim | Sim |
 | Ficha própria | 1 ficha | Ilimitadas no Plus; com personal ativo, só para consulta (DEV-0256) |
 | Gráficos e análises de evolução | Últimos 90 dias | Todo o período |
-| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre | Todo o histórico, sempre |
+| Lista dos registros (treinos, peso, medidas, fotos e prescrições recebidas) | Todo o histórico, sempre; as fotos saem depois de 6 meses sem entrar no app, com aviso (BR-16) | Todo o histórico, sempre |
 | Recordes | Automáticos | Automáticos e manuais |
 | Medidas e % de gordura online | Não | Sim |
 | Envio de fotos de evolução | Não | Sim |
 | Registro de refeições | Não | Sim: no plano da nutricionista vinculada ou, sem vínculo, no último plano recebido (só no Plus) |
-| Ver o que já recebeu e exportar os próprios dados | Sempre | Sempre |
+| Ver o que já recebeu e exportar os próprios dados | Sempre (as fotos, até a exclusão da BR-16) | Sempre |
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
   qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
-  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. Por quanto
-  tempo ficam as fotos de quem está no grátis e sem login é a QUESTÃO-11.
+  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. A exceção são as
+  fotos de quem está no grátis e não entra no app há 6 meses, apagadas com aviso 30 dias antes (QUESTÃO-11,
+  ADR-012).
 
 ### 9.3 Perfil do cliente (dono: cliente)
 - **FR-07** — O cliente mantém seu perfil: nome, data de nascimento, gênero,
@@ -497,7 +498,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   perde acesso imediato a qualquer dado novo do cliente e aos dados compartilhados. Ele mantém apenas
   as prescrições que ele mesmo criou.
 - **BR-06** — O cliente mantém todo o histórico após o fim de qualquer vínculo,
-  incluindo as prescrições recebidas (somente leitura).
+  incluindo as prescrições recebidas (somente leitura). No grátis, as fotos seguem
+  a exceção da BR-16.
 - **BR-07** — Máximo de 1 personal e 1 nutricionista ativos por cliente.
   Para trocar, o vínculo atual é encerrado, no mesmo passo do aceite do novo
   (FR-13).
@@ -520,7 +522,10 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   ou mais (QUESTÃO-05).
 - **BR-16** — O plano do cliente limita o que ele cria de novo e as análises,
   nunca o acesso nem a exportação do que já é dele (FR-62). A lista completa dos
-  registros fica visível em qualquer plano.
+  registros fica visível em qualquer plano. A única exceção são as fotos (de
+  evolução e do prato) de quem está no grátis e não entra no app há 6 meses: elas
+  são apagadas, com aviso por e-mail 30 dias antes e o link para exportar
+  (ADR-012, item 7; DEV-0238).
 
 ---
 
@@ -830,5 +835,7 @@ Então um novo recorde de supino é registrado
 - ~~**QUESTÃO-10**~~ — **Decidida pelo Tito em 26/11/2026:** o cliente aparece
   como inativo depois de 7 dias sem registro, e o profissional ajusta de 1 a 60
   dias na tela.
-- **QUESTÃO-11** — Por quanto tempo ficam as fotos de quem está no plano grátis
-  e não entra no app? A decisão vai para o ADR-012, com aviso antes de apagar.
+- ~~**QUESTÃO-11**~~ — **Decidida pelo Tito em 07/12/2026 (DEV-0238):** as fotos
+  de evolução e do prato de quem está no grátis e não entra no app há 6 meses são
+  apagadas, com aviso por e-mail 30 dias antes e o link para exportar; só as fotos
+  saem (ADR-012, item 7).

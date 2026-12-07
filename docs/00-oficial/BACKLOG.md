@@ -332,6 +332,9 @@ deste épico, porque o lançamento já cobra pelos planos novos.
 | DEV-0236 | Cliente Plus: assinatura pela web com o Asaas e 30 dias de Plus ao fim do vínculo | M | DEV-0233, DEV-0100 |
 | DEV-0237 | App: o que é Plus e os estados de limite, sem preço nem link de pagamento | M | DEV-0233 |
 | DEV-0238 | **Decisão:** retenção das fotos de quem não paga (QUESTÃO-11, ADR-012) | P | DEV-0107 |
+| DEV-0297 | client-service: registro do último acesso do cliente (expurgo das fotos do grátis, ADR-012 item 7) | M | DEV-0238 |
+| DEV-0298 | Aviso e expurgo das fotos de evolução de quem está no grátis e sem entrar há 6 meses, com o evento ao nutrition | M | DEV-0297, DEV-0233, DEV-0244 |
+| DEV-0299 | nutrition: apagar as fotos do prato no expurgo do grátis | M | DEV-0298 |
 
 As issues nascem em Backlog e passam pela Definition of Ready antes de começar.
 

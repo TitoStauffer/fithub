@@ -2,7 +2,7 @@
 
 - **Status:** aceita (decisão do Agent na ausência do Tito, para revisão)
 - **Data:** 25/11/2026
-- **Tarefa:** DEV-0107 (#99), QUESTÃO-06
+- **Tarefa:** DEV-0107 (#99), QUESTÃO-06; item 7 pela DEV-0238 (#440), QUESTÃO-11, decisão do Tito em 07/12/2026
 
 ## Contexto
 
@@ -55,8 +55,15 @@ DEV-0105), e cada serviço trata o que tem.
    - guardada por 6 meses e depois apagada;
    - a exclusão da conta não apaga a auditoria antes do prazo: ela guarda só ids, a ação e a data, nunca o conteúdo,
      e serve para apurar um acesso indevido. **[revisão jurídica: confirmar a guarda depois da exclusão nesta base]**
-7. **Fora desta decisão:**
-   - **conta parada:** sem expurgo automático no MVP;
+7. **Fotos de quem está no grátis e não entra no app** (DEV-0238, decisão do Tito em 07/12/2026):
+   - quem está no grátis (sem Plus nem vínculo ativo) e não entra no app há **6 meses** tem as fotos apagadas: as de
+     evolução (client-service) e as do prato (nutrition-service), inclusive os objetos no bucket;
+   - **30 dias antes**, um e-mail avisa e traz o link para exportar os dados (FR-62);
+   - entrar no app, assinar o Plus ou aceitar um vínculo antes do prazo cancela a exclusão;
+   - **só as fotos saem:** perfil, avaliações, treinos, refeições e o resto da conta continuam. As fotos são o dado
+     mais sensível e o que mais custa guardar, e o grátis já não envia foto nova (PRD, seção 9.2).
+8. **Fora desta decisão:**
+   - **conta parada:** fora as fotos do item 7, sem expurgo automático no MVP;
    - **conta que também é de profissional:** a exclusão pelo profissional fica fora do MVP. A DEV-0105 define como a
      exclusão do lado cliente trata a conta que também tem cadastro de profissional.
 
@@ -67,6 +74,10 @@ DEV-0105), e cada serviço trata o que tem.
 - **Carência de 30 dias para desistir:** rejeitada no MVP. Exige estado intermediário em todos os serviços e um
   expurgo agendado; a exclusão é rara e o cliente confirma antes (DEV-0105).
 - **Apagar também as prescrições:** rejeitada. O BR-05 diz que elas são do profissional que as criou.
+- **Manter as fotos de quem está no grátis para sempre:** rejeitada pelo Tito em 07/12/2026. Guarda sem prazo o dado
+  mais sensível de quem talvez nem use mais o app.
+- **Apagar a conta inteira de quem está parado:** rejeitada. As fotos bastam, e o resto (treinos, avaliações) é o
+  histórico que o cliente traz ao voltar (BR-06).
 - **Apagar a auditoria junto com a conta:** rejeitada. O registro serve para apurar acesso indevido aos dados do
   próprio cliente e não guarda o conteúdo lido.
 
@@ -76,7 +87,9 @@ DEV-0105), e cada serviço trata o que tem.
   `VinculoEncerrado`, a lista de ids e o seu expurgo. O login sai na DEV-0161, e os consumidores do training e do
   nutrition, com a anonimização das prescrições, ficam na DEV-0162 e na DEV-0163.
 - A DEV-0106 e o registro da DEV-0040 ganham o expurgo de 6 meses.
+- O item 7 é implementado em três partes: o registro do último acesso, que ainda não existe (DEV-0297, #575), o aviso
+  e o expurgo das fotos de evolução com o evento novo (DEV-0298, #577) e as fotos do prato no nutrition (DEV-0299, #578).
 - A DEV-0108 precisa de backups com retenção de 30 dias, e o teste de restauração reaplica as exclusões da lista.
-- A política de privacidade (seção 6) passa a citar estes prazos.
+- A política de privacidade (seção 6) passa a citar estes prazos, e os termos de uso (seção 5), a exceção das fotos.
 - **O que se perde:** a exclusão não tem volta, e o profissional deixa de saber de quem era a prescrição anonimizada.
   Era esse o objetivo da escolha: o mínimo de dado depois que a pessoa sai.
