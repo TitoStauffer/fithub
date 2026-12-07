@@ -74,8 +74,7 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         return json.readTree(mvc.perform(post("/links")
                                 .header("Authorization", "Bearer conta-" + client)
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"code\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}"
-                                        .formatted(code)))
+                                .content(("{\"code\": \"%s\", " + AcceptBodies.CONSENT + "}").formatted(code)))
                         .andExpect(status().isCreated())
                         .andReturn()
                         .getResponse()
@@ -122,7 +121,7 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         link(client, professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
 
         mine(client)
-                .andExpect(jsonPath("$[0].consentVersion").value("v3"))
+                .andExpect(jsonPath("$[0].consentVersion").value(ConsentTerms.CURRENT_VERSION))
                 .andExpect(jsonPath("$[0].consentOutdated").value(false));
     }
 
@@ -135,13 +134,13 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$[0].consentVersion").value("v1"))
                 .andExpect(jsonPath("$[0].consentOutdated").value(true));
 
-        renew("conta-" + client, linkId, "true", "v3")
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(linkId))
-                .andExpect(jsonPath("$.consentVersion").value("v3"));
+                .andExpect(jsonPath("$.consentVersion").value(ConsentTerms.CURRENT_VERSION));
 
         mine(client)
-                .andExpect(jsonPath("$[0].consentVersion").value("v3"))
+                .andExpect(jsonPath("$[0].consentVersion").value(ConsentTerms.CURRENT_VERSION))
                 .andExpect(jsonPath("$[0].consentOutdated").value(false));
         // O aceite anterior continua no histórico (NFR-01).
         assertThat(consents(linkId)).isEqualTo(2);
@@ -161,9 +160,9 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         renew("conta-" + client, linkId, "true", "v2").andExpect(status().isConflict());
         assertThat(consents(linkId)).isEqualTo(1);
 
-        renew("conta-" + client, linkId, "true", "v3")
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.consentVersion").value("v3"));
+                .andExpect(jsonPath("$.consentVersion").value(ConsentTerms.CURRENT_VERSION));
         mine(client).andExpect(jsonPath("$[0].consentOutdated").value(false));
     }
 
@@ -172,7 +171,7 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         String client = client("Ana");
         String linkId = link(client, professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
 
-        renew("conta-" + client, linkId, "true", "v3").andExpect(status().isOk());
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION).andExpect(status().isOk());
 
         assertThat(consents(linkId)).isEqualTo(1);
     }
@@ -183,8 +182,8 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         String linkId = link(client, professional(ProfessionalType.PERSONAL_TRAINER, "Paula"));
         acceptedOnV1(linkId);
 
-        renew("conta-" + client, linkId, "false", "v3").andExpect(status().isBadRequest());
-        renew("conta-" + client, linkId, "null", "v3").andExpect(status().isBadRequest());
+        renew("conta-" + client, linkId, "false", ConsentTerms.CURRENT_VERSION).andExpect(status().isBadRequest());
+        renew("conta-" + client, linkId, "null", ConsentTerms.CURRENT_VERSION).andExpect(status().isBadRequest());
         renew("conta-" + client, linkId, "true", "v1").andExpect(status().isConflict());
 
         assertThat(consents(linkId)).isEqualTo(1);
@@ -196,9 +195,11 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         String linkId = link(client("Ana"), personal);
         acceptedOnV1(linkId);
 
-        renew("conta-" + client("Bia"), linkId, "true", "v3").andExpect(status().isNotFound());
-        renew("personal-" + personal, linkId, "true", "v3").andExpect(status().isNotFound());
-        renew("conta-" + client("Caio"), UUID.randomUUID().toString(), "true", "v3")
+        renew("conta-" + client("Bia"), linkId, "true", ConsentTerms.CURRENT_VERSION)
+                .andExpect(status().isNotFound());
+        renew("personal-" + personal, linkId, "true", ConsentTerms.CURRENT_VERSION)
+                .andExpect(status().isNotFound());
+        renew("conta-" + client("Caio"), UUID.randomUUID().toString(), "true", ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isNotFound());
 
         assertThat(consents(linkId)).isEqualTo(1);
@@ -213,8 +214,10 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         acceptedOnV1(linkId);
         Link link = linkRepository.findById(UUID.fromString(linkId)).orElseThrow();
 
-        linkRepository.addConsent(link, ConsentTerms.SCOPE, "v3", Instant.parse("2026-11-23T12:00:00Z"));
-        linkRepository.addConsent(link, ConsentTerms.SCOPE, "v3", Instant.parse("2026-11-23T12:00:01Z"));
+        linkRepository.addConsent(
+                link, ConsentTerms.SCOPE, ConsentTerms.CURRENT_VERSION, Instant.parse("2026-11-23T12:00:00Z"));
+        linkRepository.addConsent(
+                link, ConsentTerms.SCOPE, ConsentTerms.CURRENT_VERSION, Instant.parse("2026-11-23T12:00:01Z"));
 
         assertThat(consents(linkId)).isEqualTo(2);
     }
@@ -225,12 +228,12 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         String client = client("Ana");
         String linkId = link(client, professional(ProfessionalType.NUTRITIONIST, "Nina"));
         acceptedOnV1(linkId);
-        renew("conta-" + client, linkId, "true", "v3").andExpect(status().isOk());
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION).andExpect(status().isOk());
 
         mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.links.length()").value(1))
-                .andExpect(jsonPath("$.links[0].consent.termsVersion").value("v3"));
+                .andExpect(jsonPath("$.links[0].consent.termsVersion").value(ConsentTerms.CURRENT_VERSION));
     }
 
     @Test
@@ -241,7 +244,7 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk());
 
-        renew("conta-" + client, linkId, "true", "v3").andExpect(status().isConflict());
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION).andExpect(status().isConflict());
         // Encerrado, ele não aparece como desatualizado: não há o que aceitar.
         mine(client).andExpect(jsonPath("$[0].consentOutdated").value(false));
         assertThat(consents(linkId)).isEqualTo(1);

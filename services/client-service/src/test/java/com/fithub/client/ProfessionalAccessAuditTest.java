@@ -81,7 +81,7 @@ class ProfessionalAccessAuditTest extends ServiceIntegrationTest {
         mvc.perform(post("/links")
                         .header("Authorization", "Bearer conta-" + client)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}"
+                        .content(("{\"token\": \"%s\", " + AcceptBodies.CONSENT + "}")
                                 .formatted(invitation.substring(invitation.lastIndexOf('/') + 1))))
                 .andExpect(status().isCreated());
         return assessment;

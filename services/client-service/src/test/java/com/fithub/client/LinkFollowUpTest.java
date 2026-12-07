@@ -92,7 +92,7 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
         return mvc.perform(post("/links")
                 .header("Authorization", "Bearer conta-" + client)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{%s, \"consent\": true, \"termsVersion\": \"v3\"}".formatted(target)));
+                .content(("{%s, " + AcceptBodies.CONSENT + "}").formatted(target)));
     }
 
     /** Vínculo pelo código pessoal do profissional; devolve o id do vínculo. */

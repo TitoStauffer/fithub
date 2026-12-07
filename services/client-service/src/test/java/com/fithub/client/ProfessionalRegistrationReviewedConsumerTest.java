@@ -146,7 +146,7 @@ class ProfessionalRegistrationReviewedConsumerTest extends ServiceIntegrationTes
         mvc.perform(post("/links")
                         .header("Authorization", "Bearer conta-" + client)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\": \"%s\", \"consent\": true, \"termsVersion\": \"v3\"}".formatted(token)))
+                        .content(("{\"token\": \"%s\", " + AcceptBodies.CONSENT + "}").formatted(token)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.professionalRegistrationVerified").value(verified));
         mvc.perform(get("/links").header("Authorization", "Bearer conta-" + client))

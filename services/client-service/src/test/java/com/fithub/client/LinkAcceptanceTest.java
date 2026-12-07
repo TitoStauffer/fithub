@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fithub.client.application.RecordProfessional;
+import com.fithub.client.domain.link.ConsentTerms;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.time.Instant;
@@ -91,11 +92,12 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
         return mvc.perform(post("/links")
                 .header("Authorization", "Bearer conta-" + client)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{%s, \"consent\": %s, \"termsVersion\": \"%s\"}".formatted(target, consent, version)));
+                .content("{%s, \"consent\": %s, \"termsVersion\": \"%s\", \"shareTrainingHistory\": true}"
+                        .formatted(target, consent, version)));
     }
 
     private ResultActions acceptToken(String client, JsonNode invitation) throws Exception {
-        return accept(client, "\"token\": \"%s\"".formatted(tokenOf(invitation)), "true", "v3");
+        return accept(client, "\"token\": \"%s\"".formatted(tokenOf(invitation)), "true", ConsentTerms.CURRENT_VERSION);
     }
 
     private int count(String sql, Object id) {
@@ -144,7 +146,8 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
                 .param("invitation", UUID.fromString(invitation.get("id").asString()))
                 .query(String.class)
                 .single();
-        assertThat(consent).startsWith("v3|PROFILE,HEALTH,ASSESSMENTS,PHOTOS|2026-11-23 12:00:00");
+        assertThat(consent)
+                .startsWith(ConsentTerms.CURRENT_VERSION + "|PROFILE,HEALTH,ASSESSMENTS,PHOTOS|2026-11-23 12:00:00");
     }
 
     @Test
@@ -158,9 +161,13 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
                 .query(String.class)
                 .single();
 
-        accept(client, "\"code\": \"%s\"".formatted(invitation.get("code").asString()), "true", "v3")
+        accept(
+                        client,
+                        "\"code\": \"%s\"".formatted(invitation.get("code").asString()),
+                        "true",
+                        ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isCreated());
-        accept(client, "\"code\": \"%s\"".formatted(personalCode.toLowerCase()), "true", "v3")
+        accept(client, "\"code\": \"%s\"".formatted(personalCode.toLowerCase()), "true", ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.professionalType").value("NUTRITIONIST"));
 
@@ -179,10 +186,10 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
                 invite(professional(ProfessionalType.PERSONAL_TRAINER, "Paula"), ProfessionalType.PERSONAL_TRAINER);
         String target = "\"token\": \"%s\"".formatted(tokenOf(invitation));
 
-        accept(client, target, "false", "v3")
+        accept(client, target, "false", ConsentTerms.CURRENT_VERSION)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("consent"));
-        accept(client, target, "null", "v3").andExpect(status().isBadRequest());
+        accept(client, target, "null", ConsentTerms.CURRENT_VERSION).andExpect(status().isBadRequest());
 
         assertThat(activeLinks(client)).isZero();
         assertThat(consents(client)).isZero();
