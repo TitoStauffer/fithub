@@ -123,4 +123,11 @@ tabela que a exclusão apaga, a exportação mostra.
   - **Correção:** `healthConsents` (versão e momento) no `ClientExport`, com teste e mutante.
   - **Prevenção:** ao criar tabela com dado do cliente, conferir no mesmo PR as três pontas: a exclusão, a exportação e
     o teste de cada uma.
+- **Revisão:** Code Review do PR #553, no SHA `e5f2410` (MEDIUM) — DEV-0228 (#430) · **PR:** #553
+  - **Impacto:** a escolha do histórico de treinos no aceite, decisão de consentimento do titular, entrou numa coluna
+    nova de `client_link` (`shares_training_history`), mas não saía em `GET /clients/me/export`.
+  - **Correção:** `sharesTrainingHistory` no `ClientExportLink`, com as duas escolhas no teste da exportação e o mutante
+    M14 de `mutations/DEV-0228.json`.
+  - **Prevenção:** a regra vale também para coluna nova em tabela que já existe, não só para tabela nova. Antes do PR,
+    procurar cada coluna nova com dado do cliente no `ClientExportController`.
 

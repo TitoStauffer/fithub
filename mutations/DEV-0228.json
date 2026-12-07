@@ -251,6 +251,26 @@
                 "--ci",
                 "src/features/links/links.test.tsx"
             ]
+        },
+        {
+            "id": "M14",
+            "description": "A exportação mostra sempre o histórico compartilhado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientExportController.java",
+            "find": "                    link.sharesTrainingHistory(),\n",
+            "replace": "                    true,\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientExportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

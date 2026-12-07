@@ -654,6 +654,8 @@ export interface components {
             professionalName?: string;
             /** @enum {string} */
             professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
+            /** @description Se o personal vê os treinos e os recordes de antes do vínculo, escolhido no aceite (DEV-0228); sempre falso no vínculo com nutricionista. */
+            sharesTrainingHistory?: boolean;
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */

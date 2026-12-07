@@ -396,6 +396,10 @@
             "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
             "type" : "string"
           },
+          "sharesTrainingHistory" : {
+            "description" : "Se o personal vê os treinos e os recordes de antes do vínculo, escolhido no aceite (DEV-0228); sempre falso no vínculo com nutricionista.",
+            "type" : "boolean"
+          },
           "startedAt" : {
             "format" : "date-time",
             "type" : "string"
