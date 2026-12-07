@@ -194,7 +194,7 @@ class PlanAlertsApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void removerARestricaoFazOAlertaSumir() throws Exception {
+    void removingTheRestrictionClearsTheAlert() throws Exception {
         String knee = restrict("KNEE", "Dor no joelho.");
         String planId = createPlan(item(squat));
         mvc.perform(get("/plans/" + planId).header("Authorization", bearer()))

@@ -45,7 +45,7 @@ class MobilityRestrictionTest {
     }
 
     @Test
-    void editarMantemOAlunoEACriacaoETrocaQuemRegistrou() {
+    void editingKeepsTheClientAndCreationAndChangesWhoRecorded() {
         MobilityRestriction original = MobilityRestriction.record(CLIENT, BodyRegion.KNEE, "Dor.", PERSONAL, NOW);
         UUID next = UUID.randomUUID();
         Instant later = NOW.plusSeconds(60);

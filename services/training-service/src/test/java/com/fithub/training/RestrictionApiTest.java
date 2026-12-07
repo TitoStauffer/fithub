@@ -109,7 +109,7 @@ class RestrictionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalVinculadoRegistraEditaERemove() throws Exception {
+    void aLinkedPersonalRecordsEditsAndRemoves() throws Exception {
         mvc.perform(post(path())
                         .header("Authorization", "Bearer personal-" + personal)
                         .contentType(MediaType.APPLICATION_JSON)

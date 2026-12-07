@@ -88,7 +88,7 @@ class PlanItemTest {
     }
 
     @Test
-    void erroDoItemApontaADivisaoEAPosicao() {
+    void anItemErrorPointsToTheSplitAndThePosition() {
         assertInvalid(
                 "divisions[1].items[0].sets",
                 () -> PlanVersion.divisions(List.of(
