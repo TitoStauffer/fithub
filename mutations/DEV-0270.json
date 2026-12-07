@@ -1,0 +1,65 @@
+{
+    "issue": "DEV-0270",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A conferência lê a assinatura sem travar",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "subscriptions.lockByProfessional(professionalId);",
+            "replace": "subscriptions.findByProfessional(professionalId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O instante da conferência é tomado antes da trava",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "            Optional<Subscription> subscription = subscriptions.lockByProfessional(professionalId);\n            Instant now = clock.instant();\n",
+            "replace": "            Instant now = clock.instant();\n            Optional<Subscription> subscription = subscriptions.lockByProfessional(professionalId);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A leitura da assinatura para a conferência não trava a linha",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcSubscriptionRepository.java",
+            "find": "where professional_id = :professionalId for update\")",
+            "replace": "where professional_id = :professionalId\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

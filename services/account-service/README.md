@@ -39,6 +39,9 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   `GET /professionals/me/subscription` (campo `registration`). Os planos pagos não exigem a conferência.
 - A mudança grava, na mesma transação, o `RegistroConferido` (`account.professional-registration-reviewed.v1`, para o
   selo do cliente na DEV-0268) e republica o `AssinaturaAlterada` com o limite novo.
+- A conferência trava a assinatura (`for update`) antes de gravar e só então toma o instante dos eventos (DEV-0270):
+  um pagamento ou estorno em andamento, que leu o registro antigo, termina antes e sai mais velho; um que chega depois
+  espera o commit e já lê o registro conferido.
 - O papel `admin` do realm é dado à mão no Keycloak; no ambiente local, o seed cria `admin@fithub.test`.
 - A V11 deixa os cadastros existentes como declarados e apaga `plan_catalog_state`: a subida republica o
   `AssinaturaAlterada` de todos, já com o limite do Início em zero até a conferência.

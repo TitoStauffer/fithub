@@ -14,6 +14,12 @@ public interface SubscriptionRepository {
     Optional<Subscription> findByProfessional(UUID professionalId);
 
     /**
+     * A assinatura do profissional, travada até o fim da transação (DEV-0270): um pagamento ou estorno em andamento
+     * termina antes, e um que chega depois espera, como na republicação dos limites (DEV-0247).
+     */
+    Optional<Subscription> lockByProfessional(UUID professionalId);
+
+    /**
      * Estende o período pago até {@code until} no plano {@code plan} (DEV-0100, DEV-0230); um pagamento mais antigo que
      * chega depois nunca encurta. Devolve a assinatura como ficou, ou vazio se o profissional não tem assinatura.
      */
