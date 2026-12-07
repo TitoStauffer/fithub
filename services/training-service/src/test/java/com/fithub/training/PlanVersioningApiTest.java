@@ -145,7 +145,7 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void editarAPublicadaCriaAVersaoSeguinteSemMexerNaAnterior() throws Exception {
+    void editingAPublishedPlanCreatesTheNextVersionWithoutTouchingThePrevious() throws Exception {
         String planId = publishedPlan();
         String before = mvc.perform(get("/plans/" + planId + "/versions/1").header("Authorization", bearer()))
                 .andExpect(status().isOk())
@@ -182,7 +182,7 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void versaoBaseDesatualizadaRespondeConflitoSemGravar() throws Exception {
+    void anOutdatedBaseVersionRespondsConflictWithoutSaving() throws Exception {
         String planId = publishedPlan();
         edit(planId, 1, "Pernas v2", legPress, 4);
 
@@ -200,7 +200,7 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void rascunhoEditaNoLugarSemGerarVersao() throws Exception {
+    void aDraftEditsInPlaceWithoutGeneratingAVersion() throws Exception {
         String location = mvc.perform(post("/clients/" + client + "/plans")
                         .header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -224,7 +224,7 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void substituidaNaoMudaESemVinculoEditarRespondeComoInexistente() throws Exception {
+    void aSupersededPlanDoesNotChangeAndEditingWithoutALinkRespondsAsNonexistent() throws Exception {
         String first = publishedPlan();
         String second = publishedPlan();
 
@@ -250,7 +250,7 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alunoLeAsVersoesPublicadasDaPropriaFicha() throws Exception {
+    void theClientReadsThePublishedVersionsOfTheirOwnPlan() throws Exception {
         String planId = publishedPlan();
         edit(planId, 1, "Pernas v2", legPress, 4);
         String draftLocation = mvc.perform(post("/clients/" + client + "/plans")

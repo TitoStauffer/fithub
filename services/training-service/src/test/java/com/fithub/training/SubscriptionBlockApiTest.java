@@ -211,7 +211,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void consomeOEventoPeloContratoEOMaisNovoVence() throws Exception {
+    void consumesTheEventByTheContractAndTheNewestWins() throws Exception {
         UUID professional = UUID.randomUUID();
         String current = event(professional, true, "2026-11-25T12:00:00Z", "2026-12-09T12:00:00Z");
         assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, current))
@@ -238,7 +238,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void comAssinaturaVencidaNaoCriaNemEditaNemPublicaMasContinuaLendo() throws Exception {
+    void withAnExpiredSubscriptionItNeitherCreatesNorEditsNorPublishesButKeepsReading() throws Exception {
         String planPath = created();
         project(professional, false, Instant.now().minus(Duration.ofMinutes(1)));
 
@@ -394,7 +394,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semValidUntilValeOActiveESemEventoNaoBloqueia() throws Exception {
+    void withoutValidUntilActiveAppliesAndWithoutAnEventItDoesNotBlock() throws Exception {
         // Sem evento recebido: não bloqueia.
         createPlan().andExpect(status().isCreated());
         project(professional, false, null);

@@ -18,7 +18,7 @@ class WorkoutSessionTest {
     }
 
     @Test
-    void proximoTreinoGiraEmOrdemEVoltaAoInicio() {
+    void theNextWorkoutRotatesInOrderAndWrapsAround() {
         assertThat(WorkoutSession.nextDivision(null, 3)).isZero();
         assertThat(WorkoutSession.nextDivision(finishedAt(0), 3)).isEqualTo(1);
         assertThat(WorkoutSession.nextDivision(finishedAt(1), 3)).isEqualTo(2);
@@ -27,14 +27,14 @@ class WorkoutSessionTest {
     }
 
     @Test
-    void versaoComMenosDivisoesVoltaAoComecoPeloResto() {
+    void aVersionWithFewerSplitsWrapsToTheStartByRemainder() {
         // A última foi a D (posição 3) e a versão nova tem só A e B.
         assertThat(WorkoutSession.nextDivision(finishedAt(3), 2)).isZero();
         assertThat(WorkoutSession.nextDivision(finishedAt(4), 3)).isEqualTo(2);
     }
 
     @Test
-    void finalizarDeNovoNaoTrocaAData() {
+    void finishingAgainDoesNotChangeTheDate() {
         WorkoutSession open = new WorkoutSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 0, NOW, null);
 
@@ -47,7 +47,7 @@ class WorkoutSessionTest {
     }
 
     @Test
-    void comentarioESensacaoTemLimitesEFicamAoFinalizar() {
+    void commentAndFeelingHaveLimitsAndAreSetOnFinish() {
         WorkoutSession open = new WorkoutSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 0, NOW, null);
 

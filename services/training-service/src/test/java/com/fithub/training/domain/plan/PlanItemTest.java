@@ -26,7 +26,7 @@ class PlanItemTest {
     }
 
     @Test
-    void repeticoesFixasOuEmFaixa() {
+    void repsAreFixedOrInARange() {
         PlanItem fixed = item(3, 10, null).toItem();
         assertThat(fixed.repsMin()).isEqualTo(10);
         assertThat(fixed.repsMax()).isEqualTo(10);
@@ -42,7 +42,7 @@ class PlanItemTest {
     }
 
     @Test
-    void limitesDeSeriesCargaDescansoEObservacao() {
+    void limitsOfSetsLoadRestAndNote() {
         assertInvalid("sets", () -> item(0, 10, null).toItem());
         assertInvalid("sets", () -> item(21, 10, null).toItem());
         assertInvalid("sets", () -> item(null, 10, null).toItem());
@@ -71,7 +71,7 @@ class PlanItemTest {
     }
 
     @Test
-    void alternativasSaoOutrosExerciciosSemRepetirAteTres() {
+    void alternativesAreOtherExercisesWithoutRepetitionUpToThree() {
         PlanItem item = new PlanItem.Draft(SQUAT, 3, 10, null, null, null, null, null, List.of(LEG_PRESS)).toItem();
         assertThat(item.exerciseIds()).containsExactly(SQUAT, LEG_PRESS);
 
@@ -88,7 +88,7 @@ class PlanItemTest {
     }
 
     @Test
-    void erroDoItemApontaADivisaoEAPosicao() {
+    void anItemErrorPointsToTheSplitAndThePosition() {
         assertInvalid(
                 "divisions[1].items[0].sets",
                 () -> PlanVersion.divisions(List.of(

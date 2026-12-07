@@ -81,7 +81,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void leituraDasRestricoesPeloPersonalFicaRegistradaEADoAlunoNao() throws Exception {
+    void theProfessionalReadOfTheRestrictionsIsRecordedAndTheClientReadIsNot() throws Exception {
         UUID personal = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(personal, client);
@@ -100,7 +100,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoNaoHaLeituraNemRegistro() throws Exception {
+    void withoutALinkThereIsNeitherReadNorRecord() throws Exception {
         UUID client = UUID.randomUUID();
 
         mvc.perform(get("/clients/" + client + "/restrictions")
@@ -111,7 +111,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aExportacaoDoAlunoTrazORegistro() throws Exception {
+    void theClientExportBringsTheRecord() throws Exception {
         UUID personal = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(personal, client);
@@ -131,7 +131,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void expurgoTiraSoOQuePassouDe6Meses() {
+    void thePurgeRemovesOnlyWhatIsOlderThan6Months() {
         Instant sixMonthsAgo =
                 Instant.now().atZone(ZoneOffset.UTC).minusMonths(6).toInstant();
         UUID old = insert(sixMonthsAgo.minusSeconds(3600));
@@ -144,7 +144,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaRecursoForaDaLista() {
+    void theDatabaseRejectsAResourceOutsideTheList() {
         assertThatThrownBy(() -> jdbc.sql("""
                                 insert into professional_access_log (id, professional_id, client_id, resource,
                                                                      accessed_at)
@@ -180,7 +180,7 @@ class TrainingAccessAuditTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aFichaComOsAlertasDeRestricaoMostradaAoPersonalRegistraALeitura() throws Exception {
+    void thePlanWithRestrictionAlertsShownToTheProfessionalRecordsTheRead() throws Exception {
         UUID personal = UUID.randomUUID();
         UUID client = UUID.randomUUID();
         link(personal, client);

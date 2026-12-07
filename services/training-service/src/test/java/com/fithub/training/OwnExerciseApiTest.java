@@ -108,7 +108,7 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalCriaEditaEArquivaOProprioExercicio() throws Exception {
+    void aProfessionalCreatesEditsAndArchivesTheirOwnExercise() throws Exception {
         String created = mvc.perform(post("/exercises")
                         .header("Authorization", bearer(owner))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -165,7 +165,7 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void criarEEditarUsamAsRegrasDoModeloEApontamOCampo() throws Exception {
+    void createAndEditUseTheModelRulesAndPointToTheField() throws Exception {
         for (String[] invalid : new String[][] {
             {body("a", "\"BICEPS\"", null), "name"},
             {body(tag + " Rosca", "", null), "muscleGroups"},
@@ -189,7 +189,7 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exercicioDeOutroPersonalOuDoCatalogoRespondeComoInexistente() throws Exception {
+    void anotherProfessionalOrCatalogExerciseRespondsAsNonexistent() throws Exception {
         UUID theirs = create(UUID.randomUUID(), tag + " Dele");
         Exercise catalog = new Exercise(
                 UUID.randomUUID(),
@@ -224,7 +224,7 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void soOPapelDePersonalAlteraExercicios() throws Exception {
+    void onlyTheProfessionalRoleChangesExercises() throws Exception {
         UUID id = create(owner, tag + " Rosca");
 
         mvc.perform(post("/exercises")
@@ -240,7 +240,7 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
 
     /** A CHECK da V6 recusa arquivar o catálogo sem passar pelo domínio. */
     @Test
-    void bancoRecusaArquivarExercicioDoCatalogo() {
+    void theDatabaseRejectsArchivingACatalogExercise() {
         assertThatThrownBy(() -> jdbc.sql("""
                                 insert into exercise (id, kind, name, equipment, created_at, updated_at, archived_at)
                                 values (:id, 'CATALOG', 'Supino', 'BARBELL', now(), now(), now())

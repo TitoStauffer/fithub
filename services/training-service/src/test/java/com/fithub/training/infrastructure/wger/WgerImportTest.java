@@ -140,7 +140,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void importaTodasAsPaginasComATraducaoEmPortuguesQuandoHa() {
+    void importsAllPagesWithThePortugueseTranslationWhenThereIsOne() {
         pages.put(
                 0,
                 page(
@@ -184,7 +184,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void midiaSoEntraComLicencaCreativeCommonsEAutorRegistradosNela() {
+    void mediaOnlyEntersWithCreativeCommonsLicenseAndAuthorRegisteredInIt() {
         String withoutAuthor = "{\"image\": \"https://wger.de/media/1.png\", \"is_main\": true, \"license\": 2,"
                 + " \"license_author\": \"\"}";
         String database = "{\"image\": \"https://wger.de/media/2.png\", \"is_main\": false, \"license\": 5,"
@@ -225,7 +225,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void itemSemNomeSemGrupoMuscularOuSemLicencaEPuladoEContado() {
+    void anItemWithoutNameMuscleGroupOrLicenseIsSkippedAndCounted() {
         String noName = item(1, null, " ", muscle(4), "", "");
         // Pernas é amplo demais para virar um grupo: sem músculo mapeável, o item é pulado.
         String noGroup = item(2, "Agachamento", "Squat", muscle(99), "", "")
@@ -246,7 +246,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void rodarDeNovoNaoDuplicaEAtualizaSoOQueMudouNaFonte() {
+    void runningAgainDoesNotDuplicateAndUpdatesOnlyWhatChangedInTheSource() {
         pages.put(
                 0,
                 page(
@@ -280,7 +280,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void falhaDaFonteInterrompeSemApagarNemCorromperOQueJaExiste() {
+    void aSourceFailureStopsWithoutDeletingOrCorruptingWhatAlreadyExists() {
         pages.put(
                 0,
                 page(
@@ -324,7 +324,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void falhaDaFonteNoJobVaiParaOLogSemDerrubarOServico() {
+    void aSourceFailureInTheJobGoesToTheLogWithoutBringingTheServiceDown() {
         statusByOffset.put(0, 503);
 
         ExerciseImportJob job = new ExerciseImportJob(
@@ -334,7 +334,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void paginacaoSemFimParaNoLimiteConfigurado() {
+    void endlessPaginationStopsAtTheConfiguredLimit() {
         // A fonte diz ter mais itens do que entrega: sem a trava, o job pediria páginas para sempre.
         for (int offset = 0; offset <= 40; offset += 2) {
             pages.put(
@@ -351,7 +351,7 @@ class WgerImportTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void mapaDeEquipamentoFicaComOMaisEspecificoETextoSaiSemHtml() {
+    void theEquipmentMapKeepsTheMostSpecificAndTextComesOutWithoutHtml() {
         assertThat(WgerMapping.equipment(List.of(8L, 1L))).isEqualTo(Equipment.BARBELL);
         assertThat(WgerMapping.equipment(List.of(7L))).isEqualTo(Equipment.BODYWEIGHT);
         assertThat(WgerMapping.equipment(List.of(999L))).isEqualTo(Equipment.OTHER);

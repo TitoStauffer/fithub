@@ -166,7 +166,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalCriaORascunhoEditaEPublica() throws Exception {
+    void aProfessionalCreatesTheDraftEditsAndPublishes() throws Exception {
         mvc.perform(post("/clients/" + client + "/plans")
                         .header("Authorization", bearer(personal))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -219,7 +219,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void publicarOutraFichaDeixaAAnteriorSubstituida() throws Exception {
+    void publishingAnotherPlanLeavesThePreviousOneSuperseded() throws Exception {
         String first = create(personal, client, "Ficha 1", TODAY, 4);
         String second = create(personal, client, "Ficha 2", TODAY, 4);
         publish(personal, first);
@@ -235,7 +235,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoNaoAlteraMasOAutorContinuaLendo() throws Exception {
+    void withoutALinkTheAuthorCannotChangeButKeepsReading() throws Exception {
         String planId = create(personal, client, "Ficha", TODAY, 4);
         publish(personal, planId);
         String draft = create(personal, client, "Rascunho", TODAY, 4);
@@ -265,7 +265,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void outroPersonalNuncaVeNemAlteraAFicha() throws Exception {
+    void anotherProfessionalNeverSeesNorChangesThePlan() throws Exception {
         String planId = create(personal, client, "Ficha", TODAY, 4);
         UUID other = UUID.randomUUID();
         // Mesmo com vínculo próprio com o aluno, a ficha não é dele.
@@ -289,7 +289,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void camposForaDasRegrasApontamOCampo() throws Exception {
+    void fieldsOutsideTheRulesPointToTheField() throws Exception {
         String sixtyOne = "a".repeat(61);
         for (String[] invalid : new String[][] {
             {body("a", TODAY, 4, abc()), "name"},
@@ -316,7 +316,7 @@ class PlanApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void fichasVencendoTrazemSoAsPublicadasDoPersonalComVinculoAtivo() throws Exception {
+    void expiringPlansBringOnlyThePublishedOnesOfTheProfessionalWithAnActiveLink() throws Exception {
         jdbc.sql("insert into client (client_id, name, updated_at) values (:id, 'Ana Aluna', now())")
                 .param("id", client)
                 .update();
@@ -360,7 +360,7 @@ class PlanApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs e o índice único da V8 recusam sem passar pelo domínio. */
     @Test
-    void bancoRecusaEstadoValidadeVersaoNomeDivisaoEDuasPublicadas() throws Exception {
+    void theDatabaseRejectsStateValidityVersionNameSplitAndTwoPublished() throws Exception {
         String insertPlan = """
                 insert into workout_plan (id, client_id, personal_id, status, created_at, updated_at)
                 values (:id, :client, :personal, :status, now(), now())

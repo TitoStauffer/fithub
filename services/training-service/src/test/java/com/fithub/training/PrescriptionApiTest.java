@@ -138,7 +138,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void rascunhoGuardaOsItensNaOrdemComPrescricaoEAlternativas() throws Exception {
+    void aDraftKeepsTheItemsInOrderWithPrescriptionAndAlternatives() throws Exception {
         UUID mine = saveExercise("Agachamento no banco", personal);
         String divisions = "[{\"name\": \"Pernas\", \"items\": ["
                 + item(
@@ -179,7 +179,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exercicioIndisponivelNaoEntraNaFicha() throws Exception {
+    void anUnavailableExerciseDoesNotEnterThePlan() throws Exception {
         UUID theirs = saveExercise("Agachamento dele", UUID.randomUUID());
         UUID archived = saveExercise("Agachamento antigo", personal);
         exercises.save(exercises.findById(archived).orElseThrow().archive(NOW));
@@ -203,7 +203,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exercicioArquivadoDepoisContinuaNoRascunho() throws Exception {
+    void anExerciseArchivedLaterStaysInTheDraft() throws Exception {
         UUID mine = saveExercise("Agachamento no banco", personal);
         String planId = createDraft("[{\"items\": [" + item(mine, "") + "]}]");
         exercises.save(exercises.findById(mine).orElseThrow().archive(NOW));
@@ -219,7 +219,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void publicarExigeExercicioEmCadaDivisao() throws Exception {
+    void publishingRequiresAnExerciseInEachSplit() throws Exception {
         String planId = createDraft("[{\"items\": [" + item(squat, "") + "]}, {\"name\": \"Vazia\"}]");
 
         mvc.perform(post("/plans/" + planId + "/publish").header("Authorization", bearer()))
@@ -230,7 +230,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void prescricaoForaDasRegrasApontaADivisaoEOItem() throws Exception {
+    void aPrescriptionOutsideTheRulesPointsToTheSplitAndTheItem() throws Exception {
         for (String[] invalid : new String[][] {
             {item(squat, ", \"sets\": 0"), "sets"},
             {item(squat, ", \"repsMax\": 8"), "repsMax"},
@@ -251,7 +251,7 @@ class PrescriptionApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs da V9 recusam sem passar pelo domínio. */
     @Test
-    void bancoRecusaSeriesRepeticoesCargaDescansoTecnicaEAlternativa() throws Exception {
+    void theDatabaseRejectsSetsRepsLoadRestTechniqueAndAlternative() throws Exception {
         String planId = createDraft("[{\"items\": [" + item(squat, "") + "]}]");
         UUID version = jdbc.sql("select id from workout_plan_version where plan_id = :plan")
                 .param("plan", UUID.fromString(planId))

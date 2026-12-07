@@ -177,7 +177,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void sequenciaAbcAvancaAoFinalizarEVoltaAoInicio() throws Exception {
+    void theAbcSequenceAdvancesOnFinishAndWrapsAround() throws Exception {
         String planId = publishedPlan(TODAY, 8);
 
         for (String expected : List.of("A", "B", "C")) {
@@ -200,7 +200,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void iniciarComOMesmoIdNaoDuplicaEOutraAbertaDaConflito() throws Exception {
+    void startingWithTheSameIdDoesNotDuplicateAndAnotherOpenOneGivesConflict() throws Exception {
         String planId = publishedPlan(TODAY, 8);
         UUID session = UUID.randomUUID();
 
@@ -228,7 +228,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void sessaoEFichaDeOutroAlunoRespondemComoInexistentes() throws Exception {
+    void aSessionAndPlanOfAnotherClientRespondAsNonexistent() throws Exception {
         String planId = publishedPlan(TODAY, 8);
         UUID session = UUID.randomUUID();
         start(session, planId);
@@ -252,7 +252,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void rascunhoNaoApareceNemAceitaSessao() throws Exception {
+    void aDraftNeitherAppearsNorAcceptsASession() throws Exception {
         String location = mvc.perform(post("/clients/" + client + "/plans")
                         .header("Authorization", personalToken())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -273,7 +273,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void itensTrazemNomeMidiaEAtribuicaoInclusiveDoExercicioProprioDoPersonal() throws Exception {
+    void itemsBringNameMediaAndAttributionIncludingTheProfessionalOwnExercise() throws Exception {
         publishedPlan(TODAY, 8);
 
         mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
@@ -299,7 +299,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void fichaVencidaApareceMarcadaEAceitaSessao() throws Exception {
+    void anExpiredPlanShowsMarkedAndAcceptsSessions() throws Exception {
         String planId = publishedPlan(TODAY.minusWeeks(3), 1);
 
         mvc.perform(get("/me/plans/active").header("Authorization", clientToken()))
@@ -310,7 +310,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs e o índice da V10 recusam sem passar pelo domínio. */
     @Test
-    void bancoRecusaDivisaoFimAntesDoInicioEDuasAbertas() throws Exception {
+    void theDatabaseRejectsASplitEndingBeforeStartAndTwoOpenOnes() throws Exception {
         String planId = publishedPlan(TODAY, 8);
         UUID version = jdbc.sql("select id from workout_plan_version where plan_id = :plan")
                 .param("plan", UUID.fromString(planId))
@@ -383,7 +383,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alunoCriaEditaEPublicaAFichaPropriaSoComExercicioDoCatalogo() throws Exception {
+    void theClientCreatesEditsAndPublishesAnOwnPlanOnlyWithCatalogExercises() throws Exception {
         // Sem personal ativo: com ele, a ficha própria fica só para consulta (DEV-0256).
         jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where client_id = :client")
                 .param("client", client)
@@ -430,7 +430,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void fichaPropriaConviveComADoPersonalEAceitaSessaoESeries() throws Exception {
+    void anOwnPlanCoexistsWithTheProfessionalPlanAndAcceptsSessionAndSets() throws Exception {
         String personalPlan = publishedPlan(TODAY, 8);
         String first = ownPlan(clientToken(), "Minha", true);
 
@@ -462,7 +462,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void fichaPropriaESoDoAluno() throws Exception {
+    void anOwnPlanBelongsOnlyToTheClient() throws Exception {
         String personalPlan = publishedPlan(TODAY, 8);
         String own = ownPlan(clientToken(), "Minha", true);
 
@@ -484,7 +484,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaAutorInconsistenteEDuasPropriasAtivas() {
+    void theDatabaseRejectsAnInconsistentAuthorAndTwoActiveOwnPlans() {
         String insert = """
                 insert into workout_plan (id, client_id, personal_id, author, status, created_at, updated_at)
                 values (:id, :client, :personal, :author, :status, now(), now())
@@ -521,7 +521,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void historicoListaSoAsFinalizadasDoAlunoEmPaginasDe20() throws Exception {
+    void theHistoryListsOnlyTheClientFinishedSessionsInPagesOf20() throws Exception {
         String planId = publishedPlan(TODAY, 8);
         UUID first = UUID.randomUUID();
         start(first, planId);
@@ -571,7 +571,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void depoisDoVinculoAcabarOHistoricoEAFichaRecebidaContinuam() throws Exception {
+    void afterTheLinkEndsTheHistoryAndTheReceivedPlanRemain() throws Exception {
         String planId = publishedPlan(TODAY, 8);
         UUID session = UUID.randomUUID();
         start(session, planId);

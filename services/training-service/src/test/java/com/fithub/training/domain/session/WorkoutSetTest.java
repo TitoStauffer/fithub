@@ -36,7 +36,7 @@ class WorkoutSetTest {
     }
 
     @Test
-    void cargaEmPassosDe025ERepeticoesDe0A300() {
+    void loadInStepsOf025AndRepsFrom0To300() {
         assertThat(set(1, "42.25", 10).loadKg()).isEqualByComparingTo("42.25");
         assertThat(set(1, "0", 0).reps()).isZero();
         assertThat(set(20, "1000", 300).setNumber()).isEqualTo(20);
@@ -51,7 +51,7 @@ class WorkoutSetTest {
     }
 
     @Test
-    void corrigirMantemAPosicaoEOHorarioDoRegistro() {
+    void correctingKeepsThePositionAndTheTimeOfTheEntry() {
         WorkoutSet original = set(2, "40", 10);
         Instant later = NOW.plusSeconds(60);
 
@@ -66,7 +66,7 @@ class WorkoutSetTest {
     }
 
     @Test
-    void prazoDeCorrecaoVaiAteOFimDoDiaDoTreinoNoFusoDeSaoPaulo() {
+    void theCorrectionDeadlineRunsUntilTheEndOfTheWorkoutDayInSaoPauloTimeZone() {
         // 23h de 24/11 em São Paulo (02h UTC do dia 25).
         Instant lateEvening = Instant.parse("2026-11-25T02:00:00Z");
         WorkoutSession session = new WorkoutSession(

@@ -118,7 +118,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void personalLeOExercicioDoCatalogoComAAtribuicao() throws Exception {
+    void aProfessionalReadsTheCatalogExerciseWithTheAttribution() throws Exception {
         Exercise exercise = catalog();
 
         mvc.perform(get("/exercises/" + exercise.id()).header("Authorization", "Bearer personal-" + UUID.randomUUID()))
@@ -139,7 +139,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void exercicioProprioSoApareceParaODono() throws Exception {
+    void anOwnExerciseOnlyAppearsToItsOwner() throws Exception {
         UUID owner = UUID.randomUUID();
         Exercise exercise = ownOf(owner);
 
@@ -162,7 +162,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void contaComSubForaDoFormatoVeOCatalogoMasNenhumExercicioProprio() throws Exception {
+    void anAccountWithAMalformedSubSeesTheCatalogButNoOwnExercise() throws Exception {
         Exercise shared = catalog();
         Exercise own = ownOf(UUID.randomUUID());
 
@@ -173,7 +173,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void alunoLeOCatalogoMasNaoOExercicioProprioDoPersonal() throws Exception {
+    void aClientReadsTheCatalogButNotTheProfessionalOwnExercise() throws Exception {
         Exercise exercise = catalog();
         Exercise own = ownOf(UUID.randomUUID());
         String client = "Bearer conta-" + UUID.randomUUID();
@@ -188,7 +188,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void salvarDeNovoAtualizaOExercicioETrocaOsGruposMusculares() {
+    void savingAgainUpdatesTheExerciseAndReplacesTheMuscleGroups() {
         Exercise exercise = catalog();
 
         exercises.save(new Exercise(
@@ -218,7 +218,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void bancoRecusaDonoNoCatalogoMidiaSemHttpsEIdExternoRepetido() {
+    void theDatabaseRejectsAnOwnerInTheCatalogMediaWithoutHttpsAndARepeatedExternalId() {
         Exercise first = catalog();
         String insert = """
                 insert into exercise (id, kind, owner_id, name, equipment, media_url, external_source, external_id,
@@ -267,7 +267,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
 
     /** As outras CHECKs da V3 também recusam sem passar pelo domínio (aprendizado check-com-in-em-coluna-anulavel). */
     @Test
-    void bancoRecusaTipoNomeEquipamentoAtribuicaoIncompletaEGrupoMuscularForaDaLista() {
+    void theDatabaseRejectsTypeNameEquipmentIncompleteAttributionAndMuscleGroupOutsideTheList() {
         String insert = """
                 insert into exercise (id, kind, owner_id, name, equipment, external_source, external_id, license,
                     license_author, created_at, updated_at)
@@ -309,7 +309,7 @@ class ExerciseApiTest extends ServiceIntegrationTest {
 
     /** As CHECKs da V4 recusam crédito de mídia incompleto ou fora do lugar sem passar pelo domínio (DEV-0054). */
     @Test
-    void bancoRecusaCreditoDeMidiaIncompletoSemMidiaOuEmExercicioProprio() {
+    void theDatabaseRejectsIncompleteMediaCreditWithoutMediaOrOnAnOwnExercise() {
         String insert = """
                 insert into exercise (id, kind, owner_id, name, equipment, media_url, external_source, external_id,
                     license, license_author, media_license, media_author, created_at, updated_at)

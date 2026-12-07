@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class MuscleRegionsTest {
 
     @Test
-    void exercicioDePernaEnvolveJoelhoEQuadril() {
+    void aLegExerciseInvolvesKneeAndHip() {
         assertThat(MuscleRegions.of(Set.of(MuscleGroup.QUADRICEPS)))
                 .containsExactlyInAnyOrder(BodyRegion.KNEE, BodyRegion.HIP);
         assertThat(MuscleRegions.of(Set.of(MuscleGroup.CALVES)))
@@ -18,7 +18,7 @@ class MuscleRegionsTest {
     }
 
     @Test
-    void cadaGrupoTemAsRegioesDoMapa() {
+    void eachGroupHasTheRegionsOfTheMap() {
         assertThat(MuscleRegions.of(Set.of(MuscleGroup.CHEST))).doesNotContain(BodyRegion.KNEE, BodyRegion.LUMBAR);
         assertThat(MuscleRegions.of(Set.of(MuscleGroup.LOWER_BACK))).containsExactly(BodyRegion.LUMBAR);
         assertThat(MuscleRegions.of(Set.of(MuscleGroup.NECK))).containsExactly(BodyRegion.CERVICAL);
@@ -29,7 +29,7 @@ class MuscleRegionsTest {
     }
 
     @Test
-    void todoGrupoMuscularTemAoMenosUmaRegiao() {
+    void everyMuscleGroupHasAtLeastOneRegion() {
         for (MuscleGroup group : MuscleGroup.values()) {
             assertThat(MuscleRegions.of(Set.of(group))).as(group.name()).isNotEmpty();
         }

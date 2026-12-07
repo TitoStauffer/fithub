@@ -24,7 +24,7 @@ class PersonalRecordsTest {
     }
 
     @Test
-    void epleyComUmaRepeticaoEAPropriaCargaEAcimaDe12NaoEstima() {
+    void epleyWithOneRepIsTheLoadItselfAndAbove12RepsDoesNotEstimate() {
         assertThat(PersonalRecords.estimatedOneRepMax(new BigDecimal("100"), 1))
                 .hasValueSatisfying(value -> assertThat(value).isEqualByComparingTo("100"));
         // 90 × (1 + 5/30) = 105.
@@ -38,7 +38,7 @@ class PersonalRecordsTest {
     }
 
     @Test
-    void maiorCargaE1rmPorExercicioComEmpateNaMarcaMaisAntiga() {
+    void highestLoadAndE1rmPerExerciseWithATieKeepingTheOldestMark() {
         PersonalRecords.Performance first100 = mark(SQUAT, "100", 1, TODAY.minusDays(10));
         PersonalRecords.Performance later100 = mark(SQUAT, "100", 1, TODAY.minusDays(2));
         PersonalRecords.Performance ninetyByFive = mark(SQUAT, "90", 5, TODAY.minusDays(5));
@@ -77,7 +77,7 @@ class PersonalRecordsTest {
     }
 
     @Test
-    void lancamentoManualValidaCargaRepeticoesEData() {
+    void aManualEntryValidatesLoadRepsAndDate() {
         ManualRecord record = manual("102.5", 1, TODAY);
         assertThat(record.loadKg()).isEqualByComparingTo("102.5");
         assertThat(record.performance().source()).isEqualTo(PersonalRecords.Source.MANUAL);

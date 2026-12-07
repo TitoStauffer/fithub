@@ -221,7 +221,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aderenciaECargaDoAlunoNasFichasDoPersonal() throws Exception {
+    void theClientAdherenceAndLoadOnTheProfessionalPlans() throws Exception {
         UUID abc = abcPlan(30);
         finishedSession(abc, 2, squat, "40x10", "50x8", "60x0");
         finishedSession(abc, 4, squat, "40x10");
@@ -256,7 +256,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aFichaPropriaContaSoParaOAluno() throws Exception {
+    void anOwnPlanCountsOnlyForTheClient() throws Exception {
         UUID abc = abcPlan(30);
         UUID own = ownPlan(30);
         finishedSession(abc, 2, squat, "40x10");
@@ -350,7 +350,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void aFichaSubstituidaEsperaSoAteADataEmQueSaiu() throws Exception {
+    void aSupersededPlanExpectsOnlyUntilTheDateItWasReplaced() throws Exception {
         UUID first = abcPlan(30);
         jdbc.sql("update workout_plan set status = 'REPLACED', updated_at = now() - interval '7 days' where id = :id")
                 .param("id", first)
@@ -362,7 +362,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void semVinculoPeriodoInvalidoEPapeis() throws Exception {
+    void withoutALinkInvalidPeriodAndRoles() throws Exception {
         mvc.perform(get("/clients/" + client + "/progress/training")
                         .header("Authorization", "Bearer personal-" + UUID.randomUUID()))
                 .andExpect(status().isNotFound());
@@ -386,7 +386,7 @@ class ProgressApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void ultimaAtividadeDeCadaAlunoVinculado() throws Exception {
+    void theLastActivityOfEachLinkedClient() throws Exception {
         UUID abc = abcPlan(30);
         finishedSession(abc, 5, squat, "40x10");
         finishedSession(abc, 2, squat, "40x10");
