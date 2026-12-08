@@ -20,6 +20,9 @@ public interface PaymentGateway {
     /** Troca o valor das próximas cobranças da assinatura, inclusive as já geradas e ainda pendentes. */
     void changeValue(String subscriptionId, BigDecimal value);
 
+    /** Cancela a assinatura: nenhuma cobrança nova é gerada (DEV-0300). */
+    void cancel(String subscriptionId);
+
     /** O checkout criado: o id e o link da página de pagamento. */
     record Checkout(String id, String link) {}
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -110,6 +111,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     static class FakeAsaas implements PaymentGateway {
         final List<Map<String, Object>> checkouts = new CopyOnWriteArrayList<>();
         final List<Map<String, Object>> valueChanges = new CopyOnWriteArrayList<>();
+        final List<String> cancels = new CopyOnWriteArrayList<>();
         final Map<String, String> checkoutOfSubscription = new ConcurrentHashMap<>();
         volatile Duration createDelay = Duration.ZERO;
 
@@ -139,12 +141,18 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         public void changeValue(String subscriptionId, BigDecimal value) {
             valueChanges.add(Map.of("subscription", subscriptionId, "value", value));
         }
+
+        @Override
+        public void cancel(String subscriptionId) {
+            cancels.add(subscriptionId);
+        }
     }
 
     @BeforeEach
     void reset() {
         asaas.checkouts.clear();
         asaas.valueChanges.clear();
+        asaas.cancels.clear();
         asaas.createDelay = Duration.ZERO;
     }
 
@@ -623,6 +631,201 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         return due.plusMonths(1).plusDays(1).atStartOfDay(ZONE).toInstant();
     }
 
+    // --- Troca de plano (DEV-0300, decisão do Tito em 07/12/2026) ---
+
+    @Test
+    void goingUpTakesEffectNowAndChangesTheAsaasValueOnlyOnce() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        Instant paidUntil = paidUntil(account);
+        long eventsBefore = subscriptionEvents(account);
+        Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+
+        changePlan(account, "UNLIMITED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.changed").value(true))
+                .andExpect(jsonPath("$.maxActiveClients").doesNotExist());
+
+        assertThat(asaas.valueChanges).hasSize(1);
+        assertThat(asaas.valueChanges.getFirst().get("subscription")).isEqualTo(subscription);
+        assertThat((BigDecimal) asaas.valueChanges.getFirst().get("value")).isEqualByComparingTo("99.90");
+        assertThat(subscriptionPlan(account)).isEqualTo("UNLIMITED");
+        assertThat(paidUntil(account)).isEqualTo(paidUntil);
+        // O limite maior vale agora: o evento novo sai sem limite (Ilimitado).
+        assertThat(subscriptionEvents(account) - eventsBefore).isEqualTo(1);
+        assertThat(lastEventLimit(account)).isNull();
+        assertThat(lastEventAt(account)).isAfterOrEqualTo(before);
+
+        // A troca pedida de novo não muda nada, nem no Asaas.
+        changePlan(account, "UNLIMITED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changed").value(false));
+        assertThat(asaas.valueChanges).hasSize(1);
+        assertThat(subscriptionEvents(account) - eventsBefore).isEqualTo(1);
+    }
+
+    @Test
+    void goingDownKeepsThePlanUntilTheEndOfThePaidPeriod() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "UNLIMITED");
+        Instant paidUntil = paidUntil(account);
+        long eventsBefore = subscriptionEvents(account);
+
+        changePlan(account, "PROFESSIONAL")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.effectiveAt").value(paidUntil.toString()))
+                .andExpect(jsonPath("$.maxActiveClients").value(15))
+                .andExpect(jsonPath("$.changed").value(true));
+
+        assertThat((BigDecimal) asaas.valueChanges.getFirst().get("value")).isEqualByComparingTo("49.90");
+        assertThat(subscriptionPlan(account)).isEqualTo("UNLIMITED");
+        assertThat(subscriptionEvents(account)).isEqualTo(eventsBefore);
+        changePlan(account, "PROFESSIONAL").andExpect(jsonPath("$.changed").value(false));
+        assertThat(asaas.valueChanges).hasSize(1);
+
+        // A cobrança do período seguinte, já no valor menor, estende o período no plano novo.
+        LocalDate next = LocalDate.now(ZONE).plusDays(10).plusMonths(1);
+        webhook(paymentEvent(
+                        "evt_" + UUID.randomUUID(),
+                        "PAYMENT_CONFIRMED",
+                        "pay_" + UUID.randomUUID(),
+                        subscription,
+                        next.toString()))
+                .andExpect(status().isOk());
+        assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
+        assertThat(lastEventLimit(account)).isEqualTo("15");
+    }
+
+    // Desistir da descida antes do fim do período volta o valor, sem evento: o plano em vigor não mudou.
+    @Test
+    void goingBackUpBeforeTheEndOfThePeriodUndoesTheDowngrade() throws Exception {
+        String account = registered();
+        activeSubscription(account, "UNLIMITED");
+        changePlan(account, "PROFESSIONAL").andExpect(status().isOk());
+        long eventsBefore = subscriptionEvents(account);
+
+        changePlan(account, "UNLIMITED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changed").value(true));
+
+        assertThat(asaas.valueChanges).hasSize(2);
+        assertThat((BigDecimal) asaas.valueChanges.getLast().get("value")).isEqualByComparingTo("99.90");
+        assertThat(subscriptionEvents(account)).isEqualTo(eventsBefore);
+    }
+
+    @Test
+    void backToStartCancelsInTheAsaasAndTheCheckoutReopensAfterThePeriod() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        Instant paidUntil = paidUntil(account);
+
+        changePlan(account, "START")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.effectiveAt").value(paidUntil.toString()))
+                .andExpect(jsonPath("$.changed").value(true));
+
+        assertThat(asaas.cancels).containsExactly(subscription);
+        assertThat(paidUntil(account)).isEqualTo(paidUntil);
+        assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
+        changePlan(account, "START")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changed").value(false));
+        assertThat(asaas.cancels).hasSize(1);
+        // O plano pago vale até o fim do período; depois, o checkout abre de novo.
+        checkout(account).andExpect(status().isConflict());
+        jdbc.sql("update subscription set paid_until = now() - interval '1 minute' where professional_id = ?")
+                .param(UUID.fromString(account))
+                .update();
+        checkout(account, "PROFESSIONAL").andExpect(status().isCreated());
+    }
+
+    // Com a cobrança atrasada (sem período valendo), subir só troca o valor: o plano em vigor é o Início, sem evento.
+    @Test
+    void goingUpWithoutAPaidPeriodOnlyChangesTheAsaasValue() throws Exception {
+        String account = registered();
+        activeSubscription(account, "PROFESSIONAL");
+        jdbc.sql("update subscription set paid_until = now() - interval '1 minute' where professional_id = ?")
+                .param(UUID.fromString(account))
+                .update();
+        long eventsBefore = subscriptionEvents(account);
+
+        changePlan(account, "UNLIMITED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changed").value(true));
+
+        assertThat(asaas.valueChanges).hasSize(1);
+        assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
+        assertThat(subscriptionEvents(account)).isEqualTo(eventsBefore);
+    }
+
+    @Test
+    void aPaidPlanWithoutAsaasSubscriptionGoesThroughTheCheckout() throws Exception {
+        // A assinatura viva de outra conta, gravada aqui, não serve a esta.
+        activeSubscription(registered(), "PROFESSIONAL");
+        String account = registered();
+
+        changePlan(account, "UNLIMITED").andExpect(status().isConflict());
+        // Sem assinatura, voltar ao Início não tem o que cancelar.
+        changePlan(account, "START")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changed").value(false));
+
+        assertThat(asaas.valueChanges).isEmpty();
+        assertThat(asaas.cancels).isEmpty();
+    }
+
+    @Test
+    void aPlanChangeWithoutPlanOrWithoutRegistrationIsRefused() throws Exception {
+        String account = registered();
+
+        changePlanWithBody(account, "{}").andExpect(status().isBadRequest());
+        changePlan(account, "GOLD").andExpect(status().isBadRequest());
+        changePlan(UUID.randomUUID().toString(), "UNLIMITED").andExpect(status().isNotFound());
+    }
+
+    /** Assina o plano e confirma a primeira cobrança, com vencimento daqui a 10 dias. */
+    private String activeSubscription(String account, String plan) throws Exception {
+        String subscription = paidCheckout(account, plan);
+        webhook(paymentEvent(
+                        "evt_" + UUID.randomUUID(),
+                        "PAYMENT_CONFIRMED",
+                        "pay_" + UUID.randomUUID(),
+                        subscription,
+                        LocalDate.now(ZONE).plusDays(10).toString()))
+                .andExpect(status().isOk());
+        assertThat(subscriptionPlan(account)).isEqualTo(plan);
+        return subscription;
+    }
+
+    private ResultActions changePlan(String account, String plan) throws Exception {
+        return changePlanWithBody(account, "{\"plan\": \"" + plan + "\"}");
+    }
+
+    private ResultActions changePlanWithBody(String account, String body) throws Exception {
+        return mvc.perform(put("/professionals/me/subscription/plan")
+                .header("Authorization", "Bearer conta-" + account)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private String subscriptionPlan(String account) {
+        return jdbc.sql("select plan from subscription where professional_id = ?")
+                .param(UUID.fromString(account))
+                .query(String.class)
+                .single();
+    }
+
+    private String lastEventLimit(String account) {
+        return jdbc.sql("select payload ->> 'maxActiveClients' from fithub_outbox_event"
+                        + " where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = ?"
+                        + " order by sequence desc limit 1")
+                .param(account)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+    }
+
     // --- Um checkout por vez (Code Review do PR #328) ---
 
     @Test
@@ -843,8 +1046,8 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     }
 
     private void insertSubscription(String id, String checkoutId, UUID professional) {
-        jdbc.sql(
-                        "insert into payment_subscription (id, checkout_id, professional_id, created_at) values (?, ?, ?, now())")
+        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, plan, created_at)"
+                        + " values (?, ?, ?, 'UNLIMITED', now())")
                 .params(id, checkoutId, professional)
                 .update();
     }

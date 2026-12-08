@@ -1,0 +1,405 @@
+{
+    "issue": "DEV-0300",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Voltar ao Início troca o valor em vez de cancelar",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (plan == Subscription.Plan.START) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Voltar ao Início sem assinatura tenta cancelar",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "            if (live.isEmpty()) {\n                return new Result.Changed(plan, endOfPeriod, max, false);\n            }\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Voltar ao Início não cancela no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "            gateway.cancel(live.get().id());\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Voltar ao Início não encerra a assinatura gravada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "            records.endSubscription(live.get().id(), now);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Plano pago sem assinatura viva não cai no checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "        if (live.isEmpty()) {\n            return new Result.NoSubscription();",
+            "replace": "        if (false) {\n            return new Result.NoSubscription();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A troca repetida muda o Asaas de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (live.get().plan() == plan) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Descer vale na hora",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "boolean down = plan.ordinal() < subscription.plan().ordinal();",
+            "replace": "boolean down = false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Subir não muda o plano em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (paid && plan.ordinal() > subscription.plan().ordinal()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Subir sem período valendo publica o evento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (paid && plan.ordinal() > subscription.plan().ordinal()) {",
+            "replace": "if (plan.ordinal() > subscription.plan().ordinal()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Descer também muda o plano em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (paid && plan.ordinal() > subscription.plan().ordinal()) {",
+            "replace": "if (paid) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O Asaas recebe o valor do Ilimitado em qualquer troca",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "gateway.changeValue(live.get().id(), catalog.of(plan).price());",
+            "replace": "gateway.changeValue(live.get().id(), catalog.of(Subscription.Plan.UNLIMITED).price());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A assinatura gravada não guarda o plano novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "        records.changeSubscriptionPlan(live.get().id(), plan);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A troca sem plano não é recusada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlanChangeController.java",
+            "find": "if (request.plan() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A assinatura ligada paga o Ilimitado qualquer que seja o checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "                        checkout.plan().name(),\n",
+            "replace": "                        \"UNLIMITED\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A assinatura encerrada ainda conta como viva na troca",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\" where professional_id = ? and ended_at is null\"",
+            "replace": "\" where professional_id = ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A assinatura viva de outra conta serve à troca",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\" where professional_id = ? and ended_at is null\"",
+            "replace": "\" where ended_at is null and ? is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "As assinaturas existentes viram Ilimitado",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V13__plano_da_assinatura.sql",
+            "find": "update payment_subscription s set plan = c.plan from payment_checkout c where c.id = s.checkout_id;",
+            "replace": "update payment_subscription s set plan = 'UNLIMITED';",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A assinatura aceita ficar sem plano",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V13__plano_da_assinatura.sql",
+            "find": "    alter column plan set not null,\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O banco aceita assinatura do Início",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V13__plano_da_assinatura.sql",
+            "find": "check (plan in ('PROFESSIONAL', 'UNLIMITED'))",
+            "replace": "check (plan in ('START', 'PROFESSIONAL', 'UNLIMITED'))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O cancelamento não apaga a assinatura no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/AsaasPaymentGateway.java",
+            "find": "http.delete().uri(\"/subscriptions/{id}\", subscriptionId)",
+            "replace": "http.get().uri(\"/subscriptions/{id}\", subscriptionId)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AsaasPaymentGatewayTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

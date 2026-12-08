@@ -109,4 +109,15 @@ class AsaasPaymentGatewayTest {
 
         server.verify();
     }
+
+    @Test
+    void cancellingDeletesTheSubscription() {
+        server.expect(requestTo(BASE + "/subscriptions/sub_1"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withSuccess("{\"deleted\": true, \"id\": \"sub_1\"}", MediaType.APPLICATION_JSON));
+
+        gateway.cancel("sub_1");
+
+        server.verify();
+    }
 }

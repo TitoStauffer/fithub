@@ -144,8 +144,8 @@ class PaymentMetricsTest extends ServiceIntegrationTest {
                         + " values (?, 'https://sandbox.asaas.com/teste', ?, 'UNLIMITED', 150, now())")
                 .params(checkout, id)
                 .update();
-        jdbc.sql(
-                        "insert into payment_subscription (id, checkout_id, professional_id, created_at) values (?, ?, ?, now())")
+        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, plan, created_at)"
+                        + " values (?, ?, ?, 'UNLIMITED', now())")
                 .params(subscription, checkout, id)
                 .update();
         for (LocalDate due : dueDates) {

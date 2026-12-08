@@ -81,6 +81,7 @@ guarda nenhum deles.
 | Rota | Quem | Resultado |
 |---|---|---|
 | `POST /professionals/me/subscription/checkout` | profissional | Corpo `{ "plan": "PROFESSIONAL" | "UNLIMITED" }` (DEV-0232); sem corpo ou sem plano, o Ilimitado. 201 com o link do checkout, o plano e o valor; 400 com o Início ou plano inválido; 404 sem cadastro; 409 com período pago valendo ou com assinatura viva no Asaas. O checkout aberto de até 23 h é reaproveitado com o plano dele |
+| `PUT /professionals/me/subscription/plan` | profissional | Troca de plano (DEV-0300), corpo `{ "plan": ... }`. 200 com o plano, quando ele vale (`effectiveAt`), o limite novo e se algo mudou: subir vale na hora, descer no fim do período pago, `START` cancela a assinatura no Asaas. O pedido repetido não muda nada. 400 sem plano; 404 sem cadastro; 409 com plano pago sem assinatura no Asaas |
 | `POST /webhooks/asaas` | o Asaas | 200; 401 sem o token certo no header `asaas-access-token`; 400 sem o tipo do evento. Fora do JWT e do OpenAPI |
 
 - **Primeira cobrança:** vence hoje (o teste grátis saiu na DEV-0230).
