@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fithub.account.domain.payment.PaymentGateway;
+import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
 import com.fithub.testing.service.ServiceIntegrationTest;
@@ -87,7 +88,10 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                         .subject(token.substring("conta-".length()))
                         .claim("given_name", "Ana")
                         .claim("family_name", "Profissional")
-                        .claim("realm_access", Map.of("roles", List.of("client")))
+                        // A conta "sem-papel-" não tem o papel client, para os testes do Plus (DEV-0302).
+                        .claim(
+                                "realm_access",
+                                Map.of("roles", token.startsWith("conta-sem-papel-") ? List.of() : List.of("client")))
                         .issuedAt(Instant.now())
                         .expiresAt(Instant.now().plusSeconds(300))
                         .build();
@@ -110,6 +114,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     /** Asaas simulado: guarda os checkouts e as trocas de valor, e responde o checkoutSession das assinaturas. */
     static class FakeAsaas implements PaymentGateway {
         final List<Map<String, Object>> checkouts = new CopyOnWriteArrayList<>();
+        final List<Map<String, Object>> plusCheckouts = new CopyOnWriteArrayList<>();
         final List<Map<String, Object>> valueChanges = new CopyOnWriteArrayList<>();
         final List<String> cancels = new CopyOnWriteArrayList<>();
         final Map<String, String> checkoutOfSubscription = new ConcurrentHashMap<>();
@@ -133,6 +138,16 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         }
 
         @Override
+        public Checkout createPlusCheckout(
+                UUID clientId, PlusPlan.Cycle cycle, BigDecimal value, LocalDate firstDueDate) {
+            sleep(createDelay);
+            String id = "chk_plus_" + UUID.randomUUID();
+            plusCheckouts.add(
+                    Map.of("id", id, "client", clientId, "cycle", cycle, "value", value, "due", firstDueDate));
+            return new Checkout(id, "https://sandbox.asaas.com/checkoutSession/show?id=" + id);
+        }
+
+        @Override
         public Optional<String> checkoutOf(String subscriptionId) {
             return Optional.ofNullable(checkoutOfSubscription.get(subscriptionId));
         }
@@ -151,6 +166,7 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
     @BeforeEach
     void reset() {
         asaas.checkouts.clear();
+        asaas.plusCheckouts.clear();
         asaas.valueChanges.clear();
         asaas.cancels.clear();
         asaas.createDelay = Duration.ZERO;

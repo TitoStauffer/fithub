@@ -2,6 +2,9 @@ package com.fithub.account.application;
 
 import com.fithub.account.domain.payment.PaymentGateway;
 import com.fithub.account.domain.payment.PaymentRecords;
+import com.fithub.account.domain.plus.PlusEvents;
+import com.fithub.account.domain.plus.PlusPlan;
+import com.fithub.account.domain.plus.PlusRecords;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -31,6 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
  * ignorada com aviso. O que já foi entregue ao cliente continua com ele (BR-14).</li>
  * <li>Um evento sem os campos de que precisa, ou de assinatura sem checkout do FitHub, é ignorado com aviso: um erro
  * faria o Asaas reentregar sem fim.</li>
+ * <li><b>Plus do cliente (DEV-0302):</b> a assinatura cujo checkout é do Plus segue as mesmas regras, nas tabelas do
+ * Plus: a cobrança confirmada estende o Plus pago até o vencimento seguinte do ciclo (mensal ou anual), o estorno o
+ * encerra no momento do evento, e cada mudança grava o {@code PlusDoClienteAlterado}.</li>
  * </ul>
  */
 @Service
@@ -55,6 +61,8 @@ public class HandlePaymentEvent {
     private final PaymentGateway gateway;
     private final SubscriptionRepository subscriptions;
     private final SubscriptionEvents events;
+    private final PlusRecords plus;
+    private final PlusEvents plusEvents;
     private final Clock clock;
 
     public HandlePaymentEvent(
@@ -62,12 +70,25 @@ public class HandlePaymentEvent {
             PaymentGateway gateway,
             SubscriptionRepository subscriptions,
             SubscriptionEvents events,
+            PlusRecords plus,
+            PlusEvents plusEvents,
             Clock clock) {
         this.records = records;
         this.gateway = gateway;
         this.subscriptions = subscriptions;
         this.events = events;
+        this.plus = plus;
+        this.plusEvents = plusEvents;
         this.clock = clock;
+    }
+
+    /** De quem é a assinatura do Asaas: do profissional, do Plus de um cliente, ou de nenhum checkout do FitHub. */
+    private sealed interface Owner {
+        record Professional(PaymentRecords.SubscriptionRecord subscription) implements Owner {}
+
+        record Plus(PlusRecords.Subscription subscription) implements Owner {}
+
+        record Unknown() implements Owner {}
     }
 
     /** A cobrança do evento, quando ele traz uma. */
@@ -102,7 +123,7 @@ public class HandlePaymentEvent {
         }
         Optional<UUID> professional = records.refundPayment(payment.id(), now);
         if (professional.isEmpty()) {
-            if (!records.hasPayment(payment.id())) {
+            if (!records.hasPayment(payment.id()) && !refundPlus(payment.id(), now)) {
                 log.warn("Estorno da cobrança {}, que não foi registrada; ignorado", payment.id());
             }
             return;
@@ -113,14 +134,30 @@ public class HandlePaymentEvent {
         log.info("Cobrança {} estornada; o período pago terminou", payment.id());
     }
 
+    /**
+     * Estorno de cobrança do Plus: na primeira vez, o Plus pago termina agora. Devolve {@code false} se a cobrança não é
+     * do Plus.
+     */
+    private boolean refundPlus(String paymentId, Instant now) {
+        Optional<UUID> client = plus.refundPayment(paymentId, now);
+        if (client.isEmpty()) {
+            return plus.hasPayment(paymentId);
+        }
+        plus.endPaidAt(client.get(), now)
+                .ifPresent(paidUntil -> plusEvents.changed(client.get(), paidUntil, clock.instant()));
+        log.info("Cobrança {} do Plus estornada; o Plus pago terminou", paymentId);
+        return true;
+    }
+
     /** Assinatura criada: liga ao checkout. Inativada ou apagada: registra o fim. */
     private void handleSubscription(String type, String subscriptionId, Instant now) {
-        if (SUBSCRIPTION_CREATED.equals(type)
-                && subscriptionOf(subscriptionId, now).isEmpty()) {
+        if (SUBSCRIPTION_CREATED.equals(type) && ownerOf(subscriptionId, now) instanceof Owner.Unknown) {
             log.warn("Assinatura {} sem checkout do FitHub; ignorada", subscriptionId);
         }
         if (SUBSCRIPTION_ENDED.contains(type)) {
+            // O id é de uma tabela ou da outra; na outra, o update não acha nada.
             records.endSubscription(subscriptionId, now);
+            plus.endSubscription(subscriptionId, now);
         }
     }
 
@@ -133,13 +170,20 @@ public class HandlePaymentEvent {
             log.warn("Cobrança {} sem id, assinatura, valor ou vencimento; ignorada", payment.id());
             return;
         }
-        Optional<PaymentRecords.SubscriptionRecord> subscription = subscriptionOf(payment.subscriptionId(), now);
-        if (subscription.isEmpty()) {
-            log.warn(
-                    "Cobrança {} de uma assinatura {} sem checkout do FitHub; ignorada",
-                    payment.id(),
-                    payment.subscriptionId());
-            return;
+        Optional<PaymentRecords.SubscriptionRecord> subscription;
+        switch (ownerOf(payment.subscriptionId(), now)) {
+            case Owner.Professional professional -> subscription = Optional.of(professional.subscription());
+            case Owner.Plus owner -> {
+                confirmPlus(payment, owner.subscription(), now);
+                return;
+            }
+            case Owner.Unknown unknown -> {
+                log.warn(
+                        "Cobrança {} de uma assinatura {} sem checkout do FitHub; ignorada",
+                        payment.id(),
+                        payment.subscriptionId());
+                return;
+            }
         }
         if (!records.addPayment(payment.id(), subscription.get(), payment.value(), payment.dueDate(), now)) {
             return;
@@ -155,18 +199,48 @@ public class HandlePaymentEvent {
                 .ifPresent(changed -> events.changed(changed, clock.instant()));
     }
 
+    /** Cobrança confirmada do Plus: grava uma vez e estende o Plus pago até o vencimento seguinte do ciclo. */
+    private void confirmPlus(Payment payment, PlusRecords.Subscription subscription, Instant now) {
+        if (!plus.addPayment(payment.id(), subscription, payment.value(), payment.dueDate(), now)) {
+            return;
+        }
+        plus.extendPaidUntil(
+                        subscription.clientId(), PlusPlan.paidUntilAfter(payment.dueDate(), subscription.cycle()), now)
+                // O instante do evento é o de depois do update, como no profissional (DEV-0247).
+                .ifPresent(paidUntil -> plusEvents.changed(subscription.clientId(), paidUntil, clock.instant()));
+    }
+
     /**
-     * A assinatura já ligada ou a que o checkout do FitHub gerou ({@code checkoutSession}). Outra assinatura para um
-     * checkout já ligado fica sem ligação.
+     * A assinatura já ligada ou a que um checkout do FitHub gerou ({@code checkoutSession}): do profissional ou do Plus.
+     * Outra assinatura para um checkout já ligado fica sem ligação.
      */
-    private Optional<PaymentRecords.SubscriptionRecord> subscriptionOf(String subscriptionId, Instant now) {
+    private Owner ownerOf(String subscriptionId, Instant now) {
         Optional<PaymentRecords.SubscriptionRecord> known = records.findSubscription(subscriptionId);
         if (known.isPresent()) {
-            return known;
+            return new Owner.Professional(known.get());
         }
-        return gateway.checkoutOf(subscriptionId).flatMap(records::findCheckout).flatMap(checkout -> {
-            records.linkSubscription(subscriptionId, checkout, now);
-            return records.findSubscription(subscriptionId);
-        });
+        Optional<PlusRecords.Subscription> knownPlus = plus.findSubscription(subscriptionId);
+        if (knownPlus.isPresent()) {
+            return new Owner.Plus(knownPlus.get());
+        }
+        Optional<String> checkoutId = gateway.checkoutOf(subscriptionId);
+        if (checkoutId.isEmpty()) {
+            return new Owner.Unknown();
+        }
+        Optional<PaymentRecords.CheckoutRecord> checkout = records.findCheckout(checkoutId.get());
+        if (checkout.isPresent()) {
+            records.linkSubscription(subscriptionId, checkout.get(), now);
+            return records.findSubscription(subscriptionId)
+                    .<Owner>map(Owner.Professional::new)
+                    .orElseGet(Owner.Unknown::new);
+        }
+        Optional<PlusRecords.Checkout> plusCheckout = plus.findCheckout(checkoutId.get());
+        if (plusCheckout.isPresent()) {
+            plus.linkSubscription(subscriptionId, plusCheckout.get(), now);
+            return plus.findSubscription(subscriptionId)
+                    .<Owner>map(Owner.Plus::new)
+                    .orElseGet(Owner.Unknown::new);
+        }
+        return new Owner.Unknown();
     }
 }

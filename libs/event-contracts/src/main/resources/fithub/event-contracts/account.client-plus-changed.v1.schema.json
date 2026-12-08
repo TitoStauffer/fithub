@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:account.client-plus-changed.v1",
+  "title": "PlusDoClienteAlterado v1",
+  "description": "O Plus pago do cliente mudou (DEV-0302, PRD seção 9.2): uma cobrança confirmada estendeu o período pago, ou um estorno o encerrou. O Plus dos 30 dias depois do vínculo e o do acompanhamento não passam por aqui: são do client-service, que junta tudo no direito do cliente. Cancelar não gera evento, porque o período pago não muda. Origem: account-service (exchange fithub.account). Consumidor: client-service (DEV-0305).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clientId", "paidUntil", "occurredAt"],
+  "properties": {
+    "clientId": { "type": "string", "format": "uuid", "description": "A conta do cliente (o sub do Keycloak), a mesma do clientId dos eventos do client-service." },
+    "paidUntil": { "type": "string", "format": "date-time", "description": "Até quando o Plus está pago, em UTC, exclusive. Depois de um estorno, o instante dele: o Plus pago já terminou. O consumidor fica com o evento de occurredAt mais recente." },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Quando o Plus pago mudou, em UTC (ISO-8601)." }
+  },
+  "examples": [
+    {
+      "clientId": "01937c4e-1111-7bbb-8ccc-000000000001",
+      "paidUntil": "2027-01-09T03:00:00Z",
+      "occurredAt": "2026-12-08T13:05:00Z"
+    }
+  ]
+}

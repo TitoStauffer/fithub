@@ -71,6 +71,12 @@ fithub:
     unlimited:
       price: ${FITHUB_PLAN_UNLIMITED_PRICE:99.90}
       max-active-clients: ${FITHUB_PLAN_UNLIMITED_MAX_CLIENTS:}
+  plus:
+    # Plus do cliente (DEV-0302, PRD seção 9.2), mensal ou anual. Mudar o preço é trocar a variável e reiniciar o
+    # serviço; vale para os checkouts novos.
+    price:
+      monthly: ${FITHUB_PLUS_MONTHLY_PRICE:14.90}
+      yearly: ${FITHUB_PLUS_YEARLY_PRICE:119.90}
   payment:
     # Asaas (DEV-0100): sandbox por padrão. A chave e o token do webhook vêm só do ambiente; sem eles, o checkout falha
     # e o webhook recusa tudo.
@@ -80,6 +86,9 @@ fithub:
       webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
       success-url: ${FITHUB_PAYMENT_SUCCESS_URL:http://localhost:5173/assinatura?retorno=sucesso}
       cancel-url: ${FITHUB_PAYMENT_CANCEL_URL:http://localhost:5173/assinatura?retorno=cancelado}
+      # A volta do checkout do Plus do cliente (DEV-0302): a página /plus da web (DEV-0303).
+      plus-success-url: ${FITHUB_PLUS_SUCCESS_URL:http://localhost:5173/plus?retorno=sucesso}
+      plus-cancel-url: ${FITHUB_PLUS_CANCEL_URL:http://localhost:5173/plus?retorno=cancelado}
   messaging:
     # Exchange topic de origem dos eventos deste serviço (ADR-003).
     exchange: fithub.account

@@ -1,6 +1,7 @@
 package com.fithub.account.infrastructure.payment;
 
 import com.fithub.account.domain.payment.PaymentGateway;
+import com.fithub.account.domain.plus.PlusPlan;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * O Asaas pelo checkout hospedado (DEV-0100): só cartão de crédito, em assinatura mensal. O checkout vai sem
+ * O Asaas pelo checkout hospedado (DEV-0100): só cartão de crédito, em assinatura mensal; o Plus do cliente, mensal ou
+ * anual (DEV-0302). O checkout vai sem
  * {@code customerData}, então o pagador informa os dados (inclusive o CPF/CNPJ) na página do Asaas, e nada deles
  * passa pelo FitHub. A chave vai no header {@code access_token}.
  */
@@ -68,25 +70,57 @@ class AsaasPaymentGateway implements PaymentGateway {
 
     @Override
     public Checkout createCheckout(UUID professionalId, BigDecimal value, LocalDate firstDueDate) {
+        return checkout(
+                professionalId.toString(),
+                "FitHub mensal",
+                "Assinatura mensal do FitHub para o profissional",
+                value,
+                "MONTHLY",
+                firstDueDate,
+                Map.of("successUrl", settings.successUrl(), "cancelUrl", settings.cancelUrl()));
+    }
+
+    @Override
+    public Checkout createPlusCheckout(UUID clientId, PlusPlan.Cycle cycle, BigDecimal value, LocalDate firstDueDate) {
+        boolean yearly = cycle == PlusPlan.Cycle.YEARLY;
+        // O prefixo separa, no painel do Asaas, o Plus do cliente da assinatura do profissional.
+        return checkout(
+                "plus:" + clientId,
+                yearly ? "FitHub Plus anual" : "FitHub Plus mensal",
+                yearly ? "Assinatura anual do FitHub Plus" : "Assinatura mensal do FitHub Plus",
+                value,
+                cycle.name(),
+                firstDueDate,
+                Map.of("successUrl", settings.plusSuccessUrl(), "cancelUrl", settings.plusCancelUrl()));
+    }
+
+    private Checkout checkout(
+            String reference,
+            String name,
+            String description,
+            BigDecimal value,
+            String cycle,
+            LocalDate firstDueDate,
+            Map<String, String> callback) {
         Map<String, Object> body = Map.of(
                 "billingTypes", List.of("CREDIT_CARD"),
                 "chargeTypes", List.of("RECURRENT"),
                 "minutesToExpire", MINUTES_TO_EXPIRE,
-                "externalReference", professionalId.toString(),
-                "callback", Map.of("successUrl", settings.successUrl(), "cancelUrl", settings.cancelUrl()),
+                "externalReference", reference,
+                "callback", callback,
                 "items",
                         List.of(Map.of(
                                 "name",
-                                "FitHub mensal",
+                                name,
                                 "description",
-                                "Assinatura mensal do FitHub para o profissional",
+                                description,
                                 "quantity",
                                 1,
                                 "value",
                                 value,
                                 "imageBase64",
                                 ITEM_IMAGE)),
-                "subscription", Map.of("cycle", "MONTHLY", "nextDueDate", firstDueDate.toString()));
+                "subscription", Map.of("cycle", cycle, "nextDueDate", firstDueDate.toString()));
         CheckoutResponse response = http.post()
                 .uri("/checkouts")
                 .contentType(MediaType.APPLICATION_JSON)

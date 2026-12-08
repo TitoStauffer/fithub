@@ -93,6 +93,21 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
 6. **Histórico das cobranças confirmadas:** alimenta as métricas de conversão para pago e de retenção mensal
    (DEV-0113, PRD seção 19), só agregadas. Desde a DEV-0247, sem o teste grátis, a conversão é do Início para pago
    (profissionais cadastrados com ao menos uma cobrança confirmada); a definição que vale é a da seção 19 do PRD.
+7. **Plus do cliente (DEV-0302, PRD seção 9.2):** o mesmo checkout hospedado, só com cartão recorrente, mensal ou
+   anual, com o preço de `fithub.plus.price.*`. O cliente é a conta (o `sub` do JWT), sem cadastro próprio no
+   account-service.
+   - Tabelas próprias (V14: `plus_checkout`, `plus_subscription`, `plus_payment` e `client_plus`), separadas das do
+     profissional: a mesma pessoa pode ter as duas assinaturas, e cada uma tem as suas regras.
+   - O webhook é um só. A assinatura do Asaas é do profissional ou do Plus conforme a tabela do checkout que a gerou
+     (`checkoutSession`); as regras de cobrança, estorno e fim são as mesmas, nas tabelas do Plus.
+   - Cada cobrança confirmada estende o `client_plus.paid_until` até o vencimento seguinte do ciclo, com 1 dia de
+     folga, nunca para trás; o estorno o encerra no momento do evento. Cada mudança grava o
+     `PlusDoClienteAlterado` (`account.client-plus-changed.v1`) no outbox, que o client-service junta ao direito do
+     cliente (DEV-0305).
+   - Com o Plus pago valendo ou com a assinatura viva, não há checkout novo; o checkout aberto de até 23 h é
+     reaproveitado com o ciclo dele. Cancelar apaga a assinatura no Asaas e mantém o período pago.
+   - O vínculo com um profissional não impede a assinatura (decisão do Tito em 07/12/2026): a página avisa, e o
+     cliente cancela se quiser.
 
 ## Alternativas consideradas
 

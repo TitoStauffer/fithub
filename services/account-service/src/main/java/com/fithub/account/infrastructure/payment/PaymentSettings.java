@@ -1,5 +1,6 @@
 package com.fithub.account.infrastructure.payment;
 
+import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
 import java.math.BigDecimal;
@@ -25,9 +26,35 @@ class PaymentSettings {
      * @param webhookToken token que o Asaas manda no header {@code asaas-access-token} do webhook
      * @param successUrl   para onde o Asaas leva o profissional depois de pagar (a tela de assinatura da web)
      * @param cancelUrl    para onde ele volta se desistir
+     * @param plusSuccessUrl para onde o Asaas leva o cliente depois de pagar o Plus (a página /plus da web, DEV-0302)
+     * @param plusCancelUrl  para onde o cliente volta se desistir do Plus
      */
     @ConfigurationProperties("fithub.payment.asaas")
-    record Asaas(String baseUrl, String apiKey, String webhookToken, String successUrl, String cancelUrl) {}
+    record Asaas(
+            String baseUrl,
+            String apiKey,
+            String webhookToken,
+            String successUrl,
+            String cancelUrl,
+            String plusSuccessUrl,
+            String plusCancelUrl) {}
+
+    /**
+     * Os preços do Plus do cliente (DEV-0302, PRD seção 9.2).
+     *
+     * @param monthly preço mensal
+     * @param yearly  preço anual
+     */
+    @ConfigurationProperties("fithub.plus.price")
+    record PlusPrices(BigDecimal monthly, BigDecimal yearly) {}
+
+    @Bean
+    PlusPlan plusPlan(PlusPrices prices) {
+        if (prices.monthly() == null || prices.yearly() == null) {
+            throw new IllegalArgumentException("Faltam os preços do Plus em fithub.plus.price.");
+        }
+        return new PlusPlan(prices.monthly(), prices.yearly());
+    }
 
     /**
      * Os planos do profissional (DEV-0230, PRD seção 9.2).
