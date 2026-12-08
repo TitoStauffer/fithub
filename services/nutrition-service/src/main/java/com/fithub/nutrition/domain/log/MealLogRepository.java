@@ -24,6 +24,15 @@ public interface MealLogRepository {
      */
     List<String> clearPhotosOfClient(UUID clientId, Instant upTo);
 
+    /**
+     * Trava, até o fim da transação, as mudanças das fotos do prato do cliente (DEV-0312): duas mudanças ao mesmo tempo
+     * publicam o estado uma depois da outra, e a última vê a primeira.
+     */
+    void lockPhotosOf(UUID clientId);
+
+    /** Se o cliente tem alguma foto do prato confirmada. */
+    boolean hasPhotos(UUID clientId);
+
     /** Se a chave é da foto confirmada de algum registro. */
     boolean existsByPhotoKey(String objectKey);
 
@@ -35,5 +44,6 @@ public interface MealLogRepository {
     /** Os registros do paciente no período, nos planos da nutricionista (DEV-0276), por dia e pela ordem das refeições. */
     List<MealLog> findByClientInPeriod(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to);
 
-    void delete(UUID id);
+    /** Apaga o registro e diz se ele tinha foto do prato ao sair (DEV-0312); falso se ele não existia. */
+    boolean delete(UUID id);
 }

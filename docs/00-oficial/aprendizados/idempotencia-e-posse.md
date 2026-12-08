@@ -99,3 +99,14 @@ ignorado com aviso de ids, nunca vira 500: o provedor reentrega sem fim.
   - **Prevenção:** evento que resume várias linhas do mesmo dono (agregado lido, não a linha gravada) sai sob trava
     por dono e com o instante de depois da trava, em todo caminho que o grava, inclusive a republicação em massa
     (rodada 2 do mesmo Code Review: a republicação lia sem trava; mutantes M19 e M20).
+- **Revisão:** Code Review do PR #604, no SHA `2b1037e` (MEDIUM e LOW) — DEV-0312 (#603) · **PR:** #604
+  - **Impacto:** o `FotosDoPratoAlteradas` resume as fotos do prato do cliente sob `lockPhotosOf` e o instante lido
+    depois dela, mas a trava e a ordem não tinham teste nem mutante; o PR as justificava como "concorrência não
+    determinística". Além disso, apagar um registro decidia publicar pelo registro lido antes da trava: uma foto
+    confirmada nesse meio saía sem evento.
+  - **Correção:** `lockedAt` pega a trava e só depois lê o relógio; o `MealLogPhotosOrderTest` (mocks e `InOrder`)
+    prova trava, relógio, escrita e releitura nessa ordem, com os mutantes M8 (sem trava) e M9 (instante antes da
+    trava). A exclusão devolve `returning photo_key is not null` e decide a publicação dentro da trava (M3, M4).
+  - **Prevenção:** guarda de concorrência não fica sem prova por ser difícil de reproduzir: o teste unitário da ordem
+    com mocks a prova sem corrida. A decisão de publicar usa o resultado da própria escrita sob a trava, nunca uma
+    leitura de antes dela.

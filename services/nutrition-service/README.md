@@ -233,6 +233,15 @@ Quando o client-service apaga as fotos de evolução de quem ficou 6 meses sem e
 - A resposta da API não marca a saída: a refeição aparece sem a foto, como a que nunca teve.
 - Evento sem `clientId` ou `occurredAt` vai direto para a fila de mensagens mortas.
 
+## Estado das fotos do prato (DEV-0312)
+
+O nutrition grava no outbox o `FotosDoPratoAlteradas` (`nutrition.meal-photos-changed.v1`, exchange
+`fithub.nutrition`) com `clientId`, `hasPhotos` e `occurredAt` sempre que as fotos do prato do cliente mudam:
+confirmar ou retirar a foto, apagar o registro que tinha foto e a saída por inatividade. A mudança e o evento ficam na
+mesma transação, sob uma trava consultiva por cliente; o `hasPhotos` é relido depois da mudança, e o instante é tomado
+com a trava, então o último evento é sempre o estado atual. O client-service usa o estado no aviso e na exclusão das
+fotos por inatividade (DEV-0310). Apagar um registro sem foto não publica nada.
+
 ## Exportação dos dados (DEV-0167)
 
 | Rota | Quem | Resposta |

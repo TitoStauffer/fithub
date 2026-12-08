@@ -25,15 +25,19 @@ public class EraseInactiveMealPhotos {
     private static final Logger log = LoggerFactory.getLogger(EraseInactiveMealPhotos.class);
 
     private final MealLogRepository logs;
+    private final MealLogPhotos photos;
     private final MealPhotoStorage storage;
 
-    public EraseInactiveMealPhotos(MealLogRepository logs, MealPhotoStorage storage) {
+    public EraseInactiveMealPhotos(MealLogRepository logs, MealLogPhotos photos, MealPhotoStorage storage) {
         this.logs = logs;
+        this.photos = photos;
         this.storage = storage;
     }
 
     public void photosErased(UUID clientId, Instant occurredAt) {
-        List<String> objectKeys = logs.clearPhotosOfClient(clientId, occurredAt);
+        // Sob a trava das fotos do cliente; com alguma foto apagada, o estado novo vai para o outbox (DEV-0312).
+        List<String> objectKeys = photos.changing(
+                clientId, () -> logs.clearPhotosOfClient(clientId, occurredAt), cleared -> !cleared.isEmpty());
         if (objectKeys.isEmpty()) {
             return;
         }

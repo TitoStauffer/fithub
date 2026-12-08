@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:nutrition.meal-photos-changed.v1",
+  "title": "FotosDoPratoAlteradas v1",
+  "description": "O cliente passou a ter ou deixou de ter foto do prato confirmada (DEV-0312). Sai a cada confirmação, retirada, registro apagado e saída por inatividade, com o estado depois da mudança; o mais recente vale. Leva só o id e o estado, nunca a foto. Origem: nutrition-service (exchange fithub.nutrition). Consumidor: client-service, que avisa e apaga as fotos de quem está no grátis e não entra (DEV-0310, ADR-012 item 7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clientId", "hasPhotos", "occurredAt"],
+  "properties": {
+    "clientId": { "type": "string", "format": "uuid" },
+    "hasPhotos": { "type": "boolean", "description": "Se o cliente tem, depois da mudança, alguma foto do prato confirmada." },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Quando a mudança aconteceu, em UTC (ISO-8601)." }
+  },
+  "examples": [
+    {
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000001",
+      "hasPhotos": true,
+      "occurredAt": "2026-12-09T12:30:00Z"
+    }
+  ]
+}

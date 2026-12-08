@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.eventcontracts.EventContract;
+import com.fithub.eventcontracts.EventContracts;
 import com.fithub.nutrition.application.MealLogPhotos;
 import com.fithub.nutrition.domain.food.Food;
 import com.fithub.nutrition.domain.food.FoodRepository;
@@ -366,6 +368,82 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
         mvc.perform(delete("/me/meal-logs/" + logId).header("Authorization", patient()))
                 .andExpect(status().isNoContent());
         assertThat(storage.list(prefix(logId))).isEmpty();
+
+        // Sem foto confirmada, o envio feito pela URL também sai com o registro (Code Review do PR #604).
+        UUID unconfirmed = newLog(null);
+        upload(unconfirmed);
+        assertThat(storage.list(prefix(unconfirmed))).isNotEmpty();
+        mvc.perform(delete("/me/meal-logs/" + unconfirmed).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+        assertThat(storage.list(prefix(unconfirmed))).isEmpty();
+    }
+
+    /** Os {@code FotosDoPratoAlteradas} do cliente no outbox, na ordem, como `hasPhotos` (DEV-0312). */
+    private List<Boolean> photoEvents() {
+        List<String> payloads = jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = 'nutrition.meal-photos-changed.v1' and payload ->> 'clientId' = :client
+                         order by sequence
+                        """)
+                .param("client", client.toString())
+                .query(String.class)
+                .list();
+        payloads.forEach(payload -> assertThat(EventContracts.validate(EventContract.MEAL_PHOTOS_CHANGED_V1, payload))
+                .as(payload)
+                .isEmpty());
+        return payloads.stream()
+                .map(payload -> json.readTree(payload).get("hasPhotos").asBoolean())
+                .toList();
+    }
+
+    /** Outro registro do dono, de outro dia, com foto confirmada. */
+    private void anotherLogWithPhoto(UUID owner) {
+        UUID version = jdbc.sql("select id from meal_plan_version where plan_id = :plan")
+                .param("plan", UUID.fromString(planId))
+                .query(UUID.class)
+                .single();
+        UUID log = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into meal_log (id, client_id, plan_id, version_id, version_number, meal_position,
+                                              logged_on, status, created_at, updated_at, photo_key, photo_uploaded_at)
+                        values (:id, :client, :plan, :version, 1, 0, date '2026-01-01', 'DONE', now(), now(), :key, now())
+                        """)
+                .param("id", log)
+                .param("client", owner)
+                .param("plan", UUID.fromString(planId))
+                .param("version", version)
+                .param("key", "meal-logs/" + owner + "/" + log + "/photo-antiga")
+                .update();
+    }
+
+    @Test
+    void everyChangeOfTheMealPhotosWritesTheStateOfTheClient() throws Exception {
+        // A foto de outro cliente não conta para este.
+        anotherLogWithPhoto(UUID.randomUUID());
+        UUID logId = newLog(null);
+        // Uma confirmação que falha não muda nada nem publica.
+        confirm(patient(), logId, UUID.randomUUID().toString()).andExpect(status().isBadRequest());
+        assertThat(photoEvents()).isEmpty();
+
+        confirm(patient(), logId, upload(logId)).andExpect(status().isOk());
+        assertThat(photoEvents()).containsExactly(true);
+
+        mvc.perform(delete("/me/meal-logs/" + logId + "/photo").header("Authorization", patient()))
+                .andExpect(status().isOk());
+        assertThat(photoEvents()).containsExactly(true, false);
+
+        // Com a foto de outro registro, apagar este registro com foto deixa o cliente ainda com foto.
+        confirm(patient(), logId, upload(logId)).andExpect(status().isOk());
+        anotherLogWithPhoto(client);
+        mvc.perform(delete("/me/meal-logs/" + logId).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+        assertThat(photoEvents()).containsExactly(true, false, true, true);
+
+        // Apagar um registro sem foto não muda o estado das fotos.
+        UUID withoutPhoto = newLog(null);
+        mvc.perform(delete("/me/meal-logs/" + withoutPhoto).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+        assertThat(photoEvents()).hasSize(4);
     }
 
     @Test
