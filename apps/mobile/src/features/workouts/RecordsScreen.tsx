@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiProblemError, type ExerciseRecords, type RecordMark } from '../../lib/api';
+import { useIsFree } from '../plan/PlanProvider';
+import { PlusNotice } from '../plan/PlusNotice';
 import { messageOf } from '../profile/profileApi';
 import { Alert, Button, type ColorRoles, Field, radius, Screen, space, Text, useStyles } from '../../ui';
 import { BackButton } from '../../ui/Button';
@@ -90,6 +92,7 @@ export function RecordsScreen({
     const [adding, setAdding] = useState(false);
     const [query, setQuery] = useState('');
     const [expanded, setExpanded] = useState<string>();
+    const free = useIsFree();
 
     useEffect(() => {
         let active = true;
@@ -138,9 +141,14 @@ export function RecordsScreen({
                     Carregando os recordes…
                 </Text>
             ) : null}
-            <Button variant="primary" onPress={() => setAdding(true)}>
-                Lançar recorde
-            </Button>
+            {/* No grátis, os recordes vêm só dos treinos (DEV-0234); lançar à mão é do Plus (DEV-0237). */}
+            {free ? (
+                <PlusNotice>Lançar recorde à mão, além dos que vêm dos treinos registrados.</PlusNotice>
+            ) : (
+                <Button variant="primary" onPress={() => setAdding(true)}>
+                    Lançar recorde
+                </Button>
+            )}
             {records?.length === 0 ? (
                 <Text>Ainda não há recordes. Eles aparecem com as séries registradas.</Text>
             ) : null}

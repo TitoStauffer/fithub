@@ -58,6 +58,9 @@ import { HealthFormScreen } from './HealthFormScreen';
 import type { ProfileApi } from './profileApi';
 import { fromProfile } from './profileForm';
 import { navigationTheme, stackOptionsFor, tabBarOptionsFor } from './navigationTheme';
+import { PlanCard } from '../plan/PlanCard';
+import type { PlanApi } from '../plan/plan';
+import { PlanProvider } from '../plan/PlanProvider';
 import { ProfileHeader } from './ProfileHeader';
 import { ThemeChoice } from './ThemeChoice';
 import { ProfileFormScreen } from './ProfileFormScreen';
@@ -75,6 +78,7 @@ export interface ClientApis {
     meals: MealsApi;
     mealPhotos: MealPhotoSource;
     progress: ProgressApi;
+    plan: PlanApi;
     account: AccountApi;
     dataExport: DataExportApi;
     shareText?: ShareText;
@@ -192,30 +196,33 @@ export function ClientTabs({
         ),
     };
 
+    // O plano é lido uma vez para todas as abas: o cartão do Perfil e os avisos dos recursos travados (DEV-0237).
     return (
-        <NavigationContainer ref={navigation} theme={navTheme} onReady={() => setReady(true)}>
-            <Tab.Navigator screenOptions={tabBarOptions}>
-                {TABS.map(({ name, label, Icon }, index) => (
-                    <Tab.Screen
-                        key={name}
-                        name={name}
-                        options={{
-                            title: label,
-                            tabBarAccessibilityLabel: `${label}, aba ${index + 1} de ${TABS.length}`,
-                            tabBarIcon: ({ color }) => <Icon size={iconSize.regular} color={color} />,
-                            // O rótulo ativo usa o destaque como texto: o destaque puro não dá 4,5:1 de texto.
-                            tabBarLabel: ({ focused }) => (
-                                <Text variant="caption" color={focused ? 'accentText' : 'textSecondary'}>
-                                    {label}
-                                </Text>
-                            ),
-                        }}
-                    >
-                        {tabs[name]}
-                    </Tab.Screen>
-                ))}
-            </Tab.Navigator>
-        </NavigationContainer>
+        <PlanProvider api={apis.plan}>
+            <NavigationContainer ref={navigation} theme={navTheme} onReady={() => setReady(true)}>
+                <Tab.Navigator screenOptions={tabBarOptions}>
+                    {TABS.map(({ name, label, Icon }, index) => (
+                        <Tab.Screen
+                            key={name}
+                            name={name}
+                            options={{
+                                title: label,
+                                tabBarAccessibilityLabel: `${label}, aba ${index + 1} de ${TABS.length}`,
+                                tabBarIcon: ({ color }) => <Icon size={iconSize.regular} color={color} />,
+                                // O rótulo ativo usa o destaque como texto: o destaque puro não dá 4,5:1 de texto.
+                                tabBarLabel: ({ focused }) => (
+                                    <Text variant="caption" color={focused ? 'accentText' : 'textSecondary'}>
+                                        {label}
+                                    </Text>
+                                ),
+                            }}
+                        >
+                            {tabs[name]}
+                        </Tab.Screen>
+                    ))}
+                </Tab.Navigator>
+            </NavigationContainer>
+        </PlanProvider>
     );
 }
 
@@ -558,6 +565,7 @@ function ProfileTab({
                 {({ navigation: stack }) => (
                     <Screen title="Perfil">
                         <ProfileHeader profile={profile} />
+                        <PlanCard />
                         <ThemeChoice />
                         <Card style={styles.list}>
                             {(

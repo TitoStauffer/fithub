@@ -1,6 +1,13 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 
-import { OfflineError, type Assessment, type AssessmentRequest } from '../../lib/api';
+import {
+    ApiProblemError,
+    OfflineError,
+    type Assessment,
+    type AssessmentRequest,
+    type ClientEntitlement,
+} from '../../lib/api';
+import { PlanProvider } from '../plan/PlanProvider';
 import type { AssessmentApi, PhotoSource } from './assessmentApi';
 import { OnlineAssessmentScreen } from './OnlineAssessmentScreen';
 
@@ -193,5 +200,98 @@ describe('fotos da avaliação', () => {
         expect(assessments.confirm).not.toHaveBeenCalled();
         expect(photos.discard).toHaveBeenCalledWith('file:///cache/foto.jpg');
         expect(screen.queryByText('Foto de lado enviada')).toBeNull();
+    });
+});
+
+/** O plano lido pela área do cliente (DEV-0237). */
+function withPlan(plan: 'FREE' | 'PLUS', screenUnderTest: React.ReactElement) {
+    const entitlement: ClientEntitlement =
+        plan === 'FREE' ? { plan, linkedUntil: null } : { plan, reason: 'PAID', linkedUntil: null };
+    return <PlanProvider api={{ fetchEntitlement: async () => entitlement }}>{screenUnderTest}</PlanProvider>;
+}
+
+describe('avaliação online no plano grátis (DEV-0237)', () => {
+    it('registra só o peso, com "Disponível no Plus" no lugar das medidas', async () => {
+        const user = userEvent.setup();
+        const assessments = api();
+        await render(
+            withPlan(
+                'FREE',
+                <OnlineAssessmentScreen api={assessments} photos={camera()} onDone={jest.fn()} now={NOW} />,
+            ),
+        );
+
+        expect(
+            await screen.findByLabelText(
+                'Disponível no Plus. Medidas, % de gordura estimado e fotos de evolução na avaliação online.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText('Começar as medidas')).toBeNull();
+        expect(screen.queryByText('Sexo para as fórmulas')).toBeNull();
+        await user.type(screen.getByLabelText('Peso (kg)'), '64,5');
+        await user.press(screen.getByText('Registrar peso'));
+
+        expect(await screen.findByText('O seu peso entrou na evolução.')).toBeOnTheScreen();
+        expect(assessments.record).toHaveBeenCalledWith({ measuredOn: '2026-11-23', weightKg: 64.5 });
+    });
+
+    it('depois do peso, as fotos aparecem como do Plus, sem botão de tirar foto', async () => {
+        const user = userEvent.setup();
+        const photos = camera();
+        await render(
+            withPlan(
+                'FREE',
+                <OnlineAssessmentScreen api={api()} photos={photos} onDone={jest.fn()} now={NOW} />,
+            ),
+        );
+
+        await user.type(await screen.findByLabelText('Peso (kg)'), '70');
+        await user.press(await screen.findByText('Registrar peso'));
+
+        expect(
+            await screen.findByLabelText(
+                'Disponível no Plus. Fotos de evolução por pose, para comparar ao longo do tempo.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(/Tirar foto de/)).toBeNull();
+        expect(screen.queryByText(/% de gordura estimado não calculado/)).toBeNull();
+        expect(photos.take).not.toHaveBeenCalled();
+    });
+
+    it('não envia sem o peso válido, e a recusa da API fica na tela', async () => {
+        const user = userEvent.setup();
+        const assessments = api({
+            record: jest.fn(async () => {
+                throw new ApiProblemError(403, 'No plano grátis, a avaliação online registra só o peso.', {});
+            }),
+        });
+        await render(
+            withPlan(
+                'FREE',
+                <OnlineAssessmentScreen api={assessments} photos={camera()} onDone={jest.fn()} now={NOW} />,
+            ),
+        );
+
+        await user.press(await screen.findByText('Registrar peso'));
+        expect(screen.getByText('O peso vai de 20 a 400 kg, com até 1 casa decimal.')).toBeOnTheScreen();
+        expect(assessments.record).not.toHaveBeenCalled();
+        await user.type(screen.getByLabelText('Peso (kg)'), '70');
+        await user.press(screen.getByText('Registrar peso'));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'No plano grátis, a avaliação online registra só o peso.',
+        );
+    });
+
+    it('no Plus, a avaliação segue com as medidas, sem o aviso', async () => {
+        await render(
+            withPlan(
+                'PLUS',
+                <OnlineAssessmentScreen api={api()} photos={camera()} onDone={jest.fn()} now={NOW} />,
+            ),
+        );
+
+        expect(await screen.findByText('Começar as medidas')).toBeOnTheScreen();
+        expect(screen.queryByText('Disponível no Plus')).toBeNull();
     });
 });

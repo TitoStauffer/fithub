@@ -3,11 +3,13 @@ import { render, screen, userEvent, waitFor, within } from '@testing-library/rea
 
 import {
     ApiProblemError,
+    type ClientEntitlement,
     type ExerciseRecords,
     type SessionHistoryPage,
     type SessionSummary,
 } from '../../lib/api';
 import { radius } from '../../ui';
+import { PlanProvider } from '../plan/PlanProvider';
 import { groupByMonth, HistoryScreen } from './HistoryScreen';
 import { isoDate, matchingRecords, RecordsScreen } from './RecordsScreen';
 import type { HistoryApi, SessionApi } from './workoutsApi';
@@ -487,5 +489,42 @@ describe('recordes', () => {
         expect(api.addRecord).not.toHaveBeenCalled();
         expect(isoDate('20/11/2026')).toBe('2026-11-20');
         expect(isoDate('2026-11-20')).toBeUndefined();
+    });
+});
+
+describe('recordes no plano grátis (DEV-0237)', () => {
+    const plan = (entitlement: ClientEntitlement) => ({ fetchEntitlement: async () => entitlement });
+
+    it('no lugar de "Lançar recorde", mostra que é do Plus; os recordes dos treinos continuam', async () => {
+        await render(
+            <PlanProvider api={plan({ plan: 'FREE', linkedUntil: null })}>
+                <RecordsScreen
+                    api={historyApi({ records: jest.fn(async () => RECORDS) })}
+                    onDone={jest.fn()}
+                />
+            </PlanProvider>,
+        );
+
+        expect(
+            await screen.findByLabelText(
+                'Disponível no Plus. Lançar recorde à mão, além dos que vêm dos treinos registrados.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Lançar recorde' })).toBeNull();
+        expect(await screen.findByText('Agachamento livre')).toBeOnTheScreen();
+    });
+
+    it('no Plus, o botão continua', async () => {
+        await render(
+            <PlanProvider api={plan({ plan: 'PLUS', reason: 'LINKED', linkedUntil: '2027-02-28' })}>
+                <RecordsScreen
+                    api={historyApi({ records: jest.fn(async () => RECORDS) })}
+                    onDone={jest.fn()}
+                />
+            </PlanProvider>,
+        );
+
+        expect(await screen.findByRole('button', { name: 'Lançar recorde' })).toBeOnTheScreen();
+        expect(screen.queryByText('Disponível no Plus')).toBeNull();
     });
 });
