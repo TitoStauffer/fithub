@@ -143,6 +143,9 @@ describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
             within(offer as HTMLElement).getByRole('button', { name: 'Assinar o Profissional com cartão' }),
         ).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Trocar de plano' })).not.toBeInTheDocument();
+        // Sem período pago, não há aviso de cancelamento nem de troca agendada.
+        expect(screen.queryByText(/Assinatura cancelada/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Troca agendada/)).not.toBeInTheDocument();
     });
 
     it('ativa, mostra o plano, até quando vale e o limite, sem checkout e com a troca de plano', async () => {
@@ -456,11 +459,43 @@ describe('troca de plano (DEV-0301)', () => {
     });
 });
 
+describe('resultado da troca (DEV-0301)', () => {
+    // O effectiveAt é o "agora" do servidor; um relógio um pouco à frente não faz a troca parecer agendada.
+    it('com o relógio do servidor um pouco adiantado, a subida aparece como já valendo', async () => {
+        const user = userEvent.setup();
+        replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
+        replies.set('PUT /plan', {
+            status: 200,
+            body: {
+                plan: 'UNLIMITED',
+                effectiveAt: new Date(Date.now() + 60_000).toISOString(),
+                maxActiveClients: null,
+                changed: true,
+            },
+        });
+        renderAt('/app/assinatura');
+
+        await user.click(await screen.findByRole('button', { name: 'Mudar para o Ilimitado' }));
+        await user.click(screen.getByRole('button', { name: 'Confirmar a troca' }));
+
+        expect(await screen.findByText('Pronto: o plano Ilimitado já vale.')).toBeInTheDocument();
+    });
+});
+
 describe('quando a troca vale (DEV-0300)', () => {
     it('sem período pago, até a volta ao Início vale agora', () => {
         const unpaid = subscription({ billingPlan: 'UNLIMITED' }) as unknown as Subscription;
         expect(changeTakesEffect(unpaid, 'START')).toBeNull();
         expect(changeTakesEffect(unpaid, 'PROFESSIONAL')).toBeNull();
+    });
+
+    // O período pago já vencido, com a cobrança seguinte em aberto no Asaas: nada a esperar.
+    it('com o período pago vencido, descer vale agora', () => {
+        const overdue = subscription({
+            paidUntil: '2026-11-01T03:00:00Z',
+            billingPlan: 'UNLIMITED',
+        }) as unknown as Subscription;
+        expect(changeTakesEffect(overdue, 'PROFESSIONAL')).toBeNull();
     });
 
     it('com período pago, descer vale no fim dele e subir vale agora', () => {

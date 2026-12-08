@@ -40,6 +40,295 @@
                 "-Dtest=SubscriptionPaymentTest#theSubscriptionShowsThePlansAndThePlanTheAsaasCharges",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M3",
+            "description": "Os vencidos contam como clientes ativos",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "(client) => !client.expired",
+            "replace": "() => true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O cancelamento não aparece no estado",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (subscription.billingPlan === null) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A descida agendada não aparece no estado",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (subscription.billingPlan !== subscription.plan) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Os avisos do Asaas aparecem sem período pago",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (subscription.status !== 'ACTIVE' || !subscription.paidUntil) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Com assinatura no Asaas, não há troca de plano",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (subscription.billingPlan !== null) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Cancelada, ainda oferece o checkout",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (subscription.status === 'ACTIVE') return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O Início aparece no checkout",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "option.plan !== 'START'",
+            "replace": "true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O plano já cobrado aparece como troca",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "option.plan !== subscription.billingPlan",
+            "replace": "true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Sem a folga de relógio",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "when.getTime() > Date.now() + CLOCK_SKEW_MS",
+            "replace": "when.getTime() > Date.now()",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O plano sem limite avisa de travas",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (max == null) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem a contagem, o aviso fala de um número que não existe",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (activeClients === undefined) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "No limite exato, avisa de travas",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (activeClients <= max) return null;",
+            "replace": "if (activeClients < max) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A volta ao Início não diz que cancela no Asaas",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (target === 'START') {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A troca repetida aparece como feita",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (!done.changed)",
+            "replace": "if (false)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Sem período pago, descer espera uma data",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "return down && paid ?",
+            "replace": "return down ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Subir com período pago espera o fim dele",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "return down && paid ?",
+            "replace": "return paid ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Com o período pago vencido, descer espera a data dele",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "const paid = subscription.status === 'ACTIVE';",
+            "replace": "const paid = subscription.paidUntil !== null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
         }
     ]
 }

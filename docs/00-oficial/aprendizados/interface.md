@@ -69,6 +69,14 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     cartão, com os mutantes M14 e M15 de `mutations/DEV-0253.json`.
   - **Prevenção:** a terceira ocorrência da mesma falha: antes de abrir o PR de tela, reler o critério procurando
     palavras visuais ("cartão", "destaque", "em evidência") e conferir que cada uma tem asserção de estilo.
+- **Revisão:** Code Review do PR #587, no SHA `bd9762d` (MEDIUM) — DEV-0301 (#580) · **PR:** #587
+  - **Impacto:** a tela de plano trouxe guardas novas (quando a troca vale, aviso de clientes acima do limite, contagem
+    sem os vencidos, checkout só sem assinatura, troca sem o plano já cobrado, folga de relógio) com testes, mas o
+    manifesto só tinha os mutantes Java do backend. O mesmo padrão do PR #454.
+  - **Correção:** mutantes M3 a M19 da área `apps` em `mutations/DEV-0301.json`, um por termo das guardas compostas,
+    com os testes novos da folga de relógio e do período pago vencido.
+  - **Prevenção:** PR com backend e tela tem mutantes nas duas áreas; antes do PR, listar os `if`, `filter` e `&&`
+    novos do componente e conferir que cada um tem o seu mutante `apps`.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

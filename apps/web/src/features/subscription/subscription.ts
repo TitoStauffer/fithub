@@ -31,7 +31,8 @@ export function limitText(max: number | null): string {
 export function changeTakesEffect(subscription: Subscription, target: ProfessionalPlan): Date | null {
     const current = subscription.billingPlan ?? subscription.plan;
     const down = ORDER.indexOf(target) < ORDER.indexOf(current);
-    const paid = subscription.status === 'ACTIVE' && subscription.paidUntil != null;
+    // ACTIVE sempre vem com o paidUntil (DEV-0099).
+    const paid = subscription.status === 'ACTIVE';
     return down && paid ? new Date(subscription.paidUntil as string) : null;
 }
 
