@@ -94,6 +94,8 @@ const CREDENTIAL_RECEIVERS = {
   CLIENT_S3_SECRET_KEY: ['client-service', 'seaweedfs'],
   NUTRITION_S3_ACCESS_KEY: ['nutrition-service', 'seaweedfs'],
   NUTRITION_S3_SECRET_KEY: ['nutrition-service', 'seaweedfs'],
+  TRAINING_S3_ACCESS_KEY: ['seaweedfs', 'training-service'],
+  TRAINING_S3_SECRET_KEY: ['seaweedfs', 'training-service'],
   FITHUB_ACCOUNT_SERVICE_SECRET: ['account-service', 'keycloak'],
   KEYCLOAK_ADMIN_PASSWORD: ['keycloak'],
   // O mesmo SMTP manda o convite (client-service), a verificação do cadastro (Keycloak, DEV-0176) e o e-mail dos
@@ -153,7 +155,15 @@ test('cada identidade S3 só tem o bucket do seu serviço', () => {
   const script = read('infra/compose/seaweedfs/start.sh');
   assert.ok(script.includes('\n  identity client-service "$client_key" "$client_secret" fithub-photos\n'));
   assert.ok(script.includes('\n  identity nutrition-service "$nutrition_key" "$nutrition_secret" fithub-meal-photos\n'));
-  assert.equal((script.match(/\n {2}identity /g) ?? []).length, 2);
+  assert.ok(script.includes('\n  identity training-service "$training_key" "$training_secret" fithub-exercise-media\n'));
+  assert.equal((script.match(/\n {2}identity /g) ?? []).length, 3);
+  assert.ok(script.includes('[ "$training_key" != "$client_key" ] && [ "$training_key" != "$nutrition_key" ]'));
+  // Sem credencial, só ler um objeto das mídias de exercício (DEV-0206): sem List, ninguém baixa o bucket inteiro.
+  assert.ok(script.includes(`printf '{"name":"anonymous","actions":["Read:%s"]}' "$1"`));
+  assert.deepEqual(script.match(/\n {2}anonymous_read .*/g), ['\n  anonymous_read fithub-exercise-media']);
+  const dev = read('infra/compose/seaweedfs/start-dev.sh');
+  assert.ok(dev.includes('{"name":"anonymous","actions":["Read:fithub-exercise-media"]}'), 'leitura anônima local');
+  assert.equal((dev.match(/"name":"anonymous"/g) ?? []).length, 1);
   // Só o gateway S3 atende a rede; o filer, o master e o volume ficam no loopback, sem credencial a conferir.
   assert.ok(script.includes('-ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0'), 'SeaweedFS fora do loopback');
 });
@@ -390,7 +400,30 @@ test('cada rota do Traefik vai para o serviço certo, só em HTTPS', () => {
     assert.match(dynamic, new RegExp(`url: "http://${name}:${port}"`));
   }
   assert.doesNotMatch(dynamic, /entryPoints: \[web\]/);
-  assert.equal(dynamic.match(/entryPoints: \[websecure\]/g).length, 7);
+  assert.equal(dynamic.match(/entryPoints: \[websecure\]/g).length, 8);
+});
+
+test('as mídias de exercício saem sem credencial, só um GIF pelo nome, com cache longo (DEV-0206)', () => {
+  const dynamic = read('infra/traefik/dynamic.yml');
+  const router = dynamic.match(/\n {4}exercise-media:\n([\s\S]*?)\n\n/)[1];
+  // Só GET e HEAD de um objeto com nome de UUID: a raiz do bucket (a listagem) e a escrita não chegam ao S3.
+  assert.ok(
+    router.includes('PathRegexp(`^/fithub-exercise-media/[0-9a-f-]{36}\\.gif$`) && (Method(`GET`) || Method(`HEAD`))'),
+    router,
+  );
+  assert.doesNotMatch(dynamic, /PathPrefix\(`\/fithub-exercise-media/);
+  assert.match(router, /middlewares: \[exercise-media-headers\]\n/);
+  assert.match(router, /service: seaweedfs$/);
+  const headers = dynamic.match(/\n {4}exercise-media-headers:\n([\s\S]*?)\n\n/)[1];
+  assert.match(headers, /\n {10}Cache-Control: "public, max-age=31536000, immutable"$/);
+  assert.match(headers, /frameDeny: true\n/);
+  assert.match(headers, /contentTypeNosniff: true\n/);
+  // A borda local (nginx) segue a mesma regra.
+  const nginx = read('infra/compose/edge/nginx.conf');
+  const local = nginx.match(/location ~ \^\/fithub-exercise-media\/\[0-9a-f-\]\{36\}\\\.gif\$ \{\n([\s\S]*?)\n {4}\}\n/);
+  assert.ok(local, 'sem a rota local das mídias de exercício');
+  assert.match(local[1], /limit_except GET \{\n {12}deny all;\n {8}\}/);
+  assert.doesNotMatch(nginx, /location ~ \^\/\(fithub-photos\|fithub-meal-photos\|fithub-exercise-media/);
 });
 
 test('a borda do Keycloak tem só o realm fithub e os recursos, sem o console de administração', () => {

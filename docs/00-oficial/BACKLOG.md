@@ -38,6 +38,7 @@ si podem ser feitas em paralelo.
 | E12 | LGPD e operação | Exportar e excluir dados, auditoria, backup, observabilidade | E2 |
 | E13 | Lançamento | Beta fechado com profissionais reais, app nas lojas | E10, E11, E12, E17 |
 | E14 | Identidade visual e UI | App e web com a identidade acolhedora (areia e laranja pêssego), tokens compartilhados e o app em abas | E10 |
+| E16 | Mídia dos exercícios | Catálogo do exercises-dataset em português, com o GIF de cada exercício no app e na web | E4 |
 | E17 | Planos e vínculo | Vínculo com data de renovação e troca em um passo; planos do profissional por faixa de clientes e do cliente (grátis, Plus e acompanhado) | E2, E11 |
 
 ### Dependências e trilhas paralelas
@@ -300,6 +301,24 @@ dias, e a DEV-0218 traz as telas de login para a mesma paleta. A DEV-0213 (estru
 Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro tem as decisões do Tito (fundo espresso, pêssego
 mais claro e a escolha do tema nas configurações), registradas na issue #385, e foi quebrado em três partes: a paleta
 nos tokens (DEV-0203), o app (DEV-0219) e a web (DEV-0220).
+
+---
+
+## E16 — Mídia dos exercícios
+
+Conversa com o Tito em 29/11/2026, revista no refinamento de 08/12/2026: a fonte passa a ser o
+[exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset), com o texto em MIT e os GIFs da Gym visual
+([ADR-018](adr/ADR-018-midia-dos-exercicios.md)). Texto e GIF são desenvolvidos juntos; GIF em produção só com a
+licença por escrito.
+
+| ID | Tarefa | Tam. | Depende |
+|---|---|---|---|
+| DEV-0205 | **Tito:** licença por escrito da mídia (Gym visual) | — | — |
+| DEV-0206 | ADR e bucket das mídias de exercício, público e sem listagem | P | — |
+| DEV-0313 | Tradução para o português, com glossário, versionada com o aviso MIT | M | — |
+| DEV-0207 | Importação do conjunto, com o wger desligado e a mídia ligável | M | DEV-0206, DEV-0313 |
+| DEV-0208 | App: GIF do exercício | M | DEV-0207 |
+| DEV-0209 | Web: GIF do exercício no catálogo e nas fichas | P | DEV-0207 |
 
 ---
 

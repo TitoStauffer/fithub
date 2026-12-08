@@ -72,6 +72,7 @@
       "documents": [
         "docs/00-oficial/adr/ADR-001-microsservicos.md",
         "docs/00-oficial/adr/ADR-003-rabbitmq-outbox.md",
+        "docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md",
         "docs/00-oficial/aprendizados/mensageria.md"
       ]
     },

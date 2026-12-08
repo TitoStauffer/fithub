@@ -98,6 +98,27 @@ expect 403 "o nutrition-service leu a foto corporal" NUTRITION GET /fithub-photo
 expect 403 "o nutrition-service apagou a foto corporal" NUTRITION DELETE /fithub-photos/corpo.jpg
 expect 403 "o client-service gravou no bucket de prato" CLIENT PUT /fithub-meal-photos/prato.jpg
 
+# Mídias de exercício (DEV-0206, ADR-018): só o training-service grava; qualquer um lê um GIF pelo nome, com cache
+# longo, mas ninguém lista o bucket nem grava sem credencial.
+media=/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif
+expect 200 "o training-service não criou o bucket das mídias" TRAINING PUT /fithub-exercise-media/
+expect 200 "o training-service não gravou a mídia" TRAINING PUT "$media"
+expect 403 "o client-service gravou no bucket das mídias" CLIENT PUT /fithub-exercise-media/outro.gif
+expect 403 "o training-service leu a foto corporal" TRAINING GET /fithub-photos/corpo.jpg
+read_media=$(edge -D - -o /dev/null "https://$domain:$https$media")
+echo "$read_media" | head -n 1 | grep -q ' 200' || fail "a mídia de exercício não abriu sem credencial"
+echo "$read_media" | grep -qi '^cache-control: public, max-age=31536000, immutable' || fail "a mídia saiu sem cache longo"
+status=$(edge -o /dev/null -w '%{http_code}' -X PUT --data-binary gif "https://$domain:$https/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b11.gif")
+[ "$status" != 200 ] || fail "a borda aceitou gravar mídia sem credencial"
+# A listagem, direto no gateway S3 (a borda nem leva a raiz do bucket até ele): a identidade anônima não tem List.
+$compose exec -T seaweedfs wget -q -O /dev/null "http://127.0.0.1:8333$media" || fail "o S3 não deu a mídia sem credencial"
+if $compose exec -T seaweedfs wget -q -O /dev/null "http://127.0.0.1:8333/fithub-exercise-media/" 2>/dev/null; then
+  fail "o bucket das mídias foi listado sem credencial"
+fi
+if $compose exec -T seaweedfs wget -q -O /dev/null "http://127.0.0.1:8333/fithub-photos/corpo.jpg" 2>/dev/null; then
+  fail "a foto corporal abriu sem credencial"
+fi
+
 # Na rede interna, o SeaweedFS só atende pelo gateway S3, que confere as identidades: o filer, o master e o volume
 # ficam no loopback do container (Code Review do PR #322). Testado de outro container da rede, o do RabbitMQ.
 for port in 8888 9333 8080 18888 19333 18080; do

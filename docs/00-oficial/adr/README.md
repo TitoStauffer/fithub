@@ -22,5 +22,6 @@ superado ganha status "substituído por ADR-NNN" em vez de ser apagado.
 | [ADR-015](ADR-015-pagamento-asaas.md) | Pagamento da assinatura pelo checkout do Asaas, só cartão recorrente | aceito |
 | [ADR-016](ADR-016-alertas.md) | Alertas no Grafana, com o envio por e-mail desligado até o e-mail do domínio | aceito |
 | [ADR-017](ADR-017-identidade-visual.md) | Identidade visual acolhedora e tokens de design compartilhados entre a web e o app | aceito |
+| [ADR-018](ADR-018-midia-dos-exercicios.md) | Catálogo e mídia dos exercícios pelo exercises-dataset, com os GIFs num bucket público sem listagem | aceito |
 
 Formato: contexto, decisão, alternativas consideradas e consequências.

@@ -1,0 +1,135 @@
+{
+    "issue": "DEV-0206",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O training-service fica sem a identidade do bucket das mídias",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start.sh",
+            "find": "  identity training-service \"$training_key\" \"$training_secret\" fithub-exercise-media\n",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A leitura anônima também lista o bucket das mídias",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start.sh",
+            "find": "printf '{\"name\":\"anonymous\",\"actions\":[\"Read:%s\"]}' \"$1\"",
+            "replace": "printf '{\"name\":\"anonymous\",\"actions\":[\"Read:%s\",\"List:%s\"]}' \"$1\" \"$1\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A access key do training pode repetir a de outro serviço",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start.sh",
+            "find": "[ \"$training_key\" != \"$client_key\" ] && [ \"$training_key\" != \"$nutrition_key\" ] \\\n  || { echo \"A access key do training precisa ser diferente das do client e do nutrition.\" >&2; exit 1; }\n",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A borda leva ao S3 qualquer caminho do bucket das mídias, inclusive a listagem",
+            "area": "tools",
+            "file": "infra/traefik/dynamic.yml",
+            "find": "PathRegexp(`^/fithub-exercise-media/[0-9a-f-]{36}\\.gif$`)",
+            "replace": "PathPrefix(`/fithub-exercise-media/`)",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A borda leva ao S3 qualquer método nas mídias",
+            "area": "tools",
+            "file": "infra/traefik/dynamic.yml",
+            "find": " && (Method(`GET`) || Method(`HEAD`))",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "As mídias saem sem cache longo",
+            "area": "tools",
+            "file": "infra/traefik/dynamic.yml",
+            "find": "        customResponseHeaders:\n          Cache-Control: \"public, max-age=31536000, immutable\"\n",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A borda local aceita qualquer método nas mídias",
+            "area": "tools",
+            "file": "infra/compose/edge/nginx.conf",
+            "find": "        limit_except GET {\n            deny all;\n        }\n",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O training-service grava com a credencial do client-service",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.prod.yml",
+            "find": "      S3_ACCESS_KEY: ${TRAINING_S3_ACCESS_KEY:?defina TRAINING_S3_ACCESS_KEY no .env}",
+            "replace": "      S3_ACCESS_KEY: ${CLIENT_S3_ACCESS_KEY:?defina CLIENT_S3_ACCESS_KEY no .env}",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "No ambiente local, a leitura anônima vale para todos os buckets",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start-dev.sh",
+            "find": "{\"name\":\"anonymous\",\"actions\":[\"Read:fithub-exercise-media\"]}",
+            "replace": "{\"name\":\"anonymous\",\"actions\":[\"Read\"]}",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "As mídias saem sem os cabeçalhos de segurança da borda",
+            "area": "tools",
+            "file": "infra/traefik/dynamic.yml",
+            "find": "      middlewares: [exercise-media-headers]\n",
+            "replace": "      middlewares: []\n",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        }
+    ]
+}

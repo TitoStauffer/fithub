@@ -38,6 +38,13 @@ http:
       entryPoints: [websecure]
       middlewares: [security-headers]
       service: seaweedfs
+    # Mídias de exercício (DEV-0206, ADR-018): leitura pública de um GIF pelo nome, sem credencial. Só GET e HEAD de um
+    # objeto .gif com nome de UUID: a raiz do bucket (a listagem) e qualquer escrita não passam por aqui.
+    exercise-media:
+      rule: Host(`{{ env "FITHUB_DOMAIN" }}`) && PathRegexp(`^/fithub-exercise-media/[0-9a-f-]{36}\.gif$`) && (Method(`GET`) || Method(`HEAD`))
+      entryPoints: [websecure]
+      middlewares: [exercise-media-headers]
+      service: seaweedfs
 
     # Web do profissional (DEV-0176): todo caminho que nenhuma rota acima pegou. Prioridade mínima, para /api, /auth
     # e os buckets nunca caírem na web.
@@ -79,6 +86,17 @@ http:
         contentTypeNosniff: true
         customFrameOptionsValue: SAMEORIGIN
         referrerPolicy: no-referrer
+
+    # Os cabeçalhos de segurança, mais cache longo: o nome do arquivo muda quando o GIF muda.
+    exercise-media-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: no-referrer
+        customResponseHeaders:
+          Cache-Control: "public, max-age=31536000, immutable"
 
   services:
     account:

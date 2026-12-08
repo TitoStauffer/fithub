@@ -3,7 +3,8 @@
 #
 #   docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml up -d --build --wait
 #
-# Tudo passa pela borda, num endereço só: http://<FITHUB_HOST>:8000 (/, /api/<serviço>, /auth e os buckets das fotos).
+# Tudo passa pela borda, num endereço só: http://<FITHUB_HOST>:8000 (/, /api/<serviço>, /auth, os buckets das fotos e as
+# mídias de exercício).
 # O navegador do PC e o celular usam o mesmo endereço, então o token sai com um emissor só, que os serviços aceitam.
 # FITHUB_HOST, no compose/.env, é o único lugar do endereço do PC: com o IP da máquina na rede, o celular alcança; sem
 # ele, vale localhost, só no PC. O app no Expo Go descobre o IP sozinho, pelo endereço do Metro (apps/mobile).
