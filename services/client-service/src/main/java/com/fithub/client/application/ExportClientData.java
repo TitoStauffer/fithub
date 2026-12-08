@@ -1,5 +1,6 @@
 package com.fithub.client.application;
 
+import com.fithub.client.domain.account.AccessRecords;
 import com.fithub.client.domain.account.ContactEmails;
 import com.fithub.client.domain.account.PrivacyRecords;
 import com.fithub.client.domain.assessment.Assessment;
@@ -9,6 +10,7 @@ import com.fithub.client.domain.profile.HealthConsents;
 import com.fithub.client.domain.profile.HealthProfile;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +36,7 @@ public class ExportClientData {
     private final PrivacyRecords privacy;
     private final ContactEmails emails;
     private final PaidPlusRecords paidPlus;
+    private final AccessRecords accesses;
     private final Clock clock;
 
     public ExportClientData(
@@ -45,6 +48,7 @@ public class ExportClientData {
             PrivacyRecords privacy,
             ContactEmails emails,
             PaidPlusRecords paidPlus,
+            AccessRecords accesses,
             Clock clock) {
         this.profiles = profiles;
         this.health = health;
@@ -54,6 +58,7 @@ public class ExportClientData {
         this.privacy = privacy;
         this.emails = emails;
         this.paidPlus = paidPlus;
+        this.accesses = accesses;
         this.clock = clock;
     }
 
@@ -73,7 +78,8 @@ public class ExportClientData {
             List<LinkWithConsent> links,
             List<PrivacyRecords.HealthRead> healthReads,
             List<PrivacyRecords.AccessRecord> accessLog,
-            Optional<Instant> paidPlusUntil) {}
+            Optional<Instant> paidPlusUntil,
+            Optional<LocalDate> lastAccessOn) {}
 
     public Export mine(String clientAccount) {
         UUID clientId = UUID.fromString(clientAccount);
@@ -99,6 +105,7 @@ public class ExportClientData {
                         .toList(),
                 privacy.healthReadsOf(clientId),
                 privacy.accessLogOf(clientId),
-                paidPlus.paidUntilOf(clientId));
+                paidPlus.paidUntilOf(clientId),
+                accesses.lastAccessOf(clientId));
     }
 }

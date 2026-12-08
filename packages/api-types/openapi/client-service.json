@@ -280,6 +280,11 @@
             },
             "type" : "array"
           },
+          "lastAccessOn" : {
+            "description" : "Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297); ausente se ainda não foi registrado.",
+            "format" : "date",
+            "type" : "string"
+          },
           "links" : {
             "items" : {
               "$ref" : "#/components/schemas/ClientExportLink"

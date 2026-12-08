@@ -71,6 +71,10 @@ class JdbcAccountErasure implements AccountErasure {
         jdbc.sql("delete from client_profile where account_id = :account")
                 .param("account", account)
                 .update();
+        // O último acesso (DEV-0297).
+        jdbc.sql("delete from client_last_access where client_id = :clientId")
+                .param("clientId", clientId)
+                .update();
         // O Plus pago projetado do account-service (DEV-0305).
         jdbc.sql("delete from client_paid_plus where client_id = :clientId")
                 .param("clientId", clientId)

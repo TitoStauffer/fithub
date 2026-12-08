@@ -109,7 +109,7 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   grátis, a não ser nos 30 dias de Plus depois do fim do vínculo (DEV-0236): contados do fim do último dia de
   acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado (DEV-0302) chega pelo
   `PlusDoClienteAlterado` na fila `client.client-plus-changed` (DEV-0305), gravado em `client_paid_plus` (V25) só se não
-  for mais antigo que o último e se a conta não foi excluída; fora do vínculo, vale o Plus que termina mais tarde (o pago
+  for mais antigo que o último e se não for de até o instante da exclusão da conta (o posterior vale, para quem volta e assina de novo); fora do vínculo, vale o Plus que termina mais tarde (o pago
   no empate), e cada evento aplicado republica o direito.
 - Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
   `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e
@@ -240,6 +240,15 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
   e encerrados com o consentimento de cada um (escopo, versão do termo e data) e as leituras do perfil de saúde pelos
   profissionais (quem e quando, sem o conteúdo).
 - O app junta esta exportação com a do training (DEV-0166) e a do nutrition (DEV-0167), na tela da DEV-0168.
+
+## Último acesso (DEV-0297)
+
+- Toda requisição autenticada de uma conta com o papel `client` conta como acesso: o `ClientAccessInterceptor` grava,
+  depois da requisição, o dia no calendário de São Paulo em `client_last_access` (V26). O upsert só escreve quando a
+  data guardada é anterior, então há no máximo uma escrita por cliente por dia, e só para quem tem perfil: a conta
+  excluída não é recriada pelo token que ainda vale. A falha ao gravar só vai para o log e nunca muda a resposta.
+- Quem já tinha perfil começou com a data da migration. O dado entra na exportação (`lastAccessOn`) e sai na exclusão
+  da conta. Serve ao expurgo das fotos do grátis inativo (ADR-012, item 7; DEV-0298).
 
 ## Auditoria de acesso (DEV-0106)
 

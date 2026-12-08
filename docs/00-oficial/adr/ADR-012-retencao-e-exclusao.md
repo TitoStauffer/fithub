@@ -23,7 +23,7 @@ DEV-0105), e cada serviço trata o que tem.
 
 1. **O que é do cliente é apagado de vez** (BR-01), em todos os serviços, ao receber o `ContaExcluida`:
    - **client-service:** perfil, perfil de saúde, avaliações, fotos (inclusive os objetos no bucket), convites
-     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) o e-mail guardado para o aviso (DEV-0244) e o Plus pago projetado do account-service (DEV-0305);
+     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) o e-mail guardado para o aviso (DEV-0244) o Plus pago projetado do account-service (DEV-0305) e o último acesso (DEV-0297);
    - **training-service:** sessões e séries registradas, comentários, recordes (inclusive os manuais), ficha própria,
      restrições de mobilidade e as projeções do cliente e dos vínculos;
    - **nutrition-service:** registros de refeição, trocas, desvios e fotos do prato (inclusive os objetos no bucket),
@@ -68,6 +68,10 @@ DEV-0105), e cada serviço trata o que tem.
      evolução (client-service) e as do prato (nutrition-service), inclusive os objetos no bucket;
    - **30 dias antes**, um e-mail avisa e traz o link para exportar os dados (FR-62);
    - entrar no app, assinar o Plus ou aceitar um vínculo antes do prazo cancela a exclusão;
+   - **o último acesso** é registrado pelo client-service desde a DEV-0297 (`client_last_access`, V26): o dia, no
+     calendário de São Paulo, da última requisição autenticada de uma conta com o papel `client` e com perfil, no
+     máximo uma escrita por dia; quem já tinha perfil começou com a data da migration. Entra na exportação
+     (`lastAccessOn`) e sai na exclusão da conta;
    - **só as fotos saem:** perfil, avaliações, treinos, refeições e o resto da conta continuam. As fotos são o dado
      mais sensível e o que mais custa guardar, e o grátis já não envia foto nova (PRD, seção 9.2).
 8. **Fora desta decisão:**
@@ -95,7 +99,7 @@ DEV-0105), e cada serviço trata o que tem.
   `VinculoEncerrado`, a lista de ids e o seu expurgo. O login sai na DEV-0161, e os consumidores do training e do
   nutrition, com a anonimização das prescrições, ficam na DEV-0162 e na DEV-0163.
 - A DEV-0106 e o registro da DEV-0040 ganham o expurgo de 6 meses.
-- O item 7 é implementado em três partes: o registro do último acesso, que ainda não existe (DEV-0297, #575), o aviso
+- O item 7 é implementado em três partes: o registro do último acesso (DEV-0297, #575, entregue), o aviso
   e o expurgo das fotos de evolução com o evento novo (DEV-0298, #577) e as fotos do prato no nutrition (DEV-0299, #578).
 - A DEV-0108 precisa de backups com retenção de 30 dias, e o teste de restauração reaplica as exclusões da lista.
 - A política de privacidade (seção 6) passa a citar estes prazos, e os termos de uso (seção 5), a exceção das fotos.
