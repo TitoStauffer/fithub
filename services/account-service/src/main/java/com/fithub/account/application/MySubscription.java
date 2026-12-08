@@ -1,5 +1,6 @@
 package com.fithub.account.application;
 
+import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
@@ -8,13 +9,16 @@ import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 
 /**
  * A assinatura do profissional da conta autenticada (DEV-0099), com o estado e o plano no instante da leitura e o preço
- * do checkout sem plano escolhido, o do Ilimitado (DEV-0232), que a tela atual mostra até a escolha de plano (DEV-0301).
+ * de cada plano com o limite dele e o plano que a assinatura do Asaas cobra (DEV-0301), para a tela escolher e trocar o
+ * plano sem repetir o catálogo.
  */
 @Service
 public class MySubscription {
@@ -22,16 +26,19 @@ public class MySubscription {
     private final ProfessionalRepository professionals;
     private final SubscriptionRepository subscriptions;
     private final PlanCatalog catalog;
+    private final PaymentRecords records;
     private final Clock clock;
 
     public MySubscription(
             ProfessionalRepository professionals,
             SubscriptionRepository subscriptions,
             PlanCatalog catalog,
+            PaymentRecords records,
             Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
         this.catalog = catalog;
+        this.records = records;
         this.clock = clock;
     }
 
@@ -43,6 +50,9 @@ public class MySubscription {
      * @param maxActiveClients o limite de clientes ativos em vigor, já com a conferência do registro (FR-60)
      * @param registration a situação do registro no conselho (DEV-0231)
      * @param offerValue o valor mensal do checkout sem plano escolhido: o do Ilimitado
+     * @param plans cada plano com o preço e o limite, já com a conferência do registro (DEV-0301)
+     * @param billingPlan o plano que a assinatura viva do Asaas cobra; vazio sem assinatura viva, inclusive depois de
+     *     voltar ao Início
      */
     public record View(
             Subscription subscription,
@@ -51,7 +61,12 @@ public class MySubscription {
             PlanCatalog.Terms terms,
             OptionalInt maxActiveClients,
             Professional.Situation registration,
-            BigDecimal offerValue) {}
+            BigDecimal offerValue,
+            List<PlanOption> plans,
+            Optional<Subscription.Plan> billingPlan) {}
+
+    /** Um plano do catálogo, com o preço mensal e o limite de clientes ativos (vazio é sem limite). */
+    public record PlanOption(Subscription.Plan plan, BigDecimal price, OptionalInt maxActiveClients) {}
 
     /** Vazio se a conta não tem cadastro de profissional. */
     public Optional<View> of(String accountId) {
@@ -62,14 +77,24 @@ public class MySubscription {
                         .findByProfessional(professional.id())
                         .map(subscription -> {
                             Subscription.Plan plan = subscription.planAt(now);
+                            boolean verified = professional.registrationVerified();
+                            List<PlanOption> plans = Arrays.stream(Subscription.Plan.values())
+                                    .map(option -> new PlanOption(
+                                            option,
+                                            catalog.of(option).price(),
+                                            catalog.maxActiveClients(option, verified)))
+                                    .toList();
                             return new View(
                                     subscription,
                                     subscription.status(now),
                                     plan,
                                     catalog.of(plan),
-                                    catalog.maxActiveClients(plan, professional.registrationVerified()),
+                                    catalog.maxActiveClients(plan, verified),
                                     professional.situation(),
-                                    catalog.of(Subscription.Plan.UNLIMITED).price());
+                                    catalog.of(Subscription.Plan.UNLIMITED).price(),
+                                    plans,
+                                    records.liveSubscription(professional.id())
+                                            .map(PaymentRecords.SubscriptionRecord::plan));
                         }));
     }
 }

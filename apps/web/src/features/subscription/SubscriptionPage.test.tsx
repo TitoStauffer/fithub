@@ -6,12 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
+import type { Subscription } from '@/lib/api';
 
-import { offerText } from './subscription';
+import { changeTakesEffect } from './subscription';
 import { SubscriptionPage } from './SubscriptionPage';
 
 const BASE = 'http://localhost:8081/professionals/me/subscription';
-const LAUNCH_OFFER = { value: 150, launchPrice: true, launchMonths: 3, regularValue: 200 };
+const CLIENTS = 'GET http://localhost:8082/professionals/me/clients';
+const PAID_UNTIL = '2027-01-11T03:00:00Z';
+const PLANS = [
+    { plan: 'START', price: 0, maxActiveClients: 3 },
+    { plan: 'PROFESSIONAL', price: 49.9, maxActiveClients: 15 },
+    { plan: 'UNLIMITED', price: 99.9, maxActiveClients: null },
+];
 
 function subscription(overrides: Record<string, unknown> = {}) {
     return {
@@ -20,20 +27,53 @@ function subscription(overrides: Record<string, unknown> = {}) {
         paidUntil: null,
         maxActiveClients: 3,
         registration: 'VERIFIED',
-        offer: LAUNCH_OFFER,
+        plans: PLANS,
+        billingPlan: null,
         ...overrides,
     };
+}
+
+/** Assinatura paga do plano, cobrada no Asaas pelo `billingPlan` (o mesmo plano, se não vier outro). */
+function paid(plan: string, overrides: Record<string, unknown> = {}) {
+    const max = PLANS.find((option) => option.plan === plan)?.maxActiveClients ?? null;
+    return subscription({
+        plan,
+        status: 'ACTIVE',
+        paidUntil: PAID_UNTIL,
+        maxActiveClients: max,
+        billingPlan: plan,
+        ...overrides,
+    });
+}
+
+/** A lista de clientes com `active` dentro do acompanhamento e `expired` vencidos ainda renováveis. */
+function clients(active: number, expired = 0) {
+    return [
+        ...Array.from({ length: active }, () => ({ expired: false })),
+        ...Array.from({ length: expired }, () => ({ expired: true })),
+    ];
+}
+
+/** Agora, para a troca que vale na hora. */
+const NOW = new Date().toISOString();
+
+/** A linha dos clientes ativos, depois que a contagem chega. */
+async function expectActiveClients(text: string) {
+    await waitFor(() => expect(screen.getByText('Clientes ativos:').parentElement).toHaveTextContent(text));
 }
 
 type Reply = { status: number; body?: unknown };
 let replies: Map<string, Reply>;
 let calls: string[];
+let bodies: Map<string, unknown>;
 const assign = vi.fn();
 
 beforeEach(() => {
     replies = new Map();
     calls = [];
+    bodies = new Map();
     assign.mockReset();
+    replies.set(CLIENTS, { status: 200, body: clients(2) });
     vi.stubGlobal('location', { ...window.location, assign });
     vi.stubGlobal(
         'fetch',
@@ -41,6 +81,7 @@ beforeEach(() => {
             const url = input instanceof URL ? input.href : typeof input === 'string' ? input : input.url;
             const key = `${init?.method ?? 'GET'} ${url.replace(BASE, '') || '/'}`;
             calls.push(key);
+            if (typeof init?.body === 'string') bodies.set(key, JSON.parse(init.body));
             const reply = replies.get(key);
             if (!reply) return Promise.reject(new Error(`chamada inesperada: ${key}`));
             return Promise.resolve(
@@ -72,8 +113,10 @@ function renderAt(path: string) {
     );
 }
 
-describe('tela de plano e assinatura (DEV-0102)', () => {
-    it('no Início, mostra o limite de clientes, o preço de lançamento e o botão de assinar (DEV-0230)', async () => {
+describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
+    it('no Início, mostra o plano, o limite, os clientes ativos e os planos pagos com os preços da API', async () => {
+        // Os vencidos ainda renováveis não contam como ativos (DEV-0246).
+        replies.set(CLIENTS, { status: 200, body: clients(2, 1) });
         replies.set('GET /', { status: 200, body: subscription() });
         renderAt('/app/assinatura');
 
@@ -82,30 +125,28 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         ).toBeInTheDocument();
         // O plano vai em etiqueta, com a frase ao lado (DEV-0217).
         expect(screen.getByText('Início')).toHaveClass('rounded-full');
-        expect(
-            screen.getByText(/R\$\s?150,00 por mês nos 3 primeiros meses, depois R\$\s?200,00 por mês\./),
-        ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
-        // O estado, o plano e o botão de assinar ficam no cartão da camada base (DEV-0217).
+        await expectActiveClients('Clientes ativos: 2');
+        expect(screen.getByText(/R\$\s?49,90 por mês, com até 15 clientes ativos\./)).toHaveTextContent(
+            /^Profissional:/,
+        );
+        expect(screen.getByText(/R\$\s?99,90 por mês, sem limite de clientes ativos\./)).toHaveTextContent(
+            /^Ilimitado:/,
+        );
+        // O Início não se assina: não há checkout para ele.
+        expect(screen.getAllByRole('button', { name: /^Assinar o/ })).toHaveLength(2);
+        // O estado fica no cartão da camada base (DEV-0217); a escolha do plano, em outro cartão.
         const card = screen.getByText('Início').closest('section');
         expect(card).toHaveClass('rounded-lg', 'border-border', 'bg-card');
         expect(card).toHaveTextContent(/plano Início, grátis/);
-        expect(card).toHaveTextContent(/Plano mensal:/);
+        const offer = screen.getByRole('heading', { name: 'Assinar um plano pago' }).closest('section');
         expect(
-            within(card as HTMLElement).getByRole('button', { name: 'Assinar com cartão' }),
+            within(offer as HTMLElement).getByRole('button', { name: 'Assinar o Profissional com cartão' }),
         ).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Trocar de plano' })).not.toBeInTheDocument();
     });
 
-    it('ativa, mostra o plano, até quando vale e o limite, sem oferecer outro checkout', async () => {
-        replies.set('GET /', {
-            status: 200,
-            body: subscription({
-                plan: 'UNLIMITED',
-                status: 'ACTIVE',
-                paidUntil: '2027-01-11T03:00:00Z',
-                maxActiveClients: null,
-            }),
-        });
+    it('ativa, mostra o plano, até quando vale e o limite, sem checkout e com a troca de plano', async () => {
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED') });
         renderAt('/app/assinatura');
 
         expect(
@@ -114,7 +155,12 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
             ),
         ).toBeInTheDocument();
         expect(screen.getByText('Ilimitado')).toHaveClass('rounded-full');
-        expect(screen.queryByRole('button', { name: 'Assinar com cartão' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Assinar o/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Trocar de plano' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Mudar para o Profissional' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Voltar ao Início' })).toBeInTheDocument();
+        // O plano que já é cobrado não aparece como troca.
+        expect(screen.queryByRole('button', { name: 'Mudar para o Ilimitado' })).not.toBeInTheDocument();
     });
 
     // FR-60, DEV-0231: sem o registro conferido, a tela explica por que o Início não libera clientes.
@@ -139,40 +185,32 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
     });
 
     // O Início pode ficar sem nenhum cliente (decisão do Tito em 01/12/2026): a frase não diz "até 0".
-    it('no Início sem clientes, diz que nenhum cliente ativo cabe e mostra o preço cheio fora do lançamento', async () => {
-        replies.set('GET /', {
-            status: 200,
-            body: subscription({
-                maxActiveClients: 0,
-                offer: { value: 200, launchPrice: false, launchMonths: 3, regularValue: 200 },
-            }),
-        });
+    it('no Início sem clientes, diz que nenhum cliente ativo cabe', async () => {
+        replies.set('GET /', { status: 200, body: subscription({ maxActiveClients: 0 }) });
         renderAt('/app/assinatura');
 
         expect(await screen.findByText(/plano Início, grátis, sem clientes ativos\./)).toBeInTheDocument();
-        expect(screen.getByText(/R\$\s?200,00 por mês\./)).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Assinar com cartão' })).toBeInTheDocument();
     });
 
-    it('assinar pede o checkout e leva ao link do Asaas', async () => {
+    it('assinar pede o checkout do plano escolhido e leva ao link do Asaas', async () => {
         const user = userEvent.setup();
         replies.set('GET /', { status: 200, body: subscription() });
         replies.set('POST /checkout', {
             status: 201,
             body: {
                 checkoutUrl: 'https://sandbox.asaas.com/checkoutSession/abc',
-                value: 150,
-                launchPrice: true,
+                value: 49.9,
+                plan: 'PROFESSIONAL',
             },
         });
         renderAt('/app/assinatura');
 
-        await user.click(await screen.findByRole('button', { name: 'Assinar com cartão' }));
+        await user.click(await screen.findByRole('button', { name: 'Assinar o Profissional com cartão' }));
 
         await waitFor(() =>
             expect(assign).toHaveBeenCalledWith('https://sandbox.asaas.com/checkoutSession/abc'),
         );
-        expect(calls).toContain('POST /checkout');
+        expect(bodies.get('POST /checkout')).toEqual({ plan: 'PROFESSIONAL' });
     });
 
     it('o erro do checkout aparece com a mensagem da API, sem sair da tela', async () => {
@@ -184,11 +222,12 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
         });
         renderAt('/app/assinatura');
 
-        await user.click(await screen.findByRole('button', { name: 'Assinar com cartão' }));
+        await user.click(await screen.findByRole('button', { name: 'Assinar o Ilimitado com cartão' }));
 
         expect(
             await screen.findByText('Já existe uma assinatura no Asaas para esta conta.'),
         ).toBeInTheDocument();
+        expect(bodies.get('POST /checkout')).toEqual({ plan: 'UNLIMITED' });
         expect(assign).not.toHaveBeenCalled();
     });
 
@@ -226,10 +265,207 @@ describe('tela de plano e assinatura (DEV-0102)', () => {
     });
 });
 
-describe('regras de texto da assinatura', () => {
-    it('o preço de lançamento de 1 mês vira o 1º mês', () => {
-        expect(offerText({ value: 150, launchPrice: true, launchMonths: 1, regularValue: 200 })).toMatch(
-            /nos 1º mês/,
+describe('troca de plano (DEV-0301)', () => {
+    it('subir vale agora, sem cobrar a diferença, e a confirmação manda o plano e lê o estado de novo', async () => {
+        const user = userEvent.setup();
+        replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
+        replies.set('PUT /plan', {
+            status: 200,
+            body: {
+                plan: 'UNLIMITED',
+                effectiveAt: NOW,
+                maxActiveClients: null,
+                changed: true,
+            },
+        });
+        renderAt('/app/assinatura');
+
+        await user.click(await screen.findByRole('button', { name: 'Mudar para o Ilimitado' }));
+
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Ilimitado?' });
+        await waitFor(() => expect(panel).toHaveFocus());
+        expect(panel).toHaveTextContent(/A troca vale agora, sem cobrança da diferença/);
+        expect(panel).toHaveTextContent(/R\$\s?99,90 por mês/);
+        // O Ilimitado não tem limite: nada de aviso de clientes.
+        expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+        const before = calls.filter((call) => call === 'GET /').length;
+
+        await user.click(within(panel).getByRole('button', { name: 'Confirmar a troca' }));
+
+        const result = await screen.findByText('Pronto: o plano Ilimitado já vale.');
+        await waitFor(() => expect(result).toHaveFocus());
+        expect(bodies.get('PUT /plan')).toEqual({ plan: 'UNLIMITED' });
+        await waitFor(() => expect(calls.filter((call) => call === 'GET /').length).toBeGreaterThan(before));
+        expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    });
+
+    it('descer vale no fim do período pago e avisa das travas quando os clientes ativos passam do limite', async () => {
+        const user = userEvent.setup();
+        replies.set(CLIENTS, { status: 200, body: clients(16, 3) });
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED') });
+        replies.set('PUT /plan', {
+            status: 200,
+            body: { plan: 'PROFESSIONAL', effectiveAt: PAID_UNTIL, maxActiveClients: 15, changed: true },
+        });
+        renderAt('/app/assinatura');
+
+        await expectActiveClients('Clientes ativos: 16');
+        await user.click(screen.getByRole('button', { name: 'Mudar para o Profissional' }));
+
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
+        expect(panel).toHaveTextContent(/A troca vale em 11\/01\/2027, no fim do período já pago/);
+        expect(panel).toHaveTextContent(/até lá, segue o plano Ilimitado/);
+        expect(within(panel).getByRole('alert')).toHaveTextContent(
+            /Você tem 16 clientes ativos, e o plano Profissional permite 15\. A partir de 11\/01\/2027, você não cria, edita nem publica fichas de treino e planos alimentares/,
         );
+
+        await user.click(within(panel).getByRole('button', { name: 'Confirmar a troca' }));
+
+        expect(
+            await screen.findByText('Troca agendada: o plano Profissional vale a partir de 11/01/2027.'),
+        ).toBeInTheDocument();
+        expect(bodies.get('PUT /plan')).toEqual({ plan: 'PROFESSIONAL' });
+    });
+
+    it('descer com os clientes ativos dentro do limite não avisa de travas', async () => {
+        const user = userEvent.setup();
+        // 15 ativos e 4 vencidos: os vencidos não contam (DEV-0246).
+        replies.set(CLIENTS, { status: 200, body: clients(15, 4) });
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED') });
+        renderAt('/app/assinatura');
+
+        await expectActiveClients('Clientes ativos: 15');
+        await user.click(screen.getByRole('button', { name: 'Mudar para o Profissional' }));
+
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
+        expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('voltar ao Início cancela no Asaas, o plano segue até o fim do período, e Voltar fecha sem trocar', async () => {
+        const user = userEvent.setup();
+        replies.set(CLIENTS, { status: 200, body: clients(5) });
+        replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
+        renderAt('/app/assinatura');
+
+        await expectActiveClients('Clientes ativos: 5');
+        await user.click(screen.getByRole('button', { name: 'Voltar ao Início' }));
+
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Início?' });
+        expect(panel).toHaveTextContent(
+            /A assinatura é cancelada no Asaas\. O plano Profissional segue até 11\/01\/2027; depois, você volta ao Início\./,
+        );
+        expect(within(panel).getByRole('alert')).toHaveTextContent(
+            /Você tem 5 clientes ativos, e o plano Início permite 3\. A partir de 11\/01\/2027/,
+        );
+
+        await user.click(within(panel).getByRole('button', { name: 'Voltar' }));
+
+        expect(screen.queryByRole('group')).not.toBeInTheDocument();
+        expect(calls).not.toContain('PUT /plan');
+    });
+
+    it('sem a contagem de clientes, avisa do limite em geral antes de descer', async () => {
+        const user = userEvent.setup();
+        replies.set(CLIENTS, { status: 500, body: { detail: 'Falhou.' } });
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED') });
+        renderAt('/app/assinatura');
+
+        expect(await screen.findByText(/não foi possível contar agora/)).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Mudar para o Profissional' }));
+
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
+        expect(within(panel).getByRole('alert')).toHaveTextContent(
+            /O plano Profissional permite 15 clientes ativos\. Se você tiver mais que isso, você não cria/,
+        );
+    });
+
+    it('o erro da troca aparece com a mensagem da API e mantém o painel aberto', async () => {
+        const user = userEvent.setup();
+        replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
+        replies.set('PUT /plan', { status: 409, body: { detail: 'Sem assinatura para trocar.' } });
+        renderAt('/app/assinatura');
+
+        await user.click(await screen.findByRole('button', { name: 'Mudar para o Ilimitado' }));
+        const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Ilimitado?' });
+        await user.click(within(panel).getByRole('button', { name: 'Confirmar a troca' }));
+
+        expect(await within(panel).findByText('Sem assinatura para trocar.')).toBeInTheDocument();
+    });
+
+    it('a descida agendada aparece no estado, e voltar ao plano em vigor vale agora', async () => {
+        const user = userEvent.setup();
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED', { billingPlan: 'PROFESSIONAL' }) });
+        replies.set('PUT /plan', {
+            status: 200,
+            body: {
+                plan: 'UNLIMITED',
+                effectiveAt: NOW,
+                maxActiveClients: null,
+                changed: true,
+            },
+        });
+        renderAt('/app/assinatura');
+
+        expect(
+            await screen.findByText(
+                /Troca agendada: a partir de 11\/01\/2027, seu plano passa a ser o Profissional\./,
+            ),
+        ).toBeInTheDocument();
+        // O Profissional já é o plano cobrado: as trocas são para o Ilimitado e para o Início.
+        expect(screen.queryByRole('button', { name: 'Mudar para o Profissional' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Mudar para o Ilimitado' }));
+
+        expect(screen.getByRole('group', { name: 'Confirmar a troca para o Ilimitado?' })).toHaveTextContent(
+            /A troca vale agora/,
+        );
+    });
+
+    it('cancelada, diz até quando o plano vale e não oferece checkout nem troca', async () => {
+        replies.set('GET /', { status: 200, body: paid('UNLIMITED', { billingPlan: null }) });
+        renderAt('/app/assinatura');
+
+        expect(
+            await screen.findByText(
+                /Assinatura cancelada: o plano Ilimitado vale até 11\/01\/2027; depois, você volta ao Início/,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Assinar o/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Trocar de plano' })).not.toBeInTheDocument();
+    });
+
+    it('trocar para o plano que já é cobrado diz que nada mudou', async () => {
+        const user = userEvent.setup();
+        replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
+        replies.set('PUT /plan', {
+            status: 200,
+            body: {
+                plan: 'UNLIMITED',
+                effectiveAt: NOW,
+                maxActiveClients: null,
+                changed: false,
+            },
+        });
+        renderAt('/app/assinatura');
+
+        await user.click(await screen.findByRole('button', { name: 'Mudar para o Ilimitado' }));
+        await user.click(screen.getByRole('button', { name: 'Confirmar a troca' }));
+
+        expect(
+            await screen.findByText('Sua assinatura já é do plano Ilimitado. Nada mudou.'),
+        ).toBeInTheDocument();
+    });
+});
+
+describe('quando a troca vale (DEV-0300)', () => {
+    it('sem período pago, até a volta ao Início vale agora', () => {
+        const unpaid = subscription({ billingPlan: 'UNLIMITED' }) as unknown as Subscription;
+        expect(changeTakesEffect(unpaid, 'START')).toBeNull();
+        expect(changeTakesEffect(unpaid, 'PROFESSIONAL')).toBeNull();
+    });
+
+    it('com período pago, descer vale no fim dele e subir vale agora', () => {
+        const active = paid('PROFESSIONAL') as unknown as Subscription;
+        expect(changeTakesEffect(active, 'START')).toEqual(new Date(PAID_UNTIL));
+        expect(changeTakesEffect(active, 'UNLIMITED')).toBeNull();
     });
 });

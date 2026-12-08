@@ -1,0 +1,45 @@
+{
+    "issue": "DEV-0301",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O plano cobrado no Asaas não aparece",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MySubscription.java",
+            "find": ".map(PaymentRecords.SubscriptionRecord::plan));",
+            "replace": ".map(PaymentRecords.SubscriptionRecord::plan).filter(ignored -> false));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#theSubscriptionShowsThePlansAndThePlanTheAsaasCharges",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite de cada plano ignora a conferência do registro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MySubscription.java",
+            "find": "catalog.maxActiveClients(option, verified)))",
+            "replace": "catalog.maxActiveClients(option, true)))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#theSubscriptionShowsThePlansAndThePlanTheAsaasCharges",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

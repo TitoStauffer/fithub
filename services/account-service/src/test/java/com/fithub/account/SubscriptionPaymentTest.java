@@ -700,6 +700,41 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(lastEventLimit(account)).isEqualTo("15");
     }
 
+    // DEV-0301: o GET traz o preço e o limite de cada plano e o plano que a assinatura do Asaas cobra, para a tela.
+    @Test
+    void theSubscriptionShowsThePlansAndThePlanTheAsaasCharges() throws Exception {
+        String account = registered();
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingPlan").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.plans[0].plan").value("START"))
+                .andExpect(jsonPath("$.plans[0].price").value(0.0))
+                // O registro ainda não foi conferido: o Início não libera clientes (FR-60).
+                .andExpect(jsonPath("$.plans[0].maxActiveClients").value(0))
+                .andExpect(jsonPath("$.plans[1].plan").value("PROFESSIONAL"))
+                .andExpect(jsonPath("$.plans[1].price").value(49.9))
+                .andExpect(jsonPath("$.plans[1].maxActiveClients").value(15))
+                .andExpect(jsonPath("$.plans[2].plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.plans[2].price").value(99.9))
+                .andExpect(jsonPath("$.plans[2].maxActiveClients").value(org.hamcrest.Matchers.nullValue()));
+        activeSubscription(account, "UNLIMITED");
+
+        changePlan(account, "PROFESSIONAL").andExpect(status().isOk());
+        // Descida agendada: vale o Ilimitado, e o Asaas já cobra o Profissional.
+        mySubscription(account)
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.billingPlan").value("PROFESSIONAL"));
+
+        changePlan(account, "START").andExpect(status().isOk());
+        mySubscription(account)
+                .andExpect(jsonPath("$.plan").value("UNLIMITED"))
+                .andExpect(jsonPath("$.billingPlan").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    private ResultActions mySubscription(String account) throws Exception {
+        return mvc.perform(get("/professionals/me/subscription").header("Authorization", "Bearer conta-" + account))
+                .andExpect(status().isOk());
+    }
+
     // A troca de uma conta não mexe em outra: a assinatura da outra conta, gravada no próprio teste, fica como estava.
     @Test
     void aPlanChangeOnlyTouchesTheOwnSubscriptions() throws Exception {

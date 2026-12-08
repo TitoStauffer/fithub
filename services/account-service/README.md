@@ -50,7 +50,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e o `offer`, obsoleto desde a DEV-0232, com o preço do Ilimitado e sem lançamento, até a tela de planos (DEV-0301); 404 sem cadastro |
+| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) os planos do catálogo (`plans`: plano, preço e limite de cada um, com o limite do Início pela conferência do registro), o plano que a assinatura do Asaas cobra (`billingPlan`, nulo sem assinatura ou depois do cancelamento; diferente do `plan` com descida agendada) (DEV-0301) e o `offer`, obsoleto desde a DEV-0232 e não lido pela web; 404 sem cadastro |
 
 - **Catálogo dos planos** em `fithub.plans.*` (`application.yml`): preço mensal e limite de clientes ativos do
   Início, do Profissional e do Ilimitado, cada um sobrescrito por variável de ambiente
