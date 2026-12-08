@@ -440,6 +440,66 @@
                 "-Dtest=SubscriptionPaymentTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M23",
+            "description": "A troca regrava o plano de todas as assinaturas do Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\"update payment_subscription set plan = ? where id = ?\"",
+            "replace": "\"update payment_subscription set plan = ? where ? is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aPlanChangeOnlyTouchesTheOwnSubscriptions",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Subir muda o plano em vigor de todas as contas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcSubscriptionRepository.java",
+            "find": "set plan = :plan\n                         where professional_id = :professionalId",
+            "replace": "set plan = :plan\n                         where cast(:professionalId as uuid) is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aPlanChangeOnlyTouchesTheOwnSubscriptions",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A conta sem cadastro de profissional não recebe 404",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "if (professional.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aPlanChangeWithoutPlanOrWithoutRegistrationIsRefused",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

@@ -700,6 +700,25 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(lastEventLimit(account)).isEqualTo("15");
     }
 
+    // A troca de uma conta não mexe em outra: a assinatura da outra conta, gravada no próprio teste, fica como estava.
+    @Test
+    void aPlanChangeOnlyTouchesTheOwnSubscriptions() throws Exception {
+        String other = registered();
+        String otherSubscription = activeSubscription(other, "PROFESSIONAL");
+        String account = registered();
+        activeSubscription(account, "PROFESSIONAL");
+
+        changePlan(account, "UNLIMITED").andExpect(status().isOk());
+
+        assertThat(subscriptionPlan(account)).isEqualTo("UNLIMITED");
+        assertThat(subscriptionPlan(other)).isEqualTo("PROFESSIONAL");
+        assertThat(jdbc.sql("select plan from payment_subscription where id = ?")
+                        .param(otherSubscription)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("PROFESSIONAL");
+    }
+
     // Desistir da descida antes do fim do período volta o valor, sem evento: o plano em vigor não mudou.
     @Test
     void goingBackUpBeforeTheEndOfThePeriodUndoesTheDowngrade() throws Exception {
