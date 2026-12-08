@@ -84,6 +84,15 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     mutantes M20 e M21 de `mutations/DEV-0301.json`.
   - **Prevenção:** item de acessibilidade citado no critério (papel, nome acessível, foco) é um item como os visuais:
     a asserção busca pelo papel, não pelo texto, e cada lugar onde ele aparece tem o seu mutante.
+- **Validação:** QA do PR #591, no SHA `dbb94eb` (critério 4 reprovado) — DEV-0303 (#582) · **PR:** #591
+  - **Impacto:** o critério dizia "avisos em `role="status"` com foco". A página tem dois avisos de volta do checkout
+    (sucesso e cancelado), e só o de sucesso tinha asserção do papel e mutante; o cancelado conferia só o foco. No tom
+    `info` o `Alert` usa `note` por padrão, então o `status` explícito era comportamento sem prova.
+  - **Correção:** o `PlusPage.test.tsx` confere o `role="status"` do aviso cancelado, e o mutante M31 de
+    `mutations/DEV-0303.json` tira o papel dali.
+  - **Prevenção:** item de acessibilidade do critério vale para cada elemento que o tem: ao escrever os mutantes,
+    procurar no arquivo cada ocorrência do atributo (`role=`, `aria-`, foco) e dar um mutante a cada uma, não só à
+    primeira.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

@@ -510,6 +510,23 @@
                 "run",
                 "src/features/plus/PlusPage.test.tsx"
             ]
+        },
+        {
+            "id": "M31",
+            "description": "O aviso da volta cancelada não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"info\">",
+            "replace": "<Alert ref={notice} tabIndex={-1} tone=\"info\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
         }
     ]
 }

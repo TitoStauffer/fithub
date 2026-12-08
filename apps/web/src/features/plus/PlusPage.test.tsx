@@ -315,6 +315,7 @@ describe('página do Plus (DEV-0303)', () => {
 
         renderAt('/plus?retorno=cancelado');
         const cancelled = await screen.findByText('Pagamento cancelado. Nada foi cobrado.');
+        expect(cancelled).toHaveAttribute('role', 'status');
         expect(cancelled).toHaveFocus();
     });
 
