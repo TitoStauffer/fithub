@@ -1,0 +1,192 @@
+{
+    "issue": "DEV-0237",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "No grátis, a avaliação online pede as medidas",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/OnlineAssessmentScreen.tsx",
+            "find": "if (step === 0 && free) {",
+            "replace": "if (step === 0 && false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/assessments/onlineAssessment.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "No grátis, o fim da avaliação oferece as fotos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/OnlineAssessmentScreen.tsx",
+            "find": "return free ? (",
+            "replace": "return false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/assessments/onlineAssessment.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "No grátis, o botão de lançar recorde aparece",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/RecordsScreen.tsx",
+            "find": "{free ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Todo plano lido conta como grátis",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/PlanProvider.tsx",
+            "find": "return usePlan().entitlement?.plan === 'FREE';",
+            "replace": "return usePlan().entitlement !== undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/historyAndRecords.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Sem direito publicado (404), o cartão fica carregando",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/PlanProvider.tsx",
+            "find": "else setFailed(true);",
+            "replace": "else setEntitlement(undefined);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Tentar de novo mantém o aviso de falha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/PlanProvider.tsx",
+            "find": "                    setFailed(false);\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O último dia do Plus é o do instante em que ele acaba",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/plan.ts",
+            "find": "Date.parse(plusUntil) - 1 - 3 * 60 * 60 * 1000",
+            "replace": "Date.parse(plusUntil) - 3 * 60 * 60 * 1000",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O último dia do Plus sai em UTC",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/plan.ts",
+            "find": "Date.parse(plusUntil) - 1 - 3 * 60 * 60 * 1000",
+            "replace": "Date.parse(plusUntil) - 1",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O aviso não agrupa a leitura",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/PlusNotice.tsx",
+            "find": "<Card accessible accessibilityLabel",
+            "replace": "<Card accessibilityLabel",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O aviso não diz que é do Plus ao leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/PlusNotice.tsx",
+            "find": "accessibilityLabel={`Disponível no Plus. ${children}`}",
+            "replace": "accessibilityLabel={children}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/plan/plan.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O Perfil não mostra o cartão do plano",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "                        <PlanCard />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        }
+    ]
+}

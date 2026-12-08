@@ -165,6 +165,17 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
   recordes de antes do vínculo ("Compartilhar meu histórico" ou "Só a partir de hoje"). Nenhuma opção vem marcada,
   e o Aceitar só libera com a escolha e a confirmação. No convite de nutricionista, a pergunta não aparece.
 
+## Plano do cliente (DEV-0237)
+
+- O `PlanProvider` lê `GET /clients/me/entitlement` uma vez ao abrir as abas. O Perfil mostra o cartão "Seu plano"
+  com o plano em texto (grátis, Plus pelo acompanhamento, nos 30 dias depois dele ou pela assinatura), até quando e
+  o que o Plus libera (PRD 9.2). O último dia do Plus fora do vínculo é o anterior ao instante em que ele acaba, no
+  calendário de São Paulo.
+- No grátis, cada recurso travado que o app tem mostra "Disponível no Plus" no lugar da ação: a avaliação online
+  registra só o peso, sem medidas nem fotos, e os recordes não têm o "Lançar recorde". Enquanto o plano não chega,
+  ou se a leitura falha, nada é travado pela tela: a API continua recusando o que é do Plus, com a explicação dela.
+- **Sem preço nem link de pagamento em lugar nenhum do app:** o Plus é vendido só pela web, pelas regras das lojas.
+
 ## Avaliação online e fotos (DEV-0050)
 
 - **Passo a passo:** peso e sexo para as fórmulas, depois uma tela por circunferência com a instrução de como medir

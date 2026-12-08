@@ -122,6 +122,31 @@ describe('ClientArea', () => {
         });
     });
 
+    it('o Perfil mostra o cartão "Seu plano" com o plano lido do client-service (DEV-0237)', async () => {
+        const user = userEvent.setup();
+        const planApi = {
+            fetchEntitlement: jest.fn(async () => ({
+                plan: 'PLUS' as const,
+                reason: 'LINKED' as const,
+                linkedUntil: '2027-02-28',
+            })),
+        };
+        await render(
+            <ClientArea
+                api={fakeApi({ fetchProfile: jest.fn(async () => PROFILE) })}
+                planApi={planApi}
+                linkSource={NO_LINK}
+            />,
+        );
+
+        await openTab(user, 'Perfil', 5);
+
+        expect(await screen.findByText('Plus, pelo seu acompanhamento')).toBeOnTheScreen();
+        expect(screen.getByText('Pago pelo seu profissional, até 28/02/2027.')).toBeOnTheScreen();
+        // Lido uma vez para todas as abas.
+        expect(planApi.fetchEntitlement).toHaveBeenCalledTimes(1);
+    });
+
     it('edita o perfil começando pelo que já foi cadastrado', async () => {
         const user = userEvent.setup();
         await render(

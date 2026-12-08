@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { OfflineError, type Assessment, type PhotoPose } from '../../lib/api';
 import { Alert, Button, Card, Choices, Field, Screen, Text } from '../../ui';
 import { messageOf } from '../profile/profileApi';
+import { useIsFree } from '../plan/PlanProvider';
+import { PlusNotice } from '../plan/PlusNotice';
 import type { AssessmentApi, PhotoSource } from './assessmentApi';
 import {
     EMPTY_ONLINE_FORM,
@@ -59,8 +61,16 @@ export function OnlineAssessmentScreen({
     const [formError, setFormError] = useState<string>();
     const [busy, setBusy] = useState(false);
     const [saved, setSaved] = useState<Assessment>();
+    // No grátis, a avaliação online registra só o peso, sem fotos (DEV-0235); o resto aparece como do Plus (DEV-0237).
+    const free = useIsFree();
 
-    if (saved) return <ResultAndPhotos assessment={saved} api={api} photos={photos} onDone={onDone} />;
+    if (saved) {
+        return free ? (
+            <WeightSaved onDone={onDone} />
+        ) : (
+            <ResultAndPhotos assessment={saved} api={api} photos={photos} onDone={onDone} />
+        );
+    }
 
     const next = () => {
         setError(undefined);
@@ -86,6 +96,42 @@ export function OnlineAssessmentScreen({
             setBusy(false);
         }
     };
+
+    if (step === 0 && free) {
+        return (
+            <Screen title="Avaliação online">
+                <Text>No plano grátis, a avaliação online registra o seu peso.</Text>
+                <Field
+                    label="Peso (kg)"
+                    keyboardType="decimal-pad"
+                    value={form.weightKg}
+                    error={error}
+                    onChangeText={(weightKg) => {
+                        setForm((current) => ({ ...current, weightKg }));
+                        setError(undefined);
+                    }}
+                />
+                <PlusNotice>
+                    Medidas, % de gordura estimado e fotos de evolução na avaliação online.
+                </PlusNotice>
+                {formError ? <Alert>{formError}</Alert> : null}
+                <Button
+                    variant="primary"
+                    disabled={busy}
+                    onPress={() => {
+                        const found = weightError(form.weightKg);
+                        if (found) setError(found);
+                        else void save();
+                    }}
+                >
+                    {busy ? 'Enviando…' : 'Registrar peso'}
+                </Button>
+                <Button variant="quiet" onPress={back} disabled={busy}>
+                    Cancelar
+                </Button>
+            </Screen>
+        );
+    }
 
     if (step === 0) {
         return (
@@ -200,6 +246,19 @@ export function OnlineAssessmentScreen({
             </Button>
             <Button variant="quiet" onPress={back} disabled={busy}>
                 Voltar
+            </Button>
+        </Screen>
+    );
+}
+
+/** O peso registrado no grátis: sem % de gordura nem fotos, que são do Plus. */
+function WeightSaved({ onDone }: { onDone: () => void }) {
+    return (
+        <Screen title="Peso registrado">
+            <Text>O seu peso entrou na evolução.</Text>
+            <PlusNotice>Fotos de evolução por pose, para comparar ao longo do tempo.</PlusNotice>
+            <Button variant="primary" onPress={onDone}>
+                Concluir
             </Button>
         </Screen>
     );

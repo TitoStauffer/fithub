@@ -61,6 +61,8 @@ export type ClientProfileRequest = Schemas['ClientProfileRequest'];
 export type HealthProfile = Schemas['HealthProfile'];
 export type HealthProfileRequest = Schemas['HealthProfileRequest'];
 export type HealthConsentTerms = Schemas['HealthConsentTerms'];
+/** O plano do cliente agora: grátis ou Plus, o motivo e até quando (DEV-0233, DEV-0305). */
+export type ClientEntitlement = Schemas['ClientEntitlement'];
 
 /** Erro da API em Problem Details: `detail` e, quando houver, a mensagem de cada campo. */
 export class ApiProblemError extends Error {
@@ -293,6 +295,14 @@ export async function putToPresignedUrl(
 }
 
 /** Histórico de avaliações do próprio cliente, da mais recente para a mais antiga (DEV-0044). */
+/** O plano do cliente da conta (DEV-0237); o app só mostra, sem preço nem link de pagamento (PRD 9.2). */
+export async function fetchMyEntitlement(
+    apiFetch: ApiFetch,
+    baseUrl = clientApiUrl(),
+): Promise<ClientEntitlement | null> {
+    return read<ClientEntitlement>(apiFetch, `${baseUrl}/clients/me/entitlement`);
+}
+
 export async function fetchMyAssessments(
     apiFetch: ApiFetch,
     baseUrl = clientApiUrl(),

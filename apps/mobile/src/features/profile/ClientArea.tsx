@@ -13,6 +13,7 @@ import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
 import { mealsApiFrom, type MealsApi } from '../meals/mealsApi';
+import { planApiFrom, type PlanApi } from '../plan/plan';
 import { progressApiFrom, type ProgressApi } from '../progress/progressApi';
 import { ownPlanApiFrom, type OwnPlanApi } from '../workouts/ownPlanForm';
 import {
@@ -48,6 +49,7 @@ export function ClientArea({
     mealsApi: injectedMeals,
     mealPhotoSource = expoMealPhotoSource,
     progressApi: injectedProgress,
+    planApi: injectedPlan,
     accountApi: injectedAccount,
     onAccountDeleted,
     dataExportApi: injectedExport,
@@ -69,6 +71,8 @@ export function ClientArea({
     mealsApi?: MealsApi;
     mealPhotoSource?: MealPhotoSource;
     progressApi?: ProgressApi;
+    /** O plano do cliente (DEV-0237). */
+    planApi?: PlanApi;
     accountApi?: AccountApi;
     /** Depois da exclusão da conta (DEV-0164); por padrão, encerra a sessão. */
     onAccountDeleted?: () => void;
@@ -94,6 +98,7 @@ export function ClientArea({
             meals: injectedMeals ?? mealsApiFrom(apiFetch),
             mealPhotos: mealPhotoSource,
             progress: injectedProgress ?? progressApiFrom(apiFetch),
+            plan: injectedPlan ?? planApiFrom(apiFetch),
             account: injectedAccount ?? accountApiFrom(apiFetch),
             dataExport: injectedExport ?? dataExportApiFrom(apiFetch),
             shareText,
@@ -111,6 +116,7 @@ export function ClientArea({
             injectedMeals,
             mealPhotoSource,
             injectedProgress,
+            injectedPlan,
             injectedAccount,
             injectedExport,
             shareText,
