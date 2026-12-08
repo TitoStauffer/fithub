@@ -240,6 +240,46 @@
                 "-Dtest=SubscriptionMigrationTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M13",
+            "description": "O checkout aceita ficar sem plano no banco",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V12__checkout_por_plano.sql",
+            "find": "add column plan varchar(20) not null default 'UNLIMITED',",
+            "replace": "add column plan varchar(20) default 'UNLIMITED',",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O POST sem corpo deixa de cair no Ilimitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/CheckoutController.java",
+            "find": "request == null || request.plan() == null ? Subscription.Plan.UNLIMITED : request.plan()",
+            "replace": "request.plan() == null ? Subscription.Plan.UNLIMITED : request.plan()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aCheckoutWithoutPlanSellsTheUnlimited",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

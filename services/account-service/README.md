@@ -50,7 +50,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e a oferta para quem assina hoje (`offer`, DEV-0102); 404 sem cadastro |
+| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e o `offer`, obsoleto desde a DEV-0232, com o preço do Ilimitado e sem lançamento, até a tela de planos (DEV-0301); 404 sem cadastro |
 
 - **Catálogo dos planos** em `fithub.plans.*` (`application.yml`): preço mensal e limite de clientes ativos do
   Início, do Profissional e do Ilimitado, cada um sobrescrito por variável de ambiente
@@ -60,7 +60,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - Todo profissional novo nasce no Início, sem prazo, na mesma transação do cadastro: o teste de 14 dias saiu. A V9 levou
   quem estava no teste para o Início e quem pagou o plano antigo para o Ilimitado, até o fim do período pago.
 - O plano em vigor não é guardado: sai das datas na leitura. Período pago no futuro vale o plano pago; senão, o Início.
-  Até a DEV-0232 (cobrança por plano), o pagamento confirmado vale como o Ilimitado.
+  O pagamento confirmado vale como o plano do checkout que gerou a assinatura (DEV-0232).
 - O cadastro e cada mudança do período pago gravam o `AssinaturaAlterada` (`account.subscription-changed.v1`) no
   outbox, na mesma transação, com `active: true`, sem `validUntil`, e os limites: o do plano pago até o `paidUntil`
   e o do Início (`freeMaxActiveClients`) depois. Training e nutrition trocam de limite sozinhos quando o período pago
