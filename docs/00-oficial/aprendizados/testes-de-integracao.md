@@ -161,6 +161,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     `mutations/DEV-0291.json`.
   - **Prevenção:** a regra vale também para o filtro em Java (`.filter` de um `Optional` ou de uma lista) que
     combina a consulta com o período pedido. Na tabela, o caso "o limite novo cai fora do período" é uma linha.
+- **Revisão:** Code Review do PR #584, no SHA `f1f3487` (MEDIUM) — DEV-0232 (#434) · **PR:** #584
+  - **Impacto:** a guarda `request == null || request.plan() == null` do `CheckoutController` tinha mutante para a
+    expressão inteira e para o segundo termo, mas não para o `request == null`. Sem ele, o POST sem corpo, que a web
+    atual manda, daria 500.
+  - **Correção:** mutante M14 de `mutations/DEV-0232.json`, que tira o primeiro termo e cai no
+    `aCheckoutWithoutPlanSellsTheUnlimited`.
+  - **Prevenção:** a regra vale para o padrão de corpo opcional em Java: "sem corpo" e "corpo sem o campo" são dois
+    termos, cada um com o seu mutante.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

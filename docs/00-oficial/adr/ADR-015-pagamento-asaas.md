@@ -7,6 +7,9 @@
 - **Revisão de 30/11/2026 (DEV-0223):** o Tito trocou o plano único pelos planos por faixa de clientes ativos e criou
   o Plus do cliente (PRD, seção 9.2). O checkout hospedado, o cartão recorrente e o webhook idempotente continuam; os
   valores abaixo (R$ 200 e R$ 150) e a troca de valor no 3º pagamento saem na DEV-0230 e na DEV-0232.
+- **Revisão de 07/12/2026 (DEV-0232):** o checkout vende o plano escolhido (Profissional ou Ilimitado), com o preço
+  do catálogo (`fithub.plans.*`), e o período pago vale como o plano da assinatura. O preço de lançamento saiu do
+  código e da configuração (item 5).
 
 ## Contexto
 
@@ -14,6 +17,9 @@ O profissional paga um plano mensal (PRD, seção 9.2):
 
 - R$ 200/mês, com R$ 150/mês nos 3 primeiros meses pagos para quem assinar até a data de corte do lançamento;
 - 14 dias grátis sem cartão.
+
+Desde a DEV-0230 e a DEV-0232, os planos são por faixa de clientes ativos (Início grátis, Profissional e Ilimitado), sem
+teste nem preço de lançamento.
 
 O Tito escolheu o Asaas.
 
@@ -56,11 +62,17 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      estenderia o período. A fila sequencial do webhook no Asaas (Consequências) entrega os eventos de uma cobrança
      na ordem, então isso não acontece com a configuração prevista. Se a fila deixar de ser sequencial, o estorno de
      cobrança desconhecida precisa ser guardado (Code Review do PR #360).
-5. **Preço de lançamento:**
-   - a assinatura nasce com R$ 150 quando o checkout é criado até a data de corte;
-   - no 3º pagamento confirmado, o account-service troca o valor para R$ 200 no Asaas (`PUT /v3/subscriptions/{id}`,
-     com `updatePendingPayments`, porque o Asaas gera a cobrança com antecedência);
-   - preço, preço de lançamento, número de meses e data de corte ficam em configuração.
+5. **Plano e preço (DEV-0232):**
+   - o checkout recebe o plano pago escolhido e cobra o preço dele no catálogo (`fithub.plans.*`, em configuração);
+     o Início é grátis e não tem checkout (400);
+   - o checkout guarda o plano, e a assinatura do Asaas que ele gera vale como esse plano: cada cobrança confirmada
+     estende o período pago com ele, e o `AssinaturaAlterada` leva o limite dele;
+   - o checkout aberto de até 23 h é reaproveitado com o plano dele, mesmo que outro seja pedido: o link aberto
+     continua pagável, e dois checkouts gerariam duas assinaturas;
+   - os checkouts anteriores à DEV-0232 venderam o plano único de então, que vale como o Ilimitado;
+   - o preço de lançamento (R$ 150 nos 3 primeiros meses e a troca para R$ 200 no 3º pagamento) saiu. A troca de
+     valor no Asaas (`PUT /v3/subscriptions/{id}`, com `updatePendingPayments`) fica no adaptador para a troca de plano
+     (DEV-0300).
 6. **Histórico das cobranças confirmadas:** alimenta as métricas de conversão para pago e de retenção mensal
    (DEV-0113, PRD seção 19), só agregadas. Desde a DEV-0247, sem o teste grátis, a conversão é do Início para pago
    (profissionais cadastrados com ao menos uma cobrança confirmada); a definição que vale é a da seção 19 do PRD.

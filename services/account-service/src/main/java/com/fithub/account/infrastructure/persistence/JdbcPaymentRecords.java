@@ -1,6 +1,7 @@
 package com.fithub.account.infrastructure.persistence;
 
 import com.fithub.account.domain.payment.PaymentRecords;
+import com.fithub.account.domain.subscription.Subscription;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -10,7 +11,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migration V7). */
+/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migrations V7 e V12). */
 @Repository
 class JdbcPaymentRecords implements PaymentRecords {
 
@@ -22,25 +23,30 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public void addCheckout(
-            String checkoutId, String link, UUID professionalId, boolean launch, BigDecimal value, Instant createdAt) {
-        jdbc.sql("insert into payment_checkout (id, link, professional_id, launch, value, created_at)"
+            String checkoutId,
+            String link,
+            UUID professionalId,
+            Subscription.Plan plan,
+            BigDecimal value,
+            Instant createdAt) {
+        jdbc.sql("insert into payment_checkout (id, link, professional_id, plan, value, created_at)"
                         + " values (?, ?, ?, ?, ?, ?)")
-                .params(checkoutId, link, professionalId, launch, value, Timestamp.from(createdAt))
+                .params(checkoutId, link, professionalId, plan.name(), value, Timestamp.from(createdAt))
                 .update();
     }
 
     @Override
     public Optional<CheckoutRecord> findCheckout(String checkoutId) {
-        return jdbc.sql("select id, professional_id, launch from payment_checkout where id = ?")
+        return jdbc.sql("select id, professional_id from payment_checkout where id = ?")
                 .param(checkoutId)
-                .query((row, index) -> new CheckoutRecord(
-                        row.getString("id"), row.getObject("professional_id", UUID.class), row.getBoolean("launch")))
+                .query((row, index) ->
+                        new CheckoutRecord(row.getString("id"), row.getObject("professional_id", UUID.class)))
                 .optional();
     }
 
     @Override
     public Optional<OpenCheckout> openCheckout(UUID professionalId, Instant createdAfter) {
-        return jdbc.sql("select c.id, c.link, c.value, c.launch from payment_checkout c"
+        return jdbc.sql("select c.id, c.link, c.value, c.plan from payment_checkout c"
                         + " where c.professional_id = ? and c.created_at > ?"
                         + " and not exists (select 1 from payment_subscription s where s.checkout_id = c.id)"
                         + " limit 1")
@@ -49,7 +55,7 @@ class JdbcPaymentRecords implements PaymentRecords {
                         row.getString("id"),
                         row.getString("link"),
                         row.getBigDecimal("value"),
-                        row.getBoolean("launch")))
+                        Subscription.Plan.valueOf(row.getString("plan"))))
                 .optional();
     }
 
@@ -81,14 +87,13 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public Optional<SubscriptionRecord> findSubscription(String subscriptionId) {
-        return jdbc.sql("select s.id, s.professional_id, c.launch, s.launch_ended_at is not null as launch_ended"
+        return jdbc.sql("select s.id, s.professional_id, c.plan"
                         + " from payment_subscription s join payment_checkout c on c.id = s.checkout_id where s.id = ?")
                 .param(subscriptionId)
                 .query((row, index) -> new SubscriptionRecord(
                         row.getString("id"),
                         row.getObject("professional_id", UUID.class),
-                        row.getBoolean("launch"),
-                        row.getBoolean("launch_ended")))
+                        Subscription.Plan.valueOf(row.getString("plan"))))
                 .optional();
     }
 
@@ -136,20 +141,5 @@ class JdbcPaymentRecords implements PaymentRecords {
                         .query(Integer.class)
                         .single()
                 > 0;
-    }
-
-    @Override
-    public int countPayments(String subscriptionId) {
-        return jdbc.sql("select count(*) from subscription_payment where subscription_id = ?")
-                .param(subscriptionId)
-                .query(Integer.class)
-                .single();
-    }
-
-    @Override
-    public void endLaunch(String subscriptionId, Instant now) {
-        jdbc.sql("update payment_subscription set launch_ended_at = ? where id = ? and launch_ended_at is null")
-                .params(Timestamp.from(now), subscriptionId)
-                .update();
     }
 }

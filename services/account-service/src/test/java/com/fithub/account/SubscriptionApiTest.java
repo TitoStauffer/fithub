@@ -47,13 +47,8 @@ import org.springframework.transaction.support.TransactionOperations;
  * datas, e o evento leva os limites do catálogo. Aqui o Início permite zero clientes, para provar que zero é aceito e
  * chega ao evento como zero, não como "sem limite".
  */
-// A data de corte do lançamento fica longe: a padrão (2027-06-30) viraria o resultado do teste com o tempo.
 @TestPropertySource(
-        properties = {
-            "fithub.professional.role-retry.enabled=false",
-            "fithub.subscription.price.launch-until=2999-12-31",
-            "fithub.plans.start.max-active-clients=0"
-        })
+        properties = {"fithub.professional.role-retry.enabled=false", "fithub.plans.start.max-active-clients=0"})
 class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
@@ -139,11 +134,11 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.paidUntil").value(Matchers.nullValue()))
                 .andExpect(jsonPath("$.trialEndsAt").doesNotExist())
                 .andExpect(jsonPath("$.validUntil").doesNotExist())
-                // A oferta para quem assina hoje (DEV-0102): lançamento, R$ 150 por 3 meses, R$ 200 depois.
-                .andExpect(jsonPath("$.offer.value").value(150.00))
-                .andExpect(jsonPath("$.offer.launchPrice").value(true))
-                .andExpect(jsonPath("$.offer.launchMonths").value(3))
-                .andExpect(jsonPath("$.offer.regularValue").value(200.00));
+                // A oferta obsoleta é a do checkout sem plano, o Ilimitado, sem preço de lançamento (DEV-0232).
+                .andExpect(jsonPath("$.offer.value").value(99.90))
+                .andExpect(jsonPath("$.offer.launchPrice").value(false))
+                .andExpect(jsonPath("$.offer.launchMonths").value(0))
+                .andExpect(jsonPath("$.offer.regularValue").value(99.90));
     }
 
     @Test

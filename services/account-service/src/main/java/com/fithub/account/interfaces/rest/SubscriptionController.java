@@ -56,7 +56,11 @@ class SubscriptionController {
                                     + " (FR-60); os planos pagos não exigem a conferência.")
             Professional.Situation registration,
 
-            @Schema(description = "A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço.")
+            @Schema(
+                    description =
+                            "A oferta do checkout sem plano escolhido, o Ilimitado. Obsoleto: o preço de cada plano vem"
+                                    + " do catálogo (DEV-0232), e a tela de planos (DEV-0301) deixa de usar este campo.",
+                    deprecated = true)
             OfferResponse offer) {
 
         static SubscriptionResponse of(MySubscription.View view) {
@@ -68,23 +72,23 @@ class SubscriptionController {
                     subscription.paidUntil(),
                     max.isPresent() ? max.getAsInt() : null,
                     view.registration(),
-                    new OfferResponse(
-                            view.offer().value(), view.offer().launch(), view.launchMonths(), view.regular()));
+                    // O preço de lançamento saiu (DEV-0232): os campos dele ficam, para a tela atual, sem lançamento.
+                    new OfferResponse(view.offerValue(), false, 0, view.offerValue()));
         }
     }
 
     @Schema(name = "SubscriptionOffer")
     record OfferResponse(
-            @Schema(description = "Valor mensal da primeira cobrança de quem assina hoje.")
+            @Schema(description = "Valor mensal do Ilimitado.")
             BigDecimal value,
 
-            @Schema(description = "Se o valor é o preço de lançamento.")
+            @Schema(description = "Sempre falso: o preço de lançamento saiu (DEV-0232).", deprecated = true)
             boolean launchPrice,
 
-            @Schema(description = "Quantos meses pagos o preço de lançamento vale.")
+            @Schema(description = "Sempre zero: o preço de lançamento saiu (DEV-0232).", deprecated = true)
             int launchMonths,
 
-            @Schema(description = "O preço cheio, que vale depois do lançamento.")
+            @Schema(description = "O mesmo valor mensal do Ilimitado.", deprecated = true)
             BigDecimal regularValue) {}
 
     @GetMapping(path = "/professionals/me/subscription", produces = MediaType.APPLICATION_JSON_VALUE)

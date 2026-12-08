@@ -162,3 +162,12 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
   - **Prevenção:** décima quarta ocorrência, de novo numa tabela de projeção de consumidor novo. O manifesto foi
     montado a partir do código Java e do teste de API; a migration ficou de fora. Antes de rodar os mutantes, abrir a
     migration da entrega e marcar cada linha do `create table` no manifesto.
+- **Revisão:** Code Review do PR #584, no SHA `f1f3487` (MEDIUM) — DEV-0232 (#434) · **PR:** #584
+  - **Impacto:** o `not null` da coluna nova `payment_checkout.plan` (V12 do account-service) tinha teste, mas não
+    mutante. A CHECK `plan in (...)` aceita nulo, então o `not null` é a única guarda contra checkout sem plano, que
+    quebraria o webhook de pagamento no `Plan.valueOf(null)`.
+  - **Correção:** mutante M13 de `mutations/DEV-0232.json`, que tira o `not null` e cai no
+    `SubscriptionMigrationTest`.
+  - **Prevenção:** décima quinta ocorrência. O manifesto cobriu o `default`, o `drop default` e a CHECK da mesma
+    linha, mas não o `not null`: numa linha de `add column`, cada palavra-chave de restrição (`not null`,
+    `default`, `check`, `references`) é uma linha da tabela de mutantes.

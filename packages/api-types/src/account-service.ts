@@ -85,7 +85,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cria o checkout da assinatura mensal no Asaas e devolve o link de pagamento */
+        /** Cria o checkout da assinatura mensal do plano escolhido no Asaas e devolve o link de pagamento */
         post: operations["startSubscriptionCheckout"];
         delete?: never;
         options?: never;
@@ -177,7 +177,10 @@ export interface components {
              * @description Limite de clientes ativos do plano em vigor; nulo é sem limite.
              */
             maxActiveClients?: number | null;
-            /** @description A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço. */
+            /**
+             * @deprecated
+             * @description A oferta do checkout sem plano escolhido, o Ilimitado. Obsoleto: o preço de cada plano vem do catálogo (DEV-0232), e a tela de planos (DEV-0301) deixa de usar este campo.
+             */
             offer?: components["schemas"]["SubscriptionOffer"];
             /**
              * Format: date-time
@@ -203,22 +206,44 @@ export interface components {
         SubscriptionCheckout: {
             /** @description Página de pagamento do Asaas, só com cartão de crédito. */
             checkoutUrl?: string;
-            /** @description Se o valor é o preço de lançamento, que vale nos primeiros meses pagos. */
+            /**
+             * @deprecated
+             * @description Sempre falso: o preço de lançamento saiu (DEV-0232).
+             */
             launchPrice?: boolean;
-            /** @description Valor mensal da primeira cobrança. */
+            /**
+             * @description O plano do checkout. Um checkout ainda aberto é reaproveitado com o plano dele, mesmo que outro tenha sido pedido.
+             * @enum {string}
+             */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /** @description Valor mensal do plano. */
             value?: number;
+        };
+        SubscriptionCheckoutRequest: {
+            /**
+             * @description O plano pago: PROFESSIONAL ou UNLIMITED. START é grátis e responde 400. Sem corpo ou sem plano vale o UNLIMITED, o plano que a tela atual vende até a escolha de plano (DEV-0301).
+             * @enum {string|null}
+             */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED" | null;
         };
         SubscriptionOffer: {
             /**
              * Format: int32
-             * @description Quantos meses pagos o preço de lançamento vale.
+             * @deprecated
+             * @description Sempre zero: o preço de lançamento saiu (DEV-0232).
              */
             launchMonths?: number;
-            /** @description Se o valor é o preço de lançamento. */
+            /**
+             * @deprecated
+             * @description Sempre falso: o preço de lançamento saiu (DEV-0232).
+             */
             launchPrice?: boolean;
-            /** @description O preço cheio, que vale depois do lançamento. */
+            /**
+             * @deprecated
+             * @description O mesmo valor mensal do Ilimitado.
+             */
             regularValue?: number;
-            /** @description Valor mensal da primeira cobrança de quem assina hoje. */
+            /** @description Valor mensal do Ilimitado. */
             value?: number;
         };
     };
@@ -475,15 +500,28 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCheckoutRequest"];
+            };
+        };
         responses: {
-            /** @description O checkout, com o link e o valor. */
+            /** @description O checkout, com o link, o plano e o valor. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionCheckout"];
+                };
+            };
+            /** @description Plano inválido, ou o Início, que é grátis. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Sem token válido. */

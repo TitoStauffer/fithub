@@ -171,7 +171,8 @@
           },
           "offer" : {
             "$ref" : "#/components/schemas/SubscriptionOffer",
-            "description" : "A oferta para quem assina hoje (DEV-0102), para a tela mostrar o preço."
+            "deprecated" : true,
+            "description" : "A oferta do checkout sem plano escolhido, o Ilimitado. Obsoleto: o preço de cada plano vem do catálogo (DEV-0232), e a tela de planos (DEV-0301) deixa de usar este campo."
           },
           "paidUntil" : {
             "description" : "Até quando o período pago vale; nulo enquanto nada foi pago.",
@@ -203,12 +204,28 @@
             "type" : "string"
           },
           "launchPrice" : {
-            "description" : "Se o valor é o preço de lançamento, que vale nos primeiros meses pagos.",
+            "deprecated" : true,
+            "description" : "Sempre falso: o preço de lançamento saiu (DEV-0232).",
             "type" : "boolean"
           },
+          "plan" : {
+            "description" : "O plano do checkout. Um checkout ainda aberto é reaproveitado com o plano dele, mesmo que outro tenha sido pedido.",
+            "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
+            "type" : "string"
+          },
           "value" : {
-            "description" : "Valor mensal da primeira cobrança.",
+            "description" : "Valor mensal do plano.",
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "SubscriptionCheckoutRequest" : {
+        "properties" : {
+          "plan" : {
+            "description" : "O plano pago: PROFESSIONAL ou UNLIMITED. START é grátis e responde 400. Sem corpo ou sem plano vale o UNLIMITED, o plano que a tela atual vende até a escolha de plano (DEV-0301).",
+            "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
+            "type" : [ "string", "null" ]
           }
         },
         "type" : "object"
@@ -216,20 +233,23 @@
       "SubscriptionOffer" : {
         "properties" : {
           "launchMonths" : {
-            "description" : "Quantos meses pagos o preço de lançamento vale.",
+            "deprecated" : true,
+            "description" : "Sempre zero: o preço de lançamento saiu (DEV-0232).",
             "format" : "int32",
             "type" : "integer"
           },
           "launchPrice" : {
-            "description" : "Se o valor é o preço de lançamento.",
+            "deprecated" : true,
+            "description" : "Sempre falso: o preço de lançamento saiu (DEV-0232).",
             "type" : "boolean"
           },
           "regularValue" : {
-            "description" : "O preço cheio, que vale depois do lançamento.",
+            "deprecated" : true,
+            "description" : "O mesmo valor mensal do Ilimitado.",
             "type" : "number"
           },
           "value" : {
-            "description" : "Valor mensal da primeira cobrança de quem assina hoje.",
+            "description" : "Valor mensal do Ilimitado.",
             "type" : "number"
           }
         },
@@ -531,6 +551,15 @@
     "/professionals/me/subscription/checkout" : {
       "post" : {
         "operationId" : "startSubscriptionCheckout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubscriptionCheckoutRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "201" : {
             "content" : {
@@ -540,7 +569,17 @@
                 }
               }
             },
-            "description" : "O checkout, com o link e o valor."
+            "description" : "O checkout, com o link, o plano e o valor."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Plano inválido, ou o Início, que é grátis."
           },
           "401" : {
             "content" : {
@@ -573,7 +612,7 @@
             "description" : "A assinatura já tem período pago valendo, ou já existe assinatura no Asaas."
           }
         },
-        "summary" : "Cria o checkout da assinatura mensal no Asaas e devolve o link de pagamento",
+        "summary" : "Cria o checkout da assinatura mensal do plano escolhido no Asaas e devolve o link de pagamento",
         "tags" : [ "Assinatura" ]
       }
     }

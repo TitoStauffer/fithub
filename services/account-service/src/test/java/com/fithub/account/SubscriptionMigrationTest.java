@@ -1,6 +1,7 @@
 package com.fithub.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.sql.Timestamp;
@@ -15,7 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * A migration V5 (DEV-0099) dá o teste grátis aos profissionais cadastrados antes dela, e a V9 (DEV-0230) os leva aos
- * planos novos. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
+ * planos novos; a V12 (DEV-0232) põe o plano nos checkouts. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
  * aplica.
  */
 class SubscriptionMigrationTest extends ServiceIntegrationTest {
@@ -129,6 +130,55 @@ class SubscriptionMigrationTest extends ServiceIntegrationTest {
                         .query(Integer.class)
                         .single())
                 .isZero();
+        jdbc.sql("drop schema " + schema + " cascade").update();
+    }
+
+    // DEV-0232: o checkout de antes vendia o plano único de então, que vale como o Ilimitado. Depois da V12, todo
+    // checkout novo diz o plano: o padrão serviu só às linhas que já existiam.
+    @Test
+    void checkoutsFromBeforeThePlansSellTheUnlimitedAndNewOnesMustSayThePlan() {
+        String schema =
+                "migracao_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        migrate(schema, "11");
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        UUID account = UUID.randomUUID();
+        UUID organization = UUID.randomUUID();
+        jdbc.sql("insert into " + schema
+                        + ".organization (id, owner_account_id, created_at) values (:id, :owner, now())")
+                .param("id", organization)
+                .param("owner", account.toString())
+                .update();
+        jdbc.sql("insert into " + schema + ".professional (id, account_id, name, type, council, registration_number,"
+                        + " registration_category, registration_state, situation, organization_id, role_status,"
+                        + " created_at) values (:id, :account, 'Ana', 'NUTRITIONIST', 'CRN', '1234', null, 'SP',"
+                        + " 'DECLARED', :organization, 'ASSIGNED', now())")
+                .param("id", account)
+                .param("account", account.toString())
+                .param("organization", organization)
+                .update();
+        jdbc.sql("insert into " + schema + ".payment_checkout (id, link, professional_id, launch, value, created_at)"
+                        + " values ('chk_antigo', 'https://asaas.test/c', :id, true, 150, now())")
+                .param("id", account)
+                .update();
+
+        migrate(schema, "12");
+
+        assertThat(jdbc.sql("select plan from " + schema + ".payment_checkout where id = 'chk_antigo'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("UNLIMITED");
+        assertThatThrownBy(() -> jdbc.sql("insert into " + schema
+                                + ".payment_checkout (id, link, professional_id, value, created_at)"
+                                + " values ('chk_sem_plano', 'https://asaas.test/c', :id, 49.90, now())")
+                        .param("id", account)
+                        .update())
+                .hasMessageContaining("plan");
+        assertThatThrownBy(() -> jdbc.sql("insert into " + schema
+                                + ".payment_checkout (id, link, professional_id, plan, value, created_at)"
+                                + " values ('chk_inicio', 'https://asaas.test/c', :id, 'START', 49.90, now())")
+                        .param("id", account)
+                        .update())
+                .hasMessageContaining("ck_payment_checkout_plan");
         jdbc.sql("drop schema " + schema + " cascade").update();
     }
 

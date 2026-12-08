@@ -50,7 +50,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e a oferta para quem assina hoje (`offer`, DEV-0102); 404 sem cadastro |
+| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) e o `offer`, obsoleto desde a DEV-0232, com o preço do Ilimitado e sem lançamento, até a tela de planos (DEV-0301); 404 sem cadastro |
 
 - **Catálogo dos planos** em `fithub.plans.*` (`application.yml`): preço mensal e limite de clientes ativos do
   Início, do Profissional e do Ilimitado, cada um sobrescrito por variável de ambiente
@@ -60,7 +60,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - Todo profissional novo nasce no Início, sem prazo, na mesma transação do cadastro: o teste de 14 dias saiu. A V9 levou
   quem estava no teste para o Início e quem pagou o plano antigo para o Ilimitado, até o fim do período pago.
 - O plano em vigor não é guardado: sai das datas na leitura. Período pago no futuro vale o plano pago; senão, o Início.
-  Até a DEV-0232 (cobrança por plano), o pagamento confirmado vale como o Ilimitado.
+  O pagamento confirmado vale como o plano do checkout que gerou a assinatura (DEV-0232).
 - O cadastro e cada mudança do período pago gravam o `AssinaturaAlterada` (`account.subscription-changed.v1`) no
   outbox, na mesma transação, com `active: true`, sem `validUntil`, e os limites: o do plano pago até o `paidUntil`
   e o do Início (`freeMaxActiveClients`) depois. Training e nutrition trocam de limite sozinhos quando o período pago
@@ -80,15 +80,13 @@ guarda nenhum deles.
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `POST /professionals/me/subscription/checkout` | profissional | 201 com o link do checkout, o valor e se é o preço de lançamento; 404 sem cadastro; 409 com período pago valendo ou com assinatura viva no Asaas. O checkout aberto de até 23 h é reaproveitado |
+| `POST /professionals/me/subscription/checkout` | profissional | Corpo `{ "plan": "PROFESSIONAL" | "UNLIMITED" }` (DEV-0232); sem corpo ou sem plano, o Ilimitado. 201 com o link do checkout, o plano e o valor; 400 com o Início ou plano inválido; 404 sem cadastro; 409 com período pago valendo ou com assinatura viva no Asaas. O checkout aberto de até 23 h é reaproveitado com o plano dele |
 | `POST /webhooks/asaas` | o Asaas | 200; 401 sem o token certo no header `asaas-access-token`; 400 sem o tipo do evento. Fora do JWT e do OpenAPI |
 
 - **Primeira cobrança:** vence hoje (o teste grátis saiu na DEV-0230).
-- **Valor:** o preço de lançamento (`fithub.subscription.price.launch`, padrão R$ 150) vale para quem assina até
-  `launch-until` (padrão provisório 30/06/2027, o fim do beta; dia de São Paulo). Depois da data, vale o preço cheio
-  (`monthly`, R$ 200).
-- **Fim do lançamento:** no `launch-months`º pagamento confirmado (padrão 3º), o valor da assinatura passa ao cheio no
-  Asaas, inclusive na cobrança já gerada.
+- **Valor:** o preço do plano no catálogo (`fithub.plans.<plano>.price`). O preço de lançamento saiu (DEV-0232).
+- **Plano:** o checkout guarda o plano, e cada cobrança confirmada da assinatura estende o período pago com ele. Os
+  checkouts anteriores à DEV-0232 valem como o Ilimitado (migration V12).
 - **Webhook:**
   - `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED` de uma cobrança da assinatura gravam o pagamento uma vez só, pelo id
     dela;

@@ -2,10 +2,11 @@ package com.fithub.account.application;
 
 import com.fithub.account.domain.payment.PaymentGateway;
 import com.fithub.account.domain.payment.PaymentRecords;
-import com.fithub.account.domain.payment.Pricing;
 import com.fithub.account.domain.professional.ProfessionalRepository;
+import com.fithub.account.domain.subscription.PlanCatalog;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,20 +18,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Checkout da assinatura mensal no Asaas para o profissional da conta autenticada (DEV-0100). O valor é o da oferta do
- * dia (preço de lançamento até a data de corte); a primeira cobrança vence hoje, porque o teste grátis saiu
- * (DEV-0230).
+ * Checkout da assinatura mensal no Asaas para o profissional da conta autenticada (DEV-0100). O profissional escolhe o
+ * plano pago (DEV-0232), e o valor é o do catálogo ({@code fithub.plans.*}); o Início é grátis e não tem checkout. A
+ * primeira cobrança vence hoje, porque o teste grátis saiu (DEV-0230).
  * <ul>
  * <li>Com período pago valendo, ou com uma assinatura do Asaas viva, não há checkout novo: duas assinaturas cobrariam o
  * cartão todo mês (Code Review do PR #328).</li>
  * <li>Um checkout ainda aberto, que não gerou assinatura, é reaproveitado: um segundo clique ou a volta da página de
- * pagamento não criam outro. A criação é serializada por profissional: dois cliques ao mesmo tempo também não.</li>
+ * pagamento não criam outro, mesmo com outro plano: o link aberto continua pagável, e dois checkouts gerariam duas
+ * assinaturas. A resposta diz o plano do checkout reaproveitado. A criação é serializada por profissional: dois cliques
+ * ao mesmo tempo também não.</li>
  * </ul>
  */
 @Service
 public class StartCheckout {
 
-    /** O dia da oferta e do vencimento é o de São Paulo. */
+    /** O dia do vencimento é o de São Paulo. */
     static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
     /** O checkout vale 1 dia no Asaas; reaproveitar até 23 h deixa folga para o profissional pagar. */
@@ -40,7 +43,7 @@ public class StartCheckout {
     private final SubscriptionRepository subscriptions;
     private final PaymentGateway gateway;
     private final PaymentRecords records;
-    private final Pricing pricing;
+    private final PlanCatalog catalog;
     private final Clock clock;
 
     public StartCheckout(
@@ -48,19 +51,23 @@ public class StartCheckout {
             SubscriptionRepository subscriptions,
             PaymentGateway gateway,
             PaymentRecords records,
-            Pricing pricing,
+            PlanCatalog catalog,
             Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
         this.gateway = gateway;
         this.records = records;
-        this.pricing = pricing;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
     /** O resultado: o link do checkout, ou o motivo de não haver um. */
     public sealed interface Result {
-        record Created(String link, Pricing.Offer offer) implements Result {}
+        /** O checkout, com o plano e o valor mensal dele. */
+        record Created(String link, Subscription.Plan plan, BigDecimal value) implements Result {}
+
+        /** O Início é grátis: não tem checkout. */
+        record FreePlan() implements Result {}
 
         record NotProfessional() implements Result {}
 
@@ -71,7 +78,10 @@ public class StartCheckout {
     }
 
     @Transactional
-    public Result start(String accountId) {
+    public Result start(String accountId, Subscription.Plan plan) {
+        if (plan == Subscription.Plan.START) {
+            return new Result.FreePlan();
+        }
         Instant now = clock.instant();
         var professional = professionals.findByAccountId(accountId);
         if (professional.isEmpty()) {
@@ -91,15 +101,14 @@ public class StartCheckout {
         Optional<PaymentRecords.OpenCheckout> open = records.openCheckout(professionalId, now.minus(REUSE_WINDOW));
         if (open.isPresent()) {
             return new Result.Created(
-                    open.get().link(),
-                    new Pricing.Offer(open.get().value(), open.get().launch()));
+                    open.get().link(), open.get().plan(), open.get().value());
         }
         LocalDate today = LocalDate.ofInstant(now, ZONE);
         // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
         LocalDate firstDueDate = today;
-        Pricing.Offer offer = pricing.offerOn(today);
-        PaymentGateway.Checkout checkout = gateway.createCheckout(professionalId, offer.value(), firstDueDate);
-        records.addCheckout(checkout.id(), checkout.link(), professionalId, offer.launch(), offer.value(), now);
-        return new Result.Created(checkout.link(), offer);
+        BigDecimal value = catalog.of(plan).price();
+        PaymentGateway.Checkout checkout = gateway.createCheckout(professionalId, value, firstDueDate);
+        records.addCheckout(checkout.id(), checkout.link(), professionalId, plan, value, now);
+        return new Result.Created(checkout.link(), plan, value);
     }
 }
