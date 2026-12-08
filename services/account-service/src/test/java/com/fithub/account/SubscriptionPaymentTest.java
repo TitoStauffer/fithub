@@ -641,11 +641,14 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         long eventsBefore = subscriptionEvents(account);
         Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
 
-        changePlan(account, "UNLIMITED")
+        Instant effectiveAt = effectiveAt(changePlan(account, "UNLIMITED")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan").value("UNLIMITED"))
                 .andExpect(jsonPath("$.changed").value(true))
-                .andExpect(jsonPath("$.maxActiveClients").doesNotExist());
+                .andExpect(jsonPath("$.maxActiveClients").doesNotExist()));
+
+        // Subir vale agora, não no fim do período pago.
+        assertThat(effectiveAt).isBetween(before, Instant.now());
 
         assertThat(asaas.valueChanges).hasSize(1);
         assertThat(asaas.valueChanges.getFirst().get("subscription")).isEqualTo(subscription);
@@ -757,6 +760,16 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(asaas.valueChanges).hasSize(1);
         assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
         assertThat(subscriptionEvents(account)).isEqualTo(eventsBefore);
+
+        // Sem período valendo, voltar ao Início vale agora, não no fim do período que já passou.
+        Instant before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        assertThat(effectiveAt(changePlan(account, "START").andExpect(status().isOk())))
+                .isBetween(before, Instant.now());
+    }
+
+    private static Instant effectiveAt(ResultActions result) throws Exception {
+        return Instant.parse(com.jayway.jsonpath.JsonPath.read(
+                result.andReturn().getResponse().getContentAsString(), "$.effectiveAt"));
     }
 
     @Test

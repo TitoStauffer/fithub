@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * menor estende o período já no plano novo.</li>
  * <li><b>Voltar ao Início</b> cancela a assinatura no Asaas; o plano pago vale até o fim do período, e o checkout novo
  * abre depois dele.</li>
- * <li>Pedir o plano que a assinatura já paga não muda nada, nem no Asaas. A troca é serializada por profissional com a
- * mesma trava do checkout.</li>
+ * <li>Pedir o plano que a assinatura já paga não muda nada, nem no Asaas. A troca é serializada por profissional pela
+ * trava da linha da assinatura.</li>
  * <li>O account-service não conhece os clientes ativos: a resposta traz o limite do plano novo, e a tela compara. Com
  * mais clientes que o limite, valem as travas que já existem (DEV-0246).</li>
  * </ul>
@@ -88,7 +88,6 @@ public class ChangePlan {
             return new Result.NotProfessional();
         }
         var professionalId = professional.get().id();
-        records.lockCheckouts(professionalId);
         Subscription subscription = subscriptions
                 .lockByProfessional(professionalId)
                 .orElseThrow(() -> new IllegalStateException("Profissional sem assinatura."));

@@ -400,6 +400,46 @@
                 "-Dtest=AsaasPaymentGatewayTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M21",
+            "description": "Subir vale no fim do período pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "Instant effectiveAt = down ? endOfPeriod : now;",
+            "replace": "Instant effectiveAt = endOfPeriod;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Sem período valendo, a troca vale no fim do período que já passou",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "Instant endOfPeriod = paid ? subscription.paidUntil() : now;",
+            "replace": "Instant endOfPeriod = subscription.paidUntil();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
