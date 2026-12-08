@@ -83,6 +83,39 @@
                 "jest",
                 "src/features/assessments/photoComparison.test.tsx"
             ]
+        },
+        {
+            "id": "M6",
+            "description": "Na web, o aviso das fotos apagadas perde o papel de nota",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "<p role=\"note\" className=\"text-muted-foreground\">",
+            "replace": "<p className=\"text-muted-foreground\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "No app, o lado com as fotos apagadas não mostra o aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/PhotoComparisonScreen.tsx",
+            "find": "if (erased) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
         }
     ]
 }
