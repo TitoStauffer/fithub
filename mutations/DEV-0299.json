@@ -43,11 +43,11 @@
         },
         {
             "id": "M3",
-            "description": "A fila do nutrition não recebe o evento",
+            "description": "O binding do evento fica fora da topologia do broker",
             "area": "java",
-            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/messaging/ClientEventsListener.java",
-            "find": "                inactivePhotos);",
-            "replace": "                entitlement);",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "nutrition.client-events fithub.client client.inactive-photos-erased.v1\n",
+            "replace": "",
             "command": [
                 "mvn",
                 "-B",
@@ -57,7 +57,7 @@
                 "services/nutrition-service",
                 "-am",
                 "test",
-                "-Dtest=AccountDeletionConsumerTest",
+                "-Dtest=NutritionServiceSkeletonTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },
