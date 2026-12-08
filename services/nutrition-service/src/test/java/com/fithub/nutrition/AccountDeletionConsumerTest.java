@@ -213,12 +213,16 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
     }
 
+    /** A chave da foto do registro do dia, nula quando a foto saiu (o {@code single()} recusa o nulo). */
     private String photoKeyOf(UUID client, String day) {
-        return jdbc.sql("select photo_key from meal_log where client_id = :c and logged_on = cast(:day as date)")
+        List<String> keys = jdbc.sql(
+                        "select photo_key from meal_log where client_id = :c and logged_on = cast(:day as date)")
                 .param("c", client)
                 .param("day", day)
                 .query(String.class)
-                .single();
+                .list();
+        assertThat(keys).hasSize(1);
+        return keys.getFirst();
     }
 
     /** Um segundo registro do cliente, com a foto confirmada em {@code uploadedAt}. */
