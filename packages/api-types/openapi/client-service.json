@@ -63,6 +63,11 @@
             "format" : "date",
             "type" : "string"
           },
+          "photosErasedForInactivityAt" : {
+            "description" : "Quando as fotos de evolução desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis (DEV-0298); nulo enquanto não saíram.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "sexForFormulas" : {
             "enum" : [ "FEMALE", "MALE" ],
             "type" : [ "string", "null" ]
@@ -280,6 +285,13 @@
             },
             "type" : "array"
           },
+          "inactivePhotosNotices" : {
+            "description" : "Avisos de que as fotos de evolução sairiam por inatividade no plano grátis (DEV-0298); vazio se nunca houve aviso.",
+            "items" : {
+              "$ref" : "#/components/schemas/ClientExportInactivePhotosNotice"
+            },
+            "type" : "array"
+          },
           "lastAccessOn" : {
             "description" : "Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297); ausente se ainda não foi registrado.",
             "format" : "date",
@@ -373,6 +385,25 @@
           },
           "professionalName" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ClientExportInactivePhotosNotice" : {
+        "description" : "Aviso das fotos de evolução por inatividade no plano grátis (DEV-0298): o período (dia do último acesso), o dia da exclusão e quando o e-mail saiu.",
+        "properties" : {
+          "eraseOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lastAccessOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sentAt" : {
+            "description" : "Nulo se o envio não foi confirmado.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
         "type" : "object"

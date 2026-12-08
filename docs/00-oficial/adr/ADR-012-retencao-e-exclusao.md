@@ -72,6 +72,13 @@ DEV-0105), e cada serviço trata o que tem.
      calendário de São Paulo, da última requisição autenticada de uma conta com o papel `client` e com perfil, no
      máximo uma escrita por dia; quem já tinha perfil começou com a data da migration. Entra na exportação
      (`lastAccessOn`) e sai na exclusão da conta;
+   - **o aviso e a exclusão das fotos de evolução** são do client-service desde a DEV-0298: aos 5 meses sem entrar, o
+     cliente no grátis que tem foto de evolução e e-mail guardado recebe o aviso, uma vez por período de inatividade
+     (`inactive_photos_notice`, V27). O e-mail informa o dia da exclusão, que é o dos 6 meses ou, se o aviso atrasou,
+     30 dias depois dele. As fotos só saem com o aviso enviado e no dia informado, com o último acesso e o plano
+     relidos sob trava; sem e-mail guardado, nada sai. A avaliação continua, marcada com
+     `photosErasedForInactivityAt`, e a exclusão publica o `client.inactive-photos-erased.v1` para o nutrition apagar
+     as fotos do prato (DEV-0299). Os avisos entram na exportação (`inactivePhotosNotices`) e saem na exclusão da conta;
    - **só as fotos saem:** perfil, avaliações, treinos, refeições e o resto da conta continuam. As fotos são o dado
      mais sensível e o que mais custa guardar, e o grátis já não envia foto nova (PRD, seção 9.2).
 8. **Fora desta decisão:**

@@ -79,6 +79,10 @@ class JdbcAccountErasure implements AccountErasure {
         jdbc.sql("delete from client_paid_plus where client_id = :clientId")
                 .param("clientId", clientId)
                 .update();
+        // Os avisos das fotos por inatividade (DEV-0298); as fotos já saíram com as avaliações, em cascata.
+        jdbc.sql("delete from inactive_photos_notice where client_id = :clientId")
+                .param("clientId", clientId)
+                .update();
         // O e-mail guardado para o aviso do acompanhamento (DEV-0244); os avisos saem com o vínculo, em cascata.
         jdbc.sql("delete from account_email where account_id = :clientId")
                 .param("clientId", clientId)

@@ -1,0 +1,554 @@
+package com.fithub.client;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fithub.client.application.EraseInactivePhotos;
+import com.fithub.client.domain.assessment.InactivePhotos;
+import com.fithub.client.domain.assessment.InactivePhotosEvents;
+import com.fithub.client.domain.assessment.InactivePhotosMailer;
+import com.fithub.client.domain.assessment.PhotoStorage;
+import com.fithub.client.domain.link.LinkRepository;
+import com.fithub.eventcontracts.EventContract;
+import com.fithub.eventcontracts.EventContracts;
+import com.fithub.testing.service.ServiceIntegrationTest;
+import java.net.URI;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Fotos de evolução de quem está no grátis e não entra no app (DEV-0298, ADR-012 item 7): o aviso aos 5 meses, uma vez
+ * por período, e a exclusão no dia informado, só das fotos. O caso de uso é montado com os beans reais (banco, outbox,
+ * direito, transação) e com o e-mail, o bucket e o relógio de teste, no mesmo contexto das outras classes (aprendizado
+ * pool-de-conexoes-por-contexto). O último acesso do cliente é 01/06/2026, e o aviso sai em 23/11/2026: as fotos saem
+ * em 23/12/2026, 30 dias depois do aviso, já que os 6 meses (01/12) viriam antes disso.
+ */
+@Import(ClientApiFakes.class)
+class InactivePhotosTest extends ServiceIntegrationTest {
+
+    private static final String ERASED = "client.inactive-photos-erased.v1";
+    private static final LocalDate LAST_ACCESS = LocalDate.parse("2026-06-01");
+    private static final String NOTICE_AT = "2026-11-23T12:00:00Z";
+    private static final LocalDate ERASE_ON = LocalDate.parse("2026-12-23");
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    JsonMapper json;
+
+    @Autowired
+    InactivePhotos inactive;
+
+    @Autowired
+    InactivePhotosEvents events;
+
+    @Autowired
+    LinkRepository links;
+
+    @Autowired
+    TransactionTemplate transaction;
+
+    private final RecordingMailer mailer = new RecordingMailer();
+    private final RecordingStorage storage = new RecordingStorage();
+
+    /** E-mail de mentira: registra os avisos e pode falhar. */
+    static class RecordingMailer implements InactivePhotosMailer {
+
+        record Sent(UUID clientId, LocalDate lastAccessOn, String email, String clientName, LocalDate eraseOn) {}
+
+        final List<Sent> sent = new CopyOnWriteArrayList<>();
+        final List<UUID> attempts = new CopyOnWriteArrayList<>();
+        volatile boolean failing;
+
+        @Override
+        public boolean send(InactivePhotos.NoticeDue notice, LocalDate eraseOn) {
+            attempts.add(notice.clientId());
+            if (failing) {
+                return false;
+            }
+            sent.add(new Sent(notice.clientId(), notice.lastAccessOn(), notice.email(), notice.clientName(), eraseOn));
+            return true;
+        }
+
+        List<Sent> to(String client) {
+            return sent.stream()
+                    .filter(found -> found.clientId().toString().equals(client))
+                    .toList();
+        }
+
+        long attemptsTo(String client) {
+            return attempts.stream()
+                    .filter(found -> found.toString().equals(client))
+                    .count();
+        }
+    }
+
+    /** Bucket de mentira: registra os objetos apagados. */
+    static class RecordingStorage implements PhotoStorage {
+
+        final List<String> deleted = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void delete(String objectKey) {
+            deleted.add(objectKey);
+        }
+
+        @Override
+        public URI presignUpload(String objectKey, String contentType) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public URI presignDownload(String objectKey) {
+            return URI.create("http://bucket.test/" + objectKey);
+        }
+
+        @Override
+        public Optional<StoredObject> describe(String objectKey) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean copy(String fromKey, String toKey) {
+            return false;
+        }
+
+        @Override
+        public void deleteAll(String prefix) {
+            throw new UnsupportedOperationException("a exclusão por inatividade apaga objeto por objeto");
+        }
+
+        @Override
+        public List<StoredKey> list(String prefix) {
+            return List.of();
+        }
+    }
+
+    /**
+     * O repositório real, com um passo extra logo depois de listar quem pode perder as fotos: simula o que chega entre a
+     * lista e a transação da exclusão (um acesso, um Plus).
+     */
+    static class RacingInactivePhotos implements InactivePhotos {
+
+        private final InactivePhotos real;
+        private final Runnable afterErasuresDue;
+
+        RacingInactivePhotos(InactivePhotos real, Runnable afterErasuresDue) {
+            this.real = real;
+            this.afterErasuresDue = afterErasuresDue;
+        }
+
+        @Override
+        public List<NoticeDue> noticesDue(LocalDate lastAccessUpTo, Instant retryBefore, UUID after, int limit) {
+            return real.noticesDue(lastAccessUpTo, retryBefore, after, limit);
+        }
+
+        @Override
+        public boolean claimNotice(
+                UUID clientId, LocalDate lastAccessOn, LocalDate eraseOn, Instant at, Instant retryBefore) {
+            return real.claimNotice(clientId, lastAccessOn, eraseOn, at, retryBefore);
+        }
+
+        @Override
+        public void noticeSent(UUID clientId, LocalDate lastAccessOn, Instant at) {
+            real.noticeSent(clientId, lastAccessOn, at);
+        }
+
+        @Override
+        public List<ErasureDue> erasuresDue(LocalDate today, UUID after, int limit) {
+            List<ErasureDue> due = real.erasuresDue(today, after, limit);
+            afterErasuresDue.run();
+            return due;
+        }
+
+        @Override
+        public Optional<LocalDate> lockLastAccess(UUID clientId) {
+            return real.lockLastAccess(clientId);
+        }
+
+        @Override
+        public List<String> erasePhotos(UUID clientId, Instant at) {
+            return real.erasePhotos(clientId, at);
+        }
+
+        @Override
+        public List<Notice> noticesOf(UUID clientId) {
+            return real.noticesOf(clientId);
+        }
+    }
+
+    private EraseInactivePhotos at(String instant) {
+        return at(instant, inactive);
+    }
+
+    private EraseInactivePhotos at(String instant, InactivePhotos repository) {
+        return new EraseInactivePhotos(
+                repository,
+                mailer,
+                events,
+                links,
+                storage,
+                transaction,
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+    }
+
+    /** Cliente com perfil e e-mail guardado, criado pela API, sem entrar desde {@code lastAccess}. */
+    private String client(String name, LocalDate lastAccess) throws Exception {
+        String account = UUID.randomUUID().toString();
+        mvc.perform(put("/clients/me/profile")
+                        .header("Authorization", "Bearer conta-" + account)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "%s", "birthDate": "1990-11-24", "gender": "FEMALE", "heightCm": 165,
+                                 "goal": "HEALTH"}
+                                """.formatted(name)))
+                .andExpect(status().isCreated());
+        lastAccess(account, lastAccess);
+        return account;
+    }
+
+    private void lastAccess(String client, LocalDate on) {
+        jdbc.sql("update client_last_access set last_access_on = :on where client_id = :id")
+                .param("on", on)
+                .param("id", UUID.fromString(client))
+                .update();
+    }
+
+    /** Uma avaliação online com as fotos das poses dadas; o último acesso volta ao que era. */
+    private String assessmentWithPhotos(String client, String... poses) throws Exception {
+        LocalDate before = lastAccessOf(client);
+        String body = mvc.perform(post("/clients/me/assessments")
+                        .header("Authorization", "Bearer conta-" + client)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"measuredOn\": \"2026-05-30\", \"weightKg\": 64.0}"))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String assessment = json.readTree(body).get("id").asString();
+        for (String pose : poses) {
+            jdbc.sql("""
+                            insert into assessment_photo (assessment_id, client_id, pose, object_key, uploaded_at)
+                            values (:assessment, :client, :pose, :key, :at)
+                            """)
+                    .param("assessment", UUID.fromString(assessment))
+                    .param("client", UUID.fromString(client))
+                    .param("pose", pose)
+                    .param("key", objectKey(client, assessment, pose))
+                    .param("at", Timestamp.from(Instant.parse("2026-05-30T12:00:00Z")))
+                    .update();
+        }
+        lastAccess(client, before);
+        return assessment;
+    }
+
+    private static String objectKey(String client, String assessment, String pose) {
+        return "clients/%s/assessments/%s/%s-photo-1".formatted(client, assessment, pose);
+    }
+
+    private LocalDate lastAccessOf(String client) {
+        return jdbc.sql("select last_access_on from client_last_access where client_id = :id")
+                .param("id", UUID.fromString(client))
+                .query(LocalDate.class)
+                .single();
+    }
+
+    private int photos(String client) {
+        return jdbc.sql("select count(*) from assessment_photo where client_id = :id")
+                .param("id", UUID.fromString(client))
+                .query(Integer.class)
+                .single();
+    }
+
+    private List<String> erasedEvents(String client) {
+        return jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = :routingKey and payload ->> 'clientId' = :client
+                        """)
+                .param("routingKey", ERASED)
+                .param("client", client)
+                .query(String.class)
+                .list();
+    }
+
+    private void paidPlusUntil(String client, String until) {
+        jdbc.sql("""
+                        insert into client_paid_plus (client_id, paid_until, occurred_at) values (:id, :until, :at)
+                        on conflict (client_id) do update set paid_until = excluded.paid_until
+                        """)
+                .param("id", UUID.fromString(client))
+                .param("until", Timestamp.from(Instant.parse(until)))
+                .param("at", Timestamp.from(Instant.parse("2026-11-01T12:00:00Z")))
+                .update();
+    }
+
+    private Optional<Instant> sentAt(String client, LocalDate period) {
+        return jdbc.sql("select sent_at from inactive_photos_notice where client_id = :id and last_access_on = :on")
+                .param("id", UUID.fromString(client))
+                .param("on", period)
+                .query((row, index) ->
+                        Optional.ofNullable(row.getTimestamp("sent_at")).map(Timestamp::toInstant))
+                .optional()
+                .flatMap(found -> found);
+    }
+
+    @Test
+    void theNoticeGoesOnceAtFiveMonthsOnlyToFreeClientsWithPhotos() throws Exception {
+        String due = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(due, "FRONT", "SIDE");
+        // Cinco meses depois de 24/06 é 24/11: ainda não.
+        String recent = client("Bia", LocalDate.parse("2026-06-24"));
+        assessmentWithPhotos(recent, "FRONT");
+        String withoutPhotos = client("Caio", LAST_ACCESS);
+        assessmentWithPhotos(withoutPhotos);
+        String plus = client("Duda", LAST_ACCESS);
+        assessmentWithPhotos(plus, "FRONT");
+        paidPlusUntil(plus, "2027-03-01T03:00:00Z");
+
+        at(NOTICE_AT).notifyDue();
+        at("2026-11-24T12:00:00Z").notifyDue();
+
+        assertThat(mailer.to(due))
+                .containsExactly(new RecordingMailer.Sent(
+                        UUID.fromString(due), LAST_ACCESS, due + "@teste.fithub", "Ana", ERASE_ON));
+        assertThat(sentAt(due, LAST_ACCESS)).contains(Instant.parse(NOTICE_AT));
+        assertThat(mailer.to(recent)).isEmpty();
+        assertThat(mailer.to(withoutPhotos)).isEmpty();
+        assertThat(mailer.to(plus)).isEmpty();
+        assertThat(mailer.attemptsTo(plus)).isZero();
+    }
+
+    @Test
+    void thePhotosLeaveOnTheInformedDayAndNothingElse() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        String assessment = assessmentWithPhotos(client, "FRONT", "BACK");
+        String other = assessmentWithPhotos(client);
+        at(NOTICE_AT).notifyDue();
+
+        // Na véspera do dia informado, nada sai.
+        at("2026-12-23T02:59:00Z").eraseDue();
+        assertThat(photos(client)).isEqualTo(2);
+        assertThat(erasedEvents(client)).isEmpty();
+
+        at("2026-12-23T03:00:00Z").eraseDue();
+        at("2026-12-24T12:00:00Z").eraseDue();
+
+        assertThat(photos(client)).isZero();
+        assertThat(storage.deleted)
+                .contains(objectKey(client, assessment, "FRONT"), objectKey(client, assessment, "BACK"));
+        List<String> payloads = erasedEvents(client);
+        assertThat(payloads).hasSize(1);
+        assertThat(EventContracts.validate(EventContract.INACTIVE_PHOTOS_ERASED_V1, payloads.getFirst()))
+                .isEmpty();
+        assertThat(json.readTree(payloads.getFirst()).get("occurredAt").asString())
+                .isEqualTo("2026-12-23T03:00:00Z");
+        // As avaliações continuam; só a que tinha fotos ganha a marca, para o aviso no lugar delas.
+        mvc.perform(get("/clients/me/assessments").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.id == '%s')].photosErasedForInactivityAt".formatted(assessment))
+                        .value("2026-12-23T03:00:00Z"))
+                .andExpect(jsonPath("$[?(@.id == '%s')].photosErasedForInactivityAt".formatted(other))
+                        .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
+    }
+
+    @Test
+    void enteringTheAppBeforeTheDayKeepsThePhotos() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        at(NOTICE_AT).notifyDue();
+
+        lastAccess(client, LocalDate.parse("2026-12-10"));
+        at("2026-12-24T12:00:00Z").eraseDue();
+
+        assertThat(photos(client)).isEqualTo(1);
+        assertThat(erasedEvents(client)).isEmpty();
+        // O período novo começa do zero: sem aviso antes de mais 5 meses.
+        at("2027-05-09T12:00:00Z").notifyDue();
+        assertThat(mailer.to(client)).hasSize(1);
+        at("2027-05-10T12:00:00Z").notifyDue();
+        assertThat(mailer.to(client)).hasSize(2);
+        assertThat(mailer.to(client).getLast().lastAccessOn()).isEqualTo(LocalDate.parse("2026-12-10"));
+    }
+
+    @Test
+    void anAccessThatArrivesAfterTheListStillKeepsThePhotos() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        at(NOTICE_AT).notifyDue();
+
+        at(
+                        "2026-12-24T12:00:00Z",
+                        new RacingInactivePhotos(inactive, () -> lastAccess(client, LocalDate.parse("2026-12-24"))))
+                .eraseDue();
+
+        assertThat(photos(client)).isEqualTo(1);
+        assertThat(erasedEvents(client)).isEmpty();
+    }
+
+    @Test
+    void gainingPlusBeforeTheDayKeepsThePhotos() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        String racing = client("Bia", LAST_ACCESS);
+        assessmentWithPhotos(racing, "FRONT");
+        at(NOTICE_AT).notifyDue();
+
+        paidPlusUntil(client, "2027-01-24T03:00:00Z");
+        // A lista não olha o plano e traz os dois; o Plus de um já estava gravado, e o do outro chega entre a lista e
+        // a exclusão. Nos dois casos, as fotos ficam.
+        at(
+                        "2026-12-24T12:00:00Z",
+                        new RacingInactivePhotos(inactive, () -> paidPlusUntil(racing, "2027-01-24T03:00:00Z")))
+                .eraseDue();
+
+        assertThat(photos(client)).isEqualTo(1);
+        assertThat(photos(racing)).isEqualTo(1);
+        assertThat(erasedEvents(client)).isEmpty();
+        assertThat(erasedEvents(racing)).isEmpty();
+    }
+
+    @Test
+    void withoutAConfirmedNoticeThePhotosStayAndTheNoticeIsRetriedLater() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        mailer.failing = true;
+        at(NOTICE_AT).notifyDue();
+        assertThat(sentAt(client, LAST_ACCESS)).isEmpty();
+
+        at("2026-12-24T12:00:00Z").eraseDue();
+        assertThat(photos(client)).isEqualTo(1);
+
+        // Antes de uma hora, nem tenta de novo; depois, tenta.
+        mailer.failing = false;
+        at("2026-11-23T12:59:00Z").notifyDue();
+        assertThat(mailer.attemptsTo(client)).isEqualTo(1);
+        // O aviso que só sai em 01/12 dá mais 30 dias: as fotos saem em 31/12, não nos 6 meses (01/12).
+        at("2026-12-01T12:00:00Z").notifyDue();
+        assertThat(mailer.to(client))
+                .singleElement()
+                .extracting(RecordingMailer.Sent::eraseOn)
+                .isEqualTo(LocalDate.parse("2026-12-31"));
+
+        at("2026-12-30T12:00:00Z").eraseDue();
+        assertThat(photos(client)).isEqualTo(1);
+        at("2026-12-31T12:00:00Z").eraseDue();
+        assertThat(photos(client)).isZero();
+    }
+
+    @Test
+    void aClientWithoutStoredEmailIsNeitherNotifiedNorErased() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        jdbc.sql("delete from account_email where account_id = :id")
+                .param("id", UUID.fromString(client))
+                .update();
+
+        at(NOTICE_AT).notifyDue();
+        at("2027-06-01T12:00:00Z").eraseDue();
+
+        assertThat(mailer.attemptsTo(client)).isZero();
+        assertThat(photos(client)).isEqualTo(1);
+    }
+
+    @Test
+    void aSentNoticeIsNeitherListedNorClaimedAgain() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        UUID id = UUID.fromString(client);
+        Instant claimedAt = Instant.parse(NOTICE_AT);
+
+        assertThat(inactive.claimNotice(id, LAST_ACCESS, ERASE_ON, claimedAt, claimedAt.minusSeconds(3600)))
+                .isTrue();
+        // Outra rodada ao mesmo tempo não reserva de novo.
+        assertThat(inactive.claimNotice(id, LAST_ACCESS, ERASE_ON, claimedAt, claimedAt.minusSeconds(3600)))
+                .isFalse();
+        inactive.noticeSent(id, LAST_ACCESS, claimedAt);
+
+        Instant muchLater = Instant.parse("2027-01-01T12:00:00Z");
+        assertThat(inactive.claimNotice(id, LAST_ACCESS, ERASE_ON, muchLater, muchLater.minusSeconds(3600)))
+                .isFalse();
+        assertThat(inactive.noticesDue(LAST_ACCESS, muchLater, new UUID(0, 0), 1000))
+                .extracting(InactivePhotos.NoticeDue::clientId)
+                .doesNotContain(id);
+        // Com outro período (o cliente entrou), o aviso antigo não autoriza a exclusão.
+        assertThat(inactive.erasuresDue(LocalDate.parse("2027-01-01"), new UUID(0, 0), 1000))
+                .extracting(InactivePhotos.ErasureDue::clientId)
+                .contains(id);
+        lastAccess(client, LocalDate.parse("2026-12-10"));
+        assertThat(inactive.erasuresDue(LocalDate.parse("2027-01-01"), new UUID(0, 0), 1000))
+                .extracting(InactivePhotos.ErasureDue::clientId)
+                .doesNotContain(id);
+    }
+
+    @Test
+    void theExportCarriesTheNoticesAndDeletingTheAccountErasesThem() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        at(NOTICE_AT).notifyDue();
+
+        mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inactivePhotosNotices.length()").value(1))
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].lastAccessOn").value(LAST_ACCESS.toString()))
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].eraseOn").value(ERASE_ON.toString()))
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].sentAt").value(NOTICE_AT));
+
+        mvc.perform(delete("/clients/me").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().is2xxSuccessful());
+
+        assertThat(jdbc.sql("select count(*) from inactive_photos_notice where client_id = :id")
+                        .param("id", UUID.fromString(client))
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    /** As constraints da V27, por escrita direta. */
+    @Test
+    void theDatabaseRejectsANoticeOutsideTheRules() {
+        UUID client = UUID.randomUUID();
+        assertThatThrownBy(() -> notice(client, LAST_ACCESS, LAST_ACCESS))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        notice(client, LAST_ACCESS, ERASE_ON);
+        assertThatThrownBy(() -> notice(client, LAST_ACCESS, ERASE_ON))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private void notice(UUID client, LocalDate lastAccessOn, LocalDate eraseOn) {
+        jdbc.sql("""
+                        insert into inactive_photos_notice (client_id, last_access_on, erase_on, claimed_at)
+                        values (:id, :lastAccess, :eraseOn, now())
+                        """)
+                .param("id", client)
+                .param("lastAccess", lastAccessOn)
+                .param("eraseOn", eraseOn)
+                .update();
+    }
+}

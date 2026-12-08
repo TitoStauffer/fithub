@@ -9,6 +9,7 @@ import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,7 +24,8 @@ class JdbcAssessmentRepository implements AssessmentRepository {
             + " waist_cm, abdomen_cm, hip_cm, arm_cm, forearm_cm, thigh_cm, calf_cm, sex_for_formulas, author_id,"
             + " author_role, created_at, skinfold_chest_mm, skinfold_midaxillary_mm, skinfold_triceps_mm,"
             + " skinfold_subscapular_mm, skinfold_abdomen_mm, skinfold_suprailiac_mm, skinfold_thigh_mm,"
-            + " pollock3_percent, pollock7_percent, navy_percent, navy_height_cm, bioimpedance_percent";
+            + " pollock3_percent, pollock7_percent, navy_percent, navy_height_cm, bioimpedance_percent,"
+            + " photos_erased_for_inactivity_at";
 
     private final JdbcClient jdbc;
 
@@ -134,6 +136,11 @@ class JdbcAssessmentRepository implements AssessmentRepository {
                         row.getBigDecimal("bioimpedance_percent")),
                 row.getObject("author_id", UUID.class),
                 Assessment.AuthorRole.valueOf(row.getString("author_role")),
-                row.getTimestamp("created_at").toInstant());
+                row.getTimestamp("created_at").toInstant(),
+                instantOrNull(row.getTimestamp("photos_erased_for_inactivity_at")));
+    }
+
+    private static Instant instantOrNull(Timestamp value) {
+        return value == null ? null : value.toInstant();
     }
 }

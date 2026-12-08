@@ -73,7 +73,8 @@ class EventContractsTest {
                         "RegistroConferido",
                         "DireitoDoClienteAlterado",
                         "PlusDoClienteAlterado",
-                        "ContaExcluida");
+                        "ContaExcluida",
+                        "FotosApagadasPorInatividade");
     }
 
     // --- Schemas ---

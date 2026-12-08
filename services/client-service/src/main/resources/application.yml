@@ -75,6 +75,11 @@ fithub:
     link-base: ${FITHUB_INVITATION_LINK_BASE:fithub://convite/}
   mail:
     from: ${FITHUB_MAIL_FROM:FitHub <nao-responda@fithub.local>}
+  photos:
+    # Aviso e exclusão das fotos de evolução por inatividade no plano grátis (DEV-0298): o link do e-mail abre o app,
+    # e entrar já cancela a exclusão. A rodada é por dia; o intervalo menor só garante a rodada diária entre reinícios.
+    app-link: ${FITHUB_APP_LINK:fithub://}
+    inactivity-interval: PT6H
   storage:
     # Fotos de evolução (DEV-0048): SeaweedFS do compose pela API S3. As credenciais padrão são só de
     # desenvolvimento local; fora dele, vêm de variável de ambiente.

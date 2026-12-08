@@ -17,6 +17,7 @@ public enum EventContract {
     LINK_RENEWED_V1("client.link-renewed.v1", "VinculoRenovado"),
     CLIENT_UPDATED_V1("client.client-updated.v1", "ClienteAtualizado"),
     ACCOUNT_DELETED_V1("client.account-deleted.v1", "ContaExcluida"),
+    INACTIVE_PHOTOS_ERASED_V1("client.inactive-photos-erased.v1", "FotosApagadasPorInatividade"),
     PROFESSIONAL_REGISTERED_V1("account.professional-registered.v1", "ProfissionalCadastrado"),
     SUBSCRIPTION_CHANGED_V1("account.subscription-changed.v1", "AssinaturaAlterada"),
     PROFESSIONAL_REGISTRATION_REVIEWED_V1("account.professional-registration-reviewed.v1", "RegistroConferido"),
