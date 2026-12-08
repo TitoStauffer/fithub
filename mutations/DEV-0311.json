@@ -230,6 +230,46 @@
                 "jest",
                 "src/features/meals/mealLog.test.tsx"
             ]
+        },
+        {
+            "id": "M13",
+            "description": "O registro sem a marca traz photoErasedForInactivityAt nulo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MyMealLogController.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            @Schema(\n                    description = \"Quando a foto do prato saiu",
+            "replace": "            @Schema(\n                    description = \"Quando a foto do prato saiu",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogPhotoApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O desvio sem a marca traz photoErasedForInactivityAt nulo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/DietProgressResponses.java",
+            "find": "            @JsonInclude(JsonInclude.Include.NON_NULL)\n            @Schema(\n                    description = \"Quando a foto do prato saiu",
+            "replace": "            @Schema(\n                    description = \"Quando a foto do prato saiu",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogPhotoApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

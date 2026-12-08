@@ -483,7 +483,8 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
         confirm(patient(), logId, uploadId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.photoUrl").exists())
-                .andExpect(jsonPath("$.photoErasedForInactivityAt").doesNotExist());
+                .andExpect(jsonPath(
+                        "$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("photoErasedForInactivityAt"))));
         assertThat(jdbc.sql("select photo_erased_for_inactivity_at is null from meal_log where id = :id")
                         .param("id", logId)
                         .query(Boolean.class)
@@ -492,8 +493,9 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
         mvc.perform(get("/clients/" + client + "/progress/nutrition")
                         .header("Authorization", "Bearer nutri-" + nutritionist))
                 .andExpect(jsonPath("$.deviations[0].photoUrl").exists())
-                .andExpect(
-                        jsonPath("$.deviations[0].photoErasedForInactivityAt").doesNotExist());
+                .andExpect(jsonPath(
+                        "$.deviations[0]",
+                        org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("photoErasedForInactivityAt"))));
     }
 
     @Test

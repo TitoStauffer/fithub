@@ -91,6 +91,13 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
   - **Prevenção:** quarta repetição depois da regra escrita. Antes do PR, procure no diff cada `@JsonInclude` novo e
     confira que o manifesto tem o mutante que o tira; vale também para os campos vizinhos do mesmo record que o teste
     toca.
+- **Revisão:** Code Review do PR #605, no SHA `1eeb26c` (MEDIUM) — DEV-0311 (#600) · **PR:** #605
+  - **Impacto:** o `photoErasedForInactivityAt`, novo e opcional em `MealLog` e em `DietDeviation`, tinha o
+    `@JsonInclude(NON_NULL)`, mas a ausência era conferida com `doesNotExist()` e nenhum mutante tirava as anotações.
+  - **Correção:** o `MealLogPhotoApiTest` confere `not(hasKey("photoErasedForInactivityAt"))` na confirmação e no
+    desvio; mutantes M13 e M14 de `mutations/DEV-0311.json` tiram as anotações.
+  - **Prevenção:** quinta repetição. Ao escrever o manifesto, contar os `@JsonInclude` do diff
+    (`git diff | grep -c "JsonInclude"`) e conferir um mutante por ocorrência antes de abrir o PR.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 
