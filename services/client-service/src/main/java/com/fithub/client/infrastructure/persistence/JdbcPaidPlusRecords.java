@@ -19,11 +19,16 @@ class JdbcPaidPlusRecords implements PaidPlusRecords {
 
     @Override
     public boolean apply(UUID clientId, Instant paidUntil, Instant occurredAt) {
-        // Evento atrasado não volta o Plus; o da conta já excluída não recria o dado (ADR-012).
+        // Evento atrasado não volta o Plus. O evento de até o instante da exclusão não recria o dado (ADR-012); o
+        // posterior vale, porque a conta que também é de profissional mantém o id e pode assinar de novo (aprendizado
+        // lista-de-bloqueio-por-id-compara-o-instante). Os relógios são de serviços diferentes: o deleted_at é do
+        // client-service e o occurredAt é do account-service.
         return jdbc.sql("""
                         insert into client_paid_plus (client_id, paid_until, occurred_at)
                         select :clientId, :paidUntil, :occurredAt
-                         where not exists (select 1 from deleted_account where client_id = :clientId)
+                         where not exists (
+                               select 1 from deleted_account
+                                where client_id = :clientId and deleted_at >= :occurredAt)
                         on conflict (client_id) do update
                            set paid_until = excluded.paid_until, occurred_at = excluded.occurred_at
                          where client_paid_plus.occurred_at <= excluded.occurred_at

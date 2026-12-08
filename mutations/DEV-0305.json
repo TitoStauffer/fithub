@@ -126,8 +126,8 @@
             "description": "O evento da conta excluída recria o Plus pago",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
-            "find": "where not exists (select 1 from deleted_account where client_id = :clientId)",
-            "replace": "where not exists (select 1 from deleted_account where client_id = :clientId and false)",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId and deleted_at >= :occurredAt and false)",
             "command": [
                 "mvn",
                 "-B",
@@ -428,6 +428,46 @@
             "file": "services/client-service/src/main/resources/db/migration/V25__plus_pago_do_cliente.sql",
             "find": "    client_id uuid primary key,",
             "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O evento posterior à exclusão é descartado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O evento do instante da exclusão recria o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId and deleted_at > :occurredAt)",
             "command": [
                 "mvn",
                 "-B",

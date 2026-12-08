@@ -319,7 +319,7 @@ class ClientPaidPlusConsumerTest extends ServiceIntegrationTest {
 
     // A conta excluída não volta a ter o dado: o evento atrasado do Plus não recria a linha nem publica o direito.
     @Test
-    void anEventForADeletedAccountIsIgnored() throws Exception {
+    void anEventUpToTheDeletionIsIgnoredAndALaterOneApplies() throws Exception {
         String client = client();
         consume(
                 client,
@@ -332,10 +332,22 @@ class ClientPaidPlusConsumerTest extends ServiceIntegrationTest {
         assertThat(paidUntil(client)).isNull();
         int events = entitlementEvents(client).size();
 
+        // O relógio dos testes é fixo: a exclusão foi gravada em clock.instant().
+        consume(
+                client,
+                clock.instant().plus(Duration.ofDays(400)),
+                clock.instant().minus(Duration.ofMinutes(1)));
         consume(client, clock.instant().plus(Duration.ofDays(400)), clock.instant());
 
         assertThat(paidUntil(client)).isNull();
         assertThat(entitlementEvents(client)).hasSize(events);
+
+        // A conta que também é de profissional mantém o id e assina de novo depois da exclusão.
+        Instant paid = clock.instant().plus(Duration.ofDays(31));
+        consume(client, paid, clock.instant().plus(Duration.ofSeconds(1)));
+
+        assertThat(paidUntil(client)).isEqualTo(paid);
+        assertThat(entitlementEvents(client)).hasSize(events + 1);
     }
 
     @Test
