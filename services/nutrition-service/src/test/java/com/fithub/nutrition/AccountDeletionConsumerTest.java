@@ -32,7 +32,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 /**
  * Consumo do {@code ContaExcluida} no nutrition (DEV-0163, ADR-012): o que é do cliente sai, inclusive as fotos do
  * prato no bucket; os planos da nutricionista ficam sem o id dele; o dado de outro cliente fica intacto; a reentrega
- * não falha; a lista de contas excluídas tem expurgo de 30 dias.
+ * não falha; a lista de contas excluídas tem expurgo de 30 dias. Na mesma fila e no mesmo contexto, o
+ * {@code FotosApagadasPorInatividade} (DEV-0299): saem só as fotos do prato, e os registros ficam.
  */
 class AccountDeletionConsumerTest extends ServiceIntegrationTest {
 
@@ -202,6 +203,48 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
     }
 
+    private void publishInactivePhotos(String eventId, String payload) {
+        MessageProperties properties = new MessageProperties();
+        properties.setMessageId(eventId);
+        properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        rabbit.send(
+                "fithub.client",
+                "client.inactive-photos-erased.v1",
+                new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
+    }
+
+    private String photoKeyOf(UUID client, String day) {
+        return jdbc.sql("select photo_key from meal_log where client_id = :c and logged_on = cast(:day as date)")
+                .param("c", client)
+                .param("day", day)
+                .query(String.class)
+                .single();
+    }
+
+    /** Um segundo registro do cliente, com a foto confirmada em {@code uploadedAt}. */
+    private String addLogWithPhoto(UUID client, UUID plan, Instant uploadedAt) {
+        UUID version = jdbc.sql("select id from meal_plan_version where plan_id = :p")
+                .param("p", plan)
+                .query(UUID.class)
+                .single();
+        UUID log = UUID.randomUUID();
+        String key = "meal-logs/%s/%s/photo-%s".formatted(client, log, UUID.randomUUID());
+        jdbc.sql("""
+                        insert into meal_log (id, client_id, plan_id, version_id, version_number, meal_position,
+                                              logged_on, status, created_at, updated_at, photo_key, photo_uploaded_at)
+                        values (:id, :c, :plan, :v, 1, 0, date '2026-11-21', 'DONE', now(), now(), :key, :at)
+                        """)
+                .param("id", log)
+                .param("c", client)
+                .param("plan", plan)
+                .param("v", version)
+                .param("key", key)
+                .param("at", Timestamp.from(uploadedAt))
+                .update();
+        storage.stored.add(key);
+        return key;
+    }
+
     private void awaitProcessed(String eventId) throws InterruptedException {
         long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
         while (System.nanoTime() < deadline) {
@@ -269,6 +312,43 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         assertThat(leftovers(deleted.client())).containsOnly(0);
         assertThat(count("select count(*) from deleted_account where client_id = :id", deleted.client()))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void theInactivityEventErasesOnlyTheMealPhotosOfThatClientUpToTheEventAndKeepsTheLogs() throws Exception {
+        Seeded inactive = seed();
+        Seeded other = seed();
+        Instant occurredAt = Instant.now().plus(Duration.ofMinutes(1));
+        // A foto mandada depois do evento é de quem voltou ao app.
+        String newer = addLogWithPhoto(inactive.client(), inactive.plan(), occurredAt.plus(Duration.ofHours(1)));
+        String payload = """
+                {"clientId": "%s", "occurredAt": "%s"}
+                """.formatted(inactive.client(), occurredAt);
+        assertThat(EventContracts.validate(EventContract.INACTIVE_PHOTOS_ERASED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+
+        publishInactivePhotos(eventId, payload);
+        publishInactivePhotos(eventId, payload);
+        awaitProcessed(eventId);
+        awaitDeleted(inactive.photoKey());
+
+        assertThat(photoKeyOf(inactive.client(), "2026-11-20")).isNull();
+        assertThat(count(
+                        "select count(*) from meal_log where client_id = :id and photo_uploaded_at is not null"
+                                + " and photo_key is null",
+                        inactive.client()))
+                .isZero();
+        assertThat(photoKeyOf(inactive.client(), "2026-11-21")).isEqualTo(newer);
+        assertThat(photoKeyOf(other.client(), "2026-11-20")).isEqualTo(other.photoKey());
+        // Os registros continuam, com o desvio e as trocas; nada mais do cliente sai.
+        assertThat(count(
+                        "select count(*) from meal_log where client_id = :id and deviation = 'comi pizza'",
+                        inactive.client()))
+                .isEqualTo(1);
+        assertThat(leftovers(inactive.client())).containsExactly(1, 2, 1, 1, 1, 1);
+        assertThat(storage.stored).contains(newer, other.photoKey()).doesNotContain(inactive.photoKey());
+        assertThat(storage.deleted).doesNotContain(newer, other.photoKey());
     }
 
     @Test

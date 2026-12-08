@@ -5,6 +5,7 @@ import com.fithub.nutrition.domain.log.MealLogRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -94,6 +95,25 @@ class JdbcMealLogRepository implements MealLogRepository {
                         log.photo() == null ? null : Timestamp.from(log.photo().uploadedAt()))
                 .param("updatedAt", Timestamp.from(log.updatedAt()))
                 .update();
+    }
+
+    @Override
+    public List<String> clearPhotosOfClient(UUID clientId, Instant upTo) {
+        // Uma foto confirmada depois do evento é de quem voltou ao app e fica.
+        return jdbc.sql("""
+                        with erased as (
+                            select id, photo_key from meal_log
+                             where client_id = :client and photo_key is not null and photo_uploaded_at <= :upTo
+                               for update)
+                        update meal_log l set photo_key = null, photo_uploaded_at = null
+                          from erased
+                         where l.id = erased.id
+                        returning erased.photo_key
+                        """)
+                .param("client", clientId)
+                .param("upTo", Timestamp.from(upTo))
+                .query(String.class)
+                .list();
     }
 
     @Override

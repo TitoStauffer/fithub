@@ -11,15 +11,16 @@ import org.springframework.amqp.core.MessageProperties;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Guardas de entrada do {@code ContaExcluida}, do {@code VinculoRenovado} e do {@code DireitoDoClienteAlterado} no
- * consumidor dos eventos do client-service (DEV-0163, DEV-0240, DEV-0292), sem banco nem broker. Cada caso usa JSON
+ * Guardas de entrada do {@code ContaExcluida}, do {@code VinculoRenovado}, do {@code DireitoDoClienteAlterado} e do
+ * {@code FotosApagadasPorInatividade} no consumidor dos eventos do client-service (DEV-0163, DEV-0240, DEV-0292,
+ * DEV-0299), sem banco nem broker. Cada caso usa JSON
  * válido que só a guarda recusa: sem ela, a mensagem chegaria ao consumo idempotente (aqui ausente) e falharia com
  * outra exceção, voltando à fila em vez de ir direto para a de mensagens mortas.
  */
 class ClientEventsListenerGuardsTest {
 
-    private final ClientEventsListener listener =
-            new ClientEventsListener(null, null, null, JsonMapper.builder().build());
+    private final ClientEventsListener listener = new ClientEventsListener(
+            null, null, null, null, JsonMapper.builder().build());
 
     private static Message message(String payload) {
         return message(ClientEventsListener.ACCOUNT_DELETED, payload);
@@ -54,6 +55,18 @@ class ClientEventsListenerGuardsTest {
             "{\"clientId\": \"" + client + "\", \"linked\": false}"
         }) {
             assertThatThrownBy(() -> listener.onMessage(message(ClientEventsListener.ENTITLEMENT_CHANGED, payload)))
+                    .as(payload)
+                    .isInstanceOf(AmqpRejectAndDontRequeueException.class);
+        }
+    }
+
+    // FotosApagadasPorInatividade sem clientId ou occurredAt está fora do contrato v1 (DEV-0299).
+    @Test
+    void inactivePhotosErasedWithoutARequiredFieldIsRejectedWithoutRedelivery() {
+        for (String payload : new String[] {
+            "{\"occurredAt\": \"2026-12-08T12:00:00Z\"}", "{\"clientId\": \"" + UUID.randomUUID() + "\"}"
+        }) {
+            assertThatThrownBy(() -> listener.onMessage(message(ClientEventsListener.INACTIVE_PHOTOS_ERASED, payload)))
                     .as(payload)
                     .isInstanceOf(AmqpRejectAndDontRequeueException.class);
         }

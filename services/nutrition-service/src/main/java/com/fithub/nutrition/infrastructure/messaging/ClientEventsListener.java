@@ -3,6 +3,7 @@ package com.fithub.nutrition.infrastructure.messaging;
 import com.fithub.commons.messaging.FithubMessagingProperties;
 import com.fithub.commons.messaging.ProcessedEvents;
 import com.fithub.nutrition.application.EraseDeletedClient;
+import com.fithub.nutrition.application.EraseInactiveMealPhotos;
 import com.fithub.nutrition.application.ProjectClientEvents;
 import com.fithub.nutrition.domain.access.ClientDirectory;
 import com.fithub.nutrition.domain.access.ClientEntitlement;
@@ -26,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Consumidor dos eventos do client-service (DEV-0151): {@code VinculoAtivado}, {@code VinculoEncerrado} e
  * {@code ClienteAtualizado}, o {@code ContaExcluida} (DEV-0163), que apaga o cliente, e o
- * {@code DireitoDoClienteAlterado} (DEV-0292), o plano do cliente. Os eventos do mesmo cliente
+ * {@code DireitoDoClienteAlterado} (DEV-0292), o plano do cliente, e o {@code FotosApagadasPorInatividade} (DEV-0299),
+ * que apaga as fotos do prato. Os eventos do mesmo cliente
  * chegam na ordem do outbox (publicador único): o {@code VinculoEncerrado} da exclusão vem antes do
  * {@code ContaExcluida}. Fila durável própria, consumo idempotente pela {@code java-commons} e fila de
  * mensagens mortas para payload fora do contrato ou falha depois das tentativas. Nada do payload vai para log.
@@ -41,21 +43,25 @@ class ClientEventsListener {
     static final String CLIENT_UPDATED = "client.client-updated.v1";
     static final String ACCOUNT_DELETED = "client.account-deleted.v1";
     static final String ENTITLEMENT_CHANGED = "client.entitlement-changed.v1";
+    static final String INACTIVE_PHOTOS_ERASED = "client.inactive-photos-erased.v1";
     static final String QUEUE = "nutrition.client-events";
     static final String DEAD_LETTER_QUEUE = QUEUE + ".dlq";
 
     private final ProjectClientEvents projectClientEvents;
     private final EraseDeletedClient eraseDeletedClient;
+    private final EraseInactiveMealPhotos eraseInactiveMealPhotos;
     private final ProcessedEvents processedEvents;
     private final JsonMapper jsonMapper;
 
     ClientEventsListener(
             ProjectClientEvents projectClientEvents,
             EraseDeletedClient eraseDeletedClient,
+            EraseInactiveMealPhotos eraseInactiveMealPhotos,
             ProcessedEvents processedEvents,
             JsonMapper jsonMapper) {
         this.projectClientEvents = projectClientEvents;
         this.eraseDeletedClient = eraseDeletedClient;
+        this.eraseInactiveMealPhotos = eraseInactiveMealPhotos;
         this.processedEvents = processedEvents;
         this.jsonMapper = jsonMapper;
     }
@@ -78,6 +84,9 @@ class ClientEventsListener {
     /** ContaExcluida v1. */
     record AccountDeleted(UUID clientId, Instant occurredAt) {}
 
+    /** FotosApagadasPorInatividade v1 (DEV-0298). */
+    record InactivePhotosErased(UUID clientId, Instant occurredAt) {}
+
     /** DireitoDoClienteAlterado v1 (DEV-0233); o {@code linked} é obrigatório no contrato, e o plano sai das datas. */
     record EntitlementChanged(
             UUID clientId, Boolean linked, LocalDate linkedUntil, Instant plusUntil, Instant occurredAt) {}
@@ -95,6 +104,7 @@ class ClientEventsListener {
         Binding updated = BindingBuilder.bind(queue).to(exchange).with(CLIENT_UPDATED);
         Binding deleted = BindingBuilder.bind(queue).to(exchange).with(ACCOUNT_DELETED);
         Binding entitlement = BindingBuilder.bind(queue).to(exchange).with(ENTITLEMENT_CHANGED);
+        Binding inactivePhotos = BindingBuilder.bind(queue).to(exchange).with(INACTIVE_PHOTOS_ERASED);
         return new Declarables(
                 exchange,
                 queue,
@@ -104,7 +114,8 @@ class ClientEventsListener {
                 renewed,
                 updated,
                 deleted,
-                entitlement);
+                entitlement,
+                inactivePhotos);
     }
 
     @RabbitListener(queues = QUEUE)
@@ -159,6 +170,10 @@ class ClientEventsListener {
                         new ClientEntitlement(event.linkedUntil(), event.plusUntil()),
                         event.occurredAt());
             }
+            case INACTIVE_PHOTOS_ERASED -> {
+                InactivePhotosErased event = parseInactivePhotos(message);
+                yield () -> eraseInactiveMealPhotos.photosErased(event.clientId(), event.occurredAt());
+            }
             default -> throw new AmqpRejectAndDontRequeueException("Routing key fora do que esta fila consome.");
         };
         processedEvents.processOnce(QUEUE, message, handler);
@@ -191,6 +206,14 @@ class ClientEventsListener {
             throw new AmqpRejectAndDontRequeueException("ContaExcluida fora do contrato.");
         }
         return event;
+    }
+
+    private InactivePhotosErased parseInactivePhotos(Message message) {
+        InactivePhotosErased erased = read(message, InactivePhotosErased.class);
+        if (erased.clientId() == null || erased.occurredAt() == null) {
+            throw new AmqpRejectAndDontRequeueException("FotosApagadasPorInatividade fora do contrato.");
+        }
+        return erased;
     }
 
     private EntitlementChanged parseEntitlement(Message message) {

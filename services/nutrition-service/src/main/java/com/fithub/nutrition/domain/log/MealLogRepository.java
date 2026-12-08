@@ -1,5 +1,6 @@
 package com.fithub.nutrition.domain.log;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,12 @@ public interface MealLogRepository {
 
     /** Grava só a foto do registro (ou a falta dela): a correção que chega junto não a desfaz. */
     void savePhoto(MealLog log);
+
+    /**
+     * Tira dos registros do cliente as fotos do prato confirmadas até {@code upTo} (DEV-0299, fotos apagadas por
+     * inatividade no grátis) e devolve as chaves dos objetos que saíram. Os registros continuam.
+     */
+    List<String> clearPhotosOfClient(UUID clientId, Instant upTo);
 
     /** Se a chave é da foto confirmada de algum registro. */
     boolean existsByPhotoKey(String objectKey);
