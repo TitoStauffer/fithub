@@ -10,6 +10,10 @@ import { LineChart } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
 import { formatDay, periodStart, type PeriodWeeks } from './progressPeriod';
 
+/** No lugar da foto do prato apagada por inatividade no grátis (DEV-0311). */
+const PHOTO_ERASED_NOTICE =
+    'As fotos desta refeição foram apagadas depois de 6 meses sem entrar no plano grátis.';
+
 const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 /**
@@ -109,6 +113,11 @@ export function PatientProgressSection({ clientId, now = new Date() }: { clientI
                                         >
                                             Ver foto do prato
                                         </a>
+                                    ) : null}
+                                    {deviation.photoErasedForInactivityAt ? (
+                                        <p role="note" className="text-muted-foreground">
+                                            {PHOTO_ERASED_NOTICE}
+                                        </p>
                                     ) : null}
                                 </li>
                             ))}

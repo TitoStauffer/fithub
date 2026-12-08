@@ -23,7 +23,7 @@ class JdbcMealLogRepository implements MealLogRepository {
 
     private static final String SELECT = """
             select id, client_id, plan_id, version_id, version_number, meal_position, logged_on, status, eaten_fraction,
-                deviation, photo_key, photo_uploaded_at, created_at, updated_at
+                deviation, photo_key, photo_uploaded_at, photo_erased_for_inactivity_at, created_at, updated_at
             from meal_log
             """;
 
@@ -85,7 +85,7 @@ class JdbcMealLogRepository implements MealLogRepository {
     public void savePhoto(MealLog log) {
         jdbc.sql("""
                         update meal_log set photo_key = :photoKey, photo_uploaded_at = :photoUploadedAt,
-                            updated_at = :updatedAt
+                            photo_erased_for_inactivity_at = :erasedAt, updated_at = :updatedAt
                         where id = :id
                         """)
                 .param("id", log.id())
@@ -93,19 +93,26 @@ class JdbcMealLogRepository implements MealLogRepository {
                 .param(
                         "photoUploadedAt",
                         log.photo() == null ? null : Timestamp.from(log.photo().uploadedAt()))
+                .param(
+                        "erasedAt",
+                        log.photoErasedForInactivityAt() == null
+                                ? null
+                                : Timestamp.from(log.photoErasedForInactivityAt()))
                 .param("updatedAt", Timestamp.from(log.updatedAt()))
                 .update();
     }
 
     @Override
     public List<String> clearPhotosOfClient(UUID clientId, Instant upTo) {
-        // Uma foto confirmada depois do evento é de quem voltou ao app e fica.
+        // Uma foto confirmada depois do evento é de quem voltou ao app e fica. A marca leva o instante do evento
+        // (DEV-0311), e o registro mostra o aviso no lugar da foto.
         return jdbc.sql("""
                         with erased as (
                             select id, photo_key from meal_log
                              where client_id = :client and photo_key is not null and photo_uploaded_at <= :upTo
                                for update)
-                        update meal_log l set photo_key = null, photo_uploaded_at = null
+                        update meal_log l set photo_key = null, photo_uploaded_at = null,
+                            photo_erased_for_inactivity_at = :upTo
                           from erased
                          where l.id = erased.id
                         returning erased.photo_key
@@ -248,6 +255,7 @@ class JdbcMealLogRepository implements MealLogRepository {
                         log.eatenFraction(),
                         log.deviation(),
                         log.photo(),
+                        log.photoErasedForInactivityAt(),
                         log.createdAt(),
                         log.updatedAt()))
                 .toList();
@@ -258,6 +266,11 @@ class JdbcMealLogRepository implements MealLogRepository {
         return key == null
                 ? null
                 : new MealLog.Photo(key, row.getTimestamp("photo_uploaded_at").toInstant());
+    }
+
+    private static Instant instantOrNull(ResultSet row, String column) throws SQLException {
+        Timestamp value = row.getTimestamp(column);
+        return value == null ? null : value.toInstant();
     }
 
     private static MealLog toLog(ResultSet row, int index) throws SQLException {
@@ -275,6 +288,7 @@ class JdbcMealLogRepository implements MealLogRepository {
                 row.getBigDecimal("eaten_fraction"),
                 row.getString("deviation"),
                 photoOf(row),
+                instantOrNull(row, "photo_erased_for_inactivity_at"),
                 row.getTimestamp("created_at").toInstant(),
                 row.getTimestamp("updated_at").toInstant());
     }

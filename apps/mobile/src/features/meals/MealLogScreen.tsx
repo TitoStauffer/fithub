@@ -34,6 +34,10 @@ import {
     type MealsApi,
 } from './mealsApi';
 
+/** No lugar da foto do prato apagada por inatividade no grátis (DEV-0311). */
+const PHOTO_ERASED_NOTICE =
+    'As fotos desta refeição foram apagadas depois de 6 meses sem entrar no plano grátis.';
+
 /**
  * Registro de uma refeição de hoje (DEV-0090, FR-50, FR-51): como foi (comi tudo, parcial ou não comi), a alternativa
  * usada em cada alimento, o desvio e a foto do prato. Na parcial (DEV-0255), cada alimento vem com a quantidade prescrita
@@ -317,7 +321,9 @@ export function MealLogScreen({
                     ? 'Foto do prato escolhida: vai junto com o registro.'
                     : existing?.photoUrl
                       ? 'Foto do prato já enviada. Escolha outra para trocar.'
-                      : 'Foto do prato (opcional)'}
+                      : existing?.photoErasedForInactivityAt
+                        ? PHOTO_ERASED_NOTICE
+                        : 'Foto do prato (opcional)'}
             </Text>
             <View style={styles.row}>
                 <Button onPress={() => void choosePhoto('camera')}>Tirar foto</Button>

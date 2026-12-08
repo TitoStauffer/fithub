@@ -1,6 +1,9 @@
 package com.fithub.nutrition.infrastructure.persistence;
 
 import com.fithub.nutrition.domain.progress.ProgressRepository;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -109,12 +112,14 @@ class JdbcProgressRepository implements ProgressRepository {
     @Override
     public List<Deviation> deviations(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
         return jdbc.sql("""
-                        select l.id, l.logged_on, l.meal_position, m.name meal_name, l.deviation, l.photo_key
+                        select l.id, l.logged_on, l.meal_position, m.name meal_name, l.deviation, l.photo_key,
+                            l.photo_erased_for_inactivity_at
                         from meal_log l
                             join meal_plan p on p.id = l.plan_id
                             join meal m on m.version_id = l.version_id and m.position = l.meal_position
                         where l.client_id = :clientId and l.logged_on between :from and :to
-                            and (l.deviation is not null or l.photo_key is not null)
+                            and (l.deviation is not null or l.photo_key is not null
+                                or l.photo_erased_for_inactivity_at is not null)
                         """ + AUTHOR_FILTER + " order by l.logged_on desc, l.meal_position")
                 .param("clientId", clientId)
                 .param("nutritionistId", nutritionistId)
@@ -126,7 +131,8 @@ class JdbcProgressRepository implements ProgressRepository {
                         rs.getInt("meal_position"),
                         rs.getString("meal_name"),
                         rs.getString("deviation"),
-                        rs.getString("photo_key")))
+                        rs.getString("photo_key"),
+                        erasedAt(rs)))
                 .list();
     }
 
@@ -150,5 +156,10 @@ class JdbcProgressRepository implements ProgressRepository {
                             rs.getTimestamp("last_logged").toInstant());
                 });
         return last;
+    }
+
+    private static Instant erasedAt(ResultSet row) throws SQLException {
+        Timestamp value = row.getTimestamp("photo_erased_for_inactivity_at");
+        return value == null ? null : value.toInstant();
     }
 }

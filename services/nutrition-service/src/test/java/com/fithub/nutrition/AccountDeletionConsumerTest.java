@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -225,6 +226,20 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         return keys.getFirst();
     }
 
+    /** A marca da foto apagada por inatividade no registro do dia, nula sem ela. */
+    private Instant erasedAtOf(UUID client, String day) {
+        List<Timestamp> marks = jdbc.sql("""
+                        select photo_erased_for_inactivity_at from meal_log
+                         where client_id = :c and logged_on = cast(:day as date)
+                        """)
+                .param("c", client)
+                .param("day", day)
+                .query((row, index) -> row.getTimestamp(1))
+                .list();
+        assertThat(marks).hasSize(1);
+        return marks.getFirst() == null ? null : marks.getFirst().toInstant();
+    }
+
     /** Um segundo registro do cliente, com a foto confirmada em {@code uploadedAt}. */
     private String addLogWithPhoto(UUID client, UUID plan, Instant uploadedAt) {
         UUID version = jdbc.sql("select id from meal_plan_version where plan_id = :p")
@@ -322,7 +337,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     void theInactivityEventErasesOnlyTheMealPhotosOfThatClientUpToTheEventAndKeepsTheLogs() throws Exception {
         Seeded inactive = seed();
         Seeded other = seed();
-        Instant occurredAt = Instant.now().plus(Duration.ofMinutes(1));
+        Instant occurredAt = Instant.now().plus(Duration.ofMinutes(1)).truncatedTo(ChronoUnit.SECONDS);
         // A foto mandada depois do evento é de quem voltou ao app.
         String newer = addLogWithPhoto(inactive.client(), inactive.plan(), occurredAt.plus(Duration.ofHours(1)));
         String payload = """
@@ -345,6 +360,10 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 .isZero();
         assertThat(photoKeyOf(inactive.client(), "2026-11-21")).isEqualTo(newer);
         assertThat(photoKeyOf(other.client(), "2026-11-20")).isEqualTo(other.photoKey());
+        // Só o registro que perdeu a foto ganha a marca, com o instante do evento (DEV-0311).
+        assertThat(erasedAtOf(inactive.client(), "2026-11-20")).isEqualTo(occurredAt);
+        assertThat(erasedAtOf(inactive.client(), "2026-11-21")).isNull();
+        assertThat(erasedAtOf(other.client(), "2026-11-20")).isNull();
         // Os registros continuam, com o desvio e as trocas; nada mais do cliente sai.
         assertThat(count(
                         "select count(*) from meal_log where client_id = :id and deviation = 'comi pizza'",

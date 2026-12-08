@@ -26,6 +26,8 @@ import java.util.UUID;
  *     sem porção vale metade na aderência, como antes da DEV-0255
  * @param deviation o desvio em texto livre (DEV-0088, FR-51), até 500 caracteres
  * @param photo a foto do prato, se houver
+ * @param photoErasedForInactivityAt quando a foto do prato saiu por inatividade no grátis (DEV-0311); uma foto nova
+ *     limpa a marca
  */
 public record MealLog(
         UUID id,
@@ -41,6 +43,7 @@ public record MealLog(
         BigDecimal eatenFraction,
         String deviation,
         Photo photo,
+        Instant photoErasedForInactivityAt,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -131,6 +134,7 @@ public record MealLog(
                 checked.eatenFraction(),
                 checkedDeviation(deviation),
                 null,
+                null,
                 now,
                 now);
     }
@@ -184,6 +188,7 @@ public record MealLog(
                 checked.eatenFraction(),
                 checkedDeviation(newDeviation),
                 photo,
+                photoErasedForInactivityAt,
                 createdAt,
                 now);
     }
@@ -209,6 +214,7 @@ public record MealLog(
                 eatenFraction,
                 deviation,
                 Objects.requireNonNull(newPhoto, "newPhoto"),
+                null, // a foto nova limpa a marca da foto apagada por inatividade (DEV-0311)
                 createdAt,
                 now);
     }
@@ -234,6 +240,7 @@ public record MealLog(
                 eatenFraction,
                 deviation,
                 null,
+                photoErasedForInactivityAt,
                 createdAt,
                 now);
     }

@@ -77,6 +77,12 @@ const PROGRESS_BODY = {
             photoUrl: 'https://fotos.example/l1?assinatura',
         },
         { logId: 'l2', day: '2026-11-24', mealName: 'Jantar', deviation: 'Pulei a salada' },
+        {
+            logId: 'l3',
+            day: '2026-05-20',
+            mealName: 'Lanche',
+            photoErasedForInactivityAt: '2026-11-20T12:00:00Z',
+        },
     ],
 };
 
@@ -107,7 +113,7 @@ describe('evolução do paciente (DEV-0095)', () => {
         expect(screen.getByText('Batata-doce: 1 vez')).toBeInTheDocument();
 
         const deviations = within(screen.getByRole('list', { name: 'Desvios' })).getAllByRole('listitem');
-        expect(deviations).toHaveLength(2);
+        expect(deviations).toHaveLength(3);
         expect(deviations[0]).toHaveTextContent('25/11/2026 · Almoço');
         expect(deviations[0]).toHaveTextContent('Comi pizza');
         const photo = within(deviations[0]!).getByRole('link', { name: 'Ver foto do prato' });
@@ -115,6 +121,13 @@ describe('evolução do paciente (DEV-0095)', () => {
         expect(photo).toHaveAttribute('rel', 'noopener noreferrer');
         // Sem foto, nem o link aparece (um <a> sem href não tem papel de link; por isso conta o texto).
         expect(within(deviations[1]!).queryByText('Ver foto do prato')).not.toBeInTheDocument();
+        // A foto apagada por inatividade dá lugar ao aviso, lido como nota (DEV-0311); sem a marca, nada muda.
+        expect(within(deviations[2]!).getByRole('note')).toHaveTextContent(
+            'As fotos desta refeição foram apagadas depois de 6 meses sem entrar no plano grátis.',
+        );
+        expect(within(deviations[2]!).queryByText('Ver foto do prato')).not.toBeInTheDocument();
+        expect(within(deviations[0]!).queryByRole('note')).not.toBeInTheDocument();
+        expect(within(deviations[1]!).queryByRole('note')).not.toBeInTheDocument();
 
         const metric = await screen.findByLabelText('Medida');
         expect(
