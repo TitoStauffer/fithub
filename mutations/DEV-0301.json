@@ -329,6 +329,40 @@
                 "run",
                 "src/features/subscription/SubscriptionPage.test.tsx"
             ]
+        },
+        {
+            "id": "M20",
+            "description": "O erro do checkout deixa de ser anunciado como alerta",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "{checkout.isError ? <p role=\"alert\">",
+            "replace": "{checkout.isError ? <p>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O erro da troca deixa de ser anunciado como alerta",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "{change.isError ? <p role=\"alert\">",
+            "replace": "{change.isError ? <p>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
         }
     ]
 }

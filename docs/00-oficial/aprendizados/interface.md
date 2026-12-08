@@ -77,6 +77,13 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     com os testes novos da folga de relógio e do período pago vencido.
   - **Prevenção:** PR com backend e tela tem mutantes nas duas áreas; antes do PR, listar os `if`, `filter` e `&&`
     novos do componente e conferir que cada um tem o seu mutante `apps`.
+- **Validação:** QA do PR #587, no SHA `a8662b4` (critério 4 reprovado) — DEV-0301 (#580) · **PR:** #587
+  - **Impacto:** o critério citava "erros com `role="alert"`". O código punha o papel nas mensagens de erro do checkout e
+    da troca, mas os testes desses erros só procuravam o texto, e nenhum mutante tirava o papel.
+  - **Correção:** os dois testes de erro passam a achar a mensagem pelo papel (`findByRole('alert')`), com os
+    mutantes M20 e M21 de `mutations/DEV-0301.json`.
+  - **Prevenção:** item de acessibilidade citado no critério (papel, nome acessível, foco) é um item como os visuais:
+    a asserção busca pelo papel, não pelo texto, e cada lugar onde ele aparece tem o seu mutante.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

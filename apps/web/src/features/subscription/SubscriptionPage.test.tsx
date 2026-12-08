@@ -227,9 +227,10 @@ describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Assinar o Ilimitado com cartão' }));
 
-        expect(
-            await screen.findByText('Já existe uma assinatura no Asaas para esta conta.'),
-        ).toBeInTheDocument();
+        // O erro é anunciado ao leitor de tela, não só escrito (critério 4).
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Já existe uma assinatura no Asaas para esta conta.',
+        );
         expect(bodies.get('POST /checkout')).toEqual({ plan: 'UNLIMITED' });
         expect(assign).not.toHaveBeenCalled();
     });
@@ -392,7 +393,8 @@ describe('troca de plano (DEV-0301)', () => {
         const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Ilimitado?' });
         await user.click(within(panel).getByRole('button', { name: 'Confirmar a troca' }));
 
-        expect(await within(panel).findByText('Sem assinatura para trocar.')).toBeInTheDocument();
+        // O erro é anunciado ao leitor de tela, não só escrito (critério 4).
+        expect(await within(panel).findByRole('alert')).toHaveTextContent('Sem assinatura para trocar.');
     });
 
     it('a descida agendada aparece no estado, e voltar ao plano em vigor vale agora', async () => {
