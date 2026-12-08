@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.OptionalInt;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -61,7 +62,17 @@ class SubscriptionController {
                             "A oferta do checkout sem plano escolhido, o Ilimitado. Obsoleto: o preço de cada plano vem"
                                     + " do catálogo (DEV-0232), e a tela de planos (DEV-0301) deixa de usar este campo.",
                     deprecated = true)
-            OfferResponse offer) {
+            OfferResponse offer,
+
+            @Schema(description = "Os planos, com o preço mensal e o limite de clientes ativos (DEV-0301).")
+            List<PlanOptionResponse> plans,
+
+            @Schema(
+                    description = "O plano que a assinatura do Asaas cobra (DEV-0301): diferente do plano em vigor"
+                            + " quando a descida está agendada para o fim do período; nulo sem assinatura viva,"
+                            + " inclusive depois de voltar ao Início.",
+                    nullable = true)
+            Subscription.Plan billingPlan) {
 
         static SubscriptionResponse of(MySubscription.View view) {
             Subscription subscription = view.subscription();
@@ -73,9 +84,28 @@ class SubscriptionController {
                     max.isPresent() ? max.getAsInt() : null,
                     view.registration(),
                     // O preço de lançamento saiu (DEV-0232): os campos dele ficam, para a tela atual, sem lançamento.
-                    new OfferResponse(view.offerValue(), false, 0, view.offerValue()));
+                    new OfferResponse(view.offerValue(), false, 0, view.offerValue()),
+                    view.plans().stream()
+                            .map(option -> new PlanOptionResponse(
+                                    option.plan(),
+                                    option.price(),
+                                    option.maxActiveClients().isPresent()
+                                            ? option.maxActiveClients().getAsInt()
+                                            : null))
+                            .toList(),
+                    view.billingPlan().orElse(null));
         }
     }
+
+    @Schema(name = "PlanOption")
+    record PlanOptionResponse(
+            Subscription.Plan plan,
+
+            @Schema(description = "Preço mensal; zero no Início.")
+            BigDecimal price,
+
+            @Schema(description = "Limite de clientes ativos; nulo é sem limite.", nullable = true, minimum = "0")
+            Integer maxActiveClients) {}
 
     @Schema(name = "SubscriptionOffer")
     record OfferResponse(

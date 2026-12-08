@@ -152,6 +152,17 @@ export interface components {
              */
             plan: "START" | "PROFESSIONAL" | "UNLIMITED";
         };
+        PlanOption: {
+            /**
+             * Format: int32
+             * @description Limite de clientes ativos; nulo é sem limite.
+             */
+            maxActiveClients?: number | null;
+            /** @enum {string} */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /** @description Preço mensal; zero no Início. */
+            price?: number;
+        };
         /** @description Erro no formato Problem Details (RFC 9457). */
         Problem: {
             /** @description Mensagem para a pessoa, em português. */
@@ -216,6 +227,11 @@ export interface components {
         };
         Subscription: {
             /**
+             * @description O plano que a assinatura do Asaas cobra (DEV-0301): diferente do plano em vigor quando a descida está agendada para o fim do período; nulo sem assinatura viva, inclusive depois de voltar ao Início.
+             * @enum {string|null}
+             */
+            billingPlan?: "START" | "PROFESSIONAL" | "UNLIMITED" | null;
+            /**
              * Format: int32
              * @description Limite de clientes ativos do plano em vigor; nulo é sem limite.
              */
@@ -235,6 +251,8 @@ export interface components {
              * @enum {string}
              */
             plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /** @description Os planos, com o preço mensal e o limite de clientes ativos (DEV-0301). */
+            plans?: components["schemas"]["PlanOption"][];
             /**
              * @description Situação do registro no conselho (DEV-0231): sem VERIFIED, o Início não libera clientes (FR-60); os planos pagos não exigem a conferência.
              * @enum {string}

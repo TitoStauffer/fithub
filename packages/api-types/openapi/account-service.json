@@ -64,6 +64,25 @@
         "required" : [ "plan" ],
         "type" : "object"
       },
+      "PlanOption" : {
+        "properties" : {
+          "maxActiveClients" : {
+            "description" : "Limite de clientes ativos; nulo é sem limite.",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "plan" : {
+            "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
+            "type" : "string"
+          },
+          "price" : {
+            "description" : "Preço mensal; zero no Início.",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "Problem" : {
         "description" : "Erro no formato Problem Details (RFC 9457).",
         "properties" : {
@@ -199,6 +218,11 @@
       },
       "Subscription" : {
         "properties" : {
+          "billingPlan" : {
+            "description" : "O plano que a assinatura do Asaas cobra (DEV-0301): diferente do plano em vigor quando a descida está agendada para o fim do período; nulo sem assinatura viva, inclusive depois de voltar ao Início.",
+            "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
+            "type" : [ "string", "null" ]
+          },
           "maxActiveClients" : {
             "description" : "Limite de clientes ativos do plano em vigor; nulo é sem limite.",
             "format" : "int32",
@@ -219,6 +243,13 @@
             "description" : "O plano em vigor agora (DEV-0230): o pago enquanto o período pago vale, o START depois.",
             "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
             "type" : "string"
+          },
+          "plans" : {
+            "description" : "Os planos, com o preço mensal e o limite de clientes ativos (DEV-0301).",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanOption"
+            },
+            "type" : "array"
           },
           "registration" : {
             "description" : "Situação do registro no conselho (DEV-0231): sem VERIFIED, o Início não libera clientes (FR-60); os planos pagos não exigem a conferência.",

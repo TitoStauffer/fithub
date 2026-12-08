@@ -66,15 +66,26 @@ export async function registerProfessional(
 
 type AccountSchemas = AccountServiceComponents['schemas'];
 
-/** A oferta para quem assina hoje (DEV-0102); o account-service sempre manda os quatro campos. */
-export type SubscriptionOffer = Required<NonNullable<AccountSchemas['Subscription']['offer']>>;
+/** Os planos do profissional (DEV-0230), do mais barato ao mais caro. */
+export type ProfessionalPlan = AccountSchemas['PlanChangeRequest']['plan'];
+/** Um plano do catálogo, com o preço mensal e o limite de clientes ativos (DEV-0301); limite nulo é sem limite. */
+export type PlanOption = { plan: ProfessionalPlan; price: number; maxActiveClients: number | null };
 
-/** Assinatura do profissional (DEV-0099), com todos os campos que a API sempre manda; `paidUntil` nulo sem pagamento. */
-export type Subscription = Required<Omit<AccountSchemas['Subscription'], 'offer' | 'paidUntil'>> & {
+/**
+ * Assinatura do profissional (DEV-0099), com todos os campos que a API sempre manda; `paidUntil` nulo sem pagamento.
+ * `billingPlan` é o plano que a assinatura do Asaas cobra (DEV-0301): nulo sem assinatura ou depois do cancelamento.
+ * A `offer` ficou obsoleta com o catálogo e não é lida.
+ */
+export type Subscription = Required<
+    Omit<AccountSchemas['Subscription'], 'offer' | 'paidUntil' | 'plans' | 'billingPlan'>
+> & {
     paidUntil: string | null;
-    offer: SubscriptionOffer;
+    plans: PlanOption[];
+    billingPlan: ProfessionalPlan | null;
 };
 export type SubscriptionCheckout = Required<AccountSchemas['SubscriptionCheckout']>;
+/** A troca de plano (DEV-0300): quando o plano pedido passa a valer. */
+export type PlanChange = Required<AccountSchemas['PlanChange']>;
 
 /** A assinatura do profissional da conta autenticada. */
 export async function fetchMySubscription(apiFetch: ApiFetch, baseUrl: string): Promise<Subscription> {
@@ -85,17 +96,34 @@ export async function fetchMySubscription(apiFetch: ApiFetch, baseUrl: string): 
     return (await response.json()) as Subscription;
 }
 
-/** Cria (ou reaproveita) o checkout do Asaas e devolve o link de pagamento (DEV-0100). */
+/** Cria (ou reaproveita) o checkout do Asaas do plano pago escolhido e devolve o link de pagamento (DEV-0232). */
 export async function startSubscriptionCheckout(
     apiFetch: ApiFetch,
     baseUrl: string,
+    plan: ProfessionalPlan,
 ): Promise<SubscriptionCheckout> {
     const response = await apiFetch(`${baseUrl}/professionals/me/subscription/checkout`, {
         method: 'POST',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
     });
     if (!response.ok) throw await problem(response);
     return (await response.json()) as SubscriptionCheckout;
+}
+
+/** Troca o plano da assinatura (DEV-0300): subir vale na hora; descer ou voltar ao Início, no fim do período pago. */
+export async function changeSubscriptionPlan(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    plan: ProfessionalPlan,
+): Promise<PlanChange> {
+    const response = await apiFetch(`${baseUrl}/professionals/me/subscription/plan`, {
+        method: 'PUT',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+    });
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as PlanChange;
 }
 
 /** Registro de profissional na fila do admin (DEV-0231, DEV-0269). */
