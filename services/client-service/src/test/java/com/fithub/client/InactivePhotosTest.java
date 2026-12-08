@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -700,7 +701,9 @@ class InactivePhotosTest extends ServiceIntegrationTest {
     @Test
     void theMealPhotosProjectionKeepsTheNewestStateAndDoesNotReviveADeletedAccount() {
         UUID client = UUID.randomUUID();
-        Instant first = Instant.parse("2026-11-01T12:00:00Z");
+        // Relativo ao relógio: o expurgo da lista deleted_account (30 dias) roda com o relógio real (Code Review do
+        // PR #606).
+        Instant first = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
         inactive.recordMealPhotos(client, true, first);
         inactive.recordMealPhotos(client, false, first.minusSeconds(60));
@@ -720,6 +723,39 @@ class InactivePhotosTest extends ServiceIntegrationTest {
         // O evento posterior à exclusão vale: o id pode voltar como conta nova.
         inactive.recordMealPhotos(deleted, true, first.plusSeconds(1));
         assertThat(inactive.mealPhotosOf(deleted)).contains(true);
+    }
+
+    @Test
+    void theMealPhotosTableRejectsADuplicateClientAndEmptyColumns() {
+        UUID client = UUID.randomUUID();
+        Timestamp now = Timestamp.from(Instant.now());
+        String insert = "insert into client_meal_photos (client_id, has_photos, occurred_at) values (:id, :has, :at)";
+        jdbc.sql(insert).param("id", client).param("has", true).param("at", now).update();
+
+        // Uma linha por cliente: é o alvo do on conflict do upsert.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", client)
+                        .param("has", false)
+                        .param("at", now)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("client_meal_photos_pkey");
+        // Sem o estado, o cliente sumiria das listas do aviso e da exclusão sem erro.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("has", null)
+                        .param("at", now)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("has_photos");
+        // Sem o instante, a comparação do upsert daria nulo, e a linha nunca mais seria atualizada.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("has", true)
+                        .param("at", null)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("occurred_at");
     }
 
     @Test

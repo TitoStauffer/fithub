@@ -263,7 +263,7 @@
         },
         {
             "id": "M14",
-            "description": "O evento sem clientId vai para as retentativas",
+            "description": "O evento sem clientId é aceito em vez de ir para a DLQ",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
             "find": "event.clientId() == null || ",
@@ -283,7 +283,7 @@
         },
         {
             "id": "M15",
-            "description": "O evento sem hasPhotos vai para as retentativas",
+            "description": "O evento sem hasPhotos é aceito em vez de ir para a DLQ",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
             "find": "event.hasPhotos() == null || ",
@@ -303,7 +303,7 @@
         },
         {
             "id": "M16",
-            "description": "O evento sem occurredAt vai para as retentativas",
+            "description": "O evento sem occurredAt é aceito em vez de ir para a DLQ",
             "area": "java",
             "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
             "find": " || event.occurredAt() == null",
@@ -338,6 +338,66 @@
                 "-am",
                 "test",
                 "-Dtest=ClientServiceSkeletonTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A projeção aceita duas linhas do mesmo cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V28__fotos_do_prato_do_cliente.sql",
+            "find": "    client_id uuid primary key,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A projeção aceita o estado das fotos vazio",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V28__fotos_do_prato_do_cliente.sql",
+            "find": "    has_photos boolean not null,",
+            "replace": "    has_photos boolean,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A projeção aceita o instante vazio",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V28__fotos_do_prato_do_cliente.sql",
+            "find": "    occurred_at timestamptz not null",
+            "replace": "    occurred_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         }

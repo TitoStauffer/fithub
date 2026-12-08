@@ -269,7 +269,10 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 - **Fotos do prato (DEV-0310):** a fila `client.meal-photos-changed` consome o `nutrition.meal-photos-changed.v1`
   (DEV-0312) e projeta em `client_meal_photos` (V28) se o cliente tem foto do prato; o evento mais novo por
   `occurredAt` vence, e o de até o instante da exclusão da conta não recria o dado. O aviso e a exclusão valem para
-  quem tem foto de evolução ou do prato, e o e-mail cita as duas.
+  quem tem foto de evolução ou do prato, e o e-mail cita as duas. Evento sem `clientId`, `hasPhotos` ou `occurredAt`
+  vai direto para a DLQ, sem reentrega. A exclusão não muda a projeção: ela converge quando o nutrition, ao apagar as
+  fotos, publica `hasPhotos=false`. Até lá, outra rodada pode publicar a exclusão de novo, sem efeito, porque o
+  consumidor do nutrition é idempotente.
 - **Dados do titular:** os avisos e a projeção entram na exportação (`inactivePhotosNotices` e `hasMealPhotos`) e
   saem na exclusão da conta.
 

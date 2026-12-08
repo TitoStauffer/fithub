@@ -86,6 +86,12 @@ microssegundos, a precisão do `timestamptz`. Data absoluta só com um relógio 
   - **Correção:** a exclusão e os eventos do teste são relativos a `Instant.now().truncatedTo(MICROS)`.
   - **Prevenção:** teste novo que chama `accountDeleted` usa o mesmo molde do `ClientEventsConsumerTest`, com instantes
     relativos, mesmo quando os outros testes da classe usam datas fixas que nada expurga.
+- **Revisão:** Code Review do PR #606, no SHA `6d62d13` (LOW) — DEV-0310 (#599) · **PR:** #606
+  - **Impacto:** `theMealPhotosProjectionKeepsTheNewestStateAndDoesNotReviveADeletedAccount`, do client-service, semeava a
+    exclusão em 01/11/2026, já com mais de 30 dias: o expurgo de `deleted_account`, com o relógio real, podia rodar no
+    meio do teste, e os mutantes M7 e M8 dependiam dele.
+  - **Correção:** os instantes do teste são relativos a `Instant.now().truncatedTo(MICROS)`.
+  - **Prevenção:** terceira ocorrência com `deleted_account`: teste que semeia a lista de exclusão nunca usa data fixa.
 
 ## teste-nao-apaga-dado-do-banco-compartilhado
 
