@@ -1,0 +1,145 @@
+{
+    "issue": "DEV-0313",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Um nome se repete no arquivo",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Abdominal 3/4\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um nome fica vazio",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \" \",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Um nome passa de 120 caracteres",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um item leva o caminho da mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"1364\",\n  \"gif_url\": \"/images/1364.gif\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um id se repete no arquivo",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"0001\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Um item fica sem o nome original",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "replace": "  \"id\": \"1364\",\n  \"nameEn\": \"\",\n  \"name\": \"Retroversão pélvica em pé\",\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Um item fica sem passos",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.json",
+            "find": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n  \"steps\": [\n",
+            "replace": "  \"id\": \"1364\",\n  \"nameEn\": \"standing pelvic tilt\",\n  \"name\": \"Retroversão pélvica em pé\",\n  \"ignored\": [\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
