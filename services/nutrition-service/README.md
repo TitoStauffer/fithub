@@ -230,7 +230,12 @@ Quando o client-service apaga as fotos de evolução de quem ficou 6 meses sem e
   sem registro, e o expurgo dos envios não confirmados o leva.
 - **Fica:** o registro de refeição, com o estado, as trocas e o desvio, e a foto que o cliente mandou depois do evento,
   ao voltar ao app.
-- A resposta da API não marca a saída: a refeição aparece sem a foto, como a que nunca teve.
+- **Marca (DEV-0311):** o registro que perdeu a foto ganha `photo_erased_for_inactivity_at` (V23) com o instante do
+  evento. A API devolve `photoErasedForInactivityAt` no registro (`/me/meal-plan/today`, as escritas em `/me/meal-logs`,
+  `/clients/{id}/meal-logs` e a exportação) e no desvio da evolução da dieta, que passa a listar também o registro só
+  com a marca. No lugar da foto, a web (evolução do paciente) e o app (registro de refeição) mostram "As fotos desta
+  refeição foram apagadas depois de 6 meses sem entrar no plano grátis.". Uma foto nova no registro limpa a marca, e o
+  banco recusa a foto junto com a marca (`ck_meal_log_photo_or_erased`).
 - Evento sem `clientId` ou `occurredAt` vai direto para a fila de mensagens mortas.
 
 ## Estado das fotos do prato (DEV-0312)

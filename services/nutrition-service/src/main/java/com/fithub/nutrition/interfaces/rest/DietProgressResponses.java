@@ -49,7 +49,9 @@ final class DietProgressResponses {
     @Schema(name = "AlternativeUse", description = "Uma alternativa escolhida no período e quantas vezes.")
     record AlternativeResponse(UUID foodId, String foodName, long times) {}
 
-    @Schema(name = "DietDeviation", description = "Um registro do período com desvio ou foto do prato.")
+    @Schema(
+            name = "DietDeviation",
+            description = "Um registro do período com desvio, foto do prato ou a foto apagada por inatividade.")
     record DeviationResponse(
             UUID logId,
             LocalDate day,
@@ -62,7 +64,13 @@ final class DietProgressResponses {
             @Schema(description = "URL temporária (5 minutos) para ver a foto do prato.")
             URI photoUrl,
 
-            @JsonInclude(JsonInclude.Include.NON_NULL) Instant photoUrlExpiresAt) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) Instant photoUrlExpiresAt,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    description = "Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311);"
+                            + " a tela mostra um aviso no lugar dela.")
+            Instant photoErasedForInactivityAt) {}
 
     @Schema(name = "DietProgress", description = "A evolução da dieta no período (FR-57, FR-58).")
     record ProgressResponse(
@@ -99,7 +107,8 @@ final class DietProgressResponses {
                                     each.deviation().mealName(),
                                     each.deviation().deviation(),
                                     each.photoUrl(),
-                                    each.photoUrlExpiresAt()))
+                                    each.photoUrlExpiresAt(),
+                                    each.deviation().photoErasedForInactivityAt()))
                             .toList());
         }
     }

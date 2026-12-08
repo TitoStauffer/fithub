@@ -49,6 +49,14 @@ public interface ProgressRepository {
      * Um desvio registrado.
      *
      * @param photoKey a chave da foto do prato no bucket privado, se houver
+     * @param photoErasedForInactivityAt quando a foto do prato saiu por inatividade no grátis (DEV-0311)
      */
-    record Deviation(UUID logId, LocalDate day, int mealPosition, String mealName, String deviation, String photoKey) {}
+    record Deviation(
+            UUID logId,
+            LocalDate day,
+            int mealPosition,
+            String mealName,
+            String deviation,
+            String photoKey,
+            Instant photoErasedForInactivityAt) {}
 }

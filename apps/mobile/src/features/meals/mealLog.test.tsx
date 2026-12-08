@@ -193,6 +193,34 @@ describe('registro da refeição', () => {
         expect(meals.requestPhotoUpload).not.toHaveBeenCalled();
     });
 
+    it('o registro com a foto apagada por inatividade mostra o aviso no lugar dela (DEV-0311)', async () => {
+        const existing: MealLog = {
+            id: 'l-antigo',
+            mealPosition: 1,
+            status: 'DONE',
+            substitutions: [],
+            photoErasedForInactivityAt: '2026-11-20T12:00:00Z',
+        };
+        await render(
+            <MealLogScreen
+                api={api()}
+                photos={photos()}
+                today={today([existing])}
+                mealPosition={1}
+                newId={() => 'id-novo'}
+                onDone={jest.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                'As fotos desta refeição foram apagadas depois de 6 meses sem entrar no plano grátis.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText('Foto do prato (opcional)')).not.toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Tirar foto' })).toBeOnTheScreen();
+    });
+
     it('valida antes de enviar e mostra o 409 como aviso', async () => {
         const user = userEvent.setup();
         const meals = api({

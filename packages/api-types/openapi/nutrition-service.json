@@ -65,7 +65,7 @@
         "type" : "object"
       },
       "DietDeviation" : {
-        "description" : "Um registro do período com desvio ou foto do prato.",
+        "description" : "Um registro do período com desvio, foto do prato ou a foto apagada por inatividade.",
         "properties" : {
           "day" : {
             "format" : "date",
@@ -84,6 +84,11 @@
           "mealPosition" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "photoErasedForInactivityAt" : {
+            "description" : "Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311); a tela mostra um aviso no lugar dela.",
+            "format" : "date-time",
+            "type" : "string"
           },
           "photoUrl" : {
             "description" : "URL temporária (5 minutos) para ver a foto do prato.",
@@ -646,6 +651,11 @@
           "mealPosition" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "photoErasedForInactivityAt" : {
+            "description" : "Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311); a tela mostra um aviso no lugar dela.",
+            "format" : "date-time",
+            "type" : "string"
           },
           "photoUrl" : {
             "description" : "URL temporária (5 minutos) para ver a foto do prato.",

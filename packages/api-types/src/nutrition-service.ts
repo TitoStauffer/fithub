@@ -492,7 +492,7 @@ export interface components {
             /** Format: int32 */
             prescribed?: number;
         };
-        /** @description Um registro do período com desvio ou foto do prato. */
+        /** @description Um registro do período com desvio, foto do prato ou a foto apagada por inatividade. */
         DietDeviation: {
             /** Format: date */
             day?: string;
@@ -502,6 +502,11 @@ export interface components {
             mealName?: string;
             /** Format: int32 */
             mealPosition?: number;
+            /**
+             * Format: date-time
+             * @description Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311); a tela mostra um aviso no lugar dela.
+             */
+            photoErasedForInactivityAt?: string;
             /**
              * Format: uri
              * @description URL temporária (5 minutos) para ver a foto do prato.
@@ -769,6 +774,11 @@ export interface components {
             loggedOn?: string;
             /** Format: int32 */
             mealPosition?: number;
+            /**
+             * Format: date-time
+             * @description Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311); a tela mostra um aviso no lugar dela.
+             */
+            photoErasedForInactivityAt?: string;
             /**
              * Format: uri
              * @description URL temporária (5 minutos) para ver a foto do prato.

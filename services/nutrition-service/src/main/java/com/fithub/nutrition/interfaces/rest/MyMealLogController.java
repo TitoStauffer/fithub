@@ -120,6 +120,12 @@ class MyMealLogController {
 
             @JsonInclude(JsonInclude.Include.NON_NULL) Instant photoUrlExpiresAt,
 
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    description = "Quando a foto do prato saiu depois de 6 meses sem entrar no plano grátis (DEV-0311);"
+                            + " a tela mostra um aviso no lugar dela.")
+            Instant photoErasedForInactivityAt,
+
             Instant createdAt,
             Instant updatedAt) {
 
@@ -143,6 +149,7 @@ class MyMealLogController {
                     log.deviation(),
                     view.photoUrl(),
                     view.photoUrlExpiresAt(),
+                    log.photoErasedForInactivityAt(),
                     log.createdAt(),
                     log.updatedAt());
         }
