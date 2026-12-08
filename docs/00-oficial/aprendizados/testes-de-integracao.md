@@ -194,6 +194,15 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     confere que nada dele sai nem aparece na exportação do primeiro; mutantes M21 a M24 de `mutations/DEV-0298.json`.
   - **Prevenção:** segunda ocorrência em uma semana. Ao escrever o manifesto, percorrer cada `client_id = :client`
     das consultas novas, inclusive as de escrita em lote de um job, e dar a cada um o caso do outro cliente.
+- **Revisão:** Code Review do PR #597, no SHA `8916bee` (MEDIUM) — DEV-0298 (#577) · **PR:** #597
+  - **Impacto:** nas listas do job (`noticesDue`, `erasuresDue`), o cursor da paginação, o `exists` da exclusão e cada
+    termo do filtro da reserva não tinham caso nem mutante próprio: o M4 apagava a expressão inteira. Sem o cursor, 100
+    clientes pulados deixariam a rodada presa num laço, sem aviso, sem exclusão e sem log.
+  - **Correção:** `theListsMoveFromTheCursorAndLeaveOutWhatIsNotDue` chama o repositório com o cursor, a reserva
+    recente, o aviso enviado e o cliente já sem foto; casos com repositório e e-mail falsos para a reserva tomada, a falha
+    inesperada do envio e a exclusão sem foto; mutantes M28 a M36 de `mutations/DEV-0298.json`.
+  - **Prevenção:** em job paginado, o cursor (`id > :after`) é uma condição da consulta como as outras, e cada termo de
+    um `or`/`and` recebe o seu mutante, não só a expressão inteira.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

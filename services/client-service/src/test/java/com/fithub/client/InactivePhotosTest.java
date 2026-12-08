@@ -85,10 +85,14 @@ class InactivePhotosTest extends ServiceIntegrationTest {
         final List<Sent> sent = new CopyOnWriteArrayList<>();
         final List<UUID> attempts = new CopyOnWriteArrayList<>();
         volatile boolean failing;
+        volatile boolean throwing;
 
         @Override
         public boolean send(InactivePhotos.NoticeDue notice, LocalDate eraseOn) {
             attempts.add(notice.clientId());
+            if (throwing) {
+                throw new IllegalArgumentException("falha inesperada no envio");
+            }
             if (failing) {
                 return false;
             }
@@ -475,6 +479,93 @@ class InactivePhotosTest extends ServiceIntegrationTest {
 
         assertThat(mailer.attemptsTo(client)).isZero();
         assertThat(photos(client)).isEqualTo(1);
+    }
+
+    /** Os filtros das duas listas, chamando o repositório: o cursor, a reserva recente, o enviado e quem já perdeu as fotos. */
+    @Test
+    void theListsMoveFromTheCursorAndLeaveOutWhatIsNotDue() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        UUID id = UUID.fromString(client);
+        UUID first = new UUID(0, 0);
+        LocalDate upTo = LAST_ACCESS.plusMonths(1);
+        Instant now = Instant.parse(NOTICE_AT);
+        Instant retryBefore = now.minus(EraseInactivePhotos.RETRY_AFTER);
+
+        assertThat(noticed(inactive.noticesDue(upTo, retryBefore, first, 1000))).contains(id);
+        assertThat(noticed(inactive.noticesDue(upTo, retryBefore, id, 1000))).doesNotContain(id);
+
+        // Reservado agora: fora da lista até passar o RETRY_AFTER.
+        assertThat(inactive.claimNotice(id, LAST_ACCESS, ERASE_ON, now, retryBefore))
+                .isTrue();
+        assertThat(noticed(inactive.noticesDue(upTo, retryBefore, first, 1000))).doesNotContain(id);
+        Instant later = now.plus(EraseInactivePhotos.RETRY_AFTER);
+        assertThat(noticed(inactive.noticesDue(upTo, later, first, 1000))).contains(id);
+
+        // Enviado: fora da lista do aviso de vez, e na da exclusão a partir do dia informado.
+        inactive.noticeSent(id, LAST_ACCESS, now);
+        assertThat(noticed(inactive.noticesDue(upTo, later, first, 1000))).doesNotContain(id);
+        assertThat(due(inactive.erasuresDue(ERASE_ON, first, 1000))).contains(id);
+        assertThat(due(inactive.erasuresDue(ERASE_ON, id, 1000))).doesNotContain(id);
+
+        // Sem foto, ninguém volta à lista da exclusão.
+        inactive.erasePhotos(id, now);
+        assertThat(due(inactive.erasuresDue(ERASE_ON, first, 1000))).doesNotContain(id);
+    }
+
+    private static List<UUID> noticed(List<InactivePhotos.NoticeDue> notices) {
+        return notices.stream().map(InactivePhotos.NoticeDue::clientId).toList();
+    }
+
+    private static List<UUID> due(List<InactivePhotos.ErasureDue> erasures) {
+        return erasures.stream().map(InactivePhotos.ErasureDue::clientId).toList();
+    }
+
+    @Test
+    void aClaimTakenByAnotherInstanceSendsNothing() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        InactivePhotos claimedElsewhere = new RacingInactivePhotos(inactive, () -> {}) {
+            @Override
+            public boolean claimNotice(
+                    UUID clientId, LocalDate lastAccessOn, LocalDate eraseOn, Instant at, Instant retryBefore) {
+                return false;
+            }
+        };
+
+        at(NOTICE_AT, claimedElsewhere).notifyDue();
+
+        assertThat(mailer.attemptsTo(client)).isZero();
+    }
+
+    @Test
+    void anUnexpectedMailerFailureCountsAsNotSentAndTheRoundGoesOn() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        mailer.throwing = true;
+
+        at(NOTICE_AT).notifyDue();
+
+        assertThat(mailer.attemptsTo(client)).isEqualTo(1);
+        assertThat(sentAt(client, LAST_ACCESS)).isEmpty();
+    }
+
+    @Test
+    void withoutAPhotoErasedInTheTransactionNoEventIsWritten() throws Exception {
+        String client = client("Ana", LAST_ACCESS);
+        assessmentWithPhotos(client, "FRONT");
+        at(NOTICE_AT).notifyDue();
+        // As fotos saíram por outro caminho entre a lista e a transação: nada a apagar, nada a publicar.
+        InactivePhotos nothingLeft = new RacingInactivePhotos(inactive, () -> {}) {
+            @Override
+            public List<String> erasePhotos(UUID clientId, Instant at) {
+                return List.of();
+            }
+        };
+
+        at("2026-12-24T12:00:00Z", nothingLeft).eraseDue();
+
+        assertThat(erasedEvents(client)).isEmpty();
     }
 
     @Test
