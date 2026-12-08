@@ -21,6 +21,15 @@ testes, o pool fica pequeno (`spring.datasource.hikari.maximum-pool-size: 3` em
   - **Prevenção:** ao criar testes de integração num serviço, conferir se ele já tem o `config/application.yml` de
     teste com o pool pequeno; preferir reaproveitar a mesma configuração de token entre as classes, para o contexto
     ser um só.
+- **Bug de validação:** CI do PR #592 (DEV-0305), em 08/12/2026 · **PR:** #592
+  - **Impacto:** o `ReapplyDeletionsTest` (sem mudança) falhou ao subir o contexto com `too many clients already`:
+    o `@MockitoSpyBean` do `ClientPaidPlusConsumerTest` novo, usado só para conferir que o evento fora do contrato
+    não chegava ao caso de uso, criou mais um contexto em cache no client-service.
+  - **Correção:** o teste de integração ficou sem o spy (confere só a fila de mensagens mortas e o banco) e as guardas
+    do listener foram para o `ClientPlusChangedListenerGuardsTest`, unitário, sem banco nem broker.
+  - **Prevenção:** `@MockitoBean` e `@MockitoSpyBean` mudam a chave do contexto como um `@Import` próprio; para
+    provar que uma guarda de listener barra a mensagem, preferir o teste unitário do listener com as dependências
+    nulas, que é o padrão do `ProfessionalRegistrationReviewedListenerGuardsTest`.
 
 ## teste-de-tela-espera-a-tela-de-destino
 

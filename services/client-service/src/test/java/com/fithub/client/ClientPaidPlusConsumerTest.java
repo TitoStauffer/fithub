@@ -2,11 +2,6 @@ package com.fithub.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fithub.client.application.ClientEntitlements;
-import com.fithub.client.application.RecordPaidPlus;
 import com.fithub.client.application.RecordProfessional;
 import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.professional.ProfessionalType;
@@ -41,7 +35,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -77,10 +70,6 @@ class ClientPaidPlusConsumerTest extends ServiceIntegrationTest {
 
     @Autowired
     ClientEntitlements clientEntitlements;
-
-    /** Spy: o evento fora do contrato vai para a DLQ sem chegar ao caso de uso. */
-    @MockitoSpyBean
-    RecordPaidPlus recordPaidPlus;
 
     private void publish(String eventId, String payload) {
         MessageProperties properties = new MessageProperties();
@@ -381,7 +370,11 @@ class ClientPaidPlusConsumerTest extends ServiceIntegrationTest {
         assertThat(entitlementEvents(client)).hasSize(events + 1);
     }
 
-    /** JSON fora do contrato ou sem campo obrigatório: tentar de novo não resolve. */
+    /**
+     * JSON fora do contrato ou sem campo obrigatório: tentar de novo não resolve. Sem spy do caso de uso, para o
+     * contexto do Spring ser o compartilhado (aprendizado pool-de-conexoes-por-contexto); as guardas, uma a uma, estão
+     * no {@code ClientPlusChangedListenerGuardsTest}.
+     */
     @Test
     void eventOutsideTheContractGoesToTheDeadLetterQueue() {
         for (String template : List.of("""
@@ -407,9 +400,7 @@ class ClientPaidPlusConsumerTest extends ServiceIntegrationTest {
             }
             assertThat(dead).as("mensagem na fila de mensagens mortas").isNotNull();
             assertThat(paidUntil(client.toString())).isNull();
-            verify(recordPaidPlus, never()).changed(eq(client), any(), any());
         }
-        verify(recordPaidPlus, never()).changed(isNull(), any(), any());
     }
 
     /** As constraints da V25, por escrita direta: a PK é o alvo do upsert, e sem data a comparação de ordem dá nulo. */

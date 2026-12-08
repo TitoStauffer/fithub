@@ -337,7 +337,7 @@
                 "services/client-service",
                 "-am",
                 "test",
-                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },
@@ -357,7 +357,7 @@
                 "services/client-service",
                 "-am",
                 "test",
-                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },
@@ -377,7 +377,7 @@
                 "services/client-service",
                 "-am",
                 "test",
-                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         },
