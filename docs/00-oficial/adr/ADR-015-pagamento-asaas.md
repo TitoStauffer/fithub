@@ -103,7 +103,7 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
    - Cada cobrança confirmada estende o `client_plus.paid_until` até o vencimento seguinte do ciclo, com 1 dia de
      folga, nunca para trás; o estorno o encerra no momento do evento. Cada mudança grava o
      `PlusDoClienteAlterado` (`account.client-plus-changed.v1`) no outbox, que o client-service junta ao direito do
-     cliente (DEV-0305).
+     cliente (consumido desde a DEV-0305).
    - Com o Plus pago valendo ou com a assinatura viva, não há checkout novo; o checkout aberto de até 23 h é
      reaproveitado com o ciclo dele. Cancelar apaga a assinatura no Asaas e mantém o período pago.
    - O vínculo com um profissional não impede a assinatura (decisão do Tito em 07/12/2026): a página avisa, e o

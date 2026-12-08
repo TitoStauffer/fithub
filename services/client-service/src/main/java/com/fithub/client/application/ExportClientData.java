@@ -4,6 +4,7 @@ import com.fithub.client.domain.account.ContactEmails;
 import com.fithub.client.domain.account.PrivacyRecords;
 import com.fithub.client.domain.assessment.Assessment;
 import com.fithub.client.domain.link.Link;
+import com.fithub.client.domain.link.PaidPlusRecords;
 import com.fithub.client.domain.profile.HealthConsents;
 import com.fithub.client.domain.profile.HealthProfile;
 import java.time.Clock;
@@ -32,6 +33,7 @@ public class ExportClientData {
     private final ManageLinks links;
     private final PrivacyRecords privacy;
     private final ContactEmails emails;
+    private final PaidPlusRecords paidPlus;
     private final Clock clock;
 
     public ExportClientData(
@@ -42,6 +44,7 @@ public class ExportClientData {
             ManageLinks links,
             PrivacyRecords privacy,
             ContactEmails emails,
+            PaidPlusRecords paidPlus,
             Clock clock) {
         this.profiles = profiles;
         this.health = health;
@@ -50,6 +53,7 @@ public class ExportClientData {
         this.links = links;
         this.privacy = privacy;
         this.emails = emails;
+        this.paidPlus = paidPlus;
         this.clock = clock;
     }
 
@@ -68,7 +72,8 @@ public class ExportClientData {
             List<AssessmentWithPhotos> assessments,
             List<LinkWithConsent> links,
             List<PrivacyRecords.HealthRead> healthReads,
-            List<PrivacyRecords.AccessRecord> accessLog) {}
+            List<PrivacyRecords.AccessRecord> accessLog,
+            Optional<Instant> paidPlusUntil) {}
 
     public Export mine(String clientAccount) {
         UUID clientId = UUID.fromString(clientAccount);
@@ -93,6 +98,7 @@ public class ExportClientData {
                                         consentByLink.get(found.link().id()))))
                         .toList(),
                 privacy.healthReadsOf(clientId),
-                privacy.accessLogOf(clientId));
+                privacy.accessLogOf(clientId),
+                paidPlus.paidUntilOf(clientId));
     }
 }

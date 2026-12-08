@@ -23,7 +23,7 @@ DEV-0105), e cada serviço trata o que tem.
 
 1. **O que é do cliente é apagado de vez** (BR-01), em todos os serviços, ao receber o `ContaExcluida`:
    - **client-service:** perfil, perfil de saúde, avaliações, fotos (inclusive os objetos no bucket), convites
-     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) e o e-mail guardado para o aviso (DEV-0244);
+     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) o e-mail guardado para o aviso (DEV-0244) e o Plus pago projetado do account-service (DEV-0305);
    - **training-service:** sessões e séries registradas, comentários, recordes (inclusive os manuais), ficha própria,
      restrições de mobilidade e as projeções do cliente e dos vínculos;
    - **nutrition-service:** registros de refeição, trocas, desvios e fotos do prato (inclusive os objetos no bucket),

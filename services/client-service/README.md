@@ -103,19 +103,21 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, agora), `reason` (`LINKED` ou `AFTER_LINK`, os 30 dias depois do fim do vínculo; ausente no grátis), `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) e `plusUntil` (até quando valem os 30 dias; ausente sem vínculo) |
+| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, agora), `reason` (`LINKED`, `AFTER_LINK`, os 30 dias depois do fim do vínculo, ou `PAID`, o Plus assinado; ausente no grátis), `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) e `plusUntil` (o fim mais tardio entre os 30 dias e o Plus pago; ausente sem nenhum dos dois) |
 
 - Com vínculo ativo dentro do acompanhamento, o cliente tem tudo do Plus, pago pelo profissional; sem vínculo, fica no
   grátis, a não ser nos 30 dias de Plus depois do fim do vínculo (DEV-0236): contados do fim do último dia de
-  acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado é da
-  DEV-0302.
+  acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado (DEV-0302) chega pelo
+  `PlusDoClienteAlterado` na fila `client.client-plus-changed` (DEV-0305), gravado em `client_paid_plus` (V25) só se não
+  for mais antigo que o último e se a conta não foi excluída; fora do vínculo, vale o Plus que termina mais tarde (o pago
+  no empate), e cada evento aplicado republica o direito.
 - Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
   `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e
   `plusUntil` (que o vínculo ativo já leva, porque o vencimento do acompanhamento não gera evento). O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
-- A subida republica o direito de todos os clientes que já tiveram vínculo uma vez por versão
+- A subida republica o direito de todos os clientes que já tiveram vínculo ou têm o Plus pago uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
   novo sobe a versão para ele receber o direito de quem já existe, e o binding novo entra em
-  `infra/compose/rabbitmq/topology` (DEV-0271): em produção ele existe antes da subida que republica. Está na versão 4, desde o `plusUntil` da DEV-0236 (a 3 veio com o consumo do nutrition
+  `infra/compose/rabbitmq/topology` (DEV-0271): em produção ele existe antes da subida que republica. Está na versão 5, desde o Plus pago da DEV-0305 (a 4 veio com o `plusUntil` da DEV-0236, a 3 veio com o consumo do nutrition
   (DEV-0292), e a 2, com o do training, DEV-0234).
 
 ### Limites do grátis no client-service (DEV-0235, DEV-0272, PRD 9.2)

@@ -602,14 +602,14 @@ export interface components {
             plan?: "FREE" | "PLUS";
             /**
              * Format: date-time
-             * @description Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em UTC; ausente sem nenhum vínculo.
+             * @description Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.
              */
             plusUntil?: string;
             /**
-             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.
+             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente, DEV-0305; vale o que termina mais tarde); ausente no grátis.
              * @enum {string}
              */
-            reason?: "LINKED" | "AFTER_LINK";
+            reason?: "LINKED" | "AFTER_LINK" | "PAID";
         };
         /** @description Todos os dados que o client-service tem do cliente. */
         ClientExport: {
@@ -627,6 +627,11 @@ export interface components {
             /** @description Só as leituras da saúde; o registro completo está em accessLog. */
             healthReads?: components["schemas"]["ClientExportHealthRead"][];
             links?: components["schemas"]["ClientExportLink"][];
+            /**
+             * Format: date-time
+             * @description Até quando vale o Plus pago, como o client-service o recebeu do account-service (DEV-0305); ausente se o cliente nunca assinou.
+             */
+            paidPlusUntil?: string;
             /** @description Ausente se a conta ainda não tem perfil. */
             profile?: components["schemas"]["ClientProfile"];
         };

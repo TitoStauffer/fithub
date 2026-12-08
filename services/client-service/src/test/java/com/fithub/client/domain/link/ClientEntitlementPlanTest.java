@@ -64,6 +64,56 @@ class ClientEntitlementPlanTest {
         assertThat(entitlement.plusReasonAt(UNTIL_END)).contains(ClientEntitlement.Reason.AFTER_LINK);
     }
 
+    // O Plus pago (DEV-0305) vale até o paidUntil, exclusive, com o motivo PAID.
+    @Test
+    void thePaidPlusHoldsUntilThePaidUntil() {
+        Instant paid = UNTIL_END;
+        ClientEntitlement entitlement = new ClientEntitlement(CLIENT, false, null, null, paid);
+
+        assertThat(entitlement.plusUntil()).isEqualTo(paid);
+        assertThat(entitlement.plusReasonAt(paid.minusSeconds(1))).contains(ClientEntitlement.Reason.PAID);
+        assertThat(entitlement.planAt(paid)).isEqualTo(ClientEntitlement.Plan.FREE);
+    }
+
+    // Os 30 dias e o pago ao mesmo tempo: vale o fim mais tardio, com o motivo dele; no empate, o pago.
+    @Test
+    void theLatestEndBetweenThePaidPlusAndThePlusAfterTheLinkWins() {
+        Instant afterLink = UNTIL_END.plus(ClientEntitlement.PLUS_AFTER_LINK);
+        Instant now = UNTIL_END.plusSeconds(3600);
+
+        ClientEntitlement paidLater = new ClientEntitlement(CLIENT, false, null, afterLink, afterLink.plusSeconds(60));
+        assertThat(paidLater.plusUntil()).isEqualTo(afterLink.plusSeconds(60));
+        assertThat(paidLater.plusReasonAt(now)).contains(ClientEntitlement.Reason.PAID);
+
+        ClientEntitlement afterLinkLater =
+                new ClientEntitlement(CLIENT, false, null, afterLink, afterLink.minusSeconds(60));
+        assertThat(afterLinkLater.plusUntil()).isEqualTo(afterLink);
+        assertThat(afterLinkLater.plusReasonAt(now)).contains(ClientEntitlement.Reason.AFTER_LINK);
+        // Quando o pago acaba, sobram os 30 dias.
+        assertThat(afterLinkLater.plusReasonAt(afterLink.minusSeconds(30)))
+                .contains(ClientEntitlement.Reason.AFTER_LINK);
+
+        ClientEntitlement tie = new ClientEntitlement(CLIENT, false, null, afterLink, afterLink);
+        assertThat(tie.plusReasonAt(now)).contains(ClientEntitlement.Reason.PAID);
+
+        // Os 30 dias já vencidos e o pago valendo.
+        ClientEntitlement afterLinkOver = new ClientEntitlement(CLIENT, false, null, now.minusSeconds(1), afterLink);
+        assertThat(afterLinkOver.plusReasonAt(now)).contains(ClientEntitlement.Reason.PAID);
+
+        // O pago já vencido (um estorno) e os 30 dias valendo.
+        ClientEntitlement paidOver = new ClientEntitlement(CLIENT, false, null, afterLink, now.minusSeconds(1));
+        assertThat(paidOver.plusReasonAt(now)).contains(ClientEntitlement.Reason.AFTER_LINK);
+    }
+
+    // O vínculo ativo vem antes do pago.
+    @Test
+    void theLinkComesBeforeThePaidPlus() {
+        ClientEntitlement entitlement = new ClientEntitlement(CLIENT, true, UNTIL, null, UNTIL_END.plusSeconds(86_400));
+
+        assertThat(entitlement.plusReasonAt(UNTIL_START)).contains(ClientEntitlement.Reason.LINKED);
+        assertThat(entitlement.plusReasonAt(UNTIL_END)).contains(ClientEntitlement.Reason.PAID);
+    }
+
     @Test
     void thePlusAfterTheLinkLastsThirtyDays() {
         assertThat(ClientEntitlement.plusAfter(UNTIL_END)).isEqualTo(Instant.parse("2027-04-01T03:00:00Z"));

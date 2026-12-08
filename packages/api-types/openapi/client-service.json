@@ -226,13 +226,13 @@
             "type" : "string"
           },
           "plusUntil" : {
-            "description" : "Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em UTC; ausente sem nenhum vínculo.",
+            "description" : "Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.",
             "format" : "date-time",
             "type" : "string"
           },
           "reason" : {
-            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.",
-            "enum" : [ "LINKED", "AFTER_LINK" ],
+            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente, DEV-0305; vale o que termina mais tarde); ausente no grátis.",
+            "enum" : [ "LINKED", "AFTER_LINK", "PAID" ],
             "type" : "string"
           }
         },
@@ -285,6 +285,11 @@
               "$ref" : "#/components/schemas/ClientExportLink"
             },
             "type" : "array"
+          },
+          "paidPlusUntil" : {
+            "description" : "Até quando vale o Plus pago, como o client-service o recebeu do account-service (DEV-0305); ausente se o cliente nunca assinou.",
+            "format" : "date-time",
+            "type" : "string"
           },
           "profile" : {
             "$ref" : "#/components/schemas/ClientProfile",
