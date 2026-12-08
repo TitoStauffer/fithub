@@ -106,6 +106,29 @@ describe('comparativo de fotos', () => {
         expect(await screen.findByText('Sem foto de lado nesta avaliação.')).toBeInTheDocument();
     });
 
+    it('no lugar das fotos apagadas por inatividade, o aviso, sem pedir as fotos', async () => {
+        const user = userEvent.setup();
+        routes.set(`GET ${PATH}`, () => ({
+            status: 200,
+            body: [HISTORY[0], { ...HISTORY[1], photosErasedForInactivityAt: '2026-12-23T03:00:00Z' }],
+        }));
+        routes.set(`GET ${PATH}/a2/photos`, () => ({
+            status: 200,
+            body: [photo('FRONT', 'https://fotos.test/a2-front')],
+        }));
+        renderComparison();
+
+        await chooseBoth(user);
+
+        expect(await screen.findByRole('note')).toHaveTextContent(
+            'As fotos desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis.',
+        );
+        expect(await screen.findByAltText('Foto de frente em 20/11/2026')).toBeInTheDocument();
+        expect(screen.queryByAltText('Foto de frente em 01/10/2026')).toBeNull();
+        expect(screen.queryByText('Carregando a foto…')).toBeNull();
+        expect(calls).not.toContain(`GET ${PATH}/a1/photos`);
+    });
+
     it('URL vencida: a tela pede uma nova e mostra a foto de novo', async () => {
         const user = userEvent.setup();
         let issued = 0;

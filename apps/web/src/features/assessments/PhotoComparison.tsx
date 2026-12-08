@@ -14,6 +14,10 @@ const POSES = [
 
 type Pose = (typeof POSES)[number][0];
 
+/** O aviso no lugar das fotos que saíram por inatividade no plano grátis (DEV-0298, DEV-0308). */
+export const PHOTOS_ERASED_NOTICE =
+    'As fotos desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis.';
+
 function dateOf(assessment: Assessment | undefined): string {
     return assessment?.measuredOn
         ? new Date(`${assessment.measuredOn}T12:00:00`).toLocaleDateString('pt-BR')
@@ -96,6 +100,8 @@ export function PhotoComparison({ clientId }: { clientId: string }) {
 function Side({ clientId, assessment, pose }: { clientId: string; assessment?: Assessment; pose: Pose }) {
     const api = useClientApi();
     const assessmentId = assessment?.id ?? '';
+    // As fotos que saíram por inatividade não têm o que pedir: no lugar delas, o aviso.
+    const erased = Boolean(assessment?.photosErasedForInactivityAt);
     const photos = useQuery({
         queryKey: ['professional', 'client', clientId, 'assessments', assessmentId, 'photos'],
         queryFn: () => api.clientAssessmentPhotos(clientId, assessmentId),
@@ -104,6 +110,7 @@ function Side({ clientId, assessment, pose }: { clientId: string; assessment?: A
         gcTime: 0,
         refetchOnMount: 'always',
         retry: false,
+        enabled: !erased,
     });
     const photo = photos.data?.find((item) => item.pose === pose);
     // Foto que não carregou (URL vencida): pede uma URL nova uma vez; se a nova também falhar, avisa em vez de
@@ -115,7 +122,12 @@ function Side({ clientId, assessment, pose }: { clientId: string; assessment?: A
     return (
         <figure className="space-y-1">
             <figcaption className="font-medium">{dateOf(assessment)}</figcaption>
-            {photos.isPending ? <p role="status">Carregando a foto…</p> : null}
+            {erased ? (
+                <p role="note" className="text-muted-foreground">
+                    {PHOTOS_ERASED_NOTICE}
+                </p>
+            ) : null}
+            {!erased && photos.isPending ? <p role="status">Carregando a foto…</p> : null}
             {photos.isError ? <p role="alert">{messageOf(photos.error)}</p> : null}
             {photos.data && !photo ? (
                 <p className="text-muted-foreground">Sem foto de {label} nesta avaliação.</p>
