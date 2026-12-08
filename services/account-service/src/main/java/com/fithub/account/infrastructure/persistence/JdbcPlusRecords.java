@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -16,6 +17,9 @@ import org.springframework.stereotype.Repository;
 /** O Plus do cliente no Postgres do account-service (migration V14, DEV-0302). */
 @Repository
 class JdbcPlusRecords implements PlusRecords {
+
+    /** O checkout do Asaas vale 1 dia; o id do checkout aberto da conta excluída fica 2, com folga. */
+    static final Duration DELETED_CHECKOUT_RETENTION = Duration.ofDays(2);
 
     private final JdbcClient jdbc;
 
@@ -166,7 +170,18 @@ class JdbcPlusRecords implements PlusRecords {
     }
 
     @Override
-    public void erase(UUID clientId) {
+    public void erase(UUID clientId, Instant now) {
+        jdbc.sql("delete from plus_deleted_checkout where deleted_at < ?")
+                .param(Timestamp.from(now.minus(DELETED_CHECKOUT_RETENTION)))
+                .update();
+        // O link do checkout aberto ainda é pagável: guarda só o id dele, sem o cliente.
+        jdbc.sql("""
+                        insert into plus_deleted_checkout (checkout_id, deleted_at)
+                        select c.id, ? from plus_checkout c
+                         where c.client_id = ?
+                           and not exists (select 1 from plus_subscription s where s.checkout_id = c.id)
+                        on conflict do nothing
+                        """).params(Timestamp.from(now), clientId).update();
         // Das folhas para a raiz, por causa das chaves estrangeiras.
         jdbc.sql(
                         "delete from plus_payment where subscription_id in (select id from plus_subscription where client_id = ?)")
@@ -179,6 +194,68 @@ class JdbcPlusRecords implements PlusRecords {
                 .param(clientId)
                 .update();
         jdbc.sql("delete from client_plus where client_id = ?").param(clientId).update();
+    }
+
+    @Override
+    public boolean isDeletedCheckout(String checkoutId) {
+        return jdbc.sql("select exists (select 1 from plus_deleted_checkout where checkout_id = ?)")
+                .param(checkoutId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
+    public Export export(UUID clientId) {
+        Optional<Export> paid = jdbc.sql("select paid_until, updated_at from client_plus where client_id = ?")
+                .param(clientId)
+                .query((row, index) -> new Export(
+                        row.getTimestamp("paid_until").toInstant(),
+                        row.getTimestamp("updated_at").toInstant(),
+                        null,
+                        null,
+                        null))
+                .optional();
+        var checkouts = jdbc.sql("select id, cycle, value, created_at from plus_checkout where client_id = ?"
+                        + " order by created_at, id")
+                .param(clientId)
+                .query((row, index) -> new CheckoutEntry(
+                        row.getString("id"),
+                        PlusPlan.Cycle.valueOf(row.getString("cycle")),
+                        row.getBigDecimal("value"),
+                        row.getTimestamp("created_at").toInstant()))
+                .list();
+        var subscriptions = jdbc.sql("select s.id, c.cycle, s.linked_at, s.ended_at from plus_subscription s"
+                        + " join plus_checkout c on c.id = s.checkout_id where s.client_id = ?"
+                        + " order by s.linked_at, s.id")
+                .param(clientId)
+                .query((row, index) -> new SubscriptionEntry(
+                        row.getString("id"),
+                        PlusPlan.Cycle.valueOf(row.getString("cycle")),
+                        row.getTimestamp("linked_at").toInstant(),
+                        instant(row.getTimestamp("ended_at"))))
+                .list();
+        var payments = jdbc.sql("select p.payment_id, p.subscription_id, p.paid_value, p.due_date, p.confirmed_at,"
+                        + " p.refunded_at from plus_payment p join plus_subscription s on s.id = p.subscription_id"
+                        + " where s.client_id = ? order by p.confirmed_at, p.payment_id")
+                .param(clientId)
+                .query((row, index) -> new PaymentEntry(
+                        row.getString("payment_id"),
+                        row.getString("subscription_id"),
+                        row.getBigDecimal("paid_value"),
+                        row.getObject("due_date", LocalDate.class),
+                        row.getTimestamp("confirmed_at").toInstant(),
+                        instant(row.getTimestamp("refunded_at"))))
+                .list();
+        return new Export(
+                paid.map(Export::paidUntil).orElse(null),
+                paid.map(Export::updatedAt).orElse(null),
+                checkouts,
+                subscriptions,
+                payments);
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
     }
 
     @Override

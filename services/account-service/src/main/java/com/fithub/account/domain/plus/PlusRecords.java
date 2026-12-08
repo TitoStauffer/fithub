@@ -3,6 +3,7 @@ package com.fithub.account.domain.plus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,7 +61,40 @@ public interface PlusRecords {
     record Subscription(String id, UUID clientId, PlusPlan.Cycle cycle) {}
 
     /**
-     * Apaga todo o Plus do cliente: checkouts, assinaturas, cobranças e o período pago (exclusão da conta, ADR-012).
+     * Apaga todo o Plus do cliente: checkouts, assinaturas, cobranças e o período pago (exclusão da conta, ADR-012). Os
+     * checkouts ainda abertos ficam só pelo id do Asaas, por alguns dias, para cancelar a assinatura que um deles gerar
+     * depois ({@link #isDeletedCheckout}).
      */
-    void erase(UUID clientId);
+    void erase(UUID clientId, Instant now);
+
+    /** Se o checkout é de uma conta excluída e ainda estava aberto na exclusão. */
+    boolean isDeletedCheckout(String checkoutId);
+
+    /** Tudo o que o FitHub guarda do Plus do cliente, para a exportação dos dados (NFR-01, LGPD art. 18). */
+    Export export(UUID clientId);
+
+    /**
+     * @param paidUntil até quando o Plus está pago; nulo se nunca pagou
+     * @param updatedAt a última mudança do período pago; nulo se nunca pagou
+     */
+    record Export(
+            Instant paidUntil,
+            Instant updatedAt,
+            List<CheckoutEntry> checkouts,
+            List<SubscriptionEntry> subscriptions,
+            List<PaymentEntry> payments) {}
+
+    record CheckoutEntry(String id, PlusPlan.Cycle cycle, BigDecimal value, Instant createdAt) {}
+
+    /** @param endedAt o fim da assinatura; nulo se ela ainda renova */
+    record SubscriptionEntry(String id, PlusPlan.Cycle cycle, Instant linkedAt, Instant endedAt) {}
+
+    /** @param refundedAt o estorno ou o chargeback; nulo se não houve */
+    record PaymentEntry(
+            String id,
+            String subscriptionId,
+            BigDecimal value,
+            LocalDate dueDate,
+            Instant confirmedAt,
+            Instant refundedAt) {}
 }

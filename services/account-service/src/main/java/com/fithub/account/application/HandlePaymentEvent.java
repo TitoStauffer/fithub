@@ -241,6 +241,13 @@ public class HandlePaymentEvent {
                     .<Owner>map(Owner.Plus::new)
                     .orElseGet(Owner.Unknown::new);
         }
+        if (plus.isDeletedCheckout(checkoutId.get())) {
+            // O checkout aberto de uma conta excluída foi pago depois da exclusão: a assinatura não tem dono no FitHub,
+            // e o cartão não pode continuar cobrado (ADR-012). Cada evento dela cancela de novo; o 404 conta como
+            // feito.
+            gateway.cancel(subscriptionId);
+            log.info("Assinatura {} de um checkout do Plus de conta excluída; cancelada", subscriptionId);
+        }
         return new Owner.Unknown();
     }
 }

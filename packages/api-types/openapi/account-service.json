@@ -137,6 +137,113 @@
         },
         "type" : "object"
       },
+      "PlusExport" : {
+        "description" : "Tudo o que o FitHub guarda do Plus da conta (NFR-01, LGPD art. 18).",
+        "properties" : {
+          "checkouts" : {
+            "description" : "Os checkouts do Asaas criados para a conta.",
+            "items" : {
+              "$ref" : "#/components/schemas/PlusExportCheckout"
+            },
+            "type" : "array"
+          },
+          "paidUntil" : {
+            "description" : "Até quando o Plus está pago, em UTC; nulo se a conta nunca pagou.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "payments" : {
+            "description" : "As cobranças confirmadas das assinaturas.",
+            "items" : {
+              "$ref" : "#/components/schemas/PlusExportPayment"
+            },
+            "type" : "array"
+          },
+          "subscriptions" : {
+            "description" : "As assinaturas do Asaas que os checkouts geraram.",
+            "items" : {
+              "$ref" : "#/components/schemas/PlusExportSubscription"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "description" : "A última mudança do período pago; nula se a conta nunca pagou.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PlusExportCheckout" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cycle" : {
+            "enum" : [ "MONTHLY", "YEARLY" ],
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "Id do checkout no Asaas.",
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PlusExportPayment" : {
+        "properties" : {
+          "confirmedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "Id da cobrança no Asaas.",
+            "type" : "string"
+          },
+          "refundedAt" : {
+            "description" : "O estorno ou o chargeback; nulo se não houve.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "subscriptionId" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PlusExportSubscription" : {
+        "properties" : {
+          "cycle" : {
+            "enum" : [ "MONTHLY", "YEARLY" ],
+            "type" : "string"
+          },
+          "endedAt" : {
+            "description" : "O fim da assinatura; nulo se ela ainda renova.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "Id da assinatura no Asaas.",
+            "type" : "string"
+          },
+          "linkedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PlusPrice" : {
         "properties" : {
           "cycle" : {
@@ -639,6 +746,45 @@
           }
         },
         "summary" : "Cria o checkout do Plus, mensal ou anual, no Asaas e devolve o link de pagamento",
+        "tags" : [ "Plus" ]
+      }
+    },
+    "/clients/me/plus/export" : {
+      "get" : {
+        "operationId" : "exportMyPlus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlusExport"
+                }
+              }
+            },
+            "description" : "Os dados do Plus da conta."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          }
+        },
+        "summary" : "Exporta tudo o que o FitHub guarda do Plus da conta: o período pago, os checkouts, as assinaturas e as cobranças",
         "tags" : [ "Plus" ]
       }
     },

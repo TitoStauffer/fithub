@@ -45,4 +45,10 @@ public class MyPlus {
                 records.liveSubscription(clientId).map(PlusRecords.Subscription::cycle),
                 plan);
     }
+
+    /** Tudo o que o FitHub guarda do Plus do cliente, para a exportação (NFR-01). */
+    @Transactional(readOnly = true)
+    public PlusRecords.Export export(UUID clientId) {
+        return records.export(clientId);
+    }
 }

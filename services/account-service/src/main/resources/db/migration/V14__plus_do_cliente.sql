@@ -51,3 +51,10 @@ create table client_plus (
     paid_until timestamptz not null,
     updated_at timestamptz not null
 );
+
+-- Os checkouts ainda abertos de uma conta excluída (ADR-012): o link do Asaas continua pagável por 1 dia, e a
+-- assinatura que ele gerar depois da exclusão é cancelada. Só o id do Asaas, sem o cliente; sai depois de 2 dias.
+create table plus_deleted_checkout (
+    checkout_id varchar(100) primary key,
+    deleted_at timestamptz not null
+);

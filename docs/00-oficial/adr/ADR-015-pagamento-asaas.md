@@ -110,7 +110,10 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      cliente cancela se quiser.
    - A exclusão da conta (`ContaExcluida`) cancela a assinatura viva no Asaas e apaga o Plus do cliente (ADR-012,
      item 1). O cancelamento de uma assinatura que o Asaas já não tem (404) conta como feito, para a reentrega do
-     evento não travar a fila.
+     evento não travar a fila. A assinatura gerada depois da exclusão por um checkout que estava aberto é cancelada
+     quando chega.
+   - `GET /clients/me/plus/export` mostra tudo o que o FitHub guarda do Plus da conta (NFR-01): o período pago, os
+     checkouts, as assinaturas e as cobranças, com os estornos.
 
 ## Alternativas consideradas
 

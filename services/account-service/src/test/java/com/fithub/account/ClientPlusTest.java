@@ -534,6 +534,8 @@ class ClientPlusTest extends ServiceIntegrationTest {
         refuses(() -> jdbc.sql("insert into client_plus (client_id, paid_until) values (?, ?)")
                 .params(client, now)
                 .update());
+        refuses(() -> jdbc.sql("insert into plus_deleted_checkout (checkout_id) values ('d1')")
+                .update());
     }
 
     private static void refuses(Runnable write) {
@@ -573,6 +575,117 @@ class ClientPlusTest extends ServiceIntegrationTest {
         assertThat(plusRows(other)).doesNotContain(0);
         assertThat(paidUntil(other)).isEqualTo(otherPaid);
         assertThat(asaas.cancels).doesNotContain(otherSubscription);
+
+        // A assinatura já cancelada na exclusão não é cancelada de novo por uma cobrança que o Asaas manda depois: o
+        // checkout dela não fica entre os abertos da conta excluída.
+        webhook(paymentEvent("PAYMENT_CONFIRMED", "pay_" + UUID.randomUUID(), ownerSubscription, due.plusMonths(2)))
+                .andExpect(status().isOk());
+        assertThat(asaas.cancels).containsExactly(ownerSubscription);
+    }
+
+    @Test
+    void anOpenCheckoutPaidAfterTheAccountDeletionHasItsSubscriptionCancelled() throws Exception {
+        String client = UUID.randomUUID().toString();
+        checkout(client, "MONTHLY").andExpect(status().isCreated());
+        String open = (String) asaas.plusCheckouts.getLast().get("id");
+        String other = UUID.randomUUID().toString();
+        checkout(other, "YEARLY").andExpect(status().isCreated());
+        String otherOpen = (String) asaas.plusCheckouts.getLast().get("id");
+
+        String eventId = UUID.randomUUID().toString();
+        publishAccountDeleted(eventId, client);
+        awaitProcessed(eventId);
+        assertThat(asaas.cancels).isEmpty();
+        assertThat(deletedCheckout(open)).isOne();
+        assertThat(deletedCheckout(otherOpen)).isZero();
+
+        // O link ainda era pagável: a assinatura que ele gerou depois da exclusão não tem dono e é cancelada.
+        String late = "sub_" + UUID.randomUUID();
+        asaas.checkoutOfSubscription.put(late, open);
+        webhook(subscriptionEvent("SUBSCRIPTION_CREATED", late)).andExpect(status().isOk());
+        webhook(paymentEvent("PAYMENT_CONFIRMED", "pay_" + UUID.randomUUID(), late, LocalDate.now(ZONE)))
+                .andExpect(status().isOk());
+        assertThat(asaas.cancels).containsOnly(late);
+        assertThat(plusRows(client)).containsOnly(0);
+        // A assinatura de um checkout que o FitHub não conhece continua só ignorada.
+        String stranger = "sub_" + UUID.randomUUID();
+        asaas.checkoutOfSubscription.put(stranger, "chk_" + UUID.randomUUID());
+        webhook(subscriptionEvent("SUBSCRIPTION_CREATED", stranger)).andExpect(status().isOk());
+        assertThat(asaas.cancels).containsOnly(late);
+
+        // O checkout aberto de outra conta segue normal.
+        String otherSubscription = "sub_" + UUID.randomUUID();
+        asaas.checkoutOfSubscription.put(otherSubscription, otherOpen);
+        webhook(subscriptionEvent("SUBSCRIPTION_CREATED", otherSubscription)).andExpect(status().isOk());
+        assertThat(asaas.cancels).doesNotContain(otherSubscription);
+        plus(other).andExpect(jsonPath("$.renewingCycle").value("YEARLY"));
+    }
+
+    @Test
+    void theOpenCheckoutsOfDeletedAccountsLeaveAfterTwoDays() throws Exception {
+        String old = "chk_" + UUID.randomUUID();
+        String recent = "chk_" + UUID.randomUUID();
+        jdbc.sql("insert into plus_deleted_checkout (checkout_id, deleted_at) values (?, now() - interval '3 days'),"
+                        + " (?, now() - interval '1 day')")
+                .params(old, recent)
+                .update();
+
+        String eventId = UUID.randomUUID().toString();
+        publishAccountDeleted(eventId, UUID.randomUUID().toString());
+        awaitProcessed(eventId);
+
+        assertThat(deletedCheckout(old)).isZero();
+        assertThat(deletedCheckout(recent)).isOne();
+    }
+
+    // --- Exportação (NFR-01) ---
+
+    @Test
+    void theExportShowsEverythingTheFitHubKeepsAboutThePlusOfThatClientOnly() throws Exception {
+        String client = UUID.randomUUID().toString();
+        LocalDate due = LocalDate.now(ZONE);
+        String subscription = subscribed(client, "MONTHLY");
+        String checkoutId = (String) asaas.plusCheckouts.getLast().get("id");
+        String first = "pay_" + UUID.randomUUID();
+        String second = "pay_" + UUID.randomUUID();
+        webhook(paymentEvent("PAYMENT_CONFIRMED", first, subscription, due)).andExpect(status().isOk());
+        webhook(paymentEvent("PAYMENT_CONFIRMED", second, subscription, due.plusMonths(1)))
+                .andExpect(status().isOk());
+        webhook(paymentEvent("PAYMENT_REFUNDED", second, subscription, due.plusMonths(1)))
+                .andExpect(status().isOk());
+        cancel(client).andExpect(status().isOk());
+        String other = UUID.randomUUID().toString();
+        paid(other, "YEARLY", due);
+
+        exportOf(client)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paidUntil").value(paidUntil(client).toString()))
+                .andExpect(jsonPath("$.updatedAt").isNotEmpty())
+                .andExpect(jsonPath("$.checkouts.length()").value(1))
+                .andExpect(jsonPath("$.checkouts[0].id").value(checkoutId))
+                .andExpect(jsonPath("$.checkouts[0].cycle").value("MONTHLY"))
+                .andExpect(jsonPath("$.checkouts[0].value").value(14.90))
+                .andExpect(jsonPath("$.subscriptions.length()").value(1))
+                .andExpect(jsonPath("$.subscriptions[0].id").value(subscription))
+                .andExpect(jsonPath("$.subscriptions[0].cycle").value("MONTHLY"))
+                .andExpect(jsonPath("$.subscriptions[0].endedAt").isNotEmpty())
+                .andExpect(jsonPath("$.payments.length()").value(2))
+                .andExpect(jsonPath("$.payments[?(@.id == '" + first + "')].dueDate")
+                        .value(due.toString()))
+                .andExpect(jsonPath("$.payments[?(@.id == '" + first + "')].refundedAt")
+                        .value(Matchers.contains(Matchers.nullValue())))
+                .andExpect(jsonPath("$.payments[?(@.id == '" + second + "')].refundedAt")
+                        .value(Matchers.contains(Matchers.notNullValue())))
+                .andExpect(
+                        jsonPath("$.payments[*].subscriptionId").value(Matchers.everyItem(Matchers.is(subscription))));
+
+        // Quem nunca assinou exporta um Plus vazio.
+        exportOf(UUID.randomUUID().toString())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paidUntil").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.checkouts").isEmpty())
+                .andExpect(jsonPath("$.subscriptions").isEmpty())
+                .andExpect(jsonPath("$.payments").isEmpty());
     }
 
     @Test
@@ -651,6 +764,17 @@ class ClientPlusTest extends ServiceIntegrationTest {
                                 + " where s.client_id = ?",
                         id),
                 count("select count(*) from client_plus where client_id = ?", id));
+    }
+
+    private ResultActions exportOf(String client) throws Exception {
+        return mvc.perform(get("/clients/me/plus/export").header("Authorization", "Bearer conta-" + client));
+    }
+
+    private int deletedCheckout(String checkoutId) {
+        return jdbc.sql("select count(*) from plus_deleted_checkout where checkout_id = ?")
+                .param(checkoutId)
+                .query(Integer.class)
+                .single();
     }
 
     private int count(String sql, UUID client) {

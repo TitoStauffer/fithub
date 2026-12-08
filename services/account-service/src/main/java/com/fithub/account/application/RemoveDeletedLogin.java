@@ -72,7 +72,7 @@ public class RemoveDeletedLogin {
     private void erasePlus(UUID clientId) {
         plus.lock(clientId);
         Optional<PlusRecords.Subscription> live = plus.liveSubscription(clientId);
-        plus.erase(clientId);
+        plus.erase(clientId, clock.instant());
         live.ifPresent(subscription -> gateway.cancel(subscription.id()));
     }
 
@@ -87,7 +87,7 @@ public class RemoveDeletedLogin {
         List<UUID> accountIds = deletedLogins.accountIds();
         for (UUID accountId : accountIds) {
             // A assinatura do Asaas já foi cancelada na exclusão; o backup só trouxe de volta as linhas.
-            plus.erase(accountId);
+            plus.erase(accountId, clock.instant());
             logins.delete(accountId);
         }
         // Só no fim: se o Keycloak falhar no meio, o marcador fica e a reaplicação roda de novo no próximo ciclo.

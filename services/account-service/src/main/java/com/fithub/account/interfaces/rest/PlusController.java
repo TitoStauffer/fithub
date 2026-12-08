@@ -4,6 +4,7 @@ import com.fithub.account.application.CancelPlus;
 import com.fithub.account.application.MyPlus;
 import com.fithub.account.application.StartPlusCheckout;
 import com.fithub.account.domain.plus.PlusPlan;
+import com.fithub.account.domain.plus.PlusRecords;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -72,6 +74,56 @@ class PlusController {
 
             @Schema(description = "Os preços do Plus, mensal e anual.")
             List<PlusPrice> prices) {}
+
+    @Schema(name = "PlusExport", description = "Tudo o que o FitHub guarda do Plus da conta (NFR-01, LGPD art. 18).")
+    record ExportResponse(
+            @Schema(description = "Até quando o Plus está pago, em UTC; nulo se a conta nunca pagou.", nullable = true)
+            Instant paidUntil,
+
+            @Schema(description = "A última mudança do período pago; nula se a conta nunca pagou.", nullable = true)
+            Instant updatedAt,
+
+            @Schema(description = "Os checkouts do Asaas criados para a conta.")
+            List<ExportCheckout> checkouts,
+
+            @Schema(description = "As assinaturas do Asaas que os checkouts geraram.")
+            List<ExportSubscription> subscriptions,
+
+            @Schema(description = "As cobranças confirmadas das assinaturas.")
+            List<ExportPayment> payments) {}
+
+    @Schema(name = "PlusExportCheckout")
+    record ExportCheckout(
+            @Schema(description = "Id do checkout no Asaas.")
+            String id,
+
+            PlusPlan.Cycle cycle,
+            BigDecimal value,
+            Instant createdAt) {}
+
+    @Schema(name = "PlusExportSubscription")
+    record ExportSubscription(
+            @Schema(description = "Id da assinatura no Asaas.")
+            String id,
+
+            PlusPlan.Cycle cycle,
+            Instant linkedAt,
+
+            @Schema(description = "O fim da assinatura; nulo se ela ainda renova.", nullable = true)
+            Instant endedAt) {}
+
+    @Schema(name = "PlusExportPayment")
+    record ExportPayment(
+            @Schema(description = "Id da cobrança no Asaas.")
+            String id,
+
+            String subscriptionId,
+            BigDecimal value,
+            LocalDate dueDate,
+            Instant confirmedAt,
+
+            @Schema(description = "O estorno ou o chargeback; nulo se não houve.", nullable = true)
+            Instant refundedAt) {}
 
     @Schema(name = "PlusCheckoutRequest")
     record CheckoutRequest(
@@ -205,6 +257,46 @@ class PlusController {
             throw problem(HttpStatus.CONFLICT, "Sem assinatura", "Não há assinatura do Plus para cancelar.");
         }
         return response(myPlus.of(clientId));
+    }
+
+    @GetMapping(path = "/clients/me/plus/export", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "exportMyPlus",
+            summary =
+                    "Exporta tudo o que o FitHub guarda do Plus da conta: o período pago, os checkouts, as assinaturas"
+                            + " e as cobranças",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Os dados do Plus da conta."),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não tem o papel de cliente.",
+                        content =
+                                @Content(
+                                        mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                        schema = @Schema(implementation = ApiProblem.class)))
+            })
+    ExportResponse export(@AuthenticationPrincipal Jwt jwt) {
+        PlusRecords.Export data = myPlus.export(clientId(jwt));
+        return new ExportResponse(
+                data.paidUntil(),
+                data.updatedAt(),
+                data.checkouts().stream()
+                        .map(c -> new ExportCheckout(c.id(), c.cycle(), c.value(), c.createdAt()))
+                        .toList(),
+                data.subscriptions().stream()
+                        .map(s -> new ExportSubscription(s.id(), s.cycle(), s.linkedAt(), s.endedAt()))
+                        .toList(),
+                data.payments().stream()
+                        .map(p -> new ExportPayment(
+                                p.id(), p.subscriptionId(), p.value(), p.dueDate(), p.confirmedAt(), p.refundedAt()))
+                        .toList());
     }
 
     private static PlusResponse response(MyPlus.View view) {
