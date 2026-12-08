@@ -322,8 +322,8 @@ class InactivePhotosTest extends ServiceIntegrationTest {
     void theNoticeGoesOnceAtFiveMonthsOnlyToFreeClientsWithPhotos() throws Exception {
         String due = client("Ana", LAST_ACCESS);
         assessmentWithPhotos(due, "FRONT", "SIDE");
-        // Cinco meses depois de 24/06 é 24/11: ainda não.
-        String recent = client("Bia", LocalDate.parse("2026-06-24"));
+        // Cinco meses depois de 25/06 é 25/11: em 24/11, ainda não.
+        String recent = client("Bia", LocalDate.parse("2026-06-25"));
         assessmentWithPhotos(recent, "FRONT");
         String withoutPhotos = client("Caio", LAST_ACCESS);
         assessmentWithPhotos(withoutPhotos);
