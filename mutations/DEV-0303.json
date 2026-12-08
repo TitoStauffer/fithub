@@ -1,0 +1,532 @@
+{
+    "issue": "DEV-0303",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A rota do Plus deixa entrar sem o papel de cliente",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "roles={['client']}",
+            "replace": "roles={[]}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com a assinatura renovando, o cancelamento some",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{plus.data.renewingCycle ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Com o Plus pago ainda valendo, o checkout aparece de novo",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": ") : plus.data.active ? null : (",
+            "replace": ") : false ? null : (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O Plus cancelado ainda diz que renova",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "if (plus.active && plus.paidUntil && plus.renewingCycle) {",
+            "replace": "if (plus.active && plus.paidUntil) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O Plus terminado aparece como ativo",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "} else if (plus.active && plus.paidUntil) {",
+            "replace": "} else if (plus.paidUntil) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A assinatura sem pagamento confirmado não é avisada",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "} else if (plus.renewingCycle) {",
+            "replace": "} else if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O fim do Plus pago não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "} else if (plus.paidUntil) {",
+            "replace": "} else if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A etiqueta diz Grátis com o Plus ativo",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{plus.data.active ? 'Plus' : 'Grátis'}",
+            "replace": "{'Grátis'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O aviso do vínculo some",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{linkedUntil ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O aviso do vínculo manda cancelar quem não assina",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{plus.data?.renewingCycle",
+            "replace": "{true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O aviso do cancelamento não diz até quando o Plus vale",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{cancelled.active && cancelled.paidUntil",
+            "replace": "{false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A confirmação não diz até quando o Plus continua",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "{plus.active && plus.paidUntil",
+            "replace": "{false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O foco não vai ao painel de confirmação",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "if (confirming) panel.current?.focus();",
+            "replace": "if (false) panel.current?.focus();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O foco não vai ao aviso do cancelamento",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "if (cancelled) done.current?.focus();",
+            "replace": "if (false) done.current?.focus();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Na volta com sucesso, o foco não vai ao aviso",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "if (back === 'sucesso' || back === 'cancelado')",
+            "replace": "if (back === 'cancelado')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Na volta cancelada, o foco não vai ao aviso",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "if (back === 'sucesso' || back === 'cancelado')",
+            "replace": "if (back === 'sucesso')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O erro do checkout não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<p role=\"alert\">{checkout.error.message}</p>",
+            "replace": "<p>{checkout.error.message}</p>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O erro do cancelamento não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<p role=\"alert\">{cancel.error.message}</p>",
+            "replace": "<p>{cancel.error.message}</p>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O erro ao carregar não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<div role=\"alert\" className=\"space-y-2\">",
+            "replace": "<div className=\"space-y-2\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O painel de confirmação perde o papel de grupo",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "role=\"group\"",
+            "replace": "role=\"presentation\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O painel de confirmação perde o nome",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "aria-labelledby=\"cancelar-titulo\"",
+            "replace": "data-titulo=\"cancelar-titulo\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O aviso do cancelamento não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<Alert ref={done} tabIndex={-1} role=\"status\"",
+            "replace": "<Alert ref={done} tabIndex={-1}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O aviso da volta com sucesso não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"attention\">",
+            "replace": "<Alert ref={notice} tabIndex={-1} tone=\"attention\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O checkout não leva ao Asaas",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "onSuccess: (created) => window.location.assign(created.checkoutUrl),",
+            "replace": "onSuccess: () => undefined,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "Cancelar não pede confirmação",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "onClick={() => setConfirming(true)}",
+            "replace": "onClick={() => cancel.mutate()}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "Voltar cancela a assinatura",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "onClick={() => setConfirming(false)}",
+            "replace": "onClick={() => cancel.mutate()}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Depois de cancelar, o estado não se atualiza",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "queryClient.setQueryData(plusKey, state);",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "Os botões do checkout seguem ligados enquanto ele abre",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "disabled={checkout.isPending}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "Confirmar segue ligado enquanto cancela",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<Button onClick={() => cancel.mutate()} disabled={cancel.isPending}>",
+            "replace": "<Button onClick={() => cancel.mutate()} disabled={false}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "Voltar segue ligado enquanto cancela",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "onClick={() => setConfirming(false)}\n                            disabled={cancel.isPending}",
+            "replace": "onClick={() => setConfirming(false)}\n                            disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O aviso da volta cancelada não é anunciado",
+            "area": "apps",
+            "file": "apps/web/src/features/plus/PlusPage.tsx",
+            "find": "<Alert ref={notice} tabIndex={-1} role=\"status\" tone=\"info\">",
+            "replace": "<Alert ref={notice} tabIndex={-1} tone=\"info\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plus/PlusPage.test.tsx"
+            ]
+        }
+    ]
+}

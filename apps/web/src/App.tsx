@@ -20,6 +20,7 @@ import { MealPlanEditorPage } from '@/features/mealPlans/MealPlanEditorPage';
 import { ExpiringPlansPage } from '@/features/plans/ExpiringPlansPage';
 import { PlanEditorPage } from '@/features/plans/PlanEditorPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
+import { PlusPage } from '@/features/plus/PlusPage';
 import { ServiceStatus } from '@/features/status/ServiceStatus';
 import { SubscriptionPage } from '@/features/subscription/SubscriptionPage';
 import { ThemeChoice } from '@/features/theme/ThemeChoice';
@@ -76,6 +77,20 @@ export function App() {
                                 <RegistrationsPage />
                             </ProtectedRoute>
                         </main>
+                    }
+                />
+                {/* O Plus do cliente (DEV-0303): toda conta tem o papel client, inclusive a do profissional. */}
+                <Route
+                    path="/plus"
+                    element={
+                        <Page>
+                            <ProtectedRoute
+                                roles={['client']}
+                                onMissingRole={<p role="alert">Esta página é só para contas de cliente.</p>}
+                            >
+                                <PlusPage />
+                            </ProtectedRoute>
+                        </Page>
                     }
                 />
                 {/* A volta do checkout do Asaas (FITHUB_PAYMENT_SUCCESS_URL e CANCEL_URL), DEV-0102. */}
