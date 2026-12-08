@@ -34,6 +34,15 @@ Arquivo de foto do corpo é dado sensível (LGPD): um objeto órfão fere o dire
   - **Correção:** a confirmação copia o envio, no servidor, para uma chave `photo-<uuid>` que nenhuma URL alcança,
     confere tipo e tamanho na cópia e apaga o objeto do envio.
   - **Prevenção:** `aNewPutOnTheUploadUrlAfterConfirmingDoesNotChangeTheStoredPhoto` e o mutante M14.
+- **Revisão:** Code Review do PR #604, no SHA `667c8ed` (MEDIUM) — DEV-0312 (#603) · **PR:** #604
+  - **Impacto:** ao condicionar o evento das fotos do prato à exclusão de um registro com foto, a limpeza do prefixo
+    do registro no bucket passou a depender da mesma condição. Um registro apagado sem foto confirmada deixava o envio
+    feito pela URL até o expurgo periódico.
+  - **Correção:** `LogMeals.remove` volta a chamar `deleteFilesOf` sempre; só o evento depende de havia foto. O
+    `removingThePhotoOrDeletingTheLogRemovesTheFiles` apaga também um registro com envio não confirmado, com o mutante
+    M10 de `mutations/DEV-0312.json`.
+  - **Prevenção:** a condição de um efeito novo (evento, auditoria) não envolve a limpeza que já existia: cada efeito
+    tem a sua condição, e a limpeza do prefixo não depende do que o banco diz.
 
 ## bucket-ausente-e-tratado-em-toda-operacao
 

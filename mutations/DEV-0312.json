@@ -46,8 +46,8 @@
             "description": "Apagar o registro com foto não publica",
             "area": "java",
             "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
-            "find": "boolean hadPhoto = photos.changing(log.clientId(), () -> logs.delete(log.id()), Boolean::booleanValue);",
-            "replace": "boolean hadPhoto = photos.changing(log.clientId(), () -> logs.delete(log.id()), changed -> false);",
+            "find": "photos.changing(log.clientId(), () -> logs.delete(log.id()), Boolean::booleanValue);",
+            "replace": "photos.changing(log.clientId(), () -> logs.delete(log.id()), changed -> false);",
             "command": [
                 "mvn",
                 "-B",
@@ -178,6 +178,26 @@
                 "-am",
                 "test",
                 "-Dtest=MealLogPhotosOrderTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Apagar o registro sem foto confirmada deixa o envio no bucket",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
+            "find": "photos.deleteFilesOf(log);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogPhotoApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         }

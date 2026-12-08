@@ -368,6 +368,14 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
         mvc.perform(delete("/me/meal-logs/" + logId).header("Authorization", patient()))
                 .andExpect(status().isNoContent());
         assertThat(storage.list(prefix(logId))).isEmpty();
+
+        // Sem foto confirmada, o envio feito pela URL também sai com o registro (Code Review do PR #604).
+        UUID unconfirmed = newLog(null);
+        upload(unconfirmed);
+        assertThat(storage.list(prefix(unconfirmed))).isNotEmpty();
+        mvc.perform(delete("/me/meal-logs/" + unconfirmed).header("Authorization", patient()))
+                .andExpect(status().isNoContent());
+        assertThat(storage.list(prefix(unconfirmed))).isEmpty();
     }
 
     /** Os {@code FotosDoPratoAlteradas} do cliente no outbox, na ordem, como `hasPhotos` (DEV-0312). */
