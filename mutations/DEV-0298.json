@@ -400,6 +400,146 @@
                 "-Dtest=InactivePhotosTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M21",
+            "description": "A exclusão apaga as fotos de todos os clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "delete from assessment_photo where client_id = :client returning object_key",
+            "replace": "delete from assessment_photo returning object_key",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A marca vai para as avaliações de outros clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where id in (select assessment_id from assessment_photo where client_id = :client)",
+            "replace": "where id in (select assessment_id from assessment_photo)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A exportação traz os avisos de outros clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where client_id = :client order by last_access_on",
+            "replace": "where true order by last_access_on",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A trava do último acesso não é a do cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "from client_last_access where client_id = :client for update",
+            "replace": "from client_last_access for update",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O banco aceita o aviso sem o dia da exclusão",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "erase_on       date        not null,",
+            "replace": "erase_on       date,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O banco aceita o aviso sem a reserva",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "claimed_at     timestamptz not null,",
+            "replace": "claimed_at     timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O banco aceita dois avisos no mesmo período",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "primary key (client_id, last_access_on),",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

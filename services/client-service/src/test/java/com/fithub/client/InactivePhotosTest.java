@@ -530,6 +530,36 @@ class InactivePhotosTest extends ServiceIntegrationTest {
                 .isZero();
     }
 
+    @Test
+    void theErasureAndTheReadsTouchOnlyThatClient() throws Exception {
+        String erased = client("Ana", LAST_ACCESS);
+        String assessment = assessmentWithPhotos(erased, "FRONT");
+        // Outro cliente com foto e com aviso, que ainda não chegou ao dia: nada dele sai nem aparece no outro.
+        LocalDate otherPeriod = LocalDate.parse("2026-10-01");
+        String other = client("Bia", otherPeriod);
+        String otherAssessment = assessmentWithPhotos(other, "FRONT");
+        notice(UUID.fromString(other), otherPeriod, LocalDate.parse("2027-04-01"));
+
+        at(NOTICE_AT).notifyDue();
+        at("2026-12-24T12:00:00Z").eraseDue();
+
+        assertThat(photos(erased)).isZero();
+        assertThat(storage.deleted).contains(objectKey(erased, assessment, "FRONT"));
+        assertThat(photos(other)).isEqualTo(1);
+        assertThat(storage.deleted).doesNotContain(objectKey(other, otherAssessment, "FRONT"));
+        mvc.perform(get("/clients/me/assessments").header("Authorization", "Bearer conta-" + other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].photosErasedForInactivityAt").value(org.hamcrest.Matchers.nullValue()));
+        mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + erased))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inactivePhotosNotices.length()").value(1))
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].lastAccessOn").value(LAST_ACCESS.toString()));
+        mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inactivePhotosNotices.length()").value(1))
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].lastAccessOn").value(otherPeriod.toString()));
+    }
+
     /** As constraints da V27, por escrita direta. */
     @Test
     void theDatabaseRejectsANoticeOutsideTheRules() {
@@ -539,6 +569,26 @@ class InactivePhotosTest extends ServiceIntegrationTest {
         notice(client, LAST_ACCESS, ERASE_ON);
         assertThatThrownBy(() -> notice(client, LAST_ACCESS, ERASE_ON))
                 .isInstanceOf(DataIntegrityViolationException.class);
+        // Sem o dia da exclusão, o aviso sumiria da lista em silêncio (erase_on <= hoje dá nulo).
+        assertThatThrownBy(() -> jdbc.sql("""
+                                insert into inactive_photos_notice (client_id, last_access_on, claimed_at)
+                                values (:id, :lastAccess, now())
+                                """)
+                        .param("id", UUID.randomUUID())
+                        .param("lastAccess", LAST_ACCESS)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("erase_on");
+        assertThatThrownBy(() -> jdbc.sql("""
+                                insert into inactive_photos_notice (client_id, last_access_on, erase_on)
+                                values (:id, :lastAccess, :eraseOn)
+                                """)
+                        .param("id", UUID.randomUUID())
+                        .param("lastAccess", LAST_ACCESS)
+                        .param("eraseOn", ERASE_ON)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("claimed_at");
     }
 
     private void notice(UUID client, LocalDate lastAccessOn, LocalDate eraseOn) {
