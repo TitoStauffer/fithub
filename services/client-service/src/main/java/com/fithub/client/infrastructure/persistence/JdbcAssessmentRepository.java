@@ -24,8 +24,10 @@ class JdbcAssessmentRepository implements AssessmentRepository {
             + " waist_cm, abdomen_cm, hip_cm, arm_cm, forearm_cm, thigh_cm, calf_cm, sex_for_formulas, author_id,"
             + " author_role, created_at, skinfold_chest_mm, skinfold_midaxillary_mm, skinfold_triceps_mm,"
             + " skinfold_subscapular_mm, skinfold_abdomen_mm, skinfold_suprailiac_mm, skinfold_thigh_mm,"
-            + " pollock3_percent, pollock7_percent, navy_percent, navy_height_cm, bioimpedance_percent,"
-            + " photos_erased_for_inactivity_at";
+            + " pollock3_percent, pollock7_percent, navy_percent, navy_height_cm, bioimpedance_percent";
+
+    /** A marca da exclusão por inatividade só é lida: quem grava é o expurgo (DEV-0298), nunca o cadastro. */
+    private static final String SELECT_COLUMNS = COLUMNS + ", photos_erased_for_inactivity_at";
 
     private final JdbcClient jdbc;
 
@@ -80,7 +82,7 @@ class JdbcAssessmentRepository implements AssessmentRepository {
 
     @Override
     public Optional<Assessment> findById(UUID id) {
-        return jdbc.sql("select " + COLUMNS + " from body_assessment where id = :id")
+        return jdbc.sql("select " + SELECT_COLUMNS + " from body_assessment where id = :id")
                 .param("id", id)
                 .query(JdbcAssessmentRepository::map)
                 .optional();
@@ -89,7 +91,7 @@ class JdbcAssessmentRepository implements AssessmentRepository {
     @Override
     public List<Assessment> listByClient(UUID clientId) {
         return jdbc.sql(
-                        "select " + COLUMNS
+                        "select " + SELECT_COLUMNS
                                 + " from body_assessment where client_id = :clientId order by measured_on desc, created_at desc")
                 .param("clientId", clientId)
                 .query(JdbcAssessmentRepository::map)
