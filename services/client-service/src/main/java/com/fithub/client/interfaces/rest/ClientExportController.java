@@ -3,6 +3,7 @@ package com.fithub.client.interfaces.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.client.application.ExportClientData;
 import com.fithub.client.domain.account.PrivacyRecords;
+import com.fithub.client.domain.assessment.InactivePhotos;
 import com.fithub.client.domain.invitation.SharedData;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
@@ -93,6 +94,22 @@ class ClientExportController {
         }
     }
 
+    @Schema(
+            name = "ClientExportInactivePhotosNotice",
+            description = "Aviso das fotos de evolução por inatividade no plano grátis (DEV-0298): o período (dia do"
+                    + " último acesso), o dia da exclusão e quando o e-mail saiu.")
+    record InactivePhotosNoticeExport(
+            LocalDate lastAccessOn,
+            LocalDate eraseOn,
+
+            @Schema(nullable = true, description = "Nulo se o envio não foi confirmado.")
+            Instant sentAt) {
+
+        static InactivePhotosNoticeExport of(InactivePhotos.Notice notice) {
+            return new InactivePhotosNoticeExport(notice.lastAccessOn(), notice.eraseOn(), notice.sentAt());
+        }
+    }
+
     @Schema(name = "HealthConsentExport", description = "Aceite do termo do perfil de saúde.")
     record HealthConsentExport(String termsVersion, Instant grantedAt) {}
 
@@ -165,7 +182,12 @@ class ClientExportController {
             @Schema(
                     description = "Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297);"
                             + " ausente se ainda não foi registrado.")
-            LocalDate lastAccessOn) {
+            LocalDate lastAccessOn,
+
+            @Schema(
+                    description = "Avisos de que as fotos de evolução sairiam por inatividade no plano grátis"
+                            + " (DEV-0298); vazio se nunca houve aviso.")
+            List<InactivePhotosNoticeExport> inactivePhotosNotices) {
 
         static ExportResponse of(ExportClientData.Export export) {
             return new ExportResponse(
@@ -191,7 +213,10 @@ class ClientExportController {
                     export.healthReads().stream().map(HealthReadExport::of).toList(),
                     export.accessLog().stream().map(AccessExport::of).toList(),
                     export.paidPlusUntil().orElse(null),
-                    export.lastAccessOn().orElse(null));
+                    export.lastAccessOn().orElse(null),
+                    export.inactivePhotosNotices().stream()
+                            .map(InactivePhotosNoticeExport::of)
+                            .toList());
         }
     }
 

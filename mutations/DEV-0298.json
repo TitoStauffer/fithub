@@ -1,0 +1,725 @@
+{
+    "issue": "DEV-0298",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O aviso sai antes dos 5 meses sem entrar",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where a.last_access_on <= :upTo",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Quem não tem foto de evolução é avisado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and exists (select 1 from assessment_photo p where p.client_id = a.client_id)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Quem não tem e-mail guardado entra na lista do aviso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": " join account_email e on",
+            "replace": " left join account_email e on",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O aviso já enviado volta à lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and (n.client_id is null or (n.sent_at is null and n.claimed_at <= :retryBefore))",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O aviso já enviado é reservado de novo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where inactive_photos_notice.sent_at is null",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Duas rodadas reservam o mesmo aviso ao mesmo tempo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and inactive_photos_notice.claimed_at <= :retryBefore",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "As fotos saem sem aviso enviado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where n.sent_at is not null",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "As fotos saem antes do dia informado no aviso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and n.erase_on <= :today",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O aviso de um período antigo autoriza a exclusão",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "on a.client_id = n.client_id and a.last_access_on = n.last_access_on",
+            "replace": "on a.client_id = n.client_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A avaliação que perdeu as fotos fica sem a marca",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "set photos_erased_for_inactivity_at = :at",
+            "replace": "set photos_erased_for_inactivity_at = null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O envio do aviso não é confirmado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "update inactive_photos_notice set sent_at = :at",
+            "replace": "update inactive_photos_notice set sent_at = null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O cliente com Plus é avisado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!free(notice.clientId(), today, now)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O Plus que chega antes da exclusão não segura as fotos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!free(client, FollowUp.today(at), at)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O acesso que chega antes da exclusão não segura as fotos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!samePeriod) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "As fotos saem nos 6 meses mesmo com o aviso a menos de 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "return sixMonths.isAfter(afterNotice) ? sixMonths : afterNotice;",
+            "replace": "return sixMonths;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O aviso que falhou conta como enviado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!sentOk(notice, eraseOn)) {",
+            "replace": "if (!sentOk(notice, eraseOn) && false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O aviso sai aos 4 meses",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "public static final int NOTICE_AFTER_MONTHS = 5;",
+            "replace": "public static final int NOTICE_AFTER_MONTHS = 4;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Os avisos ficam depois da exclusão da conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "delete from inactive_photos_notice where client_id = :clientId",
+            "replace": "delete from inactive_photos_notice where client_id = :clientId and false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Os avisos não entram na exportação",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ExportClientData.java",
+            "find": "inactivePhotos.noticesOf(clientId)",
+            "replace": "List.of()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O banco aceita o dia da exclusão antes do período",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "check (erase_on > last_access_on)",
+            "replace": "check (true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A exclusão apaga as fotos de todos os clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "delete from assessment_photo where client_id = :client returning object_key",
+            "replace": "delete from assessment_photo returning object_key",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A marca vai para as avaliações de outros clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where id in (select assessment_id from assessment_photo where client_id = :client)",
+            "replace": "where id in (select assessment_id from assessment_photo)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A exportação traz os avisos de outros clientes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where client_id = :client order by last_access_on",
+            "replace": "where true order by last_access_on",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A trava do último acesso não é a do cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "from client_last_access where client_id = :client for update",
+            "replace": "from client_last_access for update",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O banco aceita o aviso sem o dia da exclusão",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "erase_on       date        not null,",
+            "replace": "erase_on       date,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O banco aceita o aviso sem a reserva",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "claimed_at     timestamptz not null,",
+            "replace": "claimed_at     timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O banco aceita dois avisos no mesmo período",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V27__fotos_apagadas_por_inatividade.sql",
+            "find": "primary key (client_id, last_access_on),",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A lista do aviso não anda pelo cursor",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and a.client_id > :after",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A lista da exclusão não anda pelo cursor",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and n.client_id > :after",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "Quem já perdeu as fotos volta à lista da exclusão",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "and exists (select 1 from assessment_photo p where p.client_id = n.client_id)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "Quem nunca foi avisado fica fora da lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "(n.client_id is null or (n.sent_at",
+            "replace": "((n.sent_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O aviso enviado volta à lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "(n.sent_at is null and n.claimed_at <= :retryBefore)",
+            "replace": "(n.claimed_at <= :retryBefore)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "A reserva recente volta à lista antes do RETRY_AFTER",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "n.sent_at is null and n.claimed_at <= :retryBefore)",
+            "replace": "n.sent_at is null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "O aviso sai sem a reserva",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!inactive.claimNotice(",
+            "replace": "if (false && !inactive.claimNotice(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O evento sai sem foto apagada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (!objectKeys.isEmpty()) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "A falha inesperada do envio interrompe a rodada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "catch (RuntimeException unexpected)",
+            "replace": "catch (IllegalStateException unexpected)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

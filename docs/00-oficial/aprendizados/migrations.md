@@ -171,3 +171,11 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
   - **Prevenção:** décima quinta ocorrência. O manifesto cobriu o `default`, o `drop default` e a CHECK da mesma
     linha, mas não o `not null`: numa linha de `add column`, cada palavra-chave de restrição (`not null`,
     `default`, `check`, `references`) é uma linha da tabela de mutantes.
+- **Revisão:** Code Review do PR #597, no SHA `d1558a9` (MEDIUM) — DEV-0298 (#577) · **PR:** #597
+  - **Impacto:** na `inactive_photos_notice` (V27 do client-service) só a CHECK tinha mutante. Os `not null` de
+    `erase_on` e `claimed_at` não tinham teste nem mutante, e a PK, alvo do `on conflict` da reserva, tinha teste mas
+    não mutante. A CHECK `erase_on > last_access_on` aceita nulo: um aviso sem o dia sumiria da exclusão em silêncio.
+  - **Correção:** escrita direta sem `erase_on` e sem `claimed_at`, esperando o nome da coluna, em
+    `theDatabaseRejectsANoticeOutsideTheRules`; mutantes M25 a M27 de `mutations/DEV-0298.json`.
+  - **Prevenção:** décima sexta ocorrência. Em `create table`, a regra da linha vale igual: cada `not null` e a
+    `primary key` são linhas da tabela de mutantes, não só as CHECKs nomeadas.

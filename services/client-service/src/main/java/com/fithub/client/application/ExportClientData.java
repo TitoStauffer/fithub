@@ -4,6 +4,7 @@ import com.fithub.client.domain.account.AccessRecords;
 import com.fithub.client.domain.account.ContactEmails;
 import com.fithub.client.domain.account.PrivacyRecords;
 import com.fithub.client.domain.assessment.Assessment;
+import com.fithub.client.domain.assessment.InactivePhotos;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.PaidPlusRecords;
 import com.fithub.client.domain.profile.HealthConsents;
@@ -37,6 +38,7 @@ public class ExportClientData {
     private final ContactEmails emails;
     private final PaidPlusRecords paidPlus;
     private final AccessRecords accesses;
+    private final InactivePhotos inactivePhotos;
     private final Clock clock;
 
     public ExportClientData(
@@ -49,6 +51,7 @@ public class ExportClientData {
             ContactEmails emails,
             PaidPlusRecords paidPlus,
             AccessRecords accesses,
+            InactivePhotos inactivePhotos,
             Clock clock) {
         this.profiles = profiles;
         this.health = health;
@@ -59,6 +62,7 @@ public class ExportClientData {
         this.emails = emails;
         this.paidPlus = paidPlus;
         this.accesses = accesses;
+        this.inactivePhotos = inactivePhotos;
         this.clock = clock;
     }
 
@@ -79,7 +83,8 @@ public class ExportClientData {
             List<PrivacyRecords.HealthRead> healthReads,
             List<PrivacyRecords.AccessRecord> accessLog,
             Optional<Instant> paidPlusUntil,
-            Optional<LocalDate> lastAccessOn) {}
+            Optional<LocalDate> lastAccessOn,
+            List<InactivePhotos.Notice> inactivePhotosNotices) {}
 
     public Export mine(String clientAccount) {
         UUID clientId = UUID.fromString(clientAccount);
@@ -106,6 +111,7 @@ public class ExportClientData {
                 privacy.healthReadsOf(clientId),
                 privacy.accessLogOf(clientId),
                 paidPlus.paidUntilOf(clientId),
-                accesses.lastAccessOf(clientId));
+                accesses.lastAccessOf(clientId),
+                inactivePhotos.noticesOf(clientId));
     }
 }

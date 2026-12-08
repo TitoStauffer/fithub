@@ -250,6 +250,23 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 - Quem já tinha perfil começou com a data da migration. O dado entra na exportação (`lastAccessOn`) e sai na exclusão
   da conta. Serve ao expurgo das fotos do grátis inativo (ADR-012, item 7; DEV-0298).
 
+## Fotos de evolução por inatividade (DEV-0298)
+
+- `InactivePhotosScheduler` roda a cada `fithub.photos.inactivity-interval` (padrão 6 h). As regras andam por dia, então
+  rodar mais vezes não repete nada; o intervalo menor só garante a rodada diária entre reinícios.
+- **Aviso:** aos 5 meses sem entrar (`client_last_access`), quem está no grátis, tem foto de evolução e tem e-mail
+  guardado recebe o e-mail, uma vez por período de inatividade (`inactive_photos_notice`, V27; o período é o dia do
+  último acesso). A reserva vem antes do envio; sem confirmação, o aviso volta depois de 1 h. O e-mail traz o dia da
+  exclusão e o link que abre o app (`fithub.photos.app-link`, padrão `fithub://`), onde entrar cancela e o Perfil tem
+  o "Baixar meus dados".
+- **Exclusão:** no dia informado (os 6 meses, ou 30 dias depois do aviso se ele atrasou), só com o aviso do período
+  atual enviado. Na transação, a trava do direito e a do último acesso; depois, a releitura do período e do plano.
+  Saem os registros das fotos; a avaliação fica com `photos_erased_for_inactivity_at` (`photosErasedForInactivityAt`
+  na API). Os objetos saem um a um depois do commit; o que falhar fica para o expurgo dos envios não confirmados.
+- **Evento:** `client.inactive-photos-erased.v1` (`FotosApagadasPorInatividade`) pelo outbox, para o nutrition apagar
+  as fotos do prato (DEV-0299).
+- **Dados do titular:** os avisos entram na exportação (`inactivePhotosNotices`) e saem na exclusão da conta.
+
 ## Auditoria de acesso (DEV-0106)
 
 - Cada leitura de dado sensível pelo profissional vinculado fica registrada em `health_access_log` (V7 e V14): quem

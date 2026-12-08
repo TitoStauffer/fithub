@@ -528,6 +528,11 @@ export interface components {
             id?: string;
             /** Format: date */
             measuredOn?: string;
+            /**
+             * Format: date-time
+             * @description Quando as fotos de evolução desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis (DEV-0298); nulo enquanto não saíram.
+             */
+            photosErasedForInactivityAt?: string | null;
             /** @enum {string|null} */
             sexForFormulas?: "FEMALE" | "MALE" | null;
             skinfolds?: components["schemas"]["Skinfolds"];
@@ -626,6 +631,8 @@ export interface components {
             healthConsents?: components["schemas"]["HealthConsentExport"][];
             /** @description Só as leituras da saúde; o registro completo está em accessLog. */
             healthReads?: components["schemas"]["ClientExportHealthRead"][];
+            /** @description Avisos de que as fotos de evolução sairiam por inatividade no plano grátis (DEV-0298); vazio se nunca houve aviso. */
+            inactivePhotosNotices?: components["schemas"]["ClientExportInactivePhotosNotice"][];
             /**
              * Format: date
              * @description Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297); ausente se ainda não foi registrado.
@@ -669,6 +676,18 @@ export interface components {
             /** Format: uuid */
             professionalId?: string;
             professionalName?: string;
+        };
+        /** @description Aviso das fotos de evolução por inatividade no plano grátis (DEV-0298): o período (dia do último acesso), o dia da exclusão e quando o e-mail saiu. */
+        ClientExportInactivePhotosNotice: {
+            /** Format: date */
+            eraseOn?: string;
+            /** Format: date */
+            lastAccessOn?: string;
+            /**
+             * Format: date-time
+             * @description Nulo se o envio não foi confirmado.
+             */
+            sentAt?: string | null;
         };
         /** @description Vínculo, ativo ou encerrado, com o consentimento. */
         ClientExportLink: {

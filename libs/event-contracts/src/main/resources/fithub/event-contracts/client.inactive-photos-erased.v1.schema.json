@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fithub:event:client.inactive-photos-erased.v1",
+  "title": "FotosApagadasPorInatividade v1",
+  "description": "As fotos de evolução do cliente saíram depois de 6 meses sem entrar no plano grátis (DEV-0298, ADR-012 item 7). Os outros serviços apagam as fotos que têm do cliente e mantêm os registros. Leva só o id. Origem: client-service (exchange fithub.client). Consumidor: nutrition, para as fotos do prato (DEV-0299).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clientId", "occurredAt"],
+  "properties": {
+    "clientId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Quando as fotos saíram, em UTC (ISO-8601)." }
+  },
+  "examples": [
+    {
+      "clientId": "01937c4e-1111-7aaa-8bbb-000000000001",
+      "occurredAt": "2027-06-01T09:00:00Z"
+    }
+  ]
+}

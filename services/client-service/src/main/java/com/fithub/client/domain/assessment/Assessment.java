@@ -17,6 +17,8 @@ import java.util.UUID;
  * @param clientId o {@code sub} da conta do cliente (ADR-009)
  * @param authorId o {@code sub} de quem registrou
  * @param sexForFormulas sexo usado nas fórmulas de % de gordura, ou {@code null} (sem cálculo)
+ * @param photosErasedForInactivityAt quando as fotos de evolução saíram por inatividade no plano grátis (DEV-0298), ou
+ *     {@code null}
  */
 public record Assessment(
         UUID id,
@@ -30,7 +32,8 @@ public record Assessment(
         BodyFat bodyFat,
         UUID authorId,
         AuthorRole authorRole,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant photosErasedForInactivityAt) {
 
     /** Presencial é do profissional; online (autoaferida) é do cliente (FR-15). */
     public enum Type {
@@ -50,6 +53,36 @@ public record Assessment(
 
     public static final BigDecimal MIN_WEIGHT = new BigDecimal("20");
     public static final BigDecimal MAX_WEIGHT = new BigDecimal("400");
+
+    /** A avaliação com as fotos que tiver (nenhuma saída por inatividade). */
+    public Assessment(
+            UUID id,
+            UUID clientId,
+            Type type,
+            LocalDate measuredOn,
+            BigDecimal weightKg,
+            Circumferences circumferences,
+            Sex sexForFormulas,
+            Skinfolds skinfolds,
+            BodyFat bodyFat,
+            UUID authorId,
+            AuthorRole authorRole,
+            Instant createdAt) {
+        this(
+                id,
+                clientId,
+                type,
+                measuredOn,
+                weightKg,
+                circumferences,
+                sexForFormulas,
+                skinfolds,
+                bodyFat,
+                authorId,
+                authorRole,
+                createdAt,
+                null);
+    }
 
     public Assessment {
         Objects.requireNonNull(id, "id");

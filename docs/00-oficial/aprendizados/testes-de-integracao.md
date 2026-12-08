@@ -186,6 +186,23 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     confere que ela não muda; mutantes M23 e M24 de `mutations/DEV-0300.json`.
   - **Prevenção:** o filtro pelo dono vale para escrita como para leitura: cada `UPDATE` e `DELETE` novo entra na
     tabela de mutantes com o caso da outra conta.
+- **Revisão:** Code Review do PR #597, no SHA `d1558a9` (MEDIUM) — DEV-0298 (#577) · **PR:** #597
+  - **Impacto:** o `DELETE` das fotos de evolução e o `UPDATE` da marca nas avaliações, irreversíveis e sobre dado
+    sensível, filtravam pelo cliente sem caso nem mutante; o mesmo nas leituras `noticesOf` e `lockLastAccess`. Sem o
+    filtro, uma rodada do expurgo apagaria as fotos de todos os clientes. Os testes só apagavam um cliente por vez.
+  - **Correção:** `theErasureAndTheReadsTouchOnlyThatClient` grava no próprio teste outro cliente com foto e aviso e
+    confere que nada dele sai nem aparece na exportação do primeiro; mutantes M21 a M24 de `mutations/DEV-0298.json`.
+  - **Prevenção:** segunda ocorrência em uma semana. Ao escrever o manifesto, percorrer cada `client_id = :client`
+    das consultas novas, inclusive as de escrita em lote de um job, e dar a cada um o caso do outro cliente.
+- **Revisão:** Code Review do PR #597, no SHA `8916bee` (MEDIUM) — DEV-0298 (#577) · **PR:** #597
+  - **Impacto:** nas listas do job (`noticesDue`, `erasuresDue`), o cursor da paginação, o `exists` da exclusão e cada
+    termo do filtro da reserva não tinham caso nem mutante próprio: o M4 apagava a expressão inteira. Sem o cursor, 100
+    clientes pulados deixariam a rodada presa num laço, sem aviso, sem exclusão e sem log.
+  - **Correção:** `theListsMoveFromTheCursorAndLeaveOutWhatIsNotDue` chama o repositório com o cursor, a reserva
+    recente, o aviso enviado e o cliente já sem foto; casos com repositório e e-mail falsos para a reserva tomada, a falha
+    inesperada do envio e a exclusão sem foto; mutantes M28 a M36 de `mutations/DEV-0298.json`.
+  - **Prevenção:** em job paginado, o cursor (`id > :after`) é uma condição da consulta como as outras, e cada termo de
+    um `or`/`and` recebe o seu mutante, não só a expressão inteira.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

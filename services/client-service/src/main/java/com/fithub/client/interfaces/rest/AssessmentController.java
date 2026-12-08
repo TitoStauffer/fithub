@@ -168,7 +168,13 @@ class AssessmentController {
 
             UUID authorId,
             Assessment.AuthorRole authorRole,
-            Instant createdAt) {
+            Instant createdAt,
+
+            @Schema(
+                    nullable = true,
+                    description = "Quando as fotos de evolução desta avaliação foram apagadas depois de 6 meses"
+                            + " sem entrar no plano grátis (DEV-0298); nulo enquanto não saíram.")
+            Instant photosErasedForInactivityAt) {
 
         static AssessmentResponse of(Assessment a) {
             return new AssessmentResponse(
@@ -182,7 +188,8 @@ class AssessmentController {
                     BodyFatEstimate.of(a.bodyFat()),
                     a.authorId(),
                     a.authorRole(),
-                    a.createdAt());
+                    a.createdAt(),
+                    a.photosErasedForInactivityAt());
         }
     }
 
