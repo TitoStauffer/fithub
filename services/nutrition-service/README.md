@@ -218,6 +218,21 @@ O consumidor dos eventos do client-service também recebe o `ContaExcluida` (`cl
 - O `VinculoEncerrado` da exclusão chega antes do `ContaExcluida` (mesma fila, ordem do outbox) e corta o acesso
   mesmo que o consumo do segundo atrase.
 
+## Fotos do prato apagadas por inatividade (DEV-0299)
+
+Quando o client-service apaga as fotos de evolução de quem ficou 6 meses sem entrar no plano grátis (DEV-0298,
+[ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md) item 7), publica o
+`FotosApagadasPorInatividade` (`client.inactive-photos-erased.v1`). O nutrition o recebe na fila
+`nutrition.client-events`, no consumo idempotente:
+
+- **Sai:** a foto do prato de cada registro do cliente confirmada até o instante do evento (`photo_key` e
+  `photo_uploaded_at` ficam nulos) e, depois do commit, os objetos dessas fotos no bucket. Um objeto que falhar fica
+  sem registro, e o expurgo dos envios não confirmados o leva.
+- **Fica:** o registro de refeição, com o estado, as trocas e o desvio, e a foto que o cliente mandou depois do evento,
+  ao voltar ao app.
+- A resposta da API não marca a saída: a refeição aparece sem a foto, como a que nunca teve.
+- Evento sem `clientId` ou `occurredAt` vai direto para a fila de mensagens mortas.
+
 ## Exportação dos dados (DEV-0167)
 
 | Rota | Quem | Resposta |
