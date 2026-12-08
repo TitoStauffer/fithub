@@ -187,7 +187,12 @@ class ClientExportController {
             @Schema(
                     description = "Avisos de que as fotos de evolução sairiam por inatividade no plano grátis"
                             + " (DEV-0298); vazio se nunca houve aviso.")
-            List<InactivePhotosNoticeExport> inactivePhotosNotices) {
+            List<InactivePhotosNoticeExport> inactivePhotosNotices,
+
+            @Schema(
+                    description = "Se o cliente tem foto do prato, como o client-service o recebeu do nutrition"
+                            + " (DEV-0310), para o aviso e a exclusão por inatividade; ausente se nunca recebeu.")
+            Boolean hasMealPhotos) {
 
         static ExportResponse of(ExportClientData.Export export) {
             return new ExportResponse(
@@ -216,7 +221,8 @@ class ClientExportController {
                     export.lastAccessOn().orElse(null),
                     export.inactivePhotosNotices().stream()
                             .map(InactivePhotosNoticeExport::of)
-                            .toList());
+                            .toList(),
+                    export.hasMealPhotos().orElse(null));
         }
     }
 

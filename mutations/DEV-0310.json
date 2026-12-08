@@ -1,0 +1,345 @@
+{
+    "issue": "DEV-0310",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O aviso deixa de fora quem só tem foto do prato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "or exists (select 1 from client_meal_photos m where m.client_id = a.client_id and m.has_photos))",
+            "replace": ")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A exclusão deixa de fora quem só tem foto do prato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "or exists (select 1 from client_meal_photos m where m.client_id = n.client_id and m.has_photos))",
+            "replace": ")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O aviso vale para quem já não tem foto do prato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "m.client_id = a.client_id and m.has_photos))",
+            "replace": "m.client_id = a.client_id))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A exclusão vale para quem já não tem foto do prato",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "m.client_id = n.client_id and m.has_photos))",
+            "replace": "m.client_id = n.client_id))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A projeção aceita o evento mais antigo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where client_meal_photos.occurred_at <= excluded.occurred_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Com o mesmo instante, o evento que chega depois não vale",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where client_meal_photos.occurred_at <= excluded.occurred_at",
+            "replace": "where client_meal_photos.occurred_at < excluded.occurred_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O evento recria o dado da conta excluída",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "where client_id = :client and deleted_at >= :occurredAt)",
+            "replace": "where false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O evento do mesmo instante da exclusão recria o dado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInactivePhotos.java",
+            "find": "deleted_at >= :occurredAt",
+            "replace": "deleted_at > :occurredAt",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Quem só tem foto do prato não gera o evento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "boolean mealPhotos = inactive.mealPhotosOf(client).orElse(false);",
+            "replace": "boolean mealPhotos = false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A exclusão só publica com os dois tipos de foto",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/EraseInactivePhotos.java",
+            "find": "if (objectKeys.isEmpty() && !mealPhotos) {",
+            "replace": "if (objectKeys.isEmpty() || !mealPhotos) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A exportação não traz a projeção",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ExportClientData.java",
+            "find": "inactivePhotos.mealPhotosOf(clientId));",
+            "replace": "Optional.empty());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A exclusão da conta deixa a projeção",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "delete from client_meal_photos where client_id = :clientId",
+            "replace": "delete from client_meal_photos where false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O consumidor não grava a projeção",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
+            "find": "() -> inactivePhotos.recordMealPhotos(event.clientId(), event.hasPhotos(), event.occurredAt()));",
+            "replace": "() -> {});",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InactivePhotosTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O evento sem clientId vai para as retentativas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
+            "find": "event.clientId() == null || ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=MealPhotosChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O evento sem hasPhotos vai para as retentativas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
+            "find": "event.hasPhotos() == null || ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=MealPhotosChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O evento sem occurredAt vai para as retentativas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/MealPhotosChangedListener.java",
+            "find": " || event.occurredAt() == null",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=MealPhotosChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O binding do evento fica fora da topologia do broker",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "client.meal-photos-changed fithub.nutrition nutrition.meal-photos-changed.v1\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientServiceSkeletonTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
