@@ -117,6 +117,22 @@ class JdbcMealLogRepository implements MealLogRepository {
     }
 
     @Override
+    public void lockPhotosOf(UUID clientId) {
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "meal-photos:" + clientId)
+                .query((row, index) -> 1)
+                .single();
+    }
+
+    @Override
+    public boolean hasPhotos(UUID clientId) {
+        return jdbc.sql("select exists (select 1 from meal_log where client_id = :client and photo_key is not null)")
+                .param("client", clientId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public boolean existsByPhotoKey(String objectKey) {
         return jdbc.sql("select count(*) from meal_log where photo_key = :key")
                         .param("key", objectKey)

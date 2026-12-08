@@ -353,6 +353,18 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         assertThat(leftovers(inactive.client())).containsExactly(1, 2, 1, 1, 1, 1);
         assertThat(storage.stored).contains(newer, other.photoKey()).doesNotContain(inactive.photoKey());
         assertThat(storage.deleted).doesNotContain(newer, other.photoKey());
+        // O estado novo das fotos do prato vai para o outbox (DEV-0312): a foto mandada depois do evento continua.
+        List<String> changes = jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = 'nutrition.meal-photos-changed.v1' and payload ->> 'clientId' = :client
+                        """)
+                .param("client", inactive.client().toString())
+                .query(String.class)
+                .list();
+        assertThat(changes).hasSize(1);
+        assertThat(EventContracts.validate(EventContract.MEAL_PHOTOS_CHANGED_V1, changes.getFirst()))
+                .isEmpty();
+        assertThat(changes.getFirst()).contains("\"hasPhotos\": true");
     }
 
     @Test

@@ -24,6 +24,15 @@ public interface MealLogRepository {
      */
     List<String> clearPhotosOfClient(UUID clientId, Instant upTo);
 
+    /**
+     * Trava, até o fim da transação, as mudanças das fotos do prato do cliente (DEV-0312): duas mudanças ao mesmo tempo
+     * publicam o estado uma depois da outra, e a última vê a primeira.
+     */
+    void lockPhotosOf(UUID clientId);
+
+    /** Se o cliente tem alguma foto do prato confirmada. */
+    boolean hasPhotos(UUID clientId);
+
     /** Se a chave é da foto confirmada de algum registro. */
     boolean existsByPhotoKey(String objectKey);
 

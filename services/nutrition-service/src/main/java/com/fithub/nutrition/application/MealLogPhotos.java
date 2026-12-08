@@ -4,15 +4,19 @@ import com.fithub.nutrition.domain.log.InvalidMealLogException;
 import com.fithub.nutrition.domain.log.MealLog;
 import com.fithub.nutrition.domain.log.MealLogNotFoundException;
 import com.fithub.nutrition.domain.log.MealLogRepository;
+import com.fithub.nutrition.domain.log.MealPhotoEvents;
 import com.fithub.nutrition.domain.log.MealPhotoStorage;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Foto do prato no registro da refeição (DEV-0088, FR-51), no mesmo desenho das fotos de evolução (DEV-0048). O app
@@ -29,11 +33,20 @@ public class MealLogPhotos {
 
     private final MealLogRepository logs;
     private final MealPhotoStorage storage;
+    private final MealPhotoEvents events;
+    private final TransactionOperations transaction;
     private final Clock clock;
 
-    public MealLogPhotos(MealLogRepository logs, MealPhotoStorage storage, Clock clock) {
+    public MealLogPhotos(
+            MealLogRepository logs,
+            MealPhotoStorage storage,
+            MealPhotoEvents events,
+            TransactionOperations transaction,
+            Clock clock) {
         this.logs = logs;
         this.storage = storage;
+        this.events = events;
+        this.transaction = transaction;
         this.clock = clock;
     }
 
@@ -76,7 +89,10 @@ public class MealLogPhotos {
             storage.delete(key);
             throw new InvalidMealLogException("photo", "A foto precisa ser JPEG ou PNG de até 10 MB.");
         }
-        logs.savePhoto(withPhoto);
+        changing(meal.clientId(), () -> {
+            logs.savePhoto(withPhoto);
+            return true;
+        });
         deleteOthers(meal, key);
         return view(withPhoto);
     }
@@ -85,9 +101,32 @@ public class MealLogPhotos {
     public LogView remove(String clientAccount, UUID logId) {
         MealLog meal = own(clientAccount, logId);
         MealLog without = meal.withoutPhoto(today(), clock.instant());
-        logs.savePhoto(without);
+        changing(meal.clientId(), () -> {
+            logs.savePhoto(without);
+            return true;
+        });
         deleteOthers(meal, null);
         return view(without);
+    }
+
+    /**
+     * Roda a escrita na transação, sob a trava das fotos do prato do cliente, e, se ela mudou alguma foto, grava no
+     * outbox o estado do cliente depois dela (DEV-0312). O instante é tomado já com a trava: a mudança que publica por
+     * último é a que viu a outra.
+     */
+    public <T> T changing(UUID clientId, Supplier<T> write, Predicate<T> changedPhotos) {
+        return transaction.execute(status -> {
+            logs.lockPhotosOf(clientId);
+            T result = write.get();
+            if (changedPhotos.test(result)) {
+                events.changed(clientId, logs.hasPhotos(clientId), clock.instant());
+            }
+            return result;
+        });
+    }
+
+    private void changing(UUID clientId, Supplier<Boolean> write) {
+        changing(clientId, write, Boolean::booleanValue);
     }
 
     /** O registro com a URL de leitura da foto (5 minutos). */

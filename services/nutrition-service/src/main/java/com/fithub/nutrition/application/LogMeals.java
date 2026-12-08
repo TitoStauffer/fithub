@@ -138,7 +138,18 @@ public class LogMeals {
                 .filter(found -> found.clientId().equals(clientId))
                 .orElseThrow(MealLogNotFoundException::new);
         log.requireCorrectableOn(today());
-        logs.delete(log.id());
+        if (log.photo() == null) {
+            logs.delete(log.id());
+            return;
+        }
+        // O registro sai com a foto: o estado das fotos do prato do cliente muda (DEV-0312).
+        photos.changing(
+                log.clientId(),
+                () -> {
+                    logs.delete(log.id());
+                    return true;
+                },
+                Boolean::booleanValue);
         photos.deleteFilesOf(log);
     }
 
