@@ -161,3 +161,51 @@ export async function reviewRegistration(
     if (!response.ok) throw await problem(response);
     return (await response.json()) as AdminProfessional;
 }
+
+/** O ciclo do Plus do cliente: mensal ou anual (DEV-0302). */
+export type PlusCycle = AccountSchemas['PlusPrice']['cycle'] & string;
+
+/** O Plus pago do cliente (DEV-0302): até quando, se vale agora, o ciclo que renova e os preços. */
+export type ClientPlus = Required<
+    Omit<AccountSchemas['ClientPlus'], 'paidUntil' | 'renewingCycle' | 'prices'>
+> & {
+    paidUntil: string | null;
+    renewingCycle: PlusCycle | null;
+    prices: { cycle: PlusCycle; price: number }[];
+};
+
+export type PlusCheckout = { checkoutUrl: string; cycle: PlusCycle; value: number };
+
+const PLUS_URL = '/clients/me/plus';
+
+/** O estado do Plus pago da conta (DEV-0302). */
+export async function fetchMyPlus(apiFetch: ApiFetch, baseUrl: string): Promise<ClientPlus> {
+    const response = await apiFetch(`${baseUrl}${PLUS_URL}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as ClientPlus;
+}
+
+/** Cria (ou reaproveita) o checkout do Plus no Asaas, mensal ou anual, e devolve o link de pagamento (DEV-0302). */
+export async function startPlusCheckout(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    cycle: PlusCycle,
+): Promise<PlusCheckout> {
+    const response = await apiFetch(`${baseUrl}${PLUS_URL}/checkout`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cycle }),
+    });
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as PlusCheckout;
+}
+
+/** Cancela a assinatura do Plus no Asaas; o período pago continua (DEV-0302). Devolve o estado novo. */
+export async function cancelPlus(apiFetch: ApiFetch, baseUrl: string): Promise<ClientPlus> {
+    const response = await apiFetch(`${baseUrl}${PLUS_URL}/subscription`, {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as ClientPlus;
+}

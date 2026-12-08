@@ -16,6 +16,7 @@ export type Photo = Schemas['Photo'];
 export type BodySeries = Schemas['BodySeries'];
 export type BodySeriesPoint = Schemas['BodySeriesPoint'];
 export type FollowUpRequest = Schemas['FollowUpRequest'];
+export type ClientEntitlement = Schemas['ClientEntitlement'];
 
 /**
  * O profissional não tem (mais) vínculo ativo com o cliente: a API responde 404 sem revelar o motivo (BR-02). A
@@ -81,6 +82,12 @@ export function clientApi(apiFetch: ApiFetch, baseUrl: string) {
                 }),
             );
             return body.code ?? '';
+        },
+        /** O plano do cliente da conta: grátis ou Plus, e o último dia do acompanhamento ativo (DEV-0233). */
+        async myEntitlement(): Promise<ClientEntitlement> {
+            return json(
+                await apiFetch(url('/clients/me/entitlement'), { headers: { Accept: 'application/json' } }),
+            );
         },
         async listClients(): Promise<ProfessionalClient[]> {
             return json(
