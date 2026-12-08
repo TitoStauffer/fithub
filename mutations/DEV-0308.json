@@ -1,0 +1,121 @@
+{
+    "issue": "DEV-0308",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Na web, a avaliação com as fotos apagadas mostra as fotos em vez do aviso",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "const erased = Boolean(assessment?.photosErasedForInactivityAt);",
+            "replace": "const erased = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Na web, as fotos apagadas ainda são pedidas à API",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "enabled: !erased,",
+            "replace": "enabled: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Na web, o carregamento aparece junto do aviso",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "{!erased && photos.isPending ? <p",
+            "replace": "{photos.isPending ? <p",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "No app, a avaliação com as fotos apagadas mostra as fotos em vez do aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/PhotoComparisonScreen.tsx",
+            "find": "const erased = Boolean(assessment?.photosErasedForInactivityAt);",
+            "replace": "const erased = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "No app, as fotos apagadas ainda são pedidas à API",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/PhotoComparisonScreen.tsx",
+            "find": "if (erased) return;",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Na web, o aviso das fotos apagadas perde o papel de nota",
+            "area": "apps",
+            "file": "apps/web/src/features/assessments/PhotoComparison.tsx",
+            "find": "<p role=\"note\" className=\"text-muted-foreground\">",
+            "replace": "<p className=\"text-muted-foreground\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "No app, o lado com as fotos apagadas não mostra o aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/assessments/PhotoComparisonScreen.tsx",
+            "find": "if (erased) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/assessments/photoComparison.test.tsx"
+            ]
+        }
+    ]
+}

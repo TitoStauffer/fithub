@@ -62,6 +62,31 @@ describe('comparativo de fotos no app', () => {
         expect(assessments.photos).toHaveBeenCalledTimes(4);
     });
 
+    it('no lugar das fotos apagadas por inatividade, mostra o aviso sem pedir as fotos', async () => {
+        const user = userEvent.setup();
+        const erased: Assessment[] = [
+            HISTORY[0]!,
+            { ...HISTORY[1]!, photosErasedForInactivityAt: '2026-12-23T03:00:00Z' },
+        ];
+        const assessments = api(
+            async () => [photo('FRONT', 'https://fotos.test/a2-front')],
+            jest.fn(async () => erased),
+        );
+        await render(<PhotoComparisonScreen api={assessments} onDone={jest.fn()} />);
+
+        await chooseBoth(user);
+
+        expect(
+            await screen.findByText(
+                'As fotos desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis.',
+            ),
+        ).toBeOnTheScreen();
+        expect(await screen.findByLabelText('Foto de frente em 20/11/2026')).toBeOnTheScreen();
+        expect(screen.queryByLabelText('Foto de frente em 01/10/2026')).toBeNull();
+        expect(screen.queryByText('Carregando a foto…')).toBeNull();
+        expect(assessments.photos).not.toHaveBeenCalledWith('a1');
+    });
+
     it('foto que não carrega (URL vencida) pede uma URL nova uma vez e depois avisa', async () => {
         const user = userEvent.setup();
         let issued = 0;

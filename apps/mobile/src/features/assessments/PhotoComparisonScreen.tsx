@@ -13,6 +13,10 @@ const POSES: { value: PhotoPose; label: string }[] = [
     { value: 'BACK', label: 'Costas' },
 ];
 
+/** O aviso no lugar das fotos que saíram por inatividade no plano grátis (DEV-0298, DEV-0308). */
+export const PHOTOS_ERASED_NOTICE =
+    'As fotos desta avaliação foram apagadas depois de 6 meses sem entrar no plano grátis.';
+
 function dateOf(assessment: Assessment | undefined): string {
     if (!assessment?.measuredOn) return '';
     const [year, month, day] = assessment.measuredOn.split('-');
@@ -117,9 +121,12 @@ function Side({ api, assessment, pose }: { api: AssessmentApi; assessment?: Asse
     const [attempt, setAttempt] = useState(0);
     const [broken, setBroken] = useState(false);
     const assessmentId = assessment?.id ?? '';
+    // As fotos que saíram por inatividade não têm o que pedir: no lugar delas, o aviso.
+    const erased = Boolean(assessment?.photosErasedForInactivityAt);
     const label = POSES.find((item) => item.value === pose)?.label.toLowerCase() ?? '';
 
     useEffect(() => {
+        if (erased) return;
         let active = true;
         api.photos(assessmentId).then(
             (found) => active && setPhoto(found.find((item) => item.pose === pose) ?? null),
@@ -128,7 +135,16 @@ function Side({ api, assessment, pose }: { api: AssessmentApi; assessment?: Asse
         return () => {
             active = false;
         };
-    }, [api, assessmentId, pose, attempt]);
+    }, [api, assessmentId, pose, attempt, erased]);
+
+    if (erased) {
+        return (
+            <View style={styles.side}>
+                <Text variant="bodyStrong">{dateOf(assessment)}</Text>
+                <Text color="textSecondary">{PHOTOS_ERASED_NOTICE}</Text>
+            </View>
+        );
+    }
 
     return (
         <View style={styles.side}>

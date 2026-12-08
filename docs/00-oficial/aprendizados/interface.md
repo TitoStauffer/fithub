@@ -93,6 +93,15 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** item de acessibilidade do critério vale para cada elemento que o tem: ao escrever os mutantes,
     procurar no arquivo cada ocorrência do atributo (`role=`, `aria-`, foco) e dar um mutante a cada uma, não só à
     primeira.
+- **Revisão:** Code Review do PR #602, no SHA `4e7f15b` (MEDIUM) — DEV-0308 (#596) · **PR:** #602
+  - **Impacto:** o critério 3 citava o aviso em `role="note"`, e o teste já achava o aviso pelo papel, mas nenhum
+    mutante tirava o papel: o M1 desligava o aviso inteiro. No app, o desvio da renderização para o aviso também não
+    tinha mutante isolado (LOW), porque o M5 cobria só o efeito.
+  - **Correção:** mutantes M6 (tira o `role="note"` da web) e M7 (desliga o desvio da renderização do app) em
+    `mutations/DEV-0308.json`.
+  - **Prevenção:** um mutante que desliga o elemento inteiro não prova o papel dele; o papel citado no critério tem um
+    mutante próprio que só tira o atributo. Guarda repetida em dois lugares do mesmo componente (efeito e
+    renderização) tem um mutante em cada lugar.
 
 ## leitura-assincrona-nao-vence-a-escolha
 
