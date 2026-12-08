@@ -1,0 +1,1625 @@
+{
+    "issue": "DEV-0302",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Com o Plus pago valendo, abre outro checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "if (records.paidUntil(clientId).filter(now::isBefore).isPresent()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O Plus pago vencido ainda impede o checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "records.paidUntil(clientId).filter(now::isBefore).isPresent()",
+            "replace": "records.paidUntil(clientId).isPresent()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Com a assinatura viva, abre outro checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "if (records.liveSubscription(clientId).isPresent()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O checkout aberto não é reaproveitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "if (open.isPresent()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O checkout vencido é reaproveitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "now.minus(REUSE_WINDOW)",
+            "replace": "Instant.EPOCH",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O anual cobra o preço mensal",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "BigDecimal value = plan.price(cycle);",
+            "replace": "BigDecimal value = plan.price(PlusPlan.Cycle.MONTHLY);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O checkout do Plus sem a trava do cliente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "records.lock(clientId);",
+            "replace": "// sem trava",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A primeira cobrança fica para amanhã",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/StartPlusCheckout.java",
+            "find": "LocalDate.ofInstant(now, PlusPlan.ZONE)",
+            "replace": "LocalDate.ofInstant(now, PlusPlan.ZONE).plusDays(1)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Cancelar sem assinatura viva não responde 409",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/CancelPlus.java",
+            "find": "if (live.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Cancelar não apaga a assinatura no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/CancelPlus.java",
+            "find": "gateway.cancel(live.get().id());",
+            "replace": "// sem cancelar no Asaas",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Cancelar não encerra a assinatura no FitHub",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/CancelPlus.java",
+            "find": "records.endSubscription(live.get().id(), now);",
+            "replace": "// sem encerrar",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O Plus vencido aparece ativo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MyPlus.java",
+            "find": "paidUntil.filter(now::isBefore).isPresent(),",
+            "replace": "paidUntil.isPresent(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Conta sem o papel de cliente usa o Plus",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "replace": "@PreAuthorize(\"isAuthenticated()\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Checkout sem corpo não responde 400",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "if (request == null || request.cycle() == null) {",
+            "replace": "if (request != null && request.cycle() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Checkout sem ciclo não responde 400",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "if (request == null || request.cycle() == null) {",
+            "replace": "if (request == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O estorno do Plus é ignorado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "if (!records.hasPayment(payment.id()) && !refundPlus(payment.id(), now)) {",
+            "replace": "if (!records.hasPayment(payment.id())) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O fim da assinatura do Plus não é gravado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "plus.endSubscription(subscriptionId, now);",
+            "replace": "// sem encerrar o Plus",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A cobrança repetida do Plus conta de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "if (!plus.addPayment(payment.id(), subscription, payment.value(), payment.dueDate(), now)) {",
+            "replace": "if (!plus.addPayment(payment.id(), subscription, payment.value(), payment.dueDate(), now) && false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A cobrança anual paga um mês",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "PlusPlan.paidUntilAfter(payment.dueDate(), subscription.cycle())",
+            "replace": "PlusPlan.paidUntilAfter(payment.dueDate(), PlusPlan.Cycle.MONTHLY)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A assinatura de um checkout do Plus não é reconhecida",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "if (plusCheckout.isPresent()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A cobrança confirmada não publica o evento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": ".ifPresent(paidUntil -> plusEvents.changed(subscription.clientId(), paidUntil, clock.instant()));",
+            "replace": ";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O estorno não publica o evento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": ".ifPresent(paidUntil -> plusEvents.changed(client.get(), paidUntil, clock.instant()));",
+            "replace": ";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Uma cobrança anterior encurta o Plus",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where client_plus.paid_until < excluded.paid_until",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O segundo estorno adia o fim",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where client_id = ? and paid_until > ?",
+            "replace": "where client_id = ? and ?::timestamptz is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O estorno encerra o Plus de todos os clientes",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where client_id = ? and paid_until > ?",
+            "replace": "where ?::uuid is not null and paid_until > ?",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A cobrança estornada é estornada de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where p.payment_id = ? and p.refunded_at is null and s.id = p.subscription_id",
+            "replace": "where p.payment_id = ? and s.id = p.subscription_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O segundo fim da assinatura muda o instante",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where id = ? and ended_at is null",
+            "replace": "where id = ?",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A assinatura encerrada continua viva",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" where s.client_id = ? and s.ended_at is null\"",
+            "replace": "\" where s.client_id = ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A assinatura de outro cliente impede o checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" where s.client_id = ? and s.ended_at is null\"",
+            "replace": "\" where ?::uuid is not null and s.ended_at is null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O checkout aberto de outro cliente é reaproveitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" where c.client_id = ? and c.created_at > ?\"",
+            "replace": "\" where ?::uuid is not null and c.created_at > ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O checkout vencido é reaproveitado no banco",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" where c.client_id = ? and c.created_at > ?\"",
+            "replace": "\" where c.client_id = ? and ?::timestamptz is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O checkout que já gerou assinatura é reaproveitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "+ \" and not exists (select 1 from plus_subscription s where s.checkout_id = c.id)\"",
+            "replace": "+ \"\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O Plus pago de outro cliente vale para este",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"select paid_until from client_plus where client_id = ?\"",
+            "replace": "\"select paid_until from client_plus where ?::uuid is not null limit 1\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A trava não é por cliente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": ".param(\"plus:\" + clientId)",
+            "replace": ".param(\"plus:\" + UUID.randomUUID())",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O preço mensal zero é aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/plus/PlusPlan.java",
+            "find": "if (monthly.signum() <= 0 || yearly.signum() <= 0) {",
+            "replace": "if (monthly.signum() < 0 || yearly.signum() <= 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlusPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O preço anual negativo é aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/plus/PlusPlan.java",
+            "find": "if (monthly.signum() <= 0 || yearly.signum() <= 0) {",
+            "replace": "if (monthly.signum() <= 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlusPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O anual custa o mensal",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/plus/PlusPlan.java",
+            "find": "return cycle == Cycle.YEARLY ? yearly : monthly;",
+            "replace": "return monthly;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlusPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "A cobrança anual paga um mês no domínio",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/plus/PlusPlan.java",
+            "find": "LocalDate next = cycle == Cycle.YEARLY ? dueDate.plusYears(1) : dueDate.plusMonths(1);",
+            "replace": "LocalDate next = dueDate.plusMonths(1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlusPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "Sem o dia de folga",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/plus/PlusPlan.java",
+            "find": "return next.plusDays(1).atStartOfDay(ZONE).toInstant();",
+            "replace": "return next.atStartOfDay(ZONE).toInstant();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PlusPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "Sem o preço anual, sobe com erro genérico",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/PaymentSettings.java",
+            "find": "if (prices.monthly() == null || prices.yearly() == null) {",
+            "replace": "if (prices.monthly() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PaymentSettingsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "Sem o preço mensal, sobe com erro genérico",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/PaymentSettings.java",
+            "find": "if (prices.monthly() == null || prices.yearly() == null) {",
+            "replace": "if (prices.yearly() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=PaymentSettingsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O checkout sem link",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "link varchar(500) not null,",
+            "replace": "link varchar(500),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O checkout sem cliente",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "client_id uuid not null, -- a conta que vai assinar",
+            "replace": "client_id uuid, -- a conta que vai assinar",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O checkout sem ciclo",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "cycle varchar(10) not null,",
+            "replace": "cycle varchar(10),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O checkout sem valor",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "    value numeric(10, 2) not null,",
+            "replace": "    value numeric(10, 2),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O checkout sem data",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "    created_at timestamptz not null,\n    constraint ck_plus_checkout_cycle",
+            "replace": "    created_at timestamptz,\n    constraint ck_plus_checkout_cycle",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "O checkout com ciclo desconhecido",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "check (cycle in ('MONTHLY', 'YEARLY'))",
+            "replace": "check (true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "O checkout com valor zero",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "check (value > 0)",
+            "replace": "check (value >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "A assinatura sem checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "checkout_id varchar(100) not null references plus_checkout (id),",
+            "replace": "checkout_id varchar(100) references plus_checkout (id),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "A assinatura sem cliente",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "client_id uuid not null, -- a conta que assina, a mesma do checkout",
+            "replace": "client_id uuid, -- a conta que assina, a mesma do checkout",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "A assinatura sem data",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "linked_at timestamptz not null,",
+            "replace": "linked_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "Um checkout gera duas assinaturas",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "constraint uq_plus_subscription_checkout unique (checkout_id)",
+            "replace": "constraint uq_plus_subscription_checkout check (true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "A cobrança sem assinatura",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "subscription_id varchar(100) not null references plus_subscription (id),",
+            "replace": "subscription_id varchar(100) references plus_subscription (id),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "A cobrança sem valor",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "paid_value numeric(10, 2) not null,",
+            "replace": "paid_value numeric(10, 2),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "A cobrança sem vencimento",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "due_date date not null,",
+            "replace": "due_date date,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "A cobrança sem confirmação",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "confirmed_at timestamptz not null,",
+            "replace": "confirmed_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "O Plus sem data de fim",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "paid_until timestamptz not null,",
+            "replace": "paid_until timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "O Plus sem data de atualização",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "    updated_at timestamptz not null\n);",
+            "replace": "    updated_at timestamptz\n);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "A exclusão da conta não apaga o Plus",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "        erasePlus(clientId);\n",
+            "replace": "        // sem apagar o Plus\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "A exclusão cancela no Asaas, mas não apaga as linhas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "        plus.erase(clientId, clock.instant());\n",
+            "replace": "        // sem apagar as linhas\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "A exclusão não cancela a assinatura no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "live.ifPresent(subscription -> gateway.cancel(subscription.id()));",
+            "replace": "// sem cancelar no Asaas",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "A reaplicação não apaga o Plus restaurado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "            plus.erase(accountId, clock.instant());\n",
+            "replace": "            // sem apagar o Plus restaurado\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "A exclusão apaga as cobranças de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where subscription_id in (select id from plus_subscription where client_id = ?)",
+            "replace": "where subscription_id in (select id from plus_subscription where ?::uuid is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "A exclusão apaga as assinaturas de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_subscription where client_id = ?\"",
+            "replace": "\"delete from plus_subscription where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "A exclusão apaga os checkouts de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_checkout where client_id = ?\"",
+            "replace": "\"delete from plus_checkout where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "A exclusão não apaga os checkouts",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_checkout where client_id = ?\"",
+            "replace": "\"delete from plus_checkout where ?::uuid is null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "A exclusão apaga o Plus pago de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from client_plus where client_id = ?\"",
+            "replace": "\"delete from client_plus where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "A exclusão não apaga o Plus pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from client_plus where client_id = ?\"",
+            "replace": "\"delete from client_plus where ?::uuid is null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "O 404 do cancelamento vira erro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/AsaasPaymentGateway.java",
+            "find": "status -> status.value() == 404",
+            "replace": "status -> false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AsaasPaymentGatewayTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "Qualquer erro do cancelamento é engolido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/AsaasPaymentGateway.java",
+            "find": "status -> status.value() == 404",
+            "replace": "status -> status.value() >= 400",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AsaasPaymentGatewayTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M71",
+            "description": "O checkout aberto da conta excluída não é guardado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "                         where c.client_id = ?\n                           and not exists",
+            "replace": "                         where c.client_id = ? and false\n                           and not exists",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M72",
+            "description": "Os checkouts abertos de todos são guardados",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "                         where c.client_id = ?\n                           and not exists",
+            "replace": "                         where ?::uuid is not null\n                           and not exists",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M73",
+            "description": "O checkout que já gerou assinatura também é guardado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "                           and not exists (select 1 from plus_subscription s where s.checkout_id = c.id)\n                        on conflict do nothing",
+            "replace": "                        on conflict do nothing",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M74",
+            "description": "Os checkouts guardados nunca saem",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_deleted_checkout where deleted_at < ?\"",
+            "replace": "\"delete from plus_deleted_checkout where false and deleted_at < ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M75",
+            "description": "Qualquer checkout desconhecido conta como de conta excluída",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"select exists (select 1 from plus_deleted_checkout where checkout_id = ?)\"",
+            "replace": "\"select exists (select 1 from plus_deleted_checkout where ?::text is not null)\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M76",
+            "description": "A assinatura do checkout de conta excluída não é cancelada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "if (plus.isDeletedCheckout(checkoutId.get())) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M77",
+            "description": "A exportação mostra o período pago de outra conta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"select paid_until, updated_at from client_plus where client_id = ?\"",
+            "replace": "\"select paid_until, updated_at from client_plus where ?::uuid is not null order by paid_until desc limit 1\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M78",
+            "description": "A exportação mostra os checkouts de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"select id, cycle, value, created_at from plus_checkout where client_id = ?\"",
+            "replace": "\"select id, cycle, value, created_at from plus_checkout where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M79",
+            "description": "A exportação mostra as assinaturas de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" join plus_checkout c on c.id = s.checkout_id where s.client_id = ?\"",
+            "replace": "\" join plus_checkout c on c.id = s.checkout_id where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M80",
+            "description": "A exportação mostra as cobranças de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\" where s.client_id = ? order by p.confirmed_at, p.payment_id\"",
+            "replace": "\" where ?::uuid is not null order by p.confirmed_at, p.payment_id\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M81",
+            "description": "O checkout guardado sem data",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V14__plus_do_cliente.sql",
+            "find": "    deleted_at timestamptz not null\n",
+            "replace": "    deleted_at timestamptz\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

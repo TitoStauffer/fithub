@@ -72,6 +72,7 @@ class EventContractsTest {
                         "AssinaturaAlterada",
                         "RegistroConferido",
                         "DireitoDoClienteAlterado",
+                        "PlusDoClienteAlterado",
                         "ContaExcluida");
     }
 

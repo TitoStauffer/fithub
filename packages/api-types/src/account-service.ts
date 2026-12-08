@@ -35,6 +35,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/me/plus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O Plus pago da conta: até quando, se renova e os preços */
+        get: operations["getMyPlus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/me/plus/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cria o checkout do Plus, mensal ou anual, no Asaas e devolve o link de pagamento */
+        post: operations["startPlusCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/me/plus/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta tudo o que o FitHub guarda do Plus da conta: o período pago, os checkouts, as assinaturas e as cobranças */
+        get: operations["exportMyPlus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/me/plus/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancela a assinatura do Plus no Asaas; o período pago continua valendo */
+        delete: operations["cancelPlus"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/professionals/me": {
         parameters: {
             query?: never;
@@ -126,6 +194,22 @@ export interface components {
             /** @enum {string} */
             type?: "PERSONAL" | "NUTRITIONIST";
         };
+        ClientPlus: {
+            /** @description Se o Plus pago vale agora. */
+            active?: boolean;
+            /**
+             * Format: date-time
+             * @description Até quando o Plus está pago, em UTC; nulo se a conta nunca pagou. Depois de um estorno, o instante dele.
+             */
+            paidUntil?: string | null;
+            /** @description Os preços do Plus, mensal e anual. */
+            prices?: components["schemas"]["PlusPrice"][];
+            /**
+             * @description O ciclo da assinatura do Asaas que renova o Plus; nulo sem assinatura ou depois de cancelar, quando o Plus vale só até o paidUntil.
+             * @enum {string|null}
+             */
+            renewingCycle?: "MONTHLY" | "YEARLY" | null;
+        };
         PlanChange: {
             /** @description Falso quando a assinatura já pagava o plano pedido: nada mudou. */
             changed?: boolean;
@@ -161,6 +245,86 @@ export interface components {
             /** @enum {string} */
             plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
             /** @description Preço mensal; zero no Início. */
+            price?: number;
+        };
+        PlusCheckout: {
+            /** @description Página de pagamento do Asaas, só com cartão de crédito. */
+            checkoutUrl?: string;
+            /**
+             * @description O ciclo do checkout. Um checkout ainda aberto é reaproveitado com o ciclo dele, mesmo que outro tenha sido pedido.
+             * @enum {string}
+             */
+            cycle?: "MONTHLY" | "YEARLY";
+            /** @description Valor da cobrança do ciclo. */
+            value?: number;
+        };
+        PlusCheckoutRequest: {
+            /**
+             * @description O ciclo da cobrança: MONTHLY ou YEARLY.
+             * @enum {string}
+             */
+            cycle?: "MONTHLY" | "YEARLY";
+        };
+        /** @description Tudo o que o FitHub guarda do Plus da conta (NFR-01, LGPD art. 18). */
+        PlusExport: {
+            /** @description Os checkouts do Asaas criados para a conta. */
+            checkouts?: components["schemas"]["PlusExportCheckout"][];
+            /**
+             * Format: date-time
+             * @description Até quando o Plus está pago, em UTC; nulo se a conta nunca pagou.
+             */
+            paidUntil?: string | null;
+            /** @description As cobranças confirmadas das assinaturas. */
+            payments?: components["schemas"]["PlusExportPayment"][];
+            /** @description As assinaturas do Asaas que os checkouts geraram. */
+            subscriptions?: components["schemas"]["PlusExportSubscription"][];
+            /**
+             * Format: date-time
+             * @description A última mudança do período pago; nula se a conta nunca pagou.
+             */
+            updatedAt?: string | null;
+        };
+        PlusExportCheckout: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** @enum {string} */
+            cycle?: "MONTHLY" | "YEARLY";
+            /** @description Id do checkout no Asaas. */
+            id?: string;
+            value?: number;
+        };
+        PlusExportPayment: {
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @description Id da cobrança no Asaas. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description O estorno ou o chargeback; nulo se não houve.
+             */
+            refundedAt?: string | null;
+            subscriptionId?: string;
+            value?: number;
+        };
+        PlusExportSubscription: {
+            /** @enum {string} */
+            cycle?: "MONTHLY" | "YEARLY";
+            /**
+             * Format: date-time
+             * @description O fim da assinatura; nulo se ela ainda renova.
+             */
+            endedAt?: string | null;
+            /** @description Id da assinatura no Asaas. */
+            id?: string;
+            /** Format: date-time */
+            linkedAt?: string;
+        };
+        PlusPrice: {
+            /** @enum {string} */
+            cycle?: "MONTHLY" | "YEARLY";
+            /** @description Preço da cobrança do ciclo. */
             price?: number;
         };
         /** @description Erro no formato Problem Details (RFC 9457). */
@@ -409,6 +573,189 @@ export interface operations {
             };
             /** @description Profissional não encontrado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyPlus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O estado do Plus pago. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPlus"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startPlusCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlusCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description O checkout, com o link, o ciclo e o valor. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlusCheckout"];
+                };
+            };
+            /** @description Sem ciclo, ou ciclo inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O Plus pago ainda vale, ou já existe assinatura do Plus no Asaas. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportMyPlus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os dados do Plus da conta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlusExport"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelPlus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O estado do Plus depois do cancelamento. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPlus"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Não há assinatura do Plus para cancelar. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

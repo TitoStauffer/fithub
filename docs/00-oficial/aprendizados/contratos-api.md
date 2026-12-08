@@ -146,4 +146,13 @@ tabela que a exclusão apaga, a exportação mostra.
     M14 de `mutations/DEV-0228.json`.
   - **Prevenção:** a regra vale também para coluna nova em tabela que já existe, não só para tabela nova. Antes do PR,
     procurar cada coluna nova com dado do cliente no `ClientExportController`.
+- **Revisão:** Code Review do PR #589, no SHA `e5cc77b` (MEDIUM: CHANGES_REQUESTED) — DEV-0302 (#581) · **PR:** #589
+  - **Impacto:** as quatro tabelas do Plus no account-service guardam o histórico de cobranças e o período pago do
+    cliente, e a rodada anterior já as apagava na exclusão, mas nenhuma exportação as mostrava. O account-service não
+    tinha exportação, porque até então não guardava dado do cliente.
+  - **Correção:** `GET /clients/me/plus/export`, com o período pago, os checkouts, as assinaturas e as cobranças, e o
+    filtro pelo dono de cada consulta provado por mutante. Juntar essa parte ao "Baixar meus dados" do app ficou numa
+    issue própria, pelo limite de 32 arquivos.
+  - **Prevenção:** a regra vale para qualquer serviço que passe a guardar dado do cliente, mesmo um que não tinha
+    exportação. Ao corrigir a exclusão, abrir a exportação no mesmo PR: as duas pontas saem juntas da mesma migration.
 

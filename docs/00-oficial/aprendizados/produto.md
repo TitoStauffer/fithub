@@ -54,3 +54,15 @@ aparecer.
   - **Prevenção:** regra que cria uma exceção procura as promessas absolutas sobre o mesmo dado ("sempre", "nunca",
     "todo o histórico", "qualquer plano") no PRD e nos textos legais antes do PR; cada uma ganha a exceção ou a razão de
     não precisar.
+- **Revisão:** Code Review do PR #589, no SHA `3a07563` (MEDIUM: CHANGES_REQUESTED) — DEV-0302 (#581) · **PR:** #589
+  - **Impacto:** o Plus criou uma assinatura recorrente no Asaas e quatro tabelas com o id do cliente, mas o consumo do
+    `ContaExcluida` no account-service só apagava o login. Quem excluísse a conta com o Plus vivo continuaria cobrado
+    todo mês, sem login para cancelar, e as linhas ficariam para sempre, contra o item 1 do ADR-012.
+  - **Correção:** o `RemoveDeletedLogin` cancela no Asaas a assinatura viva e apaga o Plus do cliente, também quando o
+    login fica e na reaplicação depois de uma restauração; o cancelamento tolera o 404 da reentrega. Testes em
+    `ClientPlusTest` e `AsaasPaymentGatewayTest`, mutantes em `mutations/DEV-0302.json`, ADR-012, ADR-015 e a
+    política de privacidade v4.
+  - **Prevenção:** a regra acima vale também para tabela nova no account-service, e não só nos serviços de dados do
+    cliente. Antes do PR, procurar `client_id` (ou o `sub`) na migration nova e conferir que cada tabela está no item
+    1 do ADR-012 com o consumo do `ContaExcluida` que a apaga. Cobrança recorrente num serviço externo é cancelada
+    lá também.

@@ -1,5 +1,6 @@
 package com.fithub.account.domain.payment;
 
+import com.fithub.account.domain.plus.PlusPlan;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -13,6 +14,11 @@ public interface PaymentGateway {
 
     /** Cria o checkout da assinatura mensal com a primeira cobrança em {@code firstDueDate}. */
     Checkout createCheckout(UUID professionalId, BigDecimal value, LocalDate firstDueDate);
+
+    /**
+     * Cria o checkout do Plus do cliente (DEV-0302), mensal ou anual, com a primeira cobrança em {@code firstDueDate}.
+     */
+    Checkout createPlusCheckout(UUID clientId, PlusPlan.Cycle cycle, BigDecimal value, LocalDate firstDueDate);
 
     /** O checkout que gerou a assinatura do meio de pagamento, quando ela veio de um. */
     Optional<String> checkoutOf(String subscriptionId);

@@ -111,6 +111,33 @@ guarda nenhum deles.
 - **Métricas:** `fithub.professionals.registered` e `converted` (conversão do Início para pago, DEV-0247), e
   `fithub.professionals.paid.last.month` e `retained` (retenção mensal), só agregadas por tipo (DEV-0113).
 
+## Plus do cliente (DEV-0302)
+
+[ADR-015](../../docs/00-oficial/adr/ADR-015-pagamento-asaas.md), item 7. O mesmo checkout hospedado do Asaas, só com
+cartão recorrente, mensal ou anual. Só ids do Asaas, valores e datas ficam no FitHub.
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /clients/me/plus` | conta com o papel `client` | 200 com até quando o Plus está pago (`paidUntil`, nulo se nunca pagou), se vale agora (`active`), o ciclo da assinatura viva (`renewingCycle`, nulo sem ela ou depois de cancelar) e os preços (`prices`) |
+| `POST /clients/me/plus/checkout` | conta com o papel `client` | Corpo `{ "cycle": "MONTHLY" | "YEARLY" }`. 201 com o link, o ciclo e o valor; 400 sem ciclo ou com ciclo inválido; 409 "Plus ativo" com o Plus pago valendo e "Assinatura em andamento" com a assinatura viva. O checkout aberto de até 23 h é reaproveitado com o ciclo dele |
+| `GET /clients/me/plus/export` | conta com o papel `client` | 200 com tudo o que o FitHub guarda do Plus da conta (NFR-01): `paidUntil` e `updatedAt` (nulos se nunca pagou), `checkouts`, `subscriptions` (com o `endedAt`) e `payments` (valor, vencimento, confirmação e `refundedAt`) |
+| `DELETE /clients/me/plus/subscription` | conta com o papel `client` | 200 com o estado do Plus: a assinatura do Asaas é apagada, e o período pago continua; 409 "Sem assinatura" |
+
+- **Primeira cobrança:** vence hoje. Cada cobrança confirmada estende o Plus pago até o vencimento seguinte do ciclo
+  (1 mês ou 1 ano), com 1 dia de folga, nunca para trás, e grava o `PlusDoClienteAlterado`
+  (`account.client-plus-changed.v1`) no outbox.
+- **Webhook:** o mesmo `POST /webhooks/asaas`. A assinatura é do Plus quando o checkout que a gerou é do Plus. O
+  estorno e o chargeback encerram o Plus pago no momento do evento, uma vez só por cobrança, com o evento; o fim da
+  assinatura libera um checkout novo.
+- **Exclusão da conta:** o `ContaExcluida` cancela a assinatura viva no Asaas e apaga checkouts, assinaturas, cobranças
+  e o período pago do cliente, mesmo quando o login fica por ser também de profissional (ADR-012). A reaplicação
+  depois de uma restauração apaga o Plus de novo, sem chamar o Asaas. O id do checkout ainda aberto fica 2 dias em
+  `plus_deleted_checkout`, sem o cliente, e a assinatura que ele gerar depois é cancelada quando chega.
+- **Configuração:**
+  - `fithub.plus.price.monthly` e `yearly` (`FITHUB_PLUS_MONTHLY_PRICE` e `FITHUB_PLUS_YEARLY_PRICE`, padrão
+    R$ 14,90 e R$ 119,90); o serviço não sobe sem os dois, nem com preço que não é positivo;
+  - `fithub.payment.asaas.plus-success-url` e `plus-cancel-url`, a volta para a página /plus da web (DEV-0303).
+
 ## Login de quem excluiu a conta (DEV-0161)
 
 O account-service consome o `ContaExcluida` (`client.account-deleted.v1`, fila `account.client-events`, com

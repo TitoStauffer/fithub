@@ -34,4 +34,21 @@ class PaymentSettingsTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Falta o preço do plano PROFESSIONAL em fithub.plans.");
     }
+
+    // DEV-0302: os preços do Plus saem de fithub.plus.price; sem um deles, o serviço não sobe.
+    @Test
+    void thePlusPricesComeFromTheConfigurationAndBothAreRequired() {
+        var plan = new PaymentSettings()
+                .plusPlan(new PaymentSettings.PlusPrices(new BigDecimal("14.90"), new BigDecimal("119.90")));
+        assertThat(plan.yearly()).isEqualByComparingTo("119.90");
+
+        assertThatThrownBy(() ->
+                        new PaymentSettings().plusPlan(new PaymentSettings.PlusPrices(new BigDecimal("14.90"), null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Faltam os preços do Plus em fithub.plus.price.");
+        assertThatThrownBy(() ->
+                        new PaymentSettings().plusPlan(new PaymentSettings.PlusPrices(null, new BigDecimal("119.90"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Faltam os preços do Plus em fithub.plus.price.");
+    }
 }

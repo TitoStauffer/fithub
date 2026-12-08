@@ -6,9 +6,12 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fithub.account.domain.payment.PaymentGateway;
+import com.fithub.account.domain.plus.PlusPlan;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -29,7 +32,9 @@ class AsaasPaymentGatewayTest {
             "chave-de-teste",
             "token",
             "https://fithub.test/assinatura?retorno=sucesso",
-            "https://fithub.test/assinatura?retorno=cancelado");
+            "https://fithub.test/assinatura?retorno=cancelado",
+            "https://fithub.test/plus?retorno=sucesso",
+            "https://fithub.test/plus?retorno=cancelado");
 
     private MockRestServiceServer server;
     private AsaasPaymentGateway gateway;
@@ -67,6 +72,47 @@ class AsaasPaymentGatewayTest {
         assertThat(checkout)
                 .isEqualTo(new PaymentGateway.Checkout(
                         "chk_1", "https://sandbox.asaas.com/checkoutSession/show?id=chk_1"));
+        server.verify();
+    }
+
+    // O Plus do cliente (DEV-0302): o mesmo checkout só com cartão recorrente, no ciclo escolhido e com a volta para a
+    // página /plus.
+    @Test
+    void thePlusCheckoutUsesTheChosenCycleAndReturnsToThePlusPage() {
+        UUID client = UUID.randomUUID();
+        server.expect(requestTo(BASE + "/checkouts"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.billingTypes", Matchers.contains("CREDIT_CARD")))
+                .andExpect(jsonPath("$.chargeTypes", Matchers.contains("RECURRENT")))
+                .andExpect(jsonPath("$.subscription.cycle").value("YEARLY"))
+                .andExpect(jsonPath("$.subscription.nextDueDate").value("2026-12-08"))
+                .andExpect(jsonPath("$.items[0].value").value(119.9))
+                .andExpect(jsonPath("$.items[0].name").value("FitHub Plus anual"))
+                .andExpect(jsonPath("$.externalReference").value("plus:" + client))
+                .andExpect(jsonPath("$.callback.successUrl").value("https://fithub.test/plus?retorno=sucesso"))
+                .andExpect(jsonPath("$.callback.cancelUrl").value("https://fithub.test/plus?retorno=cancelado"))
+                .andExpect(jsonPath("$.customerData").doesNotExist())
+                .andRespond(withSuccess(
+                        "{\"id\": \"chk_2\", \"link\": \"https://sandbox.asaas.com/checkoutSession/show?id=chk_2\"}",
+                        MediaType.APPLICATION_JSON));
+
+        PaymentGateway.Checkout checkout = gateway.createPlusCheckout(
+                client, PlusPlan.Cycle.YEARLY, new BigDecimal("119.90"), LocalDate.of(2026, 12, 8));
+
+        assertThat(checkout.id()).isEqualTo("chk_2");
+        server.verify();
+    }
+
+    @Test
+    void theMonthlyPlusCheckoutIsMonthly() {
+        server.expect(requestTo(BASE + "/checkouts"))
+                .andExpect(jsonPath("$.subscription.cycle").value("MONTHLY"))
+                .andExpect(jsonPath("$.items[0].name").value("FitHub Plus mensal"))
+                .andRespond(withSuccess("{\"id\": \"chk_3\", \"link\": \"https://x\"}", MediaType.APPLICATION_JSON));
+
+        gateway.createPlusCheckout(
+                UUID.randomUUID(), PlusPlan.Cycle.MONTHLY, new BigDecimal("14.90"), LocalDate.of(2026, 12, 8));
+
         server.verify();
     }
 
@@ -117,6 +163,22 @@ class AsaasPaymentGatewayTest {
                 .andRespond(withSuccess("{\"deleted\": true, \"id\": \"sub_1\"}", MediaType.APPLICATION_JSON));
 
         gateway.cancel("sub_1");
+
+        server.verify();
+    }
+
+    @Test
+    void cancellingASubscriptionTheAsaasNoLongerHasIsNotAnErrorButAFailureIs() {
+        // A reentrega do ContaExcluida cancela de novo a assinatura que o Asaas já apagou.
+        server.expect(requestTo(BASE + "/subscriptions/sub_1"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withResourceNotFound());
+        server.expect(requestTo(BASE + "/subscriptions/sub_2"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withServerError());
+
+        gateway.cancel("sub_1");
+        assertThatThrownBy(() -> gateway.cancel("sub_2")).isInstanceOf(RuntimeException.class);
 
         server.verify();
     }
