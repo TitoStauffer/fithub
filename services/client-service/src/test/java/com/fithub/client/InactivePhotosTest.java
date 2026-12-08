@@ -736,6 +736,11 @@ class InactivePhotosTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.inactivePhotosNotices[0].eraseOn").value(ERASE_ON.toString()))
                 .andExpect(jsonPath("$.inactivePhotosNotices[0].sentAt").value(NOTICE_AT))
                 .andExpect(jsonPath("$.hasMealPhotos").value(true));
+        // Sem estado recebido do nutrition, a chave não vem (nem como nulo).
+        String unknown = client("Lia", LAST_ACCESS);
+        mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + unknown))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("hasMealPhotos"))));
 
         mvc.perform(delete("/clients/me").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().is2xxSuccessful());
