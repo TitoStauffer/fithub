@@ -128,6 +128,9 @@ cartão recorrente, mensal ou anual. Só ids do Asaas, valores e datas ficam no 
 - **Webhook:** o mesmo `POST /webhooks/asaas`. A assinatura é do Plus quando o checkout que a gerou é do Plus. O
   estorno e o chargeback encerram o Plus pago no momento do evento, uma vez só por cobrança, com o evento; o fim da
   assinatura libera um checkout novo.
+- **Exclusão da conta:** o `ContaExcluida` cancela a assinatura viva no Asaas e apaga checkouts, assinaturas, cobranças
+  e o período pago do cliente, mesmo quando o login fica por ser também de profissional (ADR-012). A reaplicação
+  depois de uma restauração apaga o Plus de novo, sem chamar o Asaas.
 - **Configuração:**
   - `fithub.plus.price.monthly` e `yearly` (`FITHUB_PLUS_MONTHLY_PRICE` e `FITHUB_PLUS_YEARLY_PRICE`, padrão
     R$ 14,90 e R$ 119,90); o serviço não sobe sem os dois, nem com preço que não é positivo;

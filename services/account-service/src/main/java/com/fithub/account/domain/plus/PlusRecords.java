@@ -58,4 +58,9 @@ public interface PlusRecords {
 
     /** A assinatura do Asaas e o ciclo dela, o do checkout que a gerou. */
     record Subscription(String id, UUID clientId, PlusPlan.Cycle cycle) {}
+
+    /**
+     * Apaga todo o Plus do cliente: checkouts, assinaturas, cobranças e o período pago (exclusão da conta, ADR-012).
+     */
+    void erase(UUID clientId);
 }

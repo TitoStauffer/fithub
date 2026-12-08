@@ -6,6 +6,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fithub.account.domain.payment.PaymentGateway;
@@ -161,6 +163,22 @@ class AsaasPaymentGatewayTest {
                 .andRespond(withSuccess("{\"deleted\": true, \"id\": \"sub_1\"}", MediaType.APPLICATION_JSON));
 
         gateway.cancel("sub_1");
+
+        server.verify();
+    }
+
+    @Test
+    void cancellingASubscriptionTheAsaasNoLongerHasIsNotAnErrorButAFailureIs() {
+        // A reentrega do ContaExcluida cancela de novo a assinatura que o Asaas já apagou.
+        server.expect(requestTo(BASE + "/subscriptions/sub_1"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withResourceNotFound());
+        server.expect(requestTo(BASE + "/subscriptions/sub_2"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withServerError());
+
+        gateway.cancel("sub_1");
+        assertThatThrownBy(() -> gateway.cancel("sub_2")).isInstanceOf(RuntimeException.class);
 
         server.verify();
     }

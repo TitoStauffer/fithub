@@ -5,20 +5,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.account.application.RemoveDeletedLogin;
+import com.fithub.account.domain.login.LoginAccounts;
 import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,8 +36,14 @@ import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -44,7 +56,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * checkout mensal ou anual com o preço da configuração, o webhook que estende e encerra o Plus pago, o cancelamento que
  * mantém o período e o {@code PlusDoClienteAlterado} no outbox.
  */
-@Import(SubscriptionPaymentTest.Fakes.class)
+@Import({SubscriptionPaymentTest.Fakes.class, ClientPlusTest.DeletionFakes.class})
 @TestPropertySource(
         properties = {
             "fithub.professional.role-retry.enabled=false",
@@ -62,6 +74,24 @@ class ClientPlusTest extends ServiceIntegrationTest {
 
     @Autowired
     SubscriptionPaymentTest.FakeAsaas asaas;
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    RemoveDeletedLogin removeDeletedLogin;
+
+    /** O Keycloak da exclusão da conta é um falso que registra os logins apagados. */
+    @TestConfiguration
+    static class DeletionFakes {
+
+        @Bean
+        @Primary
+        LoginAccounts fakeLogins() {
+            List<UUID> deleted = Collections.synchronizedList(new ArrayList<>());
+            return deleted::add;
+        }
+    }
 
     @BeforeEach
     void reset() {
@@ -96,6 +126,12 @@ class ClientPlusTest extends ServiceIntegrationTest {
                         .content("{\"cycle\": \"MONTHLY\"}"))
                 .andExpect(status().isForbidden());
         assertThat(asaas.plusCheckouts).isEmpty();
+        // O 403 do contrato: Problem Details, como o resto da API.
+        mvc.perform(delete("/clients/me/plus/subscription")
+                        .header("Authorization", "Bearer conta-sem-papel-" + UUID.randomUUID()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        assertThat(asaas.cancels).isEmpty();
     }
 
     // --- Checkout ---
@@ -504,7 +540,122 @@ class ClientPlusTest extends ServiceIntegrationTest {
         assertThatThrownBy(write::run).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // --- Exclusão da conta (ADR-012) ---
+
+    @Test
+    void deletingTheAccountCancelsThePlusInTheAsaasAndErasesItsRowsOnlyForThatClient() throws Exception {
+        String owner = UUID.randomUUID().toString();
+        String other = UUID.randomUUID().toString();
+        LocalDate due = LocalDate.now(ZONE);
+        String ownerSubscription = paid(owner, "MONTHLY", due);
+        // Uma cobrança estornada e um checkout antigo também saem.
+        String refunded = "pay_" + UUID.randomUUID();
+        webhook(paymentEvent("PAYMENT_CONFIRMED", refunded, ownerSubscription, due.plusMonths(1)))
+                .andExpect(status().isOk());
+        webhook(paymentEvent("PAYMENT_REFUNDED", refunded, ownerSubscription, due.plusMonths(1)))
+                .andExpect(status().isOk());
+        String otherSubscription = paid(other, "YEARLY", due);
+        Instant otherPaid = paidUntil(other);
+
+        String eventId = UUID.randomUUID().toString();
+        publishAccountDeleted(eventId, owner);
+        awaitProcessed(eventId);
+
+        assertThat(asaas.cancels).containsExactly(ownerSubscription);
+        assertThat(plusRows(owner)).containsOnly(0);
+        plus(owner)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paidUntil").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.active").value(false))
+                .andExpect(jsonPath("$.renewingCycle").value(Matchers.nullValue()));
+
+        // O Plus de outra conta continua inteiro.
+        assertThat(plusRows(other)).doesNotContain(0);
+        assertThat(paidUntil(other)).isEqualTo(otherPaid);
+        assertThat(asaas.cancels).doesNotContain(otherSubscription);
+    }
+
+    @Test
+    void deletingAnAccountWithoutALiveSubscriptionCancelsNothingInTheAsaas() throws Exception {
+        String client = UUID.randomUUID().toString();
+        paid(client, "MONTHLY", LocalDate.now(ZONE));
+        cancel(client).andExpect(status().isOk());
+        asaas.cancels.clear();
+
+        String eventId = UUID.randomUUID().toString();
+        publishAccountDeleted(eventId, client);
+        awaitProcessed(eventId);
+
+        assertThat(asaas.cancels).isEmpty();
+        assertThat(plusRows(client)).containsOnly(0);
+    }
+
+    @Test
+    void aRestoredBackupHasThePlusOfTheDeletedAccountErasedAgainWithoutCancellingTwice() throws Exception {
+        String client = UUID.randomUUID().toString();
+        paid(client, "MONTHLY", LocalDate.now(ZONE));
+        String eventId = UUID.randomUUID().toString();
+        publishAccountDeleted(eventId, client);
+        awaitProcessed(eventId);
+        assertThat(asaas.cancels).hasSize(1);
+
+        // O backup traz de volta as linhas do Plus, mas não a assinatura, que o Asaas já apagou.
+        paid(client, "MONTHLY", LocalDate.now(ZONE));
+        assertThat(plusRows(client)).doesNotContain(0);
+        jdbc.sql("insert into restore_pending (restored_at) values (now())").update();
+
+        removeDeletedLogin.reapplyDeletions();
+
+        assertThat(plusRows(client)).containsOnly(0);
+        assertThat(asaas.cancels).hasSize(1);
+    }
+
     // --- Apoio ---
+
+    private void publishAccountDeleted(String eventId, String client) {
+        MessageProperties properties = new MessageProperties();
+        properties.setMessageId(eventId);
+        properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        String payload = """
+                {"clientId": "%s", "occurredAt": "%s"}
+                """.formatted(client, Instant.now().truncatedTo(ChronoUnit.MILLIS));
+        rabbit.send(
+                "fithub.client",
+                "client.account-deleted.v1",
+                new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
+    }
+
+    private void awaitProcessed(String eventId) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        while (System.nanoTime() < deadline) {
+            Integer count = jdbc.sql("select count(*) from fithub_processed_event where event_id = cast(? as uuid)")
+                    .param(eventId)
+                    .query(Integer.class)
+                    .single();
+            if (count > 0) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("O ContaExcluida não foi processado");
+    }
+
+    /** Quantas linhas do cliente há em cada tabela do Plus: checkouts, assinaturas, cobranças e o período pago. */
+    private List<Integer> plusRows(String client) {
+        UUID id = UUID.fromString(client);
+        return List.of(
+                count("select count(*) from plus_checkout where client_id = ?", id),
+                count("select count(*) from plus_subscription where client_id = ?", id),
+                count(
+                        "select count(*) from plus_payment p join plus_subscription s on s.id = p.subscription_id"
+                                + " where s.client_id = ?",
+                        id),
+                count("select count(*) from client_plus where client_id = ?", id));
+    }
+
+    private int count(String sql, UUID client) {
+        return jdbc.sql(sql).param(client).query(Integer.class).single();
+    }
 
     private ResultActions plus(String client) throws Exception {
         return mvc.perform(get("/clients/me/plus").header("Authorization", "Bearer conta-" + client));

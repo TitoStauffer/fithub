@@ -2,19 +2,27 @@ package com.fithub.account.application;
 
 import com.fithub.account.domain.login.DeletedLogins;
 import com.fithub.account.domain.login.LoginAccounts;
+import com.fithub.account.domain.payment.PaymentGateway;
+import com.fithub.account.domain.plus.PlusRecords;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * O cliente excluiu a conta (DEV-0161, {@code ContaExcluida}, ADR-012): o login sai do Keycloak e o id entra na lista
  * de logins apagados (DEV-0173). Se a mesma conta também é de profissional, o login fica, porque o lado profissional
  * continua (a exclusão pelo profissional está fora do MVP), e o id não entra na lista. O papel {@code client} vem do
  * papel padrão do realm e fica com ela.
+ *
+ * <p>O Plus do cliente (DEV-0302) sai sempre, mesmo quando o login fica: a assinatura viva é cancelada no Asaas, para
+ * o cartão não ser cobrado de quem não tem mais conta, e checkouts, assinaturas, cobranças e o período pago são
+ * apagados (ADR-012, item 1). A reaplicação depois de uma restauração apaga de novo o Plus de quem está na lista.
  */
 @Service
 public class RemoveDeletedLogin {
@@ -25,24 +33,47 @@ public class RemoveDeletedLogin {
     private final ProfessionalRepository professionals;
     private final LoginAccounts logins;
     private final DeletedLogins deletedLogins;
+    private final PlusRecords plus;
+    private final PaymentGateway gateway;
     private final Clock clock;
 
     public RemoveDeletedLogin(
-            ProfessionalRepository professionals, LoginAccounts logins, DeletedLogins deletedLogins, Clock clock) {
+            ProfessionalRepository professionals,
+            LoginAccounts logins,
+            DeletedLogins deletedLogins,
+            PlusRecords plus,
+            PaymentGateway gateway,
+            Clock clock) {
         this.professionals = professionals;
         this.logins = logins;
         this.deletedLogins = deletedLogins;
+        this.plus = plus;
+        this.gateway = gateway;
         this.clock = clock;
     }
 
     /** Devolve se o login foi apagado ({@code false} quando a conta também é de profissional). */
+    @Transactional
     public boolean accountDeleted(UUID clientId, Instant occurredAt) {
+        erasePlus(clientId);
         if (professionals.findByAccountId(clientId.toString()).isPresent()) {
             return false;
         }
         logins.delete(clientId);
         deletedLogins.record(clientId, occurredAt);
         return true;
+    }
+
+    /**
+     * Cancela no Asaas a assinatura viva do Plus e apaga o Plus do cliente. O Asaas é chamado por último: se ele falhar,
+     * nada é apagado e o evento volta para a fila; se o resto falhar depois dele, a reentrega cancela de novo, e o
+     * Asaas responde que a assinatura não existe mais.
+     */
+    private void erasePlus(UUID clientId) {
+        plus.lock(clientId);
+        Optional<PlusRecords.Subscription> live = plus.liveSubscription(clientId);
+        plus.erase(clientId);
+        live.ifPresent(subscription -> gateway.cancel(subscription.id()));
     }
 
     /**
@@ -55,6 +86,8 @@ public class RemoveDeletedLogin {
         }
         List<UUID> accountIds = deletedLogins.accountIds();
         for (UUID accountId : accountIds) {
+            // A assinatura do Asaas já foi cancelada na exclusão; o backup só trouxe de volta as linhas.
+            plus.erase(accountId);
             logins.delete(accountId);
         }
         // Só no fim: se o Keycloak falhar no meio, o marcador fica e a reaplicação roda de novo no próximo ciclo.

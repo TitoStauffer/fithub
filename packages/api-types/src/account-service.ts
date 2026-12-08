@@ -536,6 +536,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     startPlusCheckout: {
@@ -578,6 +587,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description O Plus pago ainda vale, ou já existe assinatura do Plus no Asaas. */
             409: {
                 headers: {
@@ -609,6 +627,15 @@ export interface operations {
             };
             /** @description Sem token válido. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

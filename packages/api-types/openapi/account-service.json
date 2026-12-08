@@ -558,6 +558,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
           }
         },
         "summary" : "O Plus pago da conta: até quando, se renova e os preços",
@@ -607,6 +617,16 @@
             },
             "description" : "Sem token válido."
           },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          },
           "409" : {
             "content" : {
               "application/problem+json" : {
@@ -645,6 +665,16 @@
               }
             },
             "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
           },
           "409" : {
             "content" : {

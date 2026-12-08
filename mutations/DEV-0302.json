@@ -1160,6 +1160,246 @@
                 "-Dtest=ClientPlusTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M59",
+            "description": "A exclusão da conta não apaga o Plus",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "        erasePlus(clientId);\n",
+            "replace": "        // sem apagar o Plus\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "A exclusão cancela no Asaas, mas não apaga as linhas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "        plus.erase(clientId);\n",
+            "replace": "        // sem apagar as linhas\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "A exclusão não cancela a assinatura no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "live.ifPresent(subscription -> gateway.cancel(subscription.id()));",
+            "replace": "// sem cancelar no Asaas",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "A reaplicação não apaga o Plus restaurado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "            plus.erase(accountId);\n",
+            "replace": "            // sem apagar o Plus restaurado\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "A exclusão apaga as cobranças de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "where subscription_id in (select id from plus_subscription where client_id = ?)",
+            "replace": "where subscription_id in (select id from plus_subscription where ?::uuid is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "A exclusão apaga as assinaturas de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_subscription where client_id = ?\"",
+            "replace": "\"delete from plus_subscription where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "A exclusão apaga os checkouts de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_checkout where client_id = ?\"",
+            "replace": "\"delete from plus_checkout where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "A exclusão não apaga os checkouts",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from plus_checkout where client_id = ?\"",
+            "replace": "\"delete from plus_checkout where ?::uuid is null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "A exclusão apaga o Plus pago de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from client_plus where client_id = ?\"",
+            "replace": "\"delete from client_plus where ?::uuid is not null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "A exclusão não apaga o Plus pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlusRecords.java",
+            "find": "\"delete from client_plus where client_id = ?\"",
+            "replace": "\"delete from client_plus where ?::uuid is null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "O 404 do cancelamento vira erro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/AsaasPaymentGateway.java",
+            "find": "status -> status.value() == 404",
+            "replace": "status -> false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AsaasPaymentGatewayTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "Qualquer erro do cancelamento é engolido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/payment/AsaasPaymentGateway.java",
+            "find": "status -> status.value() == 404",
+            "replace": "status -> status.value() >= 400",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AsaasPaymentGatewayTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

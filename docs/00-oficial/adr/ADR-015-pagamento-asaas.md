@@ -108,6 +108,9 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      reaproveitado com o ciclo dele. Cancelar apaga a assinatura no Asaas e mantém o período pago.
    - O vínculo com um profissional não impede a assinatura (decisão do Tito em 07/12/2026): a página avisa, e o
      cliente cancela se quiser.
+   - A exclusão da conta (`ContaExcluida`) cancela a assinatura viva no Asaas e apaga o Plus do cliente (ADR-012,
+     item 1). O cancelamento de uma assinatura que o Asaas já não tem (404) conta como feito, para a reentrega do
+     evento não travar a fila.
 
 ## Alternativas consideradas
 

@@ -28,6 +28,11 @@ DEV-0105), e cada serviço trata o que tem.
      restrições de mobilidade e as projeções do cliente e dos vínculos;
    - **nutrition-service:** registros de refeição, trocas, desvios e fotos do prato (inclusive os objetos no bucket),
      restrições alimentares e as projeções do cliente e dos vínculos;
+   - **account-service:** o Plus do cliente (DEV-0302): a assinatura viva é cancelada no Asaas, para o cartão não ser
+     cobrado de quem não tem mais conta, e checkouts, assinaturas, cobranças e o período pago são apagados. Vale também
+     quando a conta é de profissional e o login fica, porque o Plus é do lado cliente. O registro financeiro da
+     cobrança fica no Asaas, que é o meio de pagamento, e não no FitHub. A reaplicação depois de uma restauração
+     (item 4) apaga de novo o Plus de quem está na lista, sem chamar o Asaas;
    - **Keycloak:** a conta (login).
 2. **As prescrições ficam com quem as criou** (BR-05):
    - fichas e planos alimentares, com todas as versões, continuam com o profissional;

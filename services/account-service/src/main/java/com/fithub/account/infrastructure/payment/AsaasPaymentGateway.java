@@ -154,6 +154,12 @@ class AsaasPaymentGateway implements PaymentGateway {
     public void cancel(String subscriptionId) {
         // O DELETE do Asaas remove a assinatura e as cobranças pendentes dela; o webhook SUBSCRIPTION_DELETED vem
         // depois.
-        http.delete().uri("/subscriptions/{id}", subscriptionId).retrieve().toBodilessEntity();
+        // A assinatura que o Asaas não acha já foi apagada: repetir o cancelamento (reentrega do ContaExcluida) é
+        // seguro.
+        http.delete()
+                .uri("/subscriptions/{id}", subscriptionId)
+                .retrieve()
+                .onStatus(status -> status.value() == 404, (request, response) -> {})
+                .toBodilessEntity();
     }
 }

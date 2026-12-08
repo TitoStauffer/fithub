@@ -166,6 +166,22 @@ class JdbcPlusRecords implements PlusRecords {
     }
 
     @Override
+    public void erase(UUID clientId) {
+        // Das folhas para a raiz, por causa das chaves estrangeiras.
+        jdbc.sql(
+                        "delete from plus_payment where subscription_id in (select id from plus_subscription where client_id = ?)")
+                .param(clientId)
+                .update();
+        jdbc.sql("delete from plus_subscription where client_id = ?")
+                .param(clientId)
+                .update();
+        jdbc.sql("delete from plus_checkout where client_id = ?")
+                .param(clientId)
+                .update();
+        jdbc.sql("delete from client_plus where client_id = ?").param(clientId).update();
+    }
+
+    @Override
     public Optional<Instant> endPaidAt(UUID clientId, Instant at) {
         return jdbc.sql("""
                         update client_plus set paid_until = ?, updated_at = ?
