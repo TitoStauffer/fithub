@@ -138,19 +138,12 @@ public class LogMeals {
                 .filter(found -> found.clientId().equals(clientId))
                 .orElseThrow(MealLogNotFoundException::new);
         log.requireCorrectableOn(today());
-        if (log.photo() == null) {
-            logs.delete(log.id());
-            return;
+        // O registro sai sob a trava das fotos do prato do cliente, e quem diz se havia foto é a própria exclusão: uma
+        // foto confirmada entre a leitura e a exclusão conta (DEV-0312). Só a saída com foto muda o estado do cliente.
+        boolean hadPhoto = photos.changing(log.clientId(), () -> logs.delete(log.id()), Boolean::booleanValue);
+        if (hadPhoto) {
+            photos.deleteFilesOf(log);
         }
-        // O registro sai com a foto: o estado das fotos do prato do cliente muda (DEV-0312).
-        photos.changing(
-                log.clientId(),
-                () -> {
-                    logs.delete(log.id());
-                    return true;
-                },
-                Boolean::booleanValue);
-        photos.deleteFilesOf(log);
     }
 
     private LocalDate today() {

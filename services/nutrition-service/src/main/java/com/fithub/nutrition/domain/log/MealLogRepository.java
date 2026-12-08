@@ -44,5 +44,6 @@ public interface MealLogRepository {
     /** Os registros do paciente no período, nos planos da nutricionista (DEV-0276), por dia e pela ordem das refeições. */
     List<MealLog> findByClientInPeriod(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to);
 
-    void delete(UUID id);
+    /** Apaga o registro e diz se ele tinha foto do prato ao sair (DEV-0312); falso se ele não existia. */
+    boolean delete(UUID id);
 }

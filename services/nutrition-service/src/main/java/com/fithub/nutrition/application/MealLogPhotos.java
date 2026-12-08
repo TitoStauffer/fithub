@@ -116,13 +116,19 @@ public class MealLogPhotos {
      */
     public <T> T changing(UUID clientId, Supplier<T> write, Predicate<T> changedPhotos) {
         return transaction.execute(status -> {
-            logs.lockPhotosOf(clientId);
+            Instant at = lockedAt(clientId);
             T result = write.get();
             if (changedPhotos.test(result)) {
-                events.changed(clientId, logs.hasPhotos(clientId), clock.instant());
+                events.changed(clientId, logs.hasPhotos(clientId), at);
             }
             return result;
         });
+    }
+
+    /** Pega a trava das fotos do prato do cliente e só depois lê o relógio. */
+    private Instant lockedAt(UUID clientId) {
+        logs.lockPhotosOf(clientId);
+        return clock.instant();
     }
 
     private void changing(UUID clientId, Supplier<Boolean> write) {

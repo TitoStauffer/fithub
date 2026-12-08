@@ -203,8 +203,12 @@ class JdbcMealLogRepository implements MealLogRepository {
     }
 
     @Override
-    public void delete(UUID id) {
-        jdbc.sql("delete from meal_log where id = :id").param("id", id).update();
+    public boolean delete(UUID id) {
+        return jdbc.sql("delete from meal_log where id = :id returning photo_key is not null")
+                .param("id", id)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
     }
 
     /** Os registros com as alternativas usadas e as porções, numa consulta de cada. */

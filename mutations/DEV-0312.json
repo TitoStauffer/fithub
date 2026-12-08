@@ -26,8 +26,8 @@
             "description": "O evento não relê o estado das fotos do cliente",
             "area": "java",
             "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/MealLogPhotos.java",
-            "find": "events.changed(clientId, logs.hasPhotos(clientId), clock.instant());",
-            "replace": "events.changed(clientId, true, clock.instant());",
+            "find": "events.changed(clientId, logs.hasPhotos(clientId), at);",
+            "replace": "events.changed(clientId, true, at);",
             "command": [
                 "mvn",
                 "-B",
@@ -43,11 +43,11 @@
         },
         {
             "id": "M3",
-            "description": "Apagar o registro com foto não grava o evento",
+            "description": "Apagar o registro com foto não publica",
             "area": "java",
             "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
-            "find": "if (log.photo() == null) {",
-            "replace": "if (true) {",
+            "find": "boolean hadPhoto = photos.changing(log.clientId(), () -> logs.delete(log.id()), Boolean::booleanValue);",
+            "replace": "boolean hadPhoto = photos.changing(log.clientId(), () -> logs.delete(log.id()), changed -> false);",
             "command": [
                 "mvn",
                 "-B",
@@ -63,11 +63,11 @@
         },
         {
             "id": "M4",
-            "description": "Apagar o registro sem foto grava o evento",
+            "description": "Apagar o registro sem foto publica",
             "area": "java",
-            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
-            "find": "if (log.photo() == null) {",
-            "replace": "if (false) {",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcMealLogRepository.java",
+            "find": "delete from meal_log where id = :id returning photo_key is not null",
+            "replace": "delete from meal_log where id = :id returning true",
             "command": [
                 "mvn",
                 "-B",
@@ -138,6 +138,46 @@
                 "-am",
                 "test",
                 "-Dtest=MealLogPhotoApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A mudança das fotos não pega a trava do cliente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/MealLogPhotos.java",
+            "find": "logs.lockPhotosOf(clientId);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogPhotosOrderTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O instante do evento é lido antes da trava",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/MealLogPhotos.java",
+            "find": "logs.lockPhotosOf(clientId);",
+            "replace": "Instant early = clock.instant(); logs.lockPhotosOf(clientId); if (early != null) { return early; }",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogPhotosOrderTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         }
