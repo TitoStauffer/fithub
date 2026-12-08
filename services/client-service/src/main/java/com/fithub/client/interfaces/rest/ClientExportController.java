@@ -155,7 +155,12 @@ class ClientExportController {
             @Schema(
                     description =
                             "Todas as leituras de dados sensíveis pelos profissionais (saúde, avaliações e fotos).")
-            List<AccessExport> accessLog) {
+            List<AccessExport> accessLog,
+
+            @Schema(
+                    description = "Até quando vale o Plus pago, como o client-service o recebeu do account-service"
+                            + " (DEV-0305); ausente se o cliente nunca assinou.")
+            Instant paidPlusUntil) {
 
         static ExportResponse of(ExportClientData.Export export) {
             return new ExportResponse(
@@ -179,7 +184,8 @@ class ClientExportController {
                             .toList(),
                     export.links().stream().map(LinkExport::of).toList(),
                     export.healthReads().stream().map(HealthReadExport::of).toList(),
-                    export.accessLog().stream().map(AccessExport::of).toList());
+                    export.accessLog().stream().map(AccessExport::of).toList(),
+                    export.paidPlusUntil().orElse(null));
         }
     }
 

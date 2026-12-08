@@ -30,7 +30,8 @@ public class ClientEntitlements {
     // 2: o training passou a consumir o direito (DEV-0234).
     // 3: o nutrition passou a consumir o direito (DEV-0292).
     // 4: o evento passou a levar o plusUntil dos 30 dias depois do fim do vínculo (DEV-0236).
-    public static final int PUBLICATION_VERSION = 4;
+    // 5: o direito passou a considerar o Plus pago (DEV-0305).
+    public static final int PUBLICATION_VERSION = 5;
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Logger log = LoggerFactory.getLogger(ClientEntitlements.class);

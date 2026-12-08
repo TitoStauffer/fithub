@@ -33,8 +33,9 @@ class ClientEntitlementController {
             ClientEntitlement.Plan plan,
 
             @Schema(
-                    description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional) ou AFTER_LINK (os 30"
-                            + " dias de Plus depois do fim do vínculo, DEV-0236); ausente no grátis.")
+                    description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30"
+                            + " dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente,"
+                            + " DEV-0305; vale o que termina mais tarde); ausente no grátis.")
             @JsonInclude(JsonInclude.Include.NON_NULL)
             ClientEntitlement.Reason reason,
 
@@ -44,8 +45,8 @@ class ClientEntitlementController {
             LocalDate linkedUntil,
 
             @Schema(
-                    description = "Até quando vale o Plus fora do vínculo (os 30 dias depois do fim do vínculo), em"
-                            + " UTC; ausente sem nenhum vínculo.")
+                    description = "Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30"
+                            + " dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.")
             @JsonInclude(JsonInclude.Include.NON_NULL)
             Instant plusUntil) {}
 

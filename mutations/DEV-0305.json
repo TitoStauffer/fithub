@@ -1,0 +1,485 @@
+{
+    "issue": "DEV-0305",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Só com o Plus pago, o plusUntil some",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (afterLinkUntil == null) return paidUntil;",
+            "replace": "if (afterLinkUntil == null) return null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com os dois Plus, o plusUntil ignora o pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "return paidUntil.isAfter(afterLinkUntil) ? paidUntil : afterLinkUntil;",
+            "replace": "return afterLinkUntil;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O Plus pago vencido ainda vale",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "boolean paid = paidUntil != null && now.isBefore(paidUntil);",
+            "replace": "boolean paid = paidUntil != null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O pago vale mesmo terminando antes dos 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (paid && (!afterLink || !paidUntil.isBefore(afterLinkUntil))) {",
+            "replace": "if (paid) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Com os 30 dias valendo, o pago nunca é o motivo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (paid && (!afterLink || !paidUntil.isBefore(afterLinkUntil))) {",
+            "replace": "if (paid && !afterLink) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "No empate, o motivo vira os 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (paid && (!afterLink || !paidUntil.isBefore(afterLinkUntil))) {",
+            "replace": "if (paid && (!afterLink || paidUntil.isAfter(afterLinkUntil))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O evento da conta excluída recria o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId and deleted_at >= :occurredAt and false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O evento atrasado sobrescreve o mais novo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_paid_plus.occurred_at <= excluded.occurred_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O evento com o mesmo instante é ignorado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_paid_plus.occurred_at <= excluded.occurred_at",
+            "replace": "where client_paid_plus.occurred_at < excluded.occurred_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O evento ignorado conta como gravado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "                > 0;",
+            "replace": "                >= 0;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O evento ignorado republica o direito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/RecordPaidPlus.java",
+            "find": "if (!paidPlus.apply(clientId, paidUntil, occurredAt)) {",
+            "replace": "if (!paidPlus.apply(clientId, paidUntil, occurredAt) && false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O Plus pago não republica o direito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/RecordPaidPlus.java",
+            "find": "events.changed(links.entitlementOf(clientId, LocalDate.ofInstant(now, ZONE)), now);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O direito ignora o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil, paidUntil);",
+            "replace": "return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil, null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A republicação esquece quem só tem o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "select client_id from client_paid_plus\n",
+            "replace": "select client_id from client_paid_plus where false\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A exclusão da conta deixa o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "jdbc.sql(\"delete from client_paid_plus where client_id = :clientId\")",
+            "replace": "jdbc.sql(\"delete from client_paid_plus where client_id = :clientId and false\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A exportação esquece o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ExportClientData.java",
+            "find": "paidPlus.paidUntilOf(clientId));",
+            "replace": "Optional.empty());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O evento sem clientId chega ao caso de uso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ClientPlusChangedListener.java",
+            "find": "if (event.clientId() == null || event.paidUntil() == null || event.occurredAt() == null) {",
+            "replace": "if (event.paidUntil() == null || event.occurredAt() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O evento sem paidUntil chega ao caso de uso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ClientPlusChangedListener.java",
+            "find": "if (event.clientId() == null || event.paidUntil() == null || event.occurredAt() == null) {",
+            "replace": "if (event.clientId() == null || event.occurredAt() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O evento sem occurredAt chega ao caso de uso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ClientPlusChangedListener.java",
+            "find": "if (event.clientId() == null || event.paidUntil() == null || event.occurredAt() == null) {",
+            "replace": "if (event.clientId() == null || event.paidUntil() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A tabela aceita Plus pago sem a data",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V25__plus_pago_do_cliente.sql",
+            "find": "    paid_until timestamptz not null,",
+            "replace": "    paid_until timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A tabela aceita Plus pago sem o instante do evento",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V25__plus_pago_do_cliente.sql",
+            "find": "    occurred_at timestamptz not null",
+            "replace": "    occurred_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A tabela aceita duas linhas do mesmo cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V25__plus_pago_do_cliente.sql",
+            "find": "    client_id uuid primary key,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O evento posterior à exclusão é descartado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O evento do instante da exclusão recria o Plus pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPaidPlusRecords.java",
+            "find": "where client_id = :clientId and deleted_at >= :occurredAt)",
+            "replace": "where client_id = :clientId and deleted_at > :occurredAt)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPaidPlusConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

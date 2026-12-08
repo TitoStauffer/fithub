@@ -121,6 +121,17 @@ do mesmo relógio (o do produtor dos eventos), e o teste cobre o evento posterio
   - **Correção:** só os convites com `created_at <= deleted_at`, os dois do relógio do client-service.
   - **Prevenção:** a regra vale para qualquer lista de bloqueio, não só para eventos: o que a lista apaga ou descarta é
     comparado com o instante da entrada. Teste do convite posterior e mutante M6 de `mutations/DEV-0174.json`.
+- **Revisão:** Code Review do PR #592, no SHA `813b5c9` (MEDIUM) — DEV-0305 (#588) · **PR:** #592
+  - **Impacto:** o `PlusDoClienteAlterado` de quem excluiu o lado cliente e assinou o Plus de novo nos 30 dias da lista
+    seria descartado e marcado como processado: o cliente pagaria e ficaria no grátis no client-service, no training
+    e no nutrition.
+  - **Correção:** o upsert do `JdbcPaidPlusRecords` descarta só com `deleted_at >= :occurredAt`. Aqui os relógios
+    são de serviços diferentes (o `deleted_at` do client-service e o `occurredAt` do account-service), o que fica
+    registrado no código; a assinatura nova vem de uma cobrança bem depois da exclusão, então a diferença de relógio
+    não decide o caso real.
+  - **Prevenção:** o teste `anEventUpToTheDeletionIsIgnoredAndALaterOneApplies` (evento anterior, do mesmo instante
+    e posterior) e os mutantes M7, M23 e M24 de `mutations/DEV-0305.json`. A regra já existia: ao criar consumidor
+    novo com recusa por `deleted_account`, copiar a comparação, não só o `not exists`.
 
 ## valor-novo-de-enum-conferido-contra-a-regra-de-versao
 

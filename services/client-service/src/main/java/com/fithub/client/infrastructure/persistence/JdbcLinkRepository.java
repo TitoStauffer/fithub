@@ -77,7 +77,13 @@ class JdbcLinkRepository implements LinkRepository {
                         ClientEntitlement.coverageEnd(link.followUpUntil(), link.active() ? null : link.endedAt())))
                 .max(Instant::compareTo)
                 .orElse(null);
-        return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil);
+        // O Plus pago (DEV-0305), do PlusDoClienteAlterado.
+        Instant paidUntil = jdbc.sql("select paid_until from client_paid_plus where client_id = :clientId")
+                .param("clientId", clientId)
+                .query((row, index) -> row.getTimestamp("paid_until").toInstant())
+                .optional()
+                .orElse(null);
+        return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil, paidUntil);
     }
 
     @Override
@@ -91,9 +97,13 @@ class JdbcLinkRepository implements LinkRepository {
 
     @Override
     public List<UUID> clientsWithLinks() {
-        return jdbc.sql("select distinct client_id from client_link order by client_id")
-                .query(UUID.class)
-                .list();
+        // Quem tem vínculo e quem tem o Plus pago (DEV-0305): os dois têm direito a publicar.
+        return jdbc.sql("""
+                        select client_id from client_link
+                        union
+                        select client_id from client_paid_plus
+                        order by client_id
+                        """).query(UUID.class).list();
     }
 
     @Override

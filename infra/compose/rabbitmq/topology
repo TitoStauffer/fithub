@@ -3,6 +3,7 @@
 # argumentos que o serviço declara (QueueBuilder.durable(...).deadLetterExchange("").deadLetterRoutingKey(<fila>.dlq)).
 # Binding novo de um serviço entra aqui na mesma entrega: o ServiceSkeletonContract de cada serviço falha se faltar.
 account.client-events fithub.client client.account-deleted.v1
+client.client-plus-changed fithub.account account.client-plus-changed.v1
 client.professional-registered fithub.account account.professional-registered.v1
 client.professional-registration-reviewed fithub.account account.professional-registration-reviewed.v1
 nutrition.account-events fithub.account account.subscription-changed.v1
