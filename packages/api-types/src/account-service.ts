@@ -93,6 +93,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/professionals/me/subscription/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Troca o plano: subir vale na hora, descer no fim do período pago, o Início cancela no Asaas */
+        put: operations["changeSubscriptionPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -108,6 +125,32 @@ export interface components {
             situation?: "DECLARED" | "VERIFIED" | "REJECTED";
             /** @enum {string} */
             type?: "PERSONAL" | "NUTRITIONIST";
+        };
+        PlanChange: {
+            /** @description Falso quando a assinatura já pagava o plano pedido: nada mudou. */
+            changed?: boolean;
+            /**
+             * Format: date-time
+             * @description Quando o plano pedido passa a valer: agora ao subir, o fim do período pago ao descer ou ao voltar ao Início.
+             */
+            effectiveAt?: string;
+            /**
+             * Format: int32
+             * @description Limite de clientes ativos do plano pedido; nulo é sem limite. Com mais clientes ativos que ele, valem as travas de clientes acima do limite (DEV-0246).
+             */
+            maxActiveClients?: number | null;
+            /**
+             * @description O plano pedido.
+             * @enum {string}
+             */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+        };
+        PlanChangeRequest: {
+            /**
+             * @description O plano novo: START cancela a assinatura no Asaas; PROFESSIONAL ou UNLIMITED trocam o valor dela.
+             * @enum {string}
+             */
+            plan: "START" | "PROFESSIONAL" | "UNLIMITED";
         };
         /** @description Erro no formato Problem Details (RFC 9457). */
         Problem: {
@@ -543,6 +586,66 @@ export interface operations {
                 };
             };
             /** @description A assinatura já tem período pago valendo, ou já existe assinatura no Asaas. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeSubscriptionPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description A troca, com quando ela vale e o limite novo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChange"];
+                };
+            };
+            /** @description Sem plano, ou plano inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta ainda não tem cadastro de profissional. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Plano pago sem assinatura no Asaas: a assinatura começa pelo checkout. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -43,4 +43,10 @@ public interface SubscriptionRepository {
      * assinatura como ficou só quando mudou: vazio se o período já terminava até {@code at}, ou se nada foi pago.
      */
     Optional<Subscription> endPaidAt(UUID professionalId, Instant at);
+
+    /**
+     * Troca o plano pago sem mexer no período (DEV-0300, subida de plano). Devolve a assinatura como ficou, ou vazio se
+     * o profissional não tem assinatura.
+     */
+    Optional<Subscription> changePlan(UUID professionalId, Subscription.Plan plan);
 }

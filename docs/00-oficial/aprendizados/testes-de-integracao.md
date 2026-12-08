@@ -169,6 +169,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     `aCheckoutWithoutPlanSellsTheUnlimited`.
   - **Prevenção:** a regra vale para o padrão de corpo opcional em Java: "sem corpo" e "corpo sem o campo" são dois
     termos, cada um com o seu mutante.
+- **Revisão:** Code Review do PR #585, no SHA `b38c1b9` (MEDIUM) — DEV-0300 (#579) · **PR:** #585
+  - **Impacto:** o filtro pelo dono de dois `UPDATE` novos (`payment_subscription` pelo `id` e `subscription` pelo
+    `professional_id`) não tinha caso nem mutante. Sem eles, a troca de plano de uma conta regravaria o plano de todas,
+    e a cobrança seguinte de cada uma estenderia o período no plano errado. O manifesto cobriu o dono só na leitura.
+  - **Correção:** `aPlanChangeOnlyTouchesTheOwnSubscriptions` grava a assinatura de outra conta no próprio teste e
+    confere que ela não muda; mutantes M23 e M24 de `mutations/DEV-0300.json`.
+  - **Prevenção:** o filtro pelo dono vale para escrita como para leitura: cada `UPDATE` e `DELETE` novo entra na
+    tabela de mutantes com o caso da outra conta.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

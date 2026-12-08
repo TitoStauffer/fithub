@@ -32,6 +32,12 @@ public interface PaymentRecords {
     /** Se o profissional tem assinatura do meio de pagamento ligada e ainda não terminada. */
     boolean hasLiveSubscription(UUID professionalId);
 
+    /** A assinatura do meio de pagamento ligada e ainda não terminada do profissional (DEV-0300). */
+    Optional<SubscriptionRecord> liveSubscription(UUID professionalId);
+
+    /** Troca o plano que a assinatura do meio de pagamento paga (DEV-0300): vale nas próximas cobranças. */
+    void changeSubscriptionPlan(String subscriptionId, Subscription.Plan plan);
+
     /**
      * Liga a assinatura do meio de pagamento ao checkout que a gerou; repetir não muda nada. Outra assinatura para o
      * mesmo checkout não é ligada.
@@ -60,11 +66,14 @@ public interface PaymentRecords {
     /** Se a cobrança foi gravada (confirmada), estornada ou não. */
     boolean hasPayment(String paymentId);
 
-    record CheckoutRecord(String id, UUID professionalId) {}
+    record CheckoutRecord(String id, UUID professionalId, Subscription.Plan plan) {}
 
     /** O checkout aberto, com o plano que ele vende (DEV-0232). */
     record OpenCheckout(String id, String link, BigDecimal value, Subscription.Plan plan) {}
 
-    /** A assinatura do meio de pagamento e o plano que ela paga: o do checkout que a gerou (DEV-0232). */
+    /**
+     * A assinatura do meio de pagamento e o plano que ela paga: o do checkout que a gerou (DEV-0232), ou o da última
+     * troca (DEV-0300).
+     */
     record SubscriptionRecord(String id, UUID professionalId, Subscription.Plan plan) {}
 }

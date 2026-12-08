@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * A migration V5 (DEV-0099) dá o teste grátis aos profissionais cadastrados antes dela, e a V9 (DEV-0230) os leva aos
- * planos novos; a V12 (DEV-0232) põe o plano nos checkouts. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
+ * planos novos; a V12 (DEV-0232) põe o plano nos checkouts e a V13 (DEV-0300) nas assinaturas do Asaas. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
  * aplica.
  */
 class SubscriptionMigrationTest extends ServiceIntegrationTest {
@@ -179,6 +179,68 @@ class SubscriptionMigrationTest extends ServiceIntegrationTest {
                         .param("id", account)
                         .update())
                 .hasMessageContaining("ck_payment_checkout_plan");
+        jdbc.sql("drop schema " + schema + " cascade").update();
+    }
+
+    // DEV-0300: a assinatura do Asaas que já existe paga o plano do checkout que a gerou; a nova sempre diz o plano.
+    @Test
+    void asaasSubscriptionsPayThePlanOfTheirCheckout() {
+        String schema =
+                "migracao_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        migrate(schema, "12");
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        UUID account = UUID.randomUUID();
+        UUID organization = UUID.randomUUID();
+        jdbc.sql("insert into " + schema
+                        + ".organization (id, owner_account_id, created_at) values (:id, :owner, now())")
+                .param("id", organization)
+                .param("owner", account.toString())
+                .update();
+        jdbc.sql("insert into " + schema + ".professional (id, account_id, name, type, council, registration_number,"
+                        + " registration_category, registration_state, situation, organization_id, role_status,"
+                        + " created_at) values (:id, :account, 'Ana', 'NUTRITIONIST', 'CRN', '1234', null, 'SP',"
+                        + " 'DECLARED', :organization, 'ASSIGNED', now())")
+                .param("id", account)
+                .param("account", account.toString())
+                .param("organization", organization)
+                .update();
+        for (String plan : new String[] {"PROFESSIONAL", "UNLIMITED"}) {
+            jdbc.sql("insert into " + schema + ".payment_checkout (id, link, professional_id, plan, value, created_at)"
+                            + " values (:id, 'https://asaas.test/c', :professional, :plan, 49.90, now())")
+                    .param("id", "chk_" + plan)
+                    .param("professional", account)
+                    .param("plan", plan)
+                    .update();
+            jdbc.sql("insert into " + schema + ".payment_subscription (id, checkout_id, professional_id, created_at)"
+                            + " values (:id, :checkout, :professional, now())")
+                    .param("id", "sub_" + plan)
+                    .param("checkout", "chk_" + plan)
+                    .param("professional", account)
+                    .update();
+        }
+
+        migrate(schema, "13");
+
+        assertThat(jdbc.sql("select id || '=' || plan from " + schema + ".payment_subscription order by id")
+                        .query(String.class)
+                        .list())
+                .containsExactly("sub_PROFESSIONAL=PROFESSIONAL", "sub_UNLIMITED=UNLIMITED");
+        jdbc.sql("insert into " + schema + ".payment_checkout (id, link, professional_id, plan, value, created_at)"
+                        + " values ('chk_novo', 'https://asaas.test/c', :id, 'UNLIMITED', 99.90, now())")
+                .param("id", account)
+                .update();
+        assertThatThrownBy(() -> jdbc.sql("insert into " + schema
+                                + ".payment_subscription (id, checkout_id, professional_id, created_at)"
+                                + " values ('sub_sem_plano', 'chk_novo', :id, now())")
+                        .param("id", account)
+                        .update())
+                .hasMessageContaining("plan");
+        assertThatThrownBy(() -> jdbc.sql("insert into " + schema
+                                + ".payment_subscription (id, checkout_id, professional_id, plan, created_at)"
+                                + " values ('sub_inicio', 'chk_novo', :id, 'START', now())")
+                        .param("id", account)
+                        .update())
+                .hasMessageContaining("ck_payment_subscription_plan");
         jdbc.sql("drop schema " + schema + " cascade").update();
     }
 

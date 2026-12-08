@@ -10,6 +10,8 @@
 - **Revisão de 07/12/2026 (DEV-0232):** o checkout vende o plano escolhido (Profissional ou Ilimitado), com o preço
   do catálogo (`fithub.plans.*`), e o período pago vale como o plano da assinatura. O preço de lançamento saiu do
   código e da configuração (item 5).
+- **Revisão de 07/12/2026 (DEV-0300):** troca de plano pelo profissional (item 5, "Troca de plano"), pela decisão do
+  Tito do mesmo dia.
 
 ## Contexto
 
@@ -71,8 +73,23 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      continua pagável, e dois checkouts gerariam duas assinaturas;
    - os checkouts anteriores à DEV-0232 venderam o plano único de então, que vale como o Ilimitado;
    - o preço de lançamento (R$ 150 nos 3 primeiros meses e a troca para R$ 200 no 3º pagamento) saiu. A troca de
-     valor no Asaas (`PUT /v3/subscriptions/{id}`, com `updatePendingPayments`) fica no adaptador para a troca de plano
-     (DEV-0300).
+     valor no Asaas (`PUT /v3/subscriptions/{id}`, com `updatePendingPayments`) passou a servir à troca de plano.
+   - **Troca de plano (DEV-0300, decisão do Tito em 07/12/2026):** `PUT /professionals/me/subscription/plan`. O plano
+     que a assinatura do Asaas paga fica nela (`payment_subscription.plan`, V13), e a troca muda esse plano e o
+     valor no Asaas, com `updatePendingPayments`: a próxima cobrança, já gerada, vem no valor novo. O período pago não
+     muda e não há cobrança de diferença.
+     - **Subir** vale na hora: o plano pago passa ao novo, e o `AssinaturaAlterada` leva o limite maior.
+     - **Descer** vale no fim do período pago: o plano atual fica, e a primeira cobrança confirmada do valor menor
+       estende o período já no plano novo. Como a cobrança vence no último dia do período (o `paid_until` tem 1 dia
+       de folga), o plano novo começa com o período seguinte.
+     - **Voltar ao Início** cancela a assinatura no Asaas (`DELETE /v3/subscriptions/{id}`) e a encerra no FitHub. O
+       plano pago vale até o fim do período, e o checkout novo abre depois dele.
+     - Pedir o plano que a assinatura já paga não muda nada, nem no Asaas; a troca é serializada por profissional
+       pela trava da linha da assinatura. Plano pago sem assinatura viva dá 409: a assinatura começa pelo checkout.
+     - O account-service não conhece os clientes ativos: a resposta traz o limite do plano pedido, e a tela compara.
+       Acima do limite valem as travas que já existem (DEV-0246).
+     - **Limite:** uma cobrança do plano anterior que chegue depois da troca estende o período com o plano novo. A
+       fila sequencial do webhook entrega os eventos na ordem, então isso só acontece se a cobrança atrasar.
 6. **Histórico das cobranças confirmadas:** alimenta as métricas de conversão para pago e de retenção mensal
    (DEV-0113, PRD seção 19), só agregadas. Desde a DEV-0247, sem o teste grátis, a conversão é do Início para pago
    (profissionais cadastrados com ao menos uma cobrança confirmada); a definição que vale é a da seção 19 do PRD.

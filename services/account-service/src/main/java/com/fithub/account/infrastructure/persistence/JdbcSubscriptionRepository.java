@@ -69,6 +69,19 @@ class JdbcSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
+    public Optional<Subscription> changePlan(UUID professionalId, Subscription.Plan plan) {
+        return jdbc.sql("""
+                        update subscription
+                           set plan = :plan
+                         where professional_id = :professionalId
+                        returning\s""" + COLUMNS)
+                .param("professionalId", professionalId)
+                .param("plan", plan.name())
+                .query(JdbcSubscriptionRepository::map)
+                .optional();
+    }
+
+    @Override
     public Optional<Subscription> endPaidAt(UUID professionalId, Instant at) {
         return jdbc.sql("""
                         update subscription

@@ -3,6 +3,8 @@ package com.fithub.account.infrastructure.persistence;
 import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.subscription.Subscription;
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -11,7 +13,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migrations V7 e V12). */
+/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migrations V7, V12 e V13). */
 @Repository
 class JdbcPaymentRecords implements PaymentRecords {
 
@@ -37,10 +39,12 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public Optional<CheckoutRecord> findCheckout(String checkoutId) {
-        return jdbc.sql("select id, professional_id from payment_checkout where id = ?")
+        return jdbc.sql("select id, professional_id, plan from payment_checkout where id = ?")
                 .param(checkoutId)
-                .query((row, index) ->
-                        new CheckoutRecord(row.getString("id"), row.getObject("professional_id", UUID.class)))
+                .query((row, index) -> new CheckoutRecord(
+                        row.getString("id"),
+                        row.getObject("professional_id", UUID.class),
+                        Subscription.Plan.valueOf(row.getString("plan"))))
                 .optional();
     }
 
@@ -79,22 +83,49 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public void linkSubscription(String subscriptionId, CheckoutRecord checkout, Instant now) {
-        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, created_at) values (?, ?, ?, ?)"
-                        + " on conflict do nothing")
-                .params(subscriptionId, checkout.id(), checkout.professionalId(), Timestamp.from(now))
+        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, plan, created_at)"
+                        + " values (?, ?, ?, ?, ?) on conflict do nothing")
+                .params(
+                        subscriptionId,
+                        checkout.id(),
+                        checkout.professionalId(),
+                        checkout.plan().name(),
+                        Timestamp.from(now))
                 .update();
     }
 
+    private static final String SUBSCRIPTION_COLUMNS = "select id, professional_id, plan from payment_subscription";
+
     @Override
     public Optional<SubscriptionRecord> findSubscription(String subscriptionId) {
-        return jdbc.sql("select s.id, s.professional_id, c.plan"
-                        + " from payment_subscription s join payment_checkout c on c.id = s.checkout_id where s.id = ?")
+        return jdbc.sql(SUBSCRIPTION_COLUMNS + " where id = ?")
                 .param(subscriptionId)
-                .query((row, index) -> new SubscriptionRecord(
-                        row.getString("id"),
-                        row.getObject("professional_id", UUID.class),
-                        Subscription.Plan.valueOf(row.getString("plan"))))
+                .query(JdbcPaymentRecords::subscription)
                 .optional();
+    }
+
+    @Override
+    public Optional<SubscriptionRecord> liveSubscription(UUID professionalId) {
+        // Uma viva por profissional (DEV-0100): o checkout novo é recusado enquanto ela existe.
+        return jdbc.sql(SUBSCRIPTION_COLUMNS + " where professional_id = ? and ended_at is null"
+                        + " order by created_at desc limit 1")
+                .param(professionalId)
+                .query(JdbcPaymentRecords::subscription)
+                .optional();
+    }
+
+    @Override
+    public void changeSubscriptionPlan(String subscriptionId, Subscription.Plan plan) {
+        jdbc.sql("update payment_subscription set plan = ? where id = ?")
+                .params(plan.name(), subscriptionId)
+                .update();
+    }
+
+    private static SubscriptionRecord subscription(ResultSet row, int index) throws SQLException {
+        return new SubscriptionRecord(
+                row.getString("id"),
+                row.getObject("professional_id", UUID.class),
+                Subscription.Plan.valueOf(row.getString("plan")));
     }
 
     @Override
