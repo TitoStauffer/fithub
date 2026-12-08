@@ -626,6 +626,11 @@ export interface components {
             healthConsents?: components["schemas"]["HealthConsentExport"][];
             /** @description Só as leituras da saúde; o registro completo está em accessLog. */
             healthReads?: components["schemas"]["ClientExportHealthRead"][];
+            /**
+             * Format: date
+             * @description Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297); ausente se ainda não foi registrado.
+             */
+            lastAccessOn?: string;
             links?: components["schemas"]["ClientExportLink"][];
             /**
              * Format: date-time

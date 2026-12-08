@@ -160,7 +160,12 @@ class ClientExportController {
             @Schema(
                     description = "Até quando vale o Plus pago, como o client-service o recebeu do account-service"
                             + " (DEV-0305); ausente se o cliente nunca assinou.")
-            Instant paidPlusUntil) {
+            Instant paidPlusUntil,
+
+            @Schema(
+                    description = "Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297);"
+                            + " ausente se ainda não foi registrado.")
+            LocalDate lastAccessOn) {
 
         static ExportResponse of(ExportClientData.Export export) {
             return new ExportResponse(
@@ -185,7 +190,8 @@ class ClientExportController {
                     export.links().stream().map(LinkExport::of).toList(),
                     export.healthReads().stream().map(HealthReadExport::of).toList(),
                     export.accessLog().stream().map(AccessExport::of).toList(),
-                    export.paidPlusUntil().orElse(null));
+                    export.paidPlusUntil().orElse(null),
+                    export.lastAccessOn().orElse(null));
         }
     }
 
