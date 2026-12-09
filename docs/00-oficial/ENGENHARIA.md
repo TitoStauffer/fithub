@@ -53,13 +53,13 @@ vale até alguém contestar.
                         ┌─────▼─────┐        ┌────────────┐
                         │  Traefik  │◄──────►│  Keycloak  │  login, Google,
                         └─────┬─────┘        └────────────┘  tokens, perfis
-      ┌──────────────┬────────┼──────────────┬──────────────┐
-┌─────▼──────┐ ┌─────▼──────┐ ┌▼────────────┐ ┌▼─────────────┐
-│ account    │ │ client     │ │ training    │ │ nutrition    │
-│ -service   │ │ -service   │ │ -service    │ │ -service     │
-└─────┬──────┘ └─────┬──────┘ └──────┬──────┘ └──────┬───────┘
-      │              │               │               │
-      └──────────────┴──── RabbitMQ (eventos) ───────┘
+      ┌──────────────┬────────┼──────────────┬──────────────┬──────────────┐
+┌─────▼──────┐ ┌─────▼──────┐ ┌▼────────────┐ ┌▼─────────────┐ ┌▼─────────────┐
+│ account    │ │ client     │ │ training    │ │ nutrition    │ │ health       │
+│ -service   │ │ -service   │ │ -service    │ │ -service     │ │ -service     │
+└─────┬──────┘ └─────┬──────┘ └──────┬──────┘ └──────┬───────┘ └──────┬───────┘
+      │              │               │               │                │
+      └──────────────┴──────── RabbitMQ (eventos) ───┴────────────────┘
       cada serviço com seu próprio banco PostgreSQL
 ```
 
@@ -638,7 +638,7 @@ Squash merge na master → imagem publicada → deploy só quando o Tito pedir
 
 | Risco | Mitigação |
 |---|---|
-| Microsserviços aumentam o custo de cada feature (deploy, contratos, consistência eventual) para um dev solo | Poucos serviços (4), bibliotecas técnicas compartilhadas, compose local com um comando, CI por caminho |
+| Microsserviços aumentam o custo de cada feature (deploy, contratos, consistência eventual) para um dev solo | Poucos serviços (5, com o health-service do E15), bibliotecas técnicas compartilhadas, compose local com um comando, CI por caminho |
 | Consistência eventual na projeção de vínculos (acesso liberado ou cortado com atraso) | Outbox com publicação rápida; corte de acesso tratado como prioridade; testes de integração do fluxo |
 | Keycloak é pesado para operar | Realm versionado no repo, imagem oficial, backup do banco dele junto com os outros |
 | Spring Boot 4 / Java 25 ainda novos para algumas bibliotecas | Verificar compatibilidade no épico de fundação antes de escolher cada lib |

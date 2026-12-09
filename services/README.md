@@ -66,7 +66,7 @@ idempotente: um run da master cancelado ou falho não deixa serviço sem imagem,
 publica tudo de novo.
 
 As imagens base (Maven e Temurin JRE) ficam fixadas por digest, com o mesmo JDK 25.0.4.1 no build e no
-runtime. Para atualizar, troque a tag e o digest nos quatro Dockerfiles.
+runtime. Para atualizar, troque a tag e o digest no Dockerfile de cada serviço.
 
 ## Rodar localmente
 

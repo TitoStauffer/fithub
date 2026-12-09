@@ -132,6 +132,16 @@ test('cada serviço entra no RabbitMQ com o próprio usuário, que só publica n
   const script = read('infra/compose/rabbitmq/init-users.sh');
   assert.ok(script.includes('--write "^($service\\..*|fithub\\.$service)\\$"'), 'permissão de escrita do serviço');
   assert.ok(script.includes('--tags ""'), 'usuário de serviço sem tag de administração');
+  // DEV-0315 (Code Review do PR #639): a lista das exchanges que cada serviço lê ficou sem o health. Cada serviço da
+  // lista tem a exchange declarada e lida.
+  const exchanges = script.match(/^exchanges='fithub\\\.\(([a-z|]+)\)'$/m);
+  assert.ok(exchanges, 'lista das exchanges no init-users.sh');
+  const declared = script.match(/^for service in ([a-z ]+); do$/gm).map((line) => line.slice(15, -4).split(' '));
+  for (const name of Object.keys(SERVICES)) {
+    const short = name.replace('-service', '');
+    assert.ok(exchanges[1].split('|').includes(short), `exchange fithub.${short} fora da permissão de leitura`);
+    for (const list of declared) assert.ok(list.includes(short), `${short} fora de um laço do init-users.sh`);
+  }
   // configure também vale para apagar: só as próprias filas e a própria exchange (DEV-0177).
   assert.ok(script.includes('--configure "^($service\\..*|fithub\\.$service)\\$"'), 'permissão de configurar do serviço');
   assert.ok(

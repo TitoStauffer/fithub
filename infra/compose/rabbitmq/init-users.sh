@@ -11,7 +11,7 @@
 # a fila de outro. Variáveis: RABBITMQ_ADMIN_USER, RABBITMQ_ADMIN_PASSWORD e <SERVIÇO>_RABBITMQ_PASSWORD.
 set -eu
 
-exchanges='fithub\.(account|client|training|nutrition)'
+exchanges='fithub\.(account|client|training|nutrition|health)'
 admin() {
   rabbitmqadmin --non-interactive --host rabbitmq --port 15672 \
     --username "$RABBITMQ_ADMIN_USER" --password "$RABBITMQ_ADMIN_PASSWORD" "$@"
