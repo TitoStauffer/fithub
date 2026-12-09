@@ -267,6 +267,10 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "hasMealPhotos" : {
+            "description" : "Se o cliente tem foto do prato, como o client-service o recebeu do nutrition (DEV-0310), para o aviso e a exclusão por inatividade; ausente se nunca recebeu.",
+            "type" : "boolean"
+          },
           "health" : {
             "$ref" : "#/components/schemas/HealthProfile",
             "description" : "Ausente se o cliente nunca preencheu o perfil de saúde."

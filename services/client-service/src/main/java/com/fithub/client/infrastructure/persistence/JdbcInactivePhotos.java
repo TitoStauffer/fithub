@@ -24,7 +24,8 @@ class JdbcInactivePhotos implements InactivePhotos {
     @Override
     public List<NoticeDue> noticesDue(LocalDate lastAccessUpTo, Instant retryBefore, UUID after, int limit) {
         // O aviso do período é o do último acesso atual. O enviado sai da lista; o reservado sem envio confirmado volta
-        // depois do retryBefore. Sem e-mail guardado ou sem foto de evolução, ninguém é avisado.
+        // depois do retryBefore. Sem e-mail guardado, ou sem foto de evolução nem do prato (DEV-0310), ninguém é
+        // avisado.
         return jdbc.sql("""
                         select a.client_id, a.last_access_on, e.email, c.name as client_name
                           from client_last_access a
@@ -34,7 +35,8 @@ class JdbcInactivePhotos implements InactivePhotos {
                             on n.client_id = a.client_id and n.last_access_on = a.last_access_on
                          where a.last_access_on <= :upTo
                            and a.client_id > :after
-                           and exists (select 1 from assessment_photo p where p.client_id = a.client_id)
+                           and (exists (select 1 from assessment_photo p where p.client_id = a.client_id)
+                                or exists (select 1 from client_meal_photos m where m.client_id = a.client_id and m.has_photos))
                            and (n.client_id is null or (n.sent_at is null and n.claimed_at <= :retryBefore))
                          order by a.client_id
                          limit :limit
@@ -96,7 +98,8 @@ class JdbcInactivePhotos implements InactivePhotos {
                          where n.sent_at is not null
                            and n.erase_on <= :today
                            and n.client_id > :after
-                           and exists (select 1 from assessment_photo p where p.client_id = n.client_id)
+                           and (exists (select 1 from assessment_photo p where p.client_id = n.client_id)
+                                or exists (select 1 from client_meal_photos m where m.client_id = n.client_id and m.has_photos))
                          order by n.client_id
                          limit :limit
                         """)
@@ -128,6 +131,34 @@ class JdbcInactivePhotos implements InactivePhotos {
                 .param("client", clientId)
                 .query(String.class)
                 .list();
+    }
+
+    @Override
+    public void recordMealPhotos(UUID clientId, boolean hasPhotos, Instant occurredAt) {
+        // Como o Plus pago (DEV-0305): o evento de até o instante da exclusão da conta não recria o dado (ADR-012,
+        // aprendizado lista-de-bloqueio-por-id-compara-o-instante); o posterior vale, porque o id pode voltar.
+        jdbc.sql("""
+                        insert into client_meal_photos (client_id, has_photos, occurred_at)
+                        select :client, :hasPhotos, :occurredAt
+                         where not exists (
+                               select 1 from deleted_account
+                                where client_id = :client and deleted_at >= :occurredAt)
+                        on conflict (client_id) do update
+                           set has_photos = excluded.has_photos, occurred_at = excluded.occurred_at
+                         where client_meal_photos.occurred_at <= excluded.occurred_at
+                        """)
+                .param("client", clientId)
+                .param("hasPhotos", hasPhotos)
+                .param("occurredAt", Timestamp.from(occurredAt))
+                .update();
+    }
+
+    @Override
+    public Optional<Boolean> mealPhotosOf(UUID clientId) {
+        return jdbc.sql("select has_photos from client_meal_photos where client_id = :client")
+                .param("client", clientId)
+                .query(Boolean.class)
+                .optional();
     }
 
     @Override

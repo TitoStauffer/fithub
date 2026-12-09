@@ -625,6 +625,8 @@ export interface components {
             email?: string;
             /** Format: date-time */
             exportedAt?: string;
+            /** @description Se o cliente tem foto do prato, como o client-service o recebeu do nutrition (DEV-0310), para o aviso e a exclusão por inatividade; ausente se nunca recebeu. */
+            hasMealPhotos?: boolean;
             /** @description Ausente se o cliente nunca preencheu o perfil de saúde. */
             health?: components["schemas"]["HealthProfile"];
             /** @description Aceites do termo do perfil de saúde (DEV-0179): versão e momento; vazio se nunca aceitou. */

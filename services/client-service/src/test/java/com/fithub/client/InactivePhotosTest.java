@@ -19,16 +19,23 @@ import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -73,6 +80,9 @@ class InactivePhotosTest extends ServiceIntegrationTest {
 
     @Autowired
     TransactionTemplate transaction;
+
+    @Autowired
+    RabbitTemplate rabbit;
 
     private final RecordingMailer mailer = new RecordingMailer();
     private final RecordingStorage storage = new RecordingStorage();
@@ -202,9 +212,54 @@ class InactivePhotosTest extends ServiceIntegrationTest {
         }
 
         @Override
+        public void recordMealPhotos(UUID clientId, boolean hasPhotos, Instant occurredAt) {
+            real.recordMealPhotos(clientId, hasPhotos, occurredAt);
+        }
+
+        @Override
+        public Optional<Boolean> mealPhotosOf(UUID clientId) {
+            return real.mealPhotosOf(clientId);
+        }
+
+        @Override
         public List<Notice> noticesOf(UUID clientId) {
             return real.noticesOf(clientId);
         }
+    }
+
+    /** Publica o FotosDoPratoAlteradas do nutrition (DEV-0312) e espera o consumidor gravar a projeção. */
+    private void mealPhotos(String client, boolean hasPhotos) throws InterruptedException {
+        String payload = """
+                {"clientId": "%s", "hasPhotos": %s, "occurredAt": "2026-06-01T12:00:00Z"}
+                """.formatted(client, hasPhotos);
+        assertThat(EventContracts.validate(EventContract.MEAL_PHOTOS_CHANGED_V1, payload))
+                .isEmpty();
+        String eventId = UUID.randomUUID().toString();
+        MessageProperties properties = new MessageProperties();
+        properties.setMessageId(eventId);
+        properties.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        rabbit.send(
+                "fithub.nutrition",
+                "nutrition.meal-photos-changed.v1",
+                new Message(payload.getBytes(StandardCharsets.UTF_8), properties));
+        await(
+                () -> jdbc.sql("select count(*) from fithub_processed_event where event_id = :id")
+                                .param("id", UUID.fromString(eventId))
+                                .query(Integer.class)
+                                .single()
+                        == 1,
+                "evento processado");
+    }
+
+    private static void await(BooleanSupplier condition, String description) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        while (System.nanoTime() < deadline) {
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("não aconteceu a tempo: " + description);
     }
 
     private EraseInactivePhotos at(String instant) {
@@ -599,9 +654,115 @@ class InactivePhotosTest extends ServiceIntegrationTest {
     }
 
     @Test
+    void aFreeClientWithOnlyMealPhotosIsNotifiedAndTheEventGoesOnTheDay() throws Exception {
+        String onlyMeal = client("Eva", LAST_ACCESS);
+        assessmentWithPhotos(onlyMeal);
+        mealPhotos(onlyMeal, true);
+        String noneLeft = client("Fê", LAST_ACCESS);
+        mealPhotos(noneLeft, false);
+        String entered = client("Gil", LAST_ACCESS);
+        mealPhotos(entered, true);
+        String plus = client("Hugo", LAST_ACCESS);
+        mealPhotos(plus, true);
+        String gone = client("Ivo", LAST_ACCESS);
+        mealPhotos(gone, true);
+
+        at(NOTICE_AT).notifyDue();
+        // Depois do aviso, a última foto do prato sai pelo app: não sobra o que apagar.
+        mealPhotos(gone, false);
+
+        assertThat(mailer.to(onlyMeal)).hasSize(1);
+        assertThat(mailer.to(entered)).hasSize(1);
+        assertThat(mailer.to(plus)).hasSize(1);
+        assertThat(mailer.to(gone)).hasSize(1);
+        assertThat(mailer.to(noneLeft)).isEmpty();
+        assertThat(inactive.erasuresDue(ERASE_ON, new UUID(0, 0), 1000))
+                .extracting(InactivePhotos.ErasureDue::clientId)
+                .contains(UUID.fromString(onlyMeal), UUID.fromString(entered), UUID.fromString(plus))
+                .doesNotContain(UUID.fromString(gone));
+
+        // Entrar no app ou ganhar o Plus antes do dia cancela, como na DEV-0298.
+        lastAccess(entered, LocalDate.parse("2026-12-10"));
+        paidPlusUntil(plus, "2027-03-01T03:00:00Z");
+        at("2026-12-23T03:00:00Z").eraseDue();
+
+        // Sem foto de evolução, nada sai do bucket aqui; o evento leva as fotos do prato no nutrition.
+        List<String> payloads = erasedEvents(onlyMeal);
+        assertThat(payloads).hasSize(1);
+        assertThat(EventContracts.validate(EventContract.INACTIVE_PHOTOS_ERASED_V1, payloads.getFirst()))
+                .isEmpty();
+        assertThat(storage.deleted).noneMatch(key -> key.contains(onlyMeal));
+        assertThat(erasedEvents(entered)).isEmpty();
+        assertThat(erasedEvents(plus)).isEmpty();
+        assertThat(erasedEvents(noneLeft)).isEmpty();
+        assertThat(erasedEvents(gone)).isEmpty();
+    }
+
+    @Test
+    void theMealPhotosProjectionKeepsTheNewestStateAndDoesNotReviveADeletedAccount() {
+        UUID client = UUID.randomUUID();
+        // Relativo ao relógio: o expurgo da lista deleted_account (30 dias) roda com o relógio real (Code Review do
+        // PR #606).
+        Instant first = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+        inactive.recordMealPhotos(client, true, first);
+        inactive.recordMealPhotos(client, false, first.minusSeconds(60));
+        assertThat(inactive.mealPhotosOf(client)).contains(true);
+        // Com o mesmo instante, vale o que chegou por último.
+        inactive.recordMealPhotos(client, false, first);
+        assertThat(inactive.mealPhotosOf(client)).contains(false);
+        assertThat(inactive.mealPhotosOf(UUID.randomUUID())).isEmpty();
+
+        UUID deleted = UUID.randomUUID();
+        jdbc.sql("insert into deleted_account (client_id, deleted_at) values (:id, :at)")
+                .param("id", deleted)
+                .param("at", Timestamp.from(first))
+                .update();
+        inactive.recordMealPhotos(deleted, true, first);
+        assertThat(inactive.mealPhotosOf(deleted)).isEmpty();
+        // O evento posterior à exclusão vale: o id pode voltar como conta nova.
+        inactive.recordMealPhotos(deleted, true, first.plusSeconds(1));
+        assertThat(inactive.mealPhotosOf(deleted)).contains(true);
+    }
+
+    @Test
+    void theMealPhotosTableRejectsADuplicateClientAndEmptyColumns() {
+        UUID client = UUID.randomUUID();
+        Timestamp now = Timestamp.from(Instant.now());
+        String insert = "insert into client_meal_photos (client_id, has_photos, occurred_at) values (:id, :has, :at)";
+        jdbc.sql(insert).param("id", client).param("has", true).param("at", now).update();
+
+        // Uma linha por cliente: é o alvo do on conflict do upsert.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", client)
+                        .param("has", false)
+                        .param("at", now)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("client_meal_photos_pkey");
+        // Sem o estado, o cliente sumiria das listas do aviso e da exclusão sem erro.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("has", null)
+                        .param("at", now)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("has_photos");
+        // Sem o instante, a comparação do upsert daria nulo, e a linha nunca mais seria atualizada.
+        assertThatThrownBy(() -> jdbc.sql(insert)
+                        .param("id", UUID.randomUUID())
+                        .param("has", true)
+                        .param("at", null)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("occurred_at");
+    }
+
+    @Test
     void theExportCarriesTheNoticesAndDeletingTheAccountErasesThem() throws Exception {
         String client = client("Ana", LAST_ACCESS);
         assessmentWithPhotos(client, "FRONT");
+        mealPhotos(client, true);
         at(NOTICE_AT).notifyDue();
 
         mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + client))
@@ -609,12 +770,23 @@ class InactivePhotosTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.inactivePhotosNotices.length()").value(1))
                 .andExpect(jsonPath("$.inactivePhotosNotices[0].lastAccessOn").value(LAST_ACCESS.toString()))
                 .andExpect(jsonPath("$.inactivePhotosNotices[0].eraseOn").value(ERASE_ON.toString()))
-                .andExpect(jsonPath("$.inactivePhotosNotices[0].sentAt").value(NOTICE_AT));
+                .andExpect(jsonPath("$.inactivePhotosNotices[0].sentAt").value(NOTICE_AT))
+                .andExpect(jsonPath("$.hasMealPhotos").value(true));
+        // Sem estado recebido do nutrition, a chave não vem (nem como nulo).
+        String unknown = client("Lia", LAST_ACCESS);
+        mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + unknown))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("hasMealPhotos"))));
 
         mvc.perform(delete("/clients/me").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().is2xxSuccessful());
 
         assertThat(jdbc.sql("select count(*) from inactive_photos_notice where client_id = :id")
+                        .param("id", UUID.fromString(client))
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(jdbc.sql("select count(*) from client_meal_photos where client_id = :id")
                         .param("id", UUID.fromString(client))
                         .query(Integer.class)
                         .single())

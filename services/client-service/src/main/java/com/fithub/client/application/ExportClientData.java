@@ -84,7 +84,8 @@ public class ExportClientData {
             List<PrivacyRecords.AccessRecord> accessLog,
             Optional<Instant> paidPlusUntil,
             Optional<LocalDate> lastAccessOn,
-            List<InactivePhotos.Notice> inactivePhotosNotices) {}
+            List<InactivePhotos.Notice> inactivePhotosNotices,
+            Optional<Boolean> hasMealPhotos) {}
 
     public Export mine(String clientAccount) {
         UUID clientId = UUID.fromString(clientAccount);
@@ -112,6 +113,7 @@ public class ExportClientData {
                 privacy.accessLogOf(clientId),
                 paidPlus.paidUntilOf(clientId),
                 accesses.lastAccessOf(clientId),
-                inactivePhotos.noticesOf(clientId));
+                inactivePhotos.noticesOf(clientId),
+                inactivePhotos.mealPhotosOf(clientId));
     }
 }

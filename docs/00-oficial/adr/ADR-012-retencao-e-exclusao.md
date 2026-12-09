@@ -23,7 +23,7 @@ DEV-0105), e cada serviço trata o que tem.
 
 1. **O que é do cliente é apagado de vez** (BR-01), em todos os serviços, ao receber o `ContaExcluida`:
    - **client-service:** perfil, perfil de saúde, avaliações, fotos (inclusive os objetos no bucket), convites
-     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) o e-mail guardado para o aviso (DEV-0244) o Plus pago projetado do account-service (DEV-0305) e o último acesso (DEV-0297);
+     recebidos, vínculos e consentimentos (com os avisos do acompanhamento) o e-mail guardado para o aviso (DEV-0244) o Plus pago projetado do account-service (DEV-0305), o último acesso (DEV-0297) e o estado das fotos do prato projetado do nutrition (`client_meal_photos`, DEV-0310);
    - **training-service:** sessões e séries registradas, comentários, recordes (inclusive os manuais), ficha própria,
      restrições de mobilidade e as projeções do cliente e dos vínculos;
    - **nutrition-service:** registros de refeição, trocas, desvios e fotos do prato (inclusive os objetos no bucket),
@@ -79,6 +79,13 @@ DEV-0105), e cada serviço trata o que tem.
      relidos sob trava; sem e-mail guardado, nada sai. A avaliação continua, marcada com
      `photosErasedForInactivityAt`, e a exclusão publica o `client.inactive-photos-erased.v1` para o nutrition apagar
      as fotos do prato (DEV-0299). Os avisos entram na exportação (`inactivePhotosNotices`) e saem na exclusão da conta;
+   - **as fotos do prato entram no aviso e na exclusão** desde a DEV-0310: o client-service projeta do nutrition se o
+     cliente tem foto do prato (`nutrition.meal-photos-changed.v1`, DEV-0312; `client_meal_photos`, V28), e o aviso e
+     a exclusão valem para quem tem foto de evolução **ou** do prato. Quem só tem foto do prato também gera o
+     `client.inactive-photos-erased.v1`. A projeção converge pelo próprio nutrition: ao apagar as fotos pelo evento, ele
+     publica `hasPhotos=false`, e o cliente sai da lista; até esse evento chegar, uma nova rodada pode publicar a
+     exclusão de novo, sem efeito, porque o consumidor do nutrition é idempotente. A projeção entra na exportação
+     (`hasMealPhotos`) e sai na exclusão da conta;
    - **só as fotos saem:** perfil, avaliações, treinos, refeições e o resto da conta continuam. As fotos são o dado
      mais sensível e o que mais custa guardar, e o grátis já não envia foto nova (PRD, seção 9.2).
 8. **Fora desta decisão:**
