@@ -1,0 +1,41 @@
+package com.fithub.health.infrastructure.persistence;
+
+import com.fithub.health.domain.access.ClientEntitlement;
+import com.fithub.health.domain.access.ClientEntitlementProjection;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Projeção do direito do cliente (migration V3__direito_do_cliente). */
+@Repository
+class JdbcClientEntitlementProjection implements ClientEntitlementProjection {
+
+    private final JdbcClient jdbc;
+
+    JdbcClientEntitlementProjection(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void update(UUID clientId, ClientEntitlement entitlement, Instant occurredAt) {
+        // O mais novo vence; no empate, o último a chegar (a troca de profissional grava dois na mesma transação).
+        jdbc.sql("""
+                        insert into client_entitlement (client_id, linked_until, plus_until, occurred_at)
+                        values (:id, :linkedUntil, :plusUntil, :occurredAt)
+                        on conflict (client_id) do update
+                           set linked_until = excluded.linked_until, plus_until = excluded.plus_until,
+                               occurred_at = excluded.occurred_at
+                         where client_entitlement.occurred_at <= excluded.occurred_at
+                        """)
+                .param("id", clientId)
+                .param(
+                        "linkedUntil",
+                        entitlement.linkedUntil() == null ? null : Date.valueOf(entitlement.linkedUntil()))
+                .param("plusUntil", entitlement.plusUntil() == null ? null : Timestamp.from(entitlement.plusUntil()))
+                .param("occurredAt", Timestamp.from(occurredAt))
+                .update();
+    }
+}

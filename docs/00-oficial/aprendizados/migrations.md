@@ -188,3 +188,16 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
   - **Prevenção:** décima sétima ocorrência, a segunda seguida em `create table` de projeção. Antes do PR, para cada
     `create table`, conte as linhas com `primary key`, `not null`, `references` e `check` e confira um mutante por
     linha no manifesto.
+- **Revisão:** Code Review do PR #640, no SHA `f7ccb6e` (MEDIUM) — DEV-0316 (#610) · **PR:** #640
+  - **Impacto:** nas tabelas novas do health-service (V2 a V4), só as CHECKs de tipo e de data tinham teste e mutante.
+    A PK de `client_link` e de `deleted_account` (alvos de `on conflict`), os `not null` das colunas do vínculo,
+    `ck_client_link_status`, `ck_client_link_ended` e os `not null` de `deleted_at` e `restored_at` não tinham
+    nenhum dos dois; a PK de `client_entitlement` tinha teste e não tinha mutante. As CHECKs com `in` aceitariam o tipo
+    e o status nulos sem o `not null`.
+  - **Correção:** `theLinkTableRejectsADuplicateLinkAndEmptyOrInconsistentColumns` e
+    `theDeletedAccountListAndTheRestoreMarkerRejectDuplicatesAndEmptyColumns` gravam direto no banco e esperam o nome
+    da constraint ou da coluna; o nulo do `occurred_at` do direito passou a esperar o nome da coluna; mutantes M49 a
+    M59 de `mutations/DEV-0316.json`.
+  - **Prevenção:** décima oitava ocorrência, a terceira seguida em `create table` de projeção, agora num serviço
+    novo. A contagem da décima sétima vale para cada migration do PR, inclusive a lista `deleted_account` e o marcador
+    `restore_pending` copiados de outro serviço: tabela copiada traz as restrições, mas não os testes delas.

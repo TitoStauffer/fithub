@@ -7,10 +7,11 @@
 # a conta depois do backup continua listado, e o serviço reaplica a exclusão (DEV-0172). A pasta só é apagada no fim,
 # com tudo restaurado: se algo falhar no meio, ela fica, e a mensagem diz onde (Code Review do PR #314).
 #
-# A lista tem o mesmo formato nos quatro serviços que a usam (account, client, training e nutrition):
-# deleted_account(client_id uuid primary key, deleted_at timestamptz not null). Um backup de antes da migration da lista
-# não a tem: a restauração cria a tabela, como dono do banco (DEV-0173). Só o account-service tem backup de antes da
-# lista, e a migration dela (V6) usa "if not exists"; nos outros três, a lista veio antes do primeiro backup.
+# A lista tem o mesmo formato nos cinco serviços que a usam (account, client, training, nutrition e health, desde a
+# DEV-0316): deleted_account(client_id uuid primary key, deleted_at timestamptz not null). Um backup de antes da
+# migration da lista não a tem: a restauração cria a tabela, como dono do banco (DEV-0173). O account-service e o
+# health-service podem ter backup de antes da lista, e as migrations dela (V6 e V4) usam "if not exists"; nos outros
+# três, a lista veio antes do primeiro backup.
 # A lista do client-service tem também email_hash char(64), o hash do e-mail da conta (DEV-0174, migration V18): quando
 # a lista de agora tem a coluna, ela é guardada e regravada junto, e a restauração cria a coluna num backup de antes da
 # V18 (que usa "if not exists").

@@ -17,7 +17,7 @@ run() {
   docker run --rm --network "container:$pg" -v "$work":/backups -v "$PWD/infra/backup":/scripts:ro \
     -e PGHOST=127.0.0.1 -e PGPORT="$port" -e PGUSER=postgres -e PGPASSWORD=postgres \
     -e BACKUP_RETENTION_DAYS="$retention" \
-    -e FITHUB_DATABASES="account client training nutrition keycloak" postgres:17.12 "$@"
+    -e FITHUB_DATABASES="account client training nutrition health keycloak" postgres:17.12 "$@"
 }
 sql() {
   run psql -X -At -v ON_ERROR_STOP=1 -d "$1" -c "$2"
@@ -69,7 +69,7 @@ while [ "$(date -u +%s)" = "$first_second" ]; do sleep 0.2; done
 run sh /scripts/backup.sh >/dev/null
 stamp=$(run sh -c "ls /backups" | grep -v -e restore- -e 2026-10-12T000000Z -e "$before_list" || true)
 [ -n "$stamp" ] && [ "$(echo "$stamp" | wc -l)" -eq 1 ] || fail "esperava um backup novo, achei: '$stamp'"
-for file in account.dump client.dump training.dump nutrition.dump keycloak.dump COMPLETE; do
+for file in account.dump client.dump training.dump nutrition.dump health.dump keycloak.dump COMPLETE; do
   run test -f "/backups/$stamp/$file" || fail "o backup não tem $file"
 done
 [ "$(run stat -c %a "/backups/$stamp")" = 700 ] || fail "a pasta do backup não ficou só para o dono (700)"

@@ -131,10 +131,10 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 
 | Evento | Routing key | Origem | Consumidores | Para quê |
 |---|---|---|---|---|
-| `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento, escolha do histórico de treinos) | `client.link-activated.v1` | client | training, nutrition | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) e, no training, o histórico de antes do vínculo só se o cliente compartilhou (DEV-0291; opcional no v1, sem ele vale como compartilhado) |
-| `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition | Cortar acesso |
-| `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
-| `DireitoDoClienteAlterado` | `client.entitlement-changed.v1` | client | training (desde a DEV-0234), client (DEV-0235), nutrition (DEV-0292) | Plano grátis ou Plus do cliente: Plus até o último dia de acompanhamento dos vínculos ativos ou até o `plusUntil` (DEV-0233, FR-61) |
+| `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento, escolha do histórico de treinos) | `client.link-activated.v1` | client | training, nutrition, health (DEV-0316) | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) e, no training, o histórico de antes do vínculo só se o cliente compartilhou (DEV-0291; opcional no v1, sem ele vale como compartilhado) |
+| `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition, health (DEV-0316) | Cortar acesso |
+| `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition, health (DEV-0316) | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
+| `DireitoDoClienteAlterado` | `client.entitlement-changed.v1` | client | training (desde a DEV-0234), client (DEV-0235), nutrition (DEV-0292), health (DEV-0316) | Plano grátis ou Plus do cliente: Plus até o último dia de acompanhamento dos vínculos ativos ou até o `plusUntil` (DEV-0233, FR-61) |
 | `PlusDoClienteAlterado` | `account.client-plus-changed.v1` | account | client (desde a DEV-0305) | O Plus pago do cliente: cada cobrança confirmada estende o `paidUntil`, e o estorno o encerra (DEV-0302); o client-service junta com o Plus do vínculo no direito do cliente |
 | `ClienteAtualizado` (nome, nascimento, gênero) | `client.client-updated.v1` | client | training, nutrition | Exibir dados básicos sem chamada síncrona. Também é gravado logo depois de cada `VinculoAtivado`, e os consumidores só guardam a cópia com vínculo ativo (DEV-0153) |
 | `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições acima do limite de clientes ativos do plano (DEV-0246); no training, o nome do profissional na ficha ativa do aluno (DEV-0212) |
@@ -426,7 +426,7 @@ novos serviços quando cada épico chegar. Ele não é evoluído no lugar.
 | Ambiente | Como roda |
 |---|---|
 | **Local** | `docker compose -f infra/compose/docker-compose.dev.yml up -d --wait` sobe Postgres (um banco por serviço), RabbitMQ, Keycloak, SeaweedFS (S3) e Mailpit ([infra/README.md](../../infra/README.md)). Os serviços rodam na IDE ou também via compose |
-| **Produção** | VPS da Hostinger (KVM 4, data center em Campinas, SP, Brasil; contratada pelo Tito em 01/12/2026) com Docker Compose ([ADR-014](adr/ADR-014-borda-e-deploy.md)): Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ, Postgres em container com volume, SeaweedFS para as fotos e os serviços. Cada container tem limite de memória (DEV-0211), e a soma (8,7 GB) pede uma VPS de 16 GB ([infra/README.md](../../infra/README.md)) |
+| **Produção** | VPS da Hostinger (KVM 4, data center em Campinas, SP, Brasil; contratada pelo Tito em 01/12/2026) com Docker Compose ([ADR-014](adr/ADR-014-borda-e-deploy.md)): Traefik (TLS Let's Encrypt), Keycloak, RabbitMQ, Postgres em container com volume, SeaweedFS para as fotos e os serviços. Cada container tem limite de memória (DEV-0211), e a soma (9,6 GB desde o health-service) pede uma VPS de 16 GB ([infra/README.md](../../infra/README.md)) |
 | **Staging** | Fora do início. Criar quando houver usuários reais (mesma VPS, outro compose) |
 
 - **Backups:** dump diário de cada banco num volume da VPS, com 30 dias de

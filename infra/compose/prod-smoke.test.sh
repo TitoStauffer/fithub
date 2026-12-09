@@ -1,5 +1,5 @@
 #!/bin/sh
-# Teste de fumaça do compose de produção (DEV-0110), sem os quatro serviços (as imagens deles estão no GHCR). Sobe o
+# Teste de fumaça do compose de produção (DEV-0110), sem os serviços Java (as imagens deles estão no GHCR). Sobe o
 # Traefik, o Keycloak em modo de produção, o SeaweedFS, o backup e o otel-lgtm com valores de teste, e confere a borda
 # com o certificado padrão do Traefik (o Let's Encrypt não emite para fithub.localhost). Uso, a partir da raiz:
 #   sh infra/compose/prod-smoke.test.sh
