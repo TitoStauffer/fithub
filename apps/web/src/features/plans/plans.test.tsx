@@ -362,6 +362,55 @@ describe('editor de ficha', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('O acesso a esta ficha acabou');
     });
 
+    it('a busca e a ficha mostram o GIF do exercício com o crédito, ou o ícone do grupo sem GIF', async () => {
+        const user = userEvent.setup();
+        const gif = '/fithub-exercise-media/0193a1b2-0000-7000-8000-000000000001.gif';
+        const attribution = {
+            source: 'exercises-dataset',
+            license: 'MIT',
+            author: 'Hasan Emir Yıldırım',
+            mediaLicense: 'Gym visual',
+            mediaAuthor: 'Gym visual',
+        };
+        replies.set(`GET /exercises/${SQUAT}`, {
+            status: 200,
+            body: {
+                id: SQUAT,
+                name: 'Agachamento livre',
+                muscleGroups: ['QUADRICEPS'],
+                mediaUrl: gif,
+                attribution,
+            },
+        });
+        replies.set('GET /exercises?name=leg&size=10', {
+            status: 200,
+            body: {
+                items: [{ id: PRESS, name: 'Leg press', muscleGroups: ['QUADRICEPS'], mediaUrl: null }],
+                total: 1,
+                page: 0,
+                size: 10,
+            },
+        });
+        replies.set(`GET /plans/${PLAN}`, { status: 200, body: plan() });
+        renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+        // A ficha salva traz a mídia do exercício.
+        const saved = await screen.findByRole('article', { name: 'Agachamento livre' });
+        expect(within(saved).getByRole('img', { name: 'Execução de Agachamento livre' })).toHaveAttribute(
+            'src',
+            `${API}${gif}`,
+        );
+        expect(within(saved).getByText('© Gym visual')).toBeInTheDocument();
+
+        // A busca mostra a miniatura, e o exercício escolhido entra na ficha com ela.
+        await user.type(screen.getByLabelText('Buscar exercício para o treino A'), 'leg');
+        await user.click(screen.getByRole('button', { name: 'Buscar' }));
+        expect(await screen.findByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Adicionar Leg press' }));
+        const added = await screen.findByRole('article', { name: 'Leg press' });
+        expect(within(added).getByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toBeInTheDocument();
+    });
+
     it('ordena os itens, troca alternativas e remove', async () => {
         const user = userEvent.setup();
         replies.set(`GET /plans/${PLAN}`, {

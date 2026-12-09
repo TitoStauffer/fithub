@@ -1,3 +1,4 @@
+import type { ExerciseMediaSource } from '@/features/exercises/mediaUrl';
 import type { BodyRegion, Technique, WorkoutPlan, WorkoutPlanInput } from '@/lib/trainingApi';
 
 /** Nome do estado da ficha na tela. */
@@ -14,6 +15,8 @@ export const plansKey = (clientId: string) => ['personal', 'client', clientId, '
 export interface PickedExercise {
     id: string;
     name: string;
+    /** Mídia, grupos e crédito para mostrar o GIF ou o ícone na montagem (DEV-0209); não vão para a API. */
+    media?: ExerciseMediaSource;
 }
 
 /** Item da divisão como está na tela: os números ficam como texto até o envio. */
@@ -129,9 +132,20 @@ export function emptyForm(today: string): PlanForm {
     return { name: '', startsOn: today, validityWeeks: '8', divisions: [{ name: '', items: [] }] };
 }
 
-/** A ficha salva como formulário; os nomes dos exercícios vêm de {@code names} (id → nome). */
-export function formOf(plan: WorkoutPlan, names: ReadonlyMap<string, string>): PlanForm {
-    const picked = (id: string): PickedExercise => ({ id, name: names.get(id) ?? 'Exercício' });
+/**
+ * A ficha salva como formulário; os nomes dos exercícios vêm de {@code names} (id → nome), e a mídia, quando houver,
+ * de {@code media}.
+ */
+export function formOf(
+    plan: WorkoutPlan,
+    names: ReadonlyMap<string, string>,
+    media: ReadonlyMap<string, ExerciseMediaSource> = new Map(),
+): PlanForm {
+    const picked = (id: string): PickedExercise => ({
+        id,
+        name: names.get(id) ?? 'Exercício',
+        media: media.get(id),
+    });
     return {
         name: plan.name ?? '',
         startsOn: plan.startsOn ?? '',
