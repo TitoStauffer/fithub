@@ -1,0 +1,905 @@
+{
+    "issue": "DEV-0317",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O PUT acha o vínculo de qualquer cliente com o profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "client_link l where l.client_id = :clientId\"",
+            "replace": "client_link l where true\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O PUT acha o vínculo do cliente com qualquer profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "\" and l.professional_id = :professionalId order by",
+            "replace": "\" order by",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O PUT lê o aceite de qualquer vínculo do cliente, não só o travado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "LINKS_WITH_CONSENT + \" and l.link_id = :linkId\")",
+            "replace": "LINKS_WITH_CONSENT + \"\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A lista traz os vínculos de outros clientes",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "             where l.client_id = :clientId",
+            "replace": "             where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O vínculo encerrado conta como ativo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "and l.status = 'ACTIVE'",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O vínculo vencido conta como ativo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "(l.follow_up_until is null or",
+            "replace": "(true or",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O vínculo sem data do acompanhamento deixa de contar como ativo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "(l.follow_up_until is null or",
+            "replace": "(false or",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O vínculo dentro da data deixa de contar como ativo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "l.follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date",
+            "replace": "l.follow_up_until < (now() at time zone 'America/Sao_Paulo')::date",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O aceite de um vínculo aparece em outro vínculo do mesmo cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "left join health_consent c on c.link_id = l.link_id",
+            "replace": "left join health_consent c on c.client_id = l.client_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O vínculo novo, sem aceite gravado, começa ligado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "coalesce(c.granted, false) as granted",
+            "replace": "coalesce(c.granted, true) as granted",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Ligar o aceite com outra versão do termo é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "if (granted && !HealthDataTerms.isCurrent(termsVersion)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Desligar o aceite passa a exigir a versão do termo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "if (granted && !HealthDataTerms.isCurrent(termsVersion)) {",
+            "replace": "if (!HealthDataTerms.isCurrent(termsVersion)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Desligar apaga a versão do último aceite ligado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "String version = granted ? HealthDataTerms.CURRENT_VERSION : link.termsVersion();",
+            "replace": "String version = granted ? HealthDataTerms.CURRENT_VERSION : null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Pedir o estado que já está grava no histórico",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "if (!changes) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Ligar ou desligar deixa de contar como mudança",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "boolean changes = link.granted() != granted ||",
+            "replace": "boolean changes = false ||",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Aceitar uma versão nova com o aceite ligado deixa de contar como mudança",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ManageHealthConsents.java",
+            "find": "|| !Objects.equals(link.termsVersion(), version);",
+            "replace": "|| false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ManageHealthConsentsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A mudança do cliente não vai para o histórico",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "        appendHistory(change);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O fim do vínculo não desliga o aceite",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "() -> consents.revokeForEndedLink(linkId, occurredAt));",
+            "replace": "() -> {});",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O fim do vínculo não desliga o aceite no banco",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "update health_consent set granted = false,",
+            "replace": "update health_consent set granted = granted,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O fim do vínculo não vai para o histórico",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "revoked.forEach(this::appendHistory);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O fim de um vínculo desliga os aceites de outros vínculos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "where link_id = :linkId and granted",
+            "replace": "where granted",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O fim do vínculo com o aceite já desligado grava outra linha no histórico",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "where link_id = :linkId and granted",
+            "replace": "where link_id = :linkId",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A exportação traz os aceites de outros clientes",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "where c.client_id = :clientId",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A exportação traz o histórico de outros clientes",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "where client_id = :clientId",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "Outro papel usa a lista e o PUT do aceite",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthConsentController.java",
+            "find": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('CLIENT', 'PERSONAL_TRAINER')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "Outro papel usa a exportação",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthExportController.java",
+            "find": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('CLIENT', 'PERSONAL_TRAINER')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Os aceites ficam depois da exclusão da conta",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": ", \"health_consent\", ",
+            "replace": ", ",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O histórico dos aceites fica depois da exclusão da conta",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": ", \"health_consent_history\")",
+            "replace": ")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O aceite aceita dois registros do mesmo vínculo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "link_id uuid primary key,",
+            "replace": "link_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O aceite aceita sem cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "client_id uuid not null,",
+            "replace": "client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O aceite aceita sem profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "professional_id uuid not null,",
+            "replace": "professional_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O aceite aceita sem o estado",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "granted boolean not null,",
+            "replace": "granted boolean,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O aceite aceita sem a data da mudança",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "changed_at timestamptz not null,",
+            "replace": "changed_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "O aceite ligado aceita sem a versão do termo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "check (not granted or terms_version is not null)",
+            "replace": "check (not granted or true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O aceite desligado passa a exigir a versão do termo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V5__aceite_dos_dados_de_saude.sql",
+            "find": "check (not granted or terms_version is not null)",
+            "replace": "check (terms_version is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O histórico aceita duas linhas com o mesmo id",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "id uuid primary key,",
+            "replace": "id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O histórico aceita sem vínculo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "link_id uuid not null,",
+            "replace": "link_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "O histórico aceita sem cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "client_id uuid not null,",
+            "replace": "client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O histórico aceita sem profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "professional_id uuid not null,",
+            "replace": "professional_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O histórico aceita sem o estado",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "granted boolean not null,",
+            "replace": "granted boolean,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "O histórico aceita sem a origem",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "origin varchar(16) not null,",
+            "replace": "origin varchar(16),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O histórico aceita sem o momento",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "occurred_at timestamptz not null,",
+            "replace": "occurred_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O histórico aceita uma origem fora da lista",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "check (origin in ('CLIENT', 'LINK_ENDED'))",
+            "replace": "check (origin in ('CLIENT', 'LINK_ENDED', 'ADMIN'))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O histórico ligado aceita sem a versão do termo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "check (not granted or terms_version is not null)",
+            "replace": "check (not granted or true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O histórico desligado passa a exigir a versão do termo",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V6__historico_do_aceite.sql",
+            "find": "check (not granted or terms_version is not null)",
+            "replace": "check (terms_version is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

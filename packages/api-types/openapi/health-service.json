@@ -1,5 +1,169 @@
 {
   "components" : {
+    "schemas" : {
+      "HealthConsent" : {
+        "description" : "O aceite dos dados de saúde de um vínculo.",
+        "properties" : {
+          "changedAt" : {
+            "description" : "Quando o aceite mudou pela última vez.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "granted" : {
+            "description" : "Se o profissional vê os dados de saúde. Todo vínculo novo começa desligado.",
+            "type" : "boolean"
+          },
+          "linkId" : {
+            "description" : "O id do vínculo, o mesmo da lista de vínculos do client-service.",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "professionalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "professionalType" : {
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : [ "string", "null" ]
+          },
+          "termsVersion" : {
+            "description" : "Versão do termo do último aceite ligado.",
+            "example" : "v1",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "HealthConsentHistoryEntry" : {
+        "description" : "Uma mudança do aceite dos dados de saúde.",
+        "properties" : {
+          "granted" : {
+            "type" : "boolean"
+          },
+          "linkId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "origin" : {
+            "description" : "CLIENT: o cliente mudou; LINK_ENDED: o fim do vínculo desligou.",
+            "enum" : [ "CLIENT", "LINK_ENDED" ],
+            "type" : "string"
+          },
+          "professionalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "termsVersion" : {
+            "example" : "v1",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "HealthConsentRequest" : {
+        "properties" : {
+          "granted" : {
+            "type" : "boolean"
+          },
+          "termsVersion" : {
+            "description" : "Versão do termo que a tela mostrou; obrigatória para ligar.",
+            "example" : "v1",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "granted" ],
+        "type" : "object"
+      },
+      "HealthConsents" : {
+        "description" : "O termo vigente e o aceite de cada vínculo ativo.",
+        "properties" : {
+          "consents" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthConsent"
+            },
+            "type" : "array"
+          },
+          "termsText" : {
+            "type" : "string"
+          },
+          "termsVersion" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HealthExport" : {
+        "description" : "Todos os dados que o health tem do cliente.",
+        "properties" : {
+          "consentHistory" : {
+            "description" : "Cada mudança dos aceites, da mais antiga para a mais nova.",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthConsentHistoryEntry"
+            },
+            "type" : "array"
+          },
+          "consents" : {
+            "description" : "O aceite dos dados de saúde de cada vínculo, ativo ou não.",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthConsent"
+            },
+            "type" : "array"
+          },
+          "exportedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Problem" : {
+        "description" : "Erro no formato Problem Details (RFC 9457).",
+        "properties" : {
+          "detail" : {
+            "description" : "Mensagem para a pessoa, em português.",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Campos inválidos; presente só nas respostas 400.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProblemFieldError"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "URI do tipo do erro.",
+            "example" : "about:blank",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProblemFieldError" : {
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
     "securitySchemes" : {
       "bearer" : {
         "bearerFormat" : "JWT",
@@ -14,12 +178,188 @@
     "version" : "v1"
   },
   "openapi" : "3.1.0",
-  "paths" : { },
+  "paths" : {
+    "/me/export" : {
+      "get" : {
+        "description" : "Os aceites dos dados de saúde de cada vínculo e o histórico das mudanças. O app junta com a exportação dos outros serviços.",
+        "operationId" : "exportMyHealthData",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExport"
+                }
+              }
+            },
+            "description" : "Os dados do cliente."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          }
+        },
+        "summary" : "Exporta todos os dados que o health tem do cliente",
+        "tags" : [ "Exportação" ]
+      }
+    },
+    "/me/health/consents" : {
+      "get" : {
+        "operationId" : "listMyHealthConsents",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthConsents"
+                }
+              }
+            },
+            "description" : "O termo e os vínculos ativos (a lista pode ser vazia)."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          }
+        },
+        "summary" : "O termo vigente e o aceite de cada vínculo ativo do cliente",
+        "tags" : [ "Aceite dos dados de saúde" ]
+      }
+    },
+    "/me/health/consents/{professionalId}" : {
+      "put" : {
+        "description" : "Não encerra o vínculo. Ligar exige a versão vigente do termo; desligar, não.",
+        "operationId" : "changeMyHealthConsent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "professionalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthConsent"
+                }
+              }
+            },
+            "description" : "O aceite como ficou."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Corpo inválido."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Não há vínculo ativo deste cliente com o profissional."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "O termo dos dados de saúde mudou depois que a tela o mostrou."
+          }
+        },
+        "summary" : "Liga ou desliga o aceite dos dados de saúde de um profissional vinculado",
+        "tags" : [ "Aceite dos dados de saúde" ]
+      }
+    }
+  },
   "security" : [ {
     "bearer" : [ ]
   } ],
   "servers" : [ {
     "description" : "Generated server url",
     "url" : "http://localhost"
+  } ],
+  "tags" : [ {
+    "description" : "O aceite dos dados de saúde de cada profissional vinculado",
+    "name" : "Aceite dos dados de saúde"
+  }, {
+    "description" : "Exportação dos dados do cliente autenticado",
+    "name" : "Exportação"
   } ]
 }

@@ -5,6 +5,7 @@ import com.fithub.health.domain.access.ClientEntitlementProjection;
 import com.fithub.health.domain.access.LinkProjection;
 import com.fithub.health.domain.access.ProfessionalType;
 import com.fithub.health.domain.account.ClientErasure;
+import com.fithub.health.domain.consent.HealthConsents;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -21,11 +22,17 @@ public class ProjectClientEvents {
     private final LinkProjection links;
     private final ClientEntitlementProjection entitlements;
     private final ClientErasure erasure;
+    private final HealthConsents consents;
 
-    public ProjectClientEvents(LinkProjection links, ClientEntitlementProjection entitlements, ClientErasure erasure) {
+    public ProjectClientEvents(
+            LinkProjection links,
+            ClientEntitlementProjection entitlements,
+            ClientErasure erasure,
+            HealthConsents consents) {
         this.links = links;
         this.entitlements = entitlements;
         this.erasure = erasure;
+        this.consents = consents;
     }
 
     public void linkActivated(
@@ -57,6 +64,8 @@ public class ProjectClientEvents {
 
     public void linkEnded(UUID linkId, UUID clientId, UUID professionalId, ProfessionalType type, Instant occurredAt) {
         unlessDeleted(clientId, occurredAt, () -> links.end(linkId, clientId, professionalId, type, occurredAt));
+        // O fim do vínculo desliga o aceite dos dados de saúde (FR-68, DEV-0317), com a linha no histórico.
+        unlessDeleted(clientId, occurredAt, () -> consents.revokeForEndedLink(linkId, occurredAt));
     }
 
     /** {@code DireitoDoClienteAlterado}: o Plus do cliente, para o limite do grátis na leitura (ADR-019, item 8). */

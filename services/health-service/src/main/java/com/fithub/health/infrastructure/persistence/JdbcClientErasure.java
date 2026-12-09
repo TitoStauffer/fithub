@@ -17,11 +17,12 @@ class JdbcClientErasure implements ClientErasure {
 
     /**
      * Toda tabela do health com dado do titular, apagada pela coluna {@code client_id}. Tabela nova com dado do
-     * titular entra aqui na mesma entrega: a DEV-0317 acrescenta a dos aceites e a DEV-0318 a dos totais diários. O
+     * titular entra aqui na mesma entrega: os aceites e o histórico deles (DEV-0317); a DEV-0318 acrescenta os totais. O
      * {@code AccountDeletionConsumerTest} falha se uma tabela do banco com {@code client_id} ficar de fora desta
      * lista. Nome fixo deste código, nunca entrada externa.
      */
-    static final List<String> CLIENT_TABLES = List.of("client_link", "client_entitlement");
+    static final List<String> CLIENT_TABLES =
+            List.of("client_link", "client_entitlement", "health_consent", "health_consent_history");
 
     private final JdbcClient jdbc;
 
