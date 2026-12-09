@@ -823,11 +823,11 @@
         },
         {
             "id": "M42",
-            "description": "O GIF é gravado sem o tipo image/gif",
+            "description": "O GIF é gravado com outro tipo em vez de image/gif",
             "area": "java",
             "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/S3ExerciseMediaStorage.java",
             "find": ".contentType(\"image/gif\")",
-            "replace": ".contentType(\"application/octet-stream\")",
+            "replace": ".contentType(\"text/plain\")",
             "command": [
                 "mvn",
                 "-B",
