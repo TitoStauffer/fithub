@@ -420,7 +420,8 @@ test('as mídias de exercício saem sem credencial, só um GIF pelo nome, com ca
   assert.match(headers, /contentTypeNosniff: true\n/);
   // A borda local (nginx) segue a mesma regra.
   const nginx = read('infra/compose/edge/nginx.conf');
-  const local = nginx.match(/location ~ \^\/fithub-exercise-media\/\[0-9a-f-\]\{36\}\\\.gif\$ \{\n([\s\S]*?)\n {4}\}\n/);
+  // A regex com "{36}" só vale entre aspas: sem elas, o nginx lê o "{" como início de bloco e não sobe.
+  const local = nginx.match(/location ~ "\^\/fithub-exercise-media\/\[0-9a-f-\]\{36\}\\\.gif\$" \{\n([\s\S]*?)\n {4}\}\n/);
   assert.ok(local, 'sem a rota local das mídias de exercício');
   assert.match(local[1], /limit_except GET \{\n {12}deny all;\n {8}\}/);
   assert.doesNotMatch(nginx, /location ~ \^\/\(fithub-photos\|fithub-meal-photos\|fithub-exercise-media/);

@@ -130,6 +130,19 @@
                 "--test",
                 "infra/compose/prod.test.mjs"
             ]
+        },
+        {
+            "id": "M11",
+            "description": "A regex da borda local perde as aspas, e o nginx não sobe",
+            "area": "tools",
+            "file": "infra/compose/edge/nginx.conf",
+            "find": "location ~ \"^/fithub-exercise-media/[0-9a-f-]{36}\\.gif$\" {",
+            "replace": "location ~ ^/fithub-exercise-media/[0-9a-f-]{36}\\.gif$ {",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
         }
     ]
 }
