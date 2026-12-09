@@ -101,10 +101,30 @@ expect 403 "o client-service gravou no bucket de prato" CLIENT PUT /fithub-meal-
 # Mídias de exercício (DEV-0206, ADR-018): só o training-service grava; qualquer um lê um GIF pelo nome, com cache
 # longo, mas ninguém lista o bucket nem grava sem credencial.
 media=/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif
-expect 200 "o training-service não criou o bucket das mídias" TRAINING PUT /fithub-exercise-media/
-expect 200 "o training-service não gravou a mídia" TRAINING PUT "$media"
-expect 403 "o client-service gravou no bucket das mídias" CLIENT PUT /fithub-exercise-media/outro.gif
+# A borda só leva GET/HEAD de um GIF até o S3: o training grava por dentro da rede (S3_ENDPOINT), e o smoke também,
+# com um curl na rede do contêiner do SeaweedFS.
+seaweedfs=$($compose ps -q seaweedfs)
+s3_inside() {
+  # $1 = serviço, $2 = método, $3 = caminho. Devolve o status HTTP, falando direto com o gateway S3.
+  case "$2 $3" in PUT\ */) body= ;; PUT\ *) body=gif ;; *) body= ;; esac
+  docker run --rm --network "container:$seaweedfs" curlimages/curl:8.11.1 -s -o /dev/null -w '%{http_code}' \
+    -X "$2" ${body:+--data-binary "$body"} --aws-sigv4 "aws:amz:us-east-1:s3" \
+    --user "smoke-$1_S3_ACCESS_KEY:smoke-$1_S3_SECRET_KEY" "http://127.0.0.1:8333$3"
+}
+expect_inside() {
+  expected=$1
+  message=$2
+  shift 2
+  got=$(s3_inside "$@")
+  [ "$got" = "$expected" ] || fail "$message (status $got, esperava $expected)"
+}
+expect_inside 200 "o training-service não criou o bucket das mídias" TRAINING PUT /fithub-exercise-media/
+expect_inside 200 "o training-service não gravou a mídia" TRAINING PUT "$media"
+expect_inside 403 "o client-service gravou no bucket das mídias" CLIENT PUT /fithub-exercise-media/outro.gif
 expect 403 "o training-service leu a foto corporal" TRAINING GET /fithub-photos/corpo.jpg
+# Pela borda, nem quem tem credencial grava nas mídias: o PUT não chega ao S3.
+[ "$(s3 TRAINING PUT /fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b12.gif)" != 200 ] \
+  || fail "a borda levou uma gravação de mídia até o S3"
 read_media=$(edge -D - -o /dev/null "https://$domain:$https$media")
 echo "$read_media" | head -n 1 | grep -q ' 200' || fail "a mídia de exercício não abriu sem credencial"
 echo "$read_media" | grep -qi '^cache-control: public, max-age=31536000, immutable' || fail "a mídia saiu sem cache longo"

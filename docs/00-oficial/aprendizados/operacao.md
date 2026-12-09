@@ -205,3 +205,19 @@ texto do `prod.test.mjs` não pega isso; só o `nginx -t` do job Local Infrastru
     local; com o compose de desenvolvimento, nenhuma rota da borda subiria.
   - **Correção:** a regex entre aspas no `nginx.conf`, e o `prod.test.mjs` exige as aspas.
   - **Prevenção:** mutante M11 de `mutations/DEV-0206.json`, que tira as aspas e cai no `prod.test.mjs`.
+
+## smoke-testa-pelo-caminho-que-o-servico-usa
+
+**Regra:** o smoke exercita cada fluxo pelo caminho que o serviço usa de verdade. A gravação do serviço no S3 vai por
+dentro da rede (`S3_ENDPOINT`), e a borda só leva até o S3 o que vem de fora, como as URLs pré-assinadas e a leitura das
+mídias. Testar a gravação pela borda mede a regra da borda, não a credencial.
+
+### Ocorrências
+
+- **Revisão:** CI do PR #629, SHA `f740206` (job Local Infrastructure, smoke do compose de produção) — DEV-0206 (#390) · **PR:** #629
+  - **Impacto:** o smoke criava o bucket das mídias pela borda; como a borda só leva `GET`/`HEAD` de `<uuid>.gif` (de
+    propósito), o `PUT` voltou 502 e o job falhou, sem testar a identidade do training.
+  - **Correção:** as gravações e o 403 cruzado das mídias rodam com um curl na rede do contêiner do SeaweedFS, e o
+    smoke confere à parte que a borda não leva gravação de mídia até o S3.
+  - **Prevenção:** ao criar um bucket novo, decida primeiro por onde cada lado (serviço, navegador, anônimo) chega a ele
+    e escreva o smoke por esse caminho.
