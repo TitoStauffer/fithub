@@ -84,6 +84,8 @@ O Tito negocia a licença da mídia (DEV-0205, #389) e escolheu desenvolver text
 
 ## Consequências
 
+- O app mostra o GIF com o `expo-image`, porque a `Image` do React Native não anima GIF no Android. A dependência
+  foi aprovada pelo Tito em 08/12/2026, no refinamento do E16, junto com as do E15 (DEV-0208).
 - O `.env` da produção ganha `TRAINING_S3_ACCESS_KEY` e `TRAINING_S3_SECRET_KEY`, obrigatórios no compose: o próximo
   deploy exige criá-los antes.
 - `prod.test.mjs` confere a identidade, a leitura anônima só com `Read`, a rota e o cache; `prod-smoke.test.sh` prova

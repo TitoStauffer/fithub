@@ -615,14 +615,16 @@ export interface components {
              */
             lastActivityAt?: string;
         };
-        /** @description O exercício como o aluno vê: nome, mídia e crédito. */
+        /** @description O exercício como o aluno vê: nome, grupos, mídia e crédito. */
         ClientExercise: {
             /** @description Presente só em exercício importado; a tela mostra o crédito. */
             attribution?: components["schemas"]["ExerciseAttribution"];
             /** Format: uuid */
             id?: string;
-            /** @description Vídeo ou imagem, https; ausente se não houver. */
+            /** @description Vídeo ou imagem da execução: link https ou, no catálogo importado, o caminho de um GIF no mesmo domínio da API (/fithub-exercise-media/ e o nome do arquivo); ausente se não houver. */
             mediaUrl?: string;
+            /** @description Grupos musculares, em ordem alfabética; o app mostra o ícone do primeiro quando não há mídia. Vazio se o exercício estiver indisponível. */
+            muscleGroups?: ("CHEST" | "BACK" | "LOWER_BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "ABS" | "GLUTES" | "QUADRICEPS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES" | "NECK" | "FULL_BODY")[];
             name?: string;
         };
         /** @description A adesão de um aluno vinculado no período. */
