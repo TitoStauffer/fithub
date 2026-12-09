@@ -1,0 +1,1685 @@
+{
+    "issue": "DEV-0318",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O lote vazio é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (days == null || days.isEmpty()) {",
+            "replace": "if (days == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O lote nulo não é recusado como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (days == null || days.isEmpty()) {",
+            "replace": "if (days.isEmpty()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O lote com mais de 31 dias é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (days.size() > MAX_DAYS) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O lote com 31 dias é recusado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (days.size() > MAX_DAYS) {",
+            "replace": "if (days.size() >= MAX_DAYS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O dia nulo no lote não é recusado como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (day == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O dia sem data não é recusado como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (date == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O dia repetido no lote é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (!seen.add(date)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O dia futuro é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (date.isAfter(today.plusDays(1))) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O dia de depois de amanhã é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "today.plusDays(1)",
+            "replace": "today.plusDays(2)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O dia de amanhã, dos fusos a leste, é recusado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "today.plusDays(1)",
+            "replace": "today.plusDays(0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O dia de antes dos 13 meses é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (date.isBefore(retentionCutoff(today))) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O próprio dia do corte é recusado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (date.isBefore(retentionCutoff(today))) {",
+            "replace": "if (!date.isAfter(retentionCutoff(today))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O corte guarda 14 meses",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "return today.minusMonths(RETENTION_MONTHS);",
+            "replace": "return today.minusMonths(RETENTION_MONTHS + 1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O corte guarda 12 meses",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "return today.minusMonths(RETENTION_MONTHS);",
+            "replace": "return today.minusMonths(RETENTION_MONTHS - 1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Os passos não são conferidos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(day.steps(), 0, MAX_STEPS, at + \".steps\", \"Os passos vão de 0 a 200 mil.\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Passos negativos são aceitos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(day.steps(), 0, MAX_STEPS,",
+            "replace": "range(day.steps(), -1, MAX_STEPS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Passos acima de 200 mil são aceitos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(day.steps(), 0, MAX_STEPS,",
+            "replace": "range(day.steps(), 0, MAX_STEPS + 1,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A distância não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "nonNegative(day.distanceMeters(), at + \".distanceMeters\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "As calorias não são conferidas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "nonNegative(day.activeCalories(), at + \".activeCalories\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "Distância e calorias negativas são aceitas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(value, 0, Integer.MAX_VALUE,",
+            "replace": "range(value, -1, Integer.MAX_VALUE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O sono sem a duração total é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (sleep.totalMinutes() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A duração total do sono não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(sleep.totalMinutes(), at + \".totalMinutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O sono leve não é conferido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(sleep.lightMinutes(), at + \".lightMinutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O sono profundo não é conferido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(sleep.deepMinutes(), at + \".deepMinutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O sono REM não é conferido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(sleep.remMinutes(), at + \".remMinutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O tempo acordado não é conferido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(sleep.awakeMinutes(), at + \".awakeMinutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Duração negativa é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(value, 0, MINUTES_IN_DAY,",
+            "replace": "range(value, -1, MINUTES_IN_DAY,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "Duração acima de 24 horas é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "0, MINUTES_IN_DAY, field",
+            "replace": "0, MINUTES_IN_DAY + 1, field",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A frequência cardíaca vazia é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (heartRate.average() == null",
+            "replace": "if (false && heartRate.average() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "Só a média deixa de bastar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (heartRate.average() == null",
+            "replace": "if (true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "Só a mínima deixa de bastar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& heartRate.minimum() == null",
+            "replace": "&& true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "Só a máxima deixa de bastar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& heartRate.maximum() == null",
+            "replace": "&& true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "Só a de repouso deixa de bastar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& heartRate.resting() == null) {",
+            "replace": "&& true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A média não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "beats(heartRate.average(), at + \".average\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "A mínima não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "beats(heartRate.minimum(), at + \".minimum\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "A máxima não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "beats(heartRate.maximum(), at + \".maximum\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A de repouso não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "beats(heartRate.resting(), at + \".resting\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "Frequência abaixo de 20 é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(value, MIN_HEART_RATE, MAX_HEART_RATE,",
+            "replace": "range(value, MIN_HEART_RATE - 1, MAX_HEART_RATE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "Frequência acima de 250 é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "range(value, MIN_HEART_RATE, MAX_HEART_RATE,",
+            "replace": "range(value, MIN_HEART_RATE, MAX_HEART_RATE + 1,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "A mínima acima da máxima é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "ordered(heartRate.minimum(), heartRate.maximum(), at + \".minimum\", \"A mínima não pode passar da máxima.\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A média abaixo da mínima é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "ordered(heartRate.minimum(), heartRate.average(), at + \".average\", \"A média não pode ficar abaixo da mínima.\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "A média acima da máxima é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "ordered(heartRate.average(), heartRate.maximum(), at + \".maximum\", \"A média não pode passar da máxima.\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O par sem o valor de baixo é conferido mesmo assim",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (lower != null && upper",
+            "replace": "if (true && upper",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O par sem o valor de cima é conferido mesmo assim",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& upper != null &&",
+            "replace": "&& true &&",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "Valores iguais no par são recusados",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& lower > upper) {",
+            "replace": "&& lower >= upper) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O par fora de ordem é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "&& lower > upper) {",
+            "replace": "&& false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A atividade nula não é recusada como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (activity == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "A atividade sem tipo não é recusada como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (activity.type() == null",
+            "replace": "if (false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "O tipo de atividade fora do formato é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "|| !ACTIVITY_TYPE.matcher(activity.type()).matches()) {",
+            "replace": "|| false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "O tipo com 65 caracteres é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "\"[a-z][a-z0-9_]{0,63}\"",
+            "replace": "\"[a-z][a-z0-9_]{0,64}\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "O tipo com maiúscula é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "\"[a-z][a-z0-9_]{0,63}\"",
+            "replace": "\"[a-zA-Z][a-z0-9_]{0,63}\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "O tipo repetido no dia é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (!types.add(activity.type())) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "A atividade sem duração é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (activity.minutes() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "A duração da atividade não é conferida",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "minutes(activity.minutes(), item + \".minutes\");",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "A atividade sem sessões não é recusada como campo inválido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (activity.sessions() == null || activity.sessions() < 1) {",
+            "replace": "if (false || activity.sessions() < 1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "A atividade com zero sessão é aceita",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (activity.sessions() == null || activity.sessions() < 1) {",
+            "replace": "if (activity.sessions() == null || false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "Uma sessão só passa a ser recusada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "activity.sessions() < 1) {",
+            "replace": "activity.sessions() < 2) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "O valor ausente passa a ser conferido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "if (value != null && (",
+            "replace": "if (true && (",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "O valor abaixo da faixa é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "(value < min || value > max)",
+            "replace": "(false || value > max)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "O valor acima da faixa é aceito",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthDayRules.java",
+            "find": "(value < min || value > max)",
+            "replace": "(value < min || false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayRulesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "Hoje passa a ser o dia em UTC",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/SyncHealthDays.java",
+            "find": "ZoneId.of(\"America/Sao_Paulo\")",
+            "replace": "ZoneId.of(\"UTC\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayUseCasesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "O lote é gravado sem conferir",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/SyncHealthDays.java",
+            "find": "HealthDayRules.validate(batch, today(clock));",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayUseCasesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "O expurgo corta no próprio dia de hoje",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/PurgeOldHealthDays.java",
+            "find": "HealthDayRules.retentionCutoff(SyncHealthDays.today(clock))",
+            "replace": "SyncHealthDays.today(clock)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayUseCasesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "O agendador não chama o expurgo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/HealthDayPurgeScheduler.java",
+            "find": "int removed = purgeOldHealthDays.purge();",
+            "replace": "int removed = 0;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayPurgeSchedulerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "A primeira rodada espera o intervalo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/HealthDayPurgeScheduler.java",
+            "find": "this::safely, 0, interval.toMillis()",
+            "replace": "this::safely, interval.toMillis(), interval.toMillis()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDayPurgeSchedulerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "Os passos ausentes apagam os guardados",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.steps() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "A distância ausente apaga a guardada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.distanceMeters() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "As calorias ausentes apagam as guardadas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.activeCalories() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "O sono ausente apaga o guardado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.sleep() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "A frequência ausente apaga a guardada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.heartRate() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M71",
+            "description": "As atividades ausentes apagam as guardadas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "if (day.activities() != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M72",
+            "description": "O reenvio não regrava a métrica nem substitui as atividades",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "set value = excluded.value,",
+            "replace": "set value = health_day_metric.value,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M73",
+            "description": "A exportação traz os dias de outros clientes",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "where client_id = :clientId",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M74",
+            "description": "O expurgo apaga o próprio dia do corte",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "where day < :cutoff",
+            "replace": "where day <= :cutoff",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M75",
+            "description": "O expurgo apaga dias dentro dos 13 meses",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "where day < :cutoff",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M76",
+            "description": "Os totais ficam depois da exclusão da conta",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": ", \"health_day_metric\");",
+            "replace": ");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M77",
+            "description": "Outro papel grava os dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthDayController.java",
+            "find": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('CLIENT', 'PERSONAL_TRAINER')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M78",
+            "description": "O cliente sai da chave: a linha de um cliente vale para o outro",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "primary key (client_id, day, metric)",
+            "replace": "primary key (day, metric)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M79",
+            "description": "O total aceita sem cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "client_id uuid not null,",
+            "replace": "client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M80",
+            "description": "O total aceita sem dia",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "day date not null,",
+            "replace": "day date,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M81",
+            "description": "O total aceita sem métrica",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "metric varchar(16) not null,",
+            "replace": "metric varchar(16),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M82",
+            "description": "O total aceita sem valor",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "value jsonb not null,",
+            "replace": "value jsonb,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M83",
+            "description": "O total aceita sem o momento do envio",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "synced_at timestamptz not null,",
+            "replace": "synced_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M84",
+            "description": "O total aceita uma métrica fora da lista",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
+            "find": "'HEART_RATE', 'ACTIVITIES'))",
+            "replace": "'HEART_RATE', 'ACTIVITIES', 'WEIGHT'))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

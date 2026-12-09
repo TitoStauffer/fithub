@@ -43,7 +43,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     @Autowired
     DeletedAccountPurgeScheduler scheduler;
 
-    /** Vínculos dos dois tipos, o direito do cliente e o aceite com o histórico, como cada parte grava. */
+    /** Vínculos dos dois tipos, o direito do cliente e o aceite com o histórico e um total diário, como cada parte grava. */
     private UUID seed() {
         UUID client = UUID.randomUUID();
         for (String type : new String[] {"PERSONAL_TRAINER", "NUTRITIONIST"}) {
@@ -73,6 +73,11 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                             terms_version, origin, occurred_at)
                         values (gen_random_uuid(), :l, :c, gen_random_uuid(), true, 'v1', 'CLIENT', now())
                         """).param("l", link).param("c", client).update();
+        // Um total diário de saúde (DEV-0318).
+        jdbc.sql("""
+                        insert into health_day_metric (client_id, day, metric, value, synced_at)
+                        values (:c, current_date, 'STEPS', '1000', now())
+                        """).param("c", client).update();
         return client;
     }
 
@@ -86,7 +91,8 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                 count("select count(*) from client_link where client_id = :id", client),
                 count("select count(*) from client_entitlement where client_id = :id", client),
                 count("select count(*) from health_consent where client_id = :id", client),
-                count("select count(*) from health_consent_history where client_id = :id", client));
+                count("select count(*) from health_consent_history where client_id = :id", client),
+                count("select count(*) from health_day_metric where client_id = :id", client));
     }
 
     private int listed(UUID client) {
@@ -136,7 +142,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     void deletesEverythingOfTheHolderAndListsTheIdWithoutTouchingOthers() throws Exception {
         UUID deleted = seed();
         UUID other = seed();
-        assertThat(leftovers(deleted)).containsExactly(2, 1, 1, 1);
+        assertThat(leftovers(deleted)).containsExactly(2, 1, 1, 1, 1);
         Instant occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         String eventId = UUID.randomUUID().toString();
 
@@ -144,7 +150,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         awaitProcessed(eventId);
 
         assertThat(leftovers(deleted)).containsOnly(0);
-        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1);
+        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1, 1);
         assertThat(jdbc.sql("select deleted_at from deleted_account where client_id = :id")
                         .param("id", deleted)
                         .query(Timestamp.class)
@@ -241,7 +247,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                         .single())
                 .isZero();
         assertThat(leftovers(deleted)).containsOnly(0);
-        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1);
+        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1, 1);
         assertThat(jdbc.sql("select deleted_at from deleted_account where client_id = :id")
                         .param("id", deleted)
                         .query(Timestamp.class)
@@ -262,6 +268,6 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
 
         scheduler.purge();
 
-        assertThat(leftovers(returned)).containsExactly(2, 1, 1, 1);
+        assertThat(leftovers(returned)).containsExactly(2, 1, 1, 1, 1);
     }
 }

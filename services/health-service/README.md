@@ -40,7 +40,7 @@ o [termo dos dados de saúde](../../docs/00-oficial/legal/termo-dados-de-saude.m
 |---|---|---|
 | `GET /me/health/consents` | cliente | o termo vigente e cada vínculo ativo (`ACTIVE`, dentro da data do acompanhamento) com o aceite: `linkId`, `professionalId`, tipo, ligado, versão e quando mudou |
 | `PUT /me/health/consents/{professionalId}` | cliente | liga (`granted: true` com a `termsVersion` vigente) ou desliga; 404 sem vínculo ativo deste cliente, 409 com outra versão |
-| `GET /me/export` | cliente | os aceites de todos os vínculos e o histórico das mudanças |
+| `GET /me/export` | cliente | os aceites de todos os vínculos, o histórico das mudanças e os totais diários guardados |
 
 - **Chave:** o aceite pertence ao vínculo (`health_consent.link_id`). Vínculo novo, mesmo com o mesmo profissional,
   não tem linha e começa desligado; a renovação é o mesmo vínculo e mantém o aceite. Entre os vínculos ativos, cada
@@ -53,8 +53,39 @@ o [termo dos dados de saúde](../../docs/00-oficial/legal/termo-dados-de-saude.m
 - **Nome do profissional:** não fica no health. O app junta pelo `linkId` com `GET /links` do client-service, que
   traz `professionalName`.
 
+## Totais diários (DEV-0318)
+
+O app manda os totais de cada dia que leu do Apple Saúde ou do Health Connect em `PUT /me/health/days` (papel
+cliente, conta do token, sem aceite; ADR-019, itens 3, 4 e 9). Resposta 204; 400 em Problem Details com o campo em
+`errors[]`, sem o valor enviado.
+
+- **Modelo:** `health_day_metric`, uma linha por (cliente, dia, métrica), com o valor em `jsonb` no formato do
+  domínio: número para `STEPS`, `DISTANCE` (metros) e `ACTIVE_CALORIES` (kcal); objeto para `SLEEP` (minutos:
+  total e estágios) e `HEART_RATE` (média, mínima, máxima, repouso); lista para `ACTIVITIES` (tipo, minutos,
+  sessões). O dia é o do fuso do aparelho.
+- **Gravação:** cada métrica presente no dia substitui a guardada (upsert pela chave), então o reenvio não duplica e
+  a exclusão feita no app de saúde aparece; as atividades, quando vêm, substituem a lista do dia (`[]` limpa); a
+  métrica ausente fica como estava. Com dois aparelhos, vale o último envio. As linhas são gravadas em ordem de dia e
+  métrica, para dois envios simultâneos não se travarem.
+- **Regras** (`HealthDayRules`, conferidas antes de gravar; um dia inválido recusa o lote inteiro):
+
+  | Regra | Limite |
+  |---|---|
+  | Lote | de 1 a 31 dias, sem dia repetido |
+  | Dia | até amanhã no calendário de São Paulo (fusos a leste) e não antes do corte de 13 meses |
+  | Passos | 0 a 200 mil |
+  | Distância e calorias | não negativas |
+  | Sono | total obrigatório; total e cada estágio de 0 a 24 h |
+  | Frequência cardíaca | ao menos um valor, cada um de 20 a 250; mínima ≤ média ≤ máxima quando os dois vêm |
+  | Atividade | tipo `[a-z][a-z0-9_]{0,63}` sem repetir no dia, 0 a 24 h, ao menos 1 sessão |
+
+- **Guarda de 13 meses:** o `HealthDayPurgeScheduler` roda na subida e a cada 24 h
+  (`fithub.health-days.purge-interval`) e apaga os dias anteriores a hoje (São Paulo) menos 13 meses; o dia do corte
+  fica. O log traz só a quantidade.
+- **Exportação e exclusão:** os totais entram em `days` no `/me/export` e a tabela está em `CLIENT_TABLES`.
+
 ## Próximas entregas
 
-- **DEV-0318:** a sincronização dos totais (`PUT /me/health/days`), com a guarda de 13 meses.
+- **DEV-0319 em diante:** a leitura do profissional com o aceite ligado, os painéis e os avisos.
 
 Como nos outros serviços, toda leitura de profissional confere o vínculo ativo, e o dado de saúde nunca vai para log.
