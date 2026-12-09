@@ -1,0 +1,165 @@
+{
+    "issue": "DEV-0336",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Um item da segunda parte repete o nome de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Supino reto com barra\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um item da segunda parte fica com o nome em branco",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\" \",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Um item da segunda parte passa de 120 caracteres no nome",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um item da segunda parte leva o caminho da mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"gif_url\":\"/images/1658.gif\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um item da segunda parte repete o id de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"0025\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Um item da segunda parte fica sem o nome original",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"nameEn\":\"\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Um item da segunda parte fica sem passos",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
+            "replace": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"ignored\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Falta um exercício do conjunto nas partes",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
+            "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[\"Fique em pé com os pés na largura dos ombros, segurando um halter em cada mão com as palmas voltadas para a frente.\",\"Dê um passo à frente com o pé direito, descendo o corpo na posição de avanço. O joelho direito deve ficar flexionado a 90 graus e o joelho esquerdo logo acima do chão.\",\"Enquanto avança, suba ao mesmo tempo os halteres em direção aos ombros, mantendo os cotovelos junto ao corpo.\",\"Faça uma breve pausa na parte baixa do avanço e empurre com o calcanhar direito para voltar à posição inicial, descendo os halteres ao lado do corpo.\",\"Repita o avanço e a rosca do outro lado, dando o passo à frente com o pé esquerdo.\",\"Continue alternando os lados pelo número de repetições desejado.\"]},\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
