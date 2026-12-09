@@ -319,9 +319,10 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 
 - **FR-62** — O cliente sempre vê e exporta os próprios dados, inclusive as fotos e avaliações que já tem,
   qualquer que seja o plano (LGPD). O plano limita o que é novo e as análises (gráficos de evolução além de 90
-  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. A exceção são as
+  dias), nunca a vista nem a exportação dos registros, que ficam completos em qualquer plano. As exceções são as
   fotos de quem está no grátis e não entra no app há 6 meses, apagadas com aviso 30 dias antes (QUESTÃO-11,
-  ADR-012).
+  ADR-012), e os totais diários de saúde, guardados por 13 meses em qualquer plano (BR-18). O painel de saúde é
+  análise: no grátis, mostra só a última semana (FR-72), mas a exportação traz todos os totais guardados.
 
 ### 9.3 Perfil do cliente (dono: cliente)
 - **FR-07** — O cliente mantém seu perfil: nome, data de nascimento, gênero,
@@ -498,7 +499,9 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
   saúde. Ela acontece ao abrir o app (no máximo a cada 15 minutos) e pelo botão de atualizar, sem segundo plano.
 - **FR-68** — O cliente dá um aceite dos dados de saúde por profissional vinculado, com termo de versão própria. O
   aceite começa desligado em todo vínculo novo, e o cliente o liga ou desliga a qualquer hora sem encerrar o vínculo.
-  O fim ou o vencimento do vínculo desliga o aceite. Ligado, ele cobre todos os totais guardados.
+  O encerramento do vínculo desliga o aceite. No vencimento (FR-64), o profissional perde o acesso porque o vínculo
+  deixa de estar ativo; se ele renovar dentro dos 30 dias, o acesso volta com o aceite como o cliente o deixou, porque
+  é o mesmo vínculo. Vínculo novo, por convite, começa desligado. Ligado, o aceite cobre todos os totais guardados.
 - **FR-69** — O cliente vê todos os seus dados de saúde. O personal com aceite vê os dados de saúde e nada de
   nutrição (BR-03). A nutricionista com aceite vê os totais do dia (passos, calorias ativas e sono), o peso, a adesão à
   dieta e a proteína estimada; ela não vê as sessões de atividade nem a frequência cardíaca (BR-17).
@@ -537,7 +540,8 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
   as prescrições que ele mesmo criou.
 - **BR-06** — O cliente mantém todo o histórico após o fim de qualquer vínculo,
   incluindo as prescrições recebidas (somente leitura). No grátis, as fotos seguem
-  a exceção da BR-16.
+  a exceção da BR-16; em qualquer plano, os totais de saúde seguem a guarda de 13
+  meses da BR-18.
 - **BR-07** — Máximo de 1 personal e 1 nutricionista ativos por cliente.
   Para trocar, o vínculo atual é encerrado, no mesmo passo do aceite do novo
   (FR-13).
@@ -560,10 +564,11 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
   ou mais (QUESTÃO-05).
 - **BR-16** — O plano do cliente limita o que ele cria de novo e as análises,
   nunca o acesso nem a exportação do que já é dele (FR-62). A lista completa dos
-  registros fica visível em qualquer plano. A única exceção são as fotos (de
-  evolução e do prato) de quem está no grátis e não entra no app há 6 meses: elas
-  são apagadas, com aviso por e-mail 30 dias antes e o link para exportar
-  (ADR-012, item 7; DEV-0238).
+  registros fica visível em qualquer plano. As exceções são duas: as fotos (de
+  evolução e do prato) de quem está no grátis e não entra no app há 6 meses, que
+  são apagadas com aviso por e-mail 30 dias antes e o link para exportar
+  (ADR-012, item 7; DEV-0238); e os totais diários de saúde, apagados 13 meses
+  depois do dia a que se referem, em qualquer plano (BR-18, ADR-019, item 9).
 - **BR-17** — Dados de saúde (seção 9.15): o profissional só os vê com vínculo ativo e o aceite dos dados de saúde
   ligado para ele (FR-68), além do consentimento do vínculo. O personal vê os dados de saúde; a nutricionista só os
   totais do dia (passos, calorias ativas e sono). O corte é feito pelo serviço, não pela tela.

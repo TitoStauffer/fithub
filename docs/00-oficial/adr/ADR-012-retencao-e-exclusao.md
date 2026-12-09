@@ -36,6 +36,8 @@ DEV-0105), e cada serviço trata o que tem.
      depois da exclusão é cancelada. A reaplicação depois de uma restauração (item 4) apaga de novo o Plus de quem
      está na lista, sem chamar o Asaas. **Limite:** a conta que também é de profissional não entra na lista, então o
      Plus dela volta com um backup restaurado e só sai numa nova exclusão;
+   - **health-service** (ADR-019, a partir das DEV-0316 a DEV-0318): os totais diários de saúde, os aceites dos dados
+     de saúde por profissional e as projeções dos vínculos e do Plus. Ele também guarda a lista de ids do item 4;
    - **Keycloak:** a conta (login).
 2. **As prescrições ficam com quem as criou** (BR-05):
    - fichas e planos alimentares, com todas as versões, continuam com o profissional;
@@ -90,6 +92,9 @@ DEV-0105), e cada serviço trata o que tem.
      mais sensível e o que mais custa guardar, e o grátis já não envia foto nova (PRD, seção 9.2).
 8. **Fora desta decisão:**
    - **conta parada:** fora as fotos do item 7, sem expurgo automático no MVP;
+   - **dados de saúde:** os totais diários saem 13 meses depois do dia a que se referem, em qualquer conta, parada ou
+     não. É a outra guarda com prazo fora da exclusão da conta, decidida no [ADR-019](ADR-019-dados-de-saude.md),
+     item 9;
    - **conta que também é de profissional:** a exclusão pelo profissional fica fora do MVP. A DEV-0105 define como a
      exclusão do lado cliente trata a conta que também tem cadastro de profissional.
 

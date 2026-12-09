@@ -68,7 +68,10 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
      quando mudou;
    - o vínculo novo começa com o aceite desligado, e o cliente liga ou desliga cada um em `/me/health/consents`, sem
      encerrar o vínculo;
-   - o fim ou o vencimento do vínculo desliga o aceite pela projeção, e um vínculo novo começa desligado de novo;
+   - o encerramento do vínculo desliga o aceite pela projeção, e um vínculo novo, por convite, começa desligado;
+   - o vencimento não gera evento: a leitura confere a data do vínculo na projeção (como o training e o nutrition
+     desde a DEV-0240) e nega o acesso depois dela. A renovação dentro dos 30 dias (FR-64) é o mesmo vínculo, então o
+     acesso volta com o aceite como o cliente o deixou;
    - ligado, o aceite cobre todos os totais guardados, inclusive os de antes dele; desligado, o profissional não vê
      nenhum;
    - toda mudança fica auditada.
@@ -101,7 +104,8 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
    - as telas usam no máximo 12 semanas, e a base dos avisos mais 4 semanas. Os 13 meses cobrem isso com folga e
      deixam espaço para uma comparação com o mesmo mês do ano anterior sem novo aceite;
    - guardar mais, sem nenhuma tela que use, fere a necessidade (LGPD, art. 6º, III), e a fonte continua no aparelho;
-   - a exclusão da conta apaga tudo na hora, totais e aceites (ADR-012, item 1);
+   - a exclusão da conta apaga tudo na hora, totais e aceites, e o serviço guarda a lista de ids para reaplicar a
+     exclusão depois de uma restauração (ADR-012, itens 1 e 4, que apontam para cá);
    - a auditoria de leitura segue os 6 meses do ADR-012, item 6;
    - a exportação (FR-62) leva o que estiver guardado.
 
