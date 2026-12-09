@@ -1,0 +1,825 @@
+{
+    "issue": "DEV-0316",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O evento de vínculo sem linkId é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.linkId() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O evento de vínculo sem clientId é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.clientId() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O evento de vínculo sem professionalId é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.professionalId() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O evento de vínculo sem occurredAt é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.occurredAt() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O tipo de profissional fora do contrato vira um tipo válido",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": ".orElseThrow(() -> new AmqpRejectAndDontRequeueException(\"Tipo de profissional fora do contrato.\"));",
+            "replace": ".orElse(ProfessionalType.NUTRITIONIST);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O VinculoRenovado sem a data é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.followUpUntil() == null) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O ContaExcluida sem clientId é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.clientId() == null || event.occurredAt() == null) {",
+            "replace": "if (event.occurredAt() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O ContaExcluida sem occurredAt é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "if (event.clientId() == null || event.occurredAt() == null) {",
+            "replace": "if (event.clientId() == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O direito sem clientId é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "event.clientId() == null || event.linked() == null || event.occurredAt() == null",
+            "replace": "event.linked() == null || event.occurredAt() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O direito sem linked é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "event.clientId() == null || event.linked() == null || event.occurredAt() == null",
+            "replace": "event.clientId() == null || event.occurredAt() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O direito sem occurredAt é aceito em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "event.clientId() == null || event.linked() == null || event.occurredAt() == null",
+            "replace": "event.clientId() == null || event.linked() == null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A routing key de fora da fila é aceita em vez de ir para a DLQ",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/messaging/ClientEventsListener.java",
+            "find": "throw new AmqpRejectAndDontRequeueException(\"Routing key fora do que esta fila consome.\");",
+            "replace": "() -> {};",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A guarda de conta excluída deixa de descartar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "if (!erasure.deletedAtOrAfter(clientId, occurredAt)) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A ativação passa por fora da guarda de conta excluída",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "() -> links.activate(linkId, clientId, professionalId, type, occurredAt, followUpUntil));",
+            "replace": "() -> {}); links.activate(linkId, clientId, professionalId, type, occurredAt, followUpUntil);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A renovação passa por fora da guarda de conta excluída",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "() -> links.renew(linkId, clientId, professionalId, type, followUpUntil, occurredAt));",
+            "replace": "() -> {}); links.renew(linkId, clientId, professionalId, type, followUpUntil, occurredAt);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O encerramento passa por fora da guarda de conta excluída",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "() -> links.end(linkId, clientId, professionalId, type, occurredAt));",
+            "replace": "() -> {}); links.end(linkId, clientId, professionalId, type, occurredAt);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O direito passa por fora da guarda de conta excluída",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ProjectClientEvents.java",
+            "find": "() -> entitlements.update(clientId, entitlement, occurredAt));",
+            "replace": "() -> {}); entitlements.update(clientId, entitlement, occurredAt);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ProjectClientEventsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A lista de contas excluídas não descarta nenhum evento",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "where client_id = :c and deleted_at >= :at)",
+            "replace": "where false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O evento do mesmo instante da exclusão recria o dado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "deleted_at >= :at",
+            "replace": "deleted_at > :at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O evento posterior à exclusão, de quem voltou, é descartado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": " and deleted_at >= :at",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A exclusão deixa os vínculos do titular",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "List.of(\"client_link\", \"client_entitlement\")",
+            "replace": "List.of(\"client_entitlement\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A exclusão deixa o direito do titular",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "List.of(\"client_link\", \"client_entitlement\")",
+            "replace": "List.of(\"client_link\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A exclusão não guarda o id na lista de contas excluídas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "values (:c, :at)",
+            "replace": "select :c, :at where false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O expurgo não tira ninguém da lista",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "where deleted_at < :cutoff",
+            "replace": "where false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O expurgo tira da lista quem saiu há menos de 30 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "where deleted_at < :cutoff",
+            "replace": "where deleted_at > :cutoff",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O expurgo corta a lista em outro prazo que não 30 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/EraseDeletedClient.java",
+            "find": "Duration.ofDays(30)",
+            "replace": "Duration.ofDays(31)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=EraseDeletedClientTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A reaplicação roda sem restauração",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/EraseDeletedClient.java",
+            "find": "if (!erasure.restorePending()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=EraseDeletedClientTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A reaplicação não apaga nada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/EraseDeletedClient.java",
+            "find": "transaction.executeWithoutResult(status -> erasure.erase(account.clientId(), account.deletedAt()));",
+            "replace": "transaction.executeWithoutResult(status -> {});",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=EraseDeletedClientTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A reaplicação deixa o marcador de restauração",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/EraseDeletedClient.java",
+            "find": "erasure.clearRestorePending();",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=EraseDeletedClientTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O expurgo periódico não reaplica a exclusão",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/DeletedAccountPurgeScheduler.java",
+            "find": "int reapplied = eraseDeletedClient.reapplyDeletions();",
+            "replace": "int reapplied = 0;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "A ativação atrasada reativa o vínculo encerrado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "activated_at = coalesce(client_link.activated_at, excluded.activated_at),",
+            "replace": "status = 'ACTIVE', ended_at = null, activated_at = coalesce(client_link.activated_at, excluded.activated_at),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "A renovação reativa o vínculo encerrado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "follow_up_until = excluded.follow_up_until,",
+            "replace": "status = 'ACTIVE', ended_at = null, follow_up_until = excluded.follow_up_until,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "A renovação mais antiga volta a data da mais nova",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A ativação mais antiga volta a data da renovação mais nova",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "then excluded.follow_up_until else client_link.follow_up_until end",
+            "replace": "then excluded.follow_up_until else excluded.follow_up_until end",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O encerramento não encerra o vínculo ativo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "on conflict (link_id) do update set status = 'ENDED',",
+            "replace": "on conflict (link_id) do update set status = client_link.status,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O banco aceita um tipo de profissional desconhecido",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "constraint ck_client_link_type check (professional_type in ('PERSONAL_TRAINER', 'NUTRITIONIST')),",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O banco aceita a data sem o instante do evento",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "constraint ck_client_link_follow_up check ((follow_up_until is null) = (follow_up_at is null))",
+            "replace": "constraint ck_client_link_follow_up check (true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "O direito mais antigo sobrescreve o mais novo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientEntitlementProjection.java",
+            "find": "where client_entitlement.occurred_at <= excluded.occurred_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "Com o mesmo instante, o direito que chega depois não vale",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientEntitlementProjection.java",
+            "find": "where client_entitlement.occurred_at <= excluded.occurred_at",
+            "replace": "where client_entitlement.occurred_at < excluded.occurred_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O banco aceita o direito sem o instante",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V3__direito_do_cliente.sql",
+            "find": "occurred_at timestamptz not null",
+            "replace": "occurred_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "O binding da fila do health fica fora da topologia do broker",
+            "area": "java",
+            "file": "infra/compose/rabbitmq/topology",
+            "find": "health.client-events fithub.client client.account-deleted.v1\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthServiceSkeletonTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

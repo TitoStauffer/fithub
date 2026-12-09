@@ -138,6 +138,7 @@ flowchart TB
         CLI[client-service<br/>perfil, saúde, vínculos, avaliações, fotos]
         TRN[training-service<br/>exercícios, fichas, execuções, recordes]
         NUT[nutrition-service<br/>alimentos, planos, refeições]
+        HLT[health-service<br/>dados de saúde do celular]
     end
 
     subgraph Dados
@@ -145,6 +146,7 @@ flowchart TB
         PGC[(Postgres<br/>client)]
         PGT[(Postgres<br/>training)]
         PGN[(Postgres<br/>nutrition)]
+        PGH[(Postgres<br/>health)]
         S3[(S3 compatível<br/>fotos)]
     end
 
@@ -155,13 +157,14 @@ flowchart TB
     APP -- HTTPS + JWT --> TRAEFIK
     WEB -. login PKCE .-> KC
     APP -. login PKCE .-> KC
-    TRAEFIK --> ACC & CLI & TRN & NUT
+    TRAEFIK --> ACC & CLI & TRN & NUT & HLT
     TRAEFIK --> KC
 
     ACC --- PGA
     CLI --- PGC
     TRN --- PGT
     NUT --- PGN
+    HLT --- PGH
     CLI --- S3
     NUT --- S3
 
@@ -169,6 +172,7 @@ flowchart TB
     CLI <--> MQ
     TRN <--> MQ
     NUT <--> MQ
+    HLT <--> MQ
 
     ACC -- cria checkout --> ASAAS
     ASAAS -- webhook --> TRAEFIK
@@ -515,7 +519,7 @@ flowchart LR
     U[Usuários] -->|HTTPS| T[Traefik<br/>Let's Encrypt]
     subgraph VPS[VPS — Docker Compose]
         T --> W[web estática]
-        T --> S[4 serviços]
+        T --> S[5 serviços]
         T --> K[Keycloak]
         S --> PG[(Postgres)]
         S --> R{{RabbitMQ}}

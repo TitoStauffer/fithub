@@ -7,6 +7,11 @@ client.client-plus-changed fithub.account account.client-plus-changed.v1
 client.meal-photos-changed fithub.nutrition nutrition.meal-photos-changed.v1
 client.professional-registered fithub.account account.professional-registered.v1
 client.professional-registration-reviewed fithub.account account.professional-registration-reviewed.v1
+health.client-events fithub.client client.link-activated.v1
+health.client-events fithub.client client.link-ended.v1
+health.client-events fithub.client client.link-renewed.v1
+health.client-events fithub.client client.account-deleted.v1
+health.client-events fithub.client client.entitlement-changed.v1
 nutrition.account-events fithub.account account.subscription-changed.v1
 nutrition.client-events fithub.client client.link-activated.v1
 nutrition.client-events fithub.client client.link-ended.v1

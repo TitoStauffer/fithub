@@ -42,7 +42,7 @@ Backup diário e restauração dos bancos do FitHub (DEV-0108, ADR-012, item 4; 
 | Variável | Uso |
 |---|---|
 | `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` | Superusuário do Postgres (a restauração troca de papel para o dono de cada banco) |
-| `FITHUB_DATABASES` | Bancos, separados por espaço: `account client training nutrition keycloak` |
+| `FITHUB_DATABASES` | Bancos, separados por espaço: `account client training nutrition health keycloak` |
 | `BACKUP_DIR` | Pasta dos backups (padrão `/backups`) |
 | `BACKUP_RETENTION_DAYS` | Dias de retenção (padrão 30, mínimo 1) |
 
@@ -59,7 +59,7 @@ chama o backup uma vez por dia; o agendamento entra no compose de produção (DE
 # backup
 docker run --rm --network <rede-do-postgres> -v <pasta-dos-backups>:/backups -v "$PWD/infra/backup":/scripts:ro \
   -e PGHOST=postgres -e PGUSER=postgres -e PGPASSWORD=<senha> \
-  -e FITHUB_DATABASES="account client training nutrition keycloak" postgres:17.12 sh /scripts/backup.sh
+  -e FITHUB_DATABASES="account client training nutrition health keycloak" postgres:17.12 sh /scripts/backup.sh
 
 # restauração: pare os serviços antes, para nada gravar no meio
 docker run --rm ... postgres:17.12 sh /scripts/restore.sh 2026-11-26T030000Z
