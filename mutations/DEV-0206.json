@@ -143,6 +143,58 @@
                 "--test",
                 "infra/compose/prod.test.mjs"
             ]
+        },
+        {
+            "id": "M12",
+            "description": "A access key do training pode repetir a do client",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start.sh",
+            "find": "[ \"$training_key\" != \"$client_key\" ] && [ \"$training_key\" != \"$nutrition_key\" ]",
+            "replace": "[ \"$training_key\" != \"$nutrition_key\" ]",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A access key do training pode repetir a do nutrition",
+            "area": "tools",
+            "file": "infra/compose/seaweedfs/start.sh",
+            "find": "[ \"$training_key\" != \"$client_key\" ] && [ \"$training_key\" != \"$nutrition_key\" ]",
+            "replace": "[ \"$training_key\" != \"$client_key\" ]",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A borda local leva ao S3 qualquer caminho do bucket das mídias, inclusive a listagem",
+            "area": "tools",
+            "file": "infra/compose/edge/nginx.conf",
+            "find": "location ~ \"^/fithub-exercise-media/[0-9a-f-]{36}\\.gif$\" {",
+            "replace": "location ~ \"^/fithub-exercise-media/\" {",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A borda local manda o cache longo também nas respostas de erro",
+            "area": "tools",
+            "file": "infra/compose/edge/nginx.conf",
+            "find": "add_header Cache-Control \"public, max-age=31536000, immutable\";",
+            "replace": "add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
         }
     ]
 }

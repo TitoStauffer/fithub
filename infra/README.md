@@ -191,6 +191,7 @@ Um domínio só (`FITHUB_DOMAIN`), com TLS do Let's Encrypt e HTTP redirecionado
 | `/api/account`, `/api/client`, `/api/training`, `/api/nutrition` | o serviço, sem o prefixo (`/api/client/clients/me` chega como `/clients/me`) |
 | `/auth/realms/fithub/`, `/auth/resources/` | Keycloak |
 | `/fithub-photos/`, `/fithub-meal-photos/` | SeaweedFS (URLs pré-assinadas das fotos) |
+| `/fithub-exercise-media/<uuid>.gif` | SeaweedFS, só `GET`/`HEAD`, sem credencial e com cache longo (mídias de exercício, ADR-018) |
 
 Só o Traefik publica portas (80 e 443). O console do Keycloak e o Grafana ficam em `127.0.0.1` na VPS:
 

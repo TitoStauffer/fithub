@@ -424,6 +424,8 @@ test('as mídias de exercício saem sem credencial, só um GIF pelo nome, com ca
   const local = nginx.match(/location ~ "\^\/fithub-exercise-media\/\[0-9a-f-\]\{36\}\\\.gif\$" \{\n([\s\S]*?)\n {4}\}\n/);
   assert.ok(local, 'sem a rota local das mídias de exercício');
   assert.match(local[1], /limit_except GET \{\n {12}deny all;\n {8}\}/);
+  // Sem "always": um 404 ou 5xx passageiro não fica um ano em cache.
+  assert.match(local[1], /\n {8}add_header Cache-Control "public, max-age=31536000, immutable";$/m);
   assert.doesNotMatch(nginx, /location ~ \^\/\(fithub-photos\|fithub-meal-photos\|fithub-exercise-media/);
 });
 

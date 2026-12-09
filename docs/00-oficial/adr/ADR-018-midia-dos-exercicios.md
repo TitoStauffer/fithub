@@ -47,6 +47,9 @@ O Tito negocia a licença da mídia (DEV-0205, #389) e escolheu desenvolver text
    - A borda (Traefik em produção, nginx no local) só leva ao S3 um `GET` ou `HEAD` de
      `/fithub-exercise-media/<uuid>.gif`, com `Cache-Control: public, max-age=31536000, immutable`. A raiz do bucket e
      qualquer escrita sem credencial não chegam a ele.
+   - O cabeçalho de cache do Traefik vale também para as respostas de erro, porque o middleware não distingue o
+     status. Por isso a importação (DEV-0207) só grava no exercício o caminho da mídia depois do upload confirmado: o
+     app nunca pede um GIF que ainda não existe. No nginx local, o cache vai só nas respostas de sucesso.
 6. **Atribuição:** o exercício guarda a licença e o autor da mídia (como no ADR-010), e o app e a web mostram
    "© Gym visual" junto do GIF (DEV-0208 e DEV-0209).
 
