@@ -66,3 +66,12 @@ aparecer.
     cliente. Antes do PR, procurar `client_id` (ou o `sub`) na migration nova e conferir que cada tabela está no item
     1 do ADR-012 com o consumo do `ContaExcluida` que a apaga. Cobrança recorrente num serviço externo é cancelada
     lá também.
+- **Revisão:** Code Review do PR #638, no SHA `bdfc52b` (MEDIUM: CHANGES_REQUESTED) — DEV-0314 (#608) · **PR:** #638
+  - **Impacto:** a BR-18 nova apagava os totais de saúde depois de 13 meses, mas a BR-16 ainda dizia "a única
+    exceção são as fotos", o FR-62 também, e a BR-06 prometia "todo o histórico". O ADR-012, fonte da retenção, não
+    citava o health-service. Quem escrevesse a DEV-0318 ou a política de privacidade teria de escolher uma leitura.
+  - **Correção:** a BR-16, o FR-62 e a BR-06 citam a exceção da BR-18; o ADR-012 ganhou o health-service no item 1 e a
+    guarda de saúde no item 8, apontando para o ADR-019.
+  - **Prevenção:** regra nova de guarda ou exclusão procura no PRD e no ADR-012 as palavras "única exceção",
+    "exceção", "todo o histórico" e "sempre", e atualiza cada uma no mesmo PR. ADR novo que decide retenção deixa
+    uma nota no ADR-012, que continua sendo o índice de toda retenção.
