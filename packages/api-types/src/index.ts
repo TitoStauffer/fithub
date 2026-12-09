@@ -11,6 +11,11 @@ export type {
     operations as ClientServiceOperations,
 } from './client-service';
 export type {
+    paths as HealthServicePaths,
+    components as HealthServiceComponents,
+    operations as HealthServiceOperations,
+} from './health-service';
+export type {
     paths as NutritionServicePaths,
     components as NutritionServiceComponents,
     operations as NutritionServiceOperations,

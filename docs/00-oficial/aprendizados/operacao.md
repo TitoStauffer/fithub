@@ -221,3 +221,20 @@ mídias. Testar a gravação pela borda mede a regra da borda, não a credencial
     smoke confere à parte que a borda não leva gravação de mídia até o S3.
   - **Prevenção:** ao criar um bucket novo, decida primeiro por onde cada lado (serviço, navegador, anônimo) chega a ele
     e escreva o smoke por esse caminho.
+
+## servico-novo-entra-em-toda-lista
+
+**Regra:** serviço novo entra em toda lista de serviços da infraestrutura (bancos, usuários e exchanges do broker,
+rotas, deploy, alertas), e cada lista tem uma guarda que a confere contra os serviços do compose. Troca feita por
+`sed` ou script em lote é conferida linha a linha depois: a substituição que não casa não dá erro.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #639, no SHA `0675609` (LOW, APPROVED) — DEV-0315 (#609) · **PR:** #639
+  - **Impacto:** a regex das exchanges que cada serviço lê no `rabbitmq/init-users.sh` ficou sem o `health`, porque o
+    `sed` que a trocaria não casou com o `\.` escapado. Nenhum serviço conseguiria ligar uma fila à `fithub.health`
+    em produção, e o erro só apareceria quando o primeiro consumidor dela subisse.
+  - **Correção:** o `health` na regex e a guarda no `prod.test.mjs` que confere cada serviço na regex de leitura e
+    nos dois laços do script (prova manual na seção de testes do PR).
+  - **Prevenção:** esta regra. Depois de uma troca em lote, `grep` do valor novo em cada arquivo tocado antes do
+    commit.

@@ -48,6 +48,7 @@
     <module>services/client-service</module>
     <module>services/training-service</module>
     <module>services/nutrition-service</module>
+    <module>services/health-service</module>
   </modules>
 
   <dependencyManagement>
