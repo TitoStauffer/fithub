@@ -67,7 +67,8 @@
     },
     {
       "paths": [
-        "services/training-service/**"
+        "services/training-service/**",
+        "tools/exercises-dataset/**"
       ],
       "documents": [
         "docs/00-oficial/adr/ADR-001-microsservicos.md",

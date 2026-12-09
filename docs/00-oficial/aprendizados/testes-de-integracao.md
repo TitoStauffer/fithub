@@ -318,3 +318,20 @@ aleatórios (UUID), e um número curto aparece neles por acaso: o teste falha à
     `ProfessionalRegistrationTest` do account-service, com o registro; mutante M1 de `mutations/DEV-0273.json`.
   - **Prevenção:** o `tools/repo-checks/check-fragile-asserts.mjs` roda no CI e reprova todo `doesNotContain` cujo trecho
     cabe num UUID (hexadecimal minúsculo, com os hífens onde os grupos permitem), com mutantes M2 a M9.
+
+## ferramenta-de-dados-tem-teste-no-ci
+
+**Regra:** a ferramenta que confere um arquivo de dados versionado (ids, contagem, campos) tem teste próprio, rodado
+no CI e com mutante por condição. O relato do PR de que "a conferência passou localmente" não é evidência, e a
+correção manual do arquivo por PR passa ao largo da ferramenta.
+
+### Ocorrências
+
+- **Revisão:** Code Review (MEDIUM, não bloqueante) e QA (CHANGES_REQUESTED) do PR #630, no SHA `d7d3539` — DEV-0313 (#607) · **PR:** #630
+  - **Impacto:** as guardas do `merge.cjs` (todo id traduzido, passos iguais ao original, nomes únicos, campos e
+    tamanhos) não tinham teste nem rodavam no CI; o critério 3 ficou sem evidência verificável. O QA também achou
+    "reverse grip" com três traduções, contra o glossário.
+  - **Correção:** `tools/exercises-dataset/merge.test.cjs` no CI, mutantes M8 a M19 de `mutations/DEV-0313.json`, e a
+    regra da rosca inversa no glossário, com os nomes alinhados.
+  - **Prevenção:** ao versionar dados gerados por ferramenta, o teste da ferramenta entra no mesmo PR; e, depois de
+    traduzir em lotes paralelos, varra os termos do glossário que mudam de sentido conforme o movimento.

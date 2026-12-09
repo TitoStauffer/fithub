@@ -1,0 +1,301 @@
+{
+    "issue": "DEV-0313",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Um item repete o nome de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Supino reto com barra\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um item fica com o nome em branco",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\" \",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Um item passa de 120 caracteres no nome",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um item leva o caminho da mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"gif_url\":\"/images/0014.gif\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um item repete o id de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0025\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Um item fica sem o nome original",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"nameEn\":\"\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Um item fica sem passos",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.1.json",
+            "find": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"steps\":[",
+            "replace": "{\"id\":\"0014\",\"nameEn\":\"assisted motion russian twist\",\"name\":\"Rotação russa assistida com bola medicinal\",\"ignored\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Id fora do conjunto passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (!original) errors.push(",
+            "replace": "if (false) errors.push(",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Id repetido passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (ids.has(item.id)) errors.push(",
+            "replace": "if (false) errors.push(",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Nome repetido passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (names.has(name)) errors.push(",
+            "replace": "if (false) errors.push(",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Nome repetido com outra maiúscula passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "const name = item.name.toLocaleLowerCase('pt-BR');",
+            "replace": "const name = item.name;",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Nome vazio passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (!item.name) errors.push(",
+            "replace": "if (false) errors.push(",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Nome de 121 caracteres passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (item.name.length > MAX_NAME)",
+            "replace": "if (item.name.length > MAX_NAME + 1)",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Lista de passos vazia passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (!item.steps.length || item.steps.some((s) => !s))",
+            "replace": "if (item.steps.some((s) => !s))",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Passo vazio passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (!item.steps.length || item.steps.some((s) => !s))",
+            "replace": "if (!item.steps.length)",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Número de passos diferente do original passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (original && item.steps.length !== original.instruction_steps.en.length)",
+            "replace": "if (false)",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Instruções acima de 4000 caracteres passam",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (instructionsOf(item.steps).length > MAX_INSTRUCTIONS)",
+            "replace": "if (false)",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Id do conjunto sem tradução passa",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "if (!ids.has(id)) errors.push(`${id}: sem tradução`);",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A variação dos lotes não é renumerada no conjunto",
+            "area": "tools",
+            "file": "tools/exercises-dataset/merge.cjs",
+            "find": "    item.name = item.name.replace(/ \\(variação \\d+\\)$/, '');\n",
+            "replace": "",
+            "command": [
+                "node",
+                "--test",
+                "tools/exercises-dataset/merge.test.cjs"
+            ]
+        }
+    ]
+}
