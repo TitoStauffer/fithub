@@ -820,6 +820,366 @@
                 "-Dtest=HealthServiceSkeletonTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M42",
+            "description": "A renovação não dá a data a um vínculo projetado sem data",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at",
+            "replace": "where excluded.follow_up_at > client_link.follow_up_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "A renovação mais antiga sobrescreve a data de uma mais nova (termo do instante)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "where client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at",
+            "replace": "where client_link.follow_up_at is null or excluded.follow_up_at is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "A ativação com data não dá a data a um vínculo projetado sem data",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)",
+            "replace": "and (excluded.follow_up_at > client_link.follow_up_at)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "A ativação mais antiga sobrescreve a data de uma renovação mais nova (termo do instante)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "or excluded.follow_up_at > client_link.follow_up_at)",
+            "replace": "or excluded.follow_up_at is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O instante da data deixa de ser o do evento mais novo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "greatest(client_link.follow_up_at, excluded.follow_up_at)",
+            "replace": "excluded.follow_up_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A ativação atrasada não completa o activated_at do vínculo criado pela renovação",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "activated_at = coalesce(client_link.activated_at, excluded.activated_at),",
+            "replace": "activated_at = client_link.activated_at,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "Um segundo encerramento troca o instante do primeiro",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcLinkProjection.java",
+            "find": "ended_at = coalesce(client_link.ended_at, excluded.ended_at)",
+            "replace": "ended_at = excluded.ended_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "O banco aceita dois vínculos com o mesmo id",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "    link_id uuid primary key,",
+            "replace": "    link_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "O banco aceita o vínculo sem o cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "    client_id uuid not null,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "O banco aceita o vínculo sem o profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "    professional_id uuid not null,",
+            "replace": "    professional_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "O banco aceita o vínculo sem o tipo do profissional",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "    professional_type varchar(32) not null,",
+            "replace": "    professional_type varchar(32),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "O banco aceita o vínculo sem o status",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "    status varchar(16) not null,",
+            "replace": "    status varchar(16),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "O banco aceita um status fora da lista",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "constraint ck_client_link_status check (status in ('ACTIVE', 'ENDED')),",
+            "replace": "constraint ck_client_link_status check (true),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "O banco aceita o encerramento sem o instante e o instante sem o encerramento",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V2__projecao_de_vinculos.sql",
+            "find": "constraint ck_client_link_ended check ((status = 'ENDED') = (ended_at is not null)),",
+            "replace": "constraint ck_client_link_ended check (true),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "O banco aceita dois direitos do mesmo cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V3__direito_do_cliente.sql",
+            "find": "    client_id uuid primary key,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "A lista aceita o mesmo id duas vezes",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V4__contas_excluidas.sql",
+            "find": "    client_id uuid primary key,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "A lista aceita a conta sem a data da exclusão",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V4__contas_excluidas.sql",
+            "find": "    deleted_at timestamptz not null",
+            "replace": "    deleted_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "O marcador de restauração aceita a linha sem a data",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V4__contas_excluidas.sql",
+            "find": "    restored_at timestamptz not null",
+            "replace": "    restored_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

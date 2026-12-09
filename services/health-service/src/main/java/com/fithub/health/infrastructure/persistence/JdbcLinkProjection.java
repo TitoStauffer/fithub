@@ -31,7 +31,9 @@ class JdbcLinkProjection implements LinkProjection {
             Instant occurredAt,
             LocalDate followUpUntil) {
         // Se o vínculo já existe (ativado antes, encerrado antes de a ativação chegar, ou criado por uma renovação que
-        // chegou antes), o estado não muda. A data só entra se for de um evento mais novo que o da data guardada.
+        // chegou antes), o estado não muda. A data só entra se for de um evento mais novo que o da data guardada. O
+        // instante da data é o maior dos dois: o greatest do Postgres ignora o nulo, o mesmo efeito da condição da
+        // data.
         jdbc.sql("""
                         insert into client_link (link_id, client_id, professional_id, professional_type, status,
                             activated_at, follow_up_until, follow_up_at)
@@ -41,9 +43,7 @@ class JdbcLinkProjection implements LinkProjection {
                             follow_up_until = case when excluded.follow_up_at is not null
                                     and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)
                                 then excluded.follow_up_until else client_link.follow_up_until end,
-                            follow_up_at = case when excluded.follow_up_at is not null
-                                    and (client_link.follow_up_at is null or excluded.follow_up_at > client_link.follow_up_at)
-                                then excluded.follow_up_at else client_link.follow_up_at end
+                            follow_up_at = greatest(client_link.follow_up_at, excluded.follow_up_at)
                         """)
                 .param("linkId", linkId)
                 .param("clientId", clientId)

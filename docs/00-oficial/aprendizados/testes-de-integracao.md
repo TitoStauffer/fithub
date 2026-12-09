@@ -217,6 +217,17 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Correção:** mutantes M12 a M14 de `mutations/DEV-0206.json`, um por termo e um que afrouxa a regex.
   - **Prevenção:** a regra vale também para script e configuração de infraestrutura: cada termo de um `&&`/`||` de
     guarda e cada regex de rota têm o próprio mutante, além do que apaga a linha.
+- **Revisão:** Code Review do PR #640, no SHA `f7ccb6e` (MEDIUM) — DEV-0316 (#610) · **PR:** #640
+  - **Impacto:** na projeção de vínculos do health-service, o `where` da renovação (`follow_up_at is null` ou evento
+    mais novo) tinha só o mutante que trocava a expressão inteira, e nenhum teste renovava um vínculo projetado sem data:
+    sem o primeiro termo, esse vínculo nunca ganharia o prazo pela renovação. O termo do nulo no `case` da ativação e os
+    dois `coalesce` (`activated_at` e `ended_at`) também não tinham mutante. Era o mesmo achado do PR #452, copiado
+    do training e do nutrition sem os mutantes da DEV-0240.
+  - **Correção:** `aRenewalGivesTheDateToALinkProjectedWithoutIt` e `aSecondEndingKeepsTheInstantOfTheFirst` no
+    `ClientEventsConsumerTest`; o instante da data na ativação passou a ser um `greatest`, para o `case` aparecer uma
+    vez só no arquivo e ter mutante próprio; mutantes M42 a M48 de `mutations/DEV-0316.json`.
+  - **Prevenção:** ao copiar um upsert de outro serviço, copie também as linhas do manifesto que o provam (aqui, M35 a
+    M40 da DEV-0240) e adapte-as; o código copiado sem o manifesto perde a prova junto.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

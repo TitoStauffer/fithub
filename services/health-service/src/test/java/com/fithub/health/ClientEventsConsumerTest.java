@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -278,6 +279,36 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                 .containsExactly(LocalDate.parse("2027-01-15"));
     }
 
+    // A renovação de um vínculo projetado sem data (de antes da DEV-0240) dá o prazo ao acesso (aprendizado
+    // cada-condicao-da-consulta-tem-mutante, PR #452): o termo "sem data guardada" do where da renovação.
+    @Test
+    void aRenewalGivesTheDateToALinkProjectedWithoutIt() throws Exception {
+        Link link = Link.of("personal_trainer");
+        awaitProcessed(activate(link, null, "2026-12-01T12:00:00Z"));
+
+        awaitProcessed(renew(link, LocalDate.parse("2027-02-01"), "2026-12-02T12:00:00Z"));
+
+        assertThat(projected(link.linkId()))
+                .containsExactly(new Projected("PERSONAL_TRAINER", "ACTIVE", LocalDate.parse("2027-02-01"), true));
+    }
+
+    // Um segundo encerramento do mesmo vínculo (outro evento, mais novo) não muda o instante do primeiro.
+    @Test
+    void aSecondEndingKeepsTheInstantOfTheFirst() throws Exception {
+        Link link = Link.of("nutritionist");
+        awaitProcessed(activate(link, null, "2026-12-01T12:00:00Z"));
+        awaitProcessed(end(link, "client", "2026-12-02T12:00:00Z"));
+
+        awaitProcessed(end(link, "system", "2026-12-05T12:00:00Z"));
+
+        assertThat(jdbc.sql("select ended_at from client_link where link_id = :id")
+                        .param("id", link.linkId())
+                        .query(Timestamp.class)
+                        .single()
+                        .toInstant())
+                .isEqualTo(Instant.parse("2026-12-02T12:00:00Z"));
+    }
+
     @Test
     void aLinkEventWithValidJsonOutsideTheContractGoesToTheDeadLetterQueue() {
         Map<String, String> invalid =
@@ -324,6 +355,45 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_client_link_follow_up");
+    }
+
+    /**
+     * Cada restrição da V2 por escrita direta no banco, sem passar pela projeção (aprendizado
+     * check-com-in-em-coluna-anulavel): a chave do vínculo, alvo do {@code on conflict}, as colunas obrigatórias (as
+     * CHECKs com {@code in} aceitariam o nulo), o status fora da lista e o encerramento sem o instante, ou o instante sem
+     * o encerramento.
+     */
+    @Test
+    void theLinkTableRejectsADuplicateLinkAndEmptyOrInconsistentColumns() {
+        UUID link = UUID.randomUUID();
+        String insert = """
+                insert into client_link (link_id, client_id, professional_id, professional_type, status, ended_at)
+                values (%s, %s, %s, %s, %s, %s)
+                """;
+        String id = "gen_random_uuid()";
+        String type = "'NUTRITIONIST'";
+        jdbc.sql(insert.formatted(":id", id, id, type, "'ACTIVE'", "null"))
+                .param("id", link)
+                .update();
+        Map<String, String> rejected = new LinkedHashMap<>();
+        rejected.put("client_link_pkey", insert.formatted(":id", id, id, type, "'ACTIVE'", "null"));
+        rejected.put("client_id", insert.formatted(id, "null", id, type, "'ACTIVE'", "null"));
+        rejected.put("professional_id", insert.formatted(id, id, "null", type, "'ACTIVE'", "null"));
+        rejected.put("professional_type", insert.formatted(id, id, id, "null", "'ACTIVE'", "null"));
+        rejected.put("\"status\"", insert.formatted(id, id, id, type, "null", "null"));
+        rejected.put("ck_client_link_status", insert.formatted(id, id, id, type, "'PAUSED'", "null"));
+        rejected.put("ck_client_link_ended", insert.formatted(id, id, id, type, "'ENDED'", "null"));
+
+        rejected.forEach((expected, sql) -> assertThatThrownBy(
+                        () -> jdbc.sql(sql).param("id", link).update())
+                .as(expected)
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(expected));
+        // O instante do encerramento num vínculo ativo também é recusado pela mesma CHECK.
+        assertThatThrownBy(() -> jdbc.sql(insert.formatted(id, id, id, type, "'ACTIVE'", "now()"))
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_client_link_ended");
     }
 
     // --- Direito do cliente (o Plus) ---
@@ -387,11 +457,11 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("client_entitlement_pkey");
-        assertThatThrownBy(() -> jdbc.sql(insert)
+        assertThatThrownBy(() -> jdbc.sql("insert into client_entitlement (client_id, occurred_at) values (:id, null)")
                         .param("id", UUID.randomUUID())
-                        .param("at", (Timestamp) null)
                         .update())
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("occurred_at");
     }
 
     // --- Conta excluída: evento até a exclusão não recria dado (ADR-012, aprendizado

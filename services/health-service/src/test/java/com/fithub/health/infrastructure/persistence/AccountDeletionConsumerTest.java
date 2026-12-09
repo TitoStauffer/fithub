@@ -1,6 +1,7 @@
 package com.fithub.health.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import com.fithub.eventcontracts.EventContract;
@@ -19,6 +20,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -167,6 +169,30 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                         """).query(String.class).list();
 
         assertThat(JdbcClientErasure.CLIENT_TABLES).containsExactlyInAnyOrderElementsOf(tables);
+    }
+
+    /**
+     * Cada restrição da V4 por escrita direta no banco: o id repetido na lista (alvo do {@code on conflict} da
+     * exclusão), a lista sem a data (o expurgo e o descarte comparam com ela) e o marcador de restauração sem a data.
+     */
+    @Test
+    void theDeletedAccountListAndTheRestoreMarkerRejectDuplicatesAndEmptyColumns() {
+        UUID listed = insertDeleted(Instant.now());
+
+        assertThatThrownBy(() -> jdbc.sql("insert into deleted_account (client_id, deleted_at) values (:id, now())")
+                        .param("id", listed)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("deleted_account_pkey");
+        assertThatThrownBy(() -> jdbc.sql("insert into deleted_account (client_id, deleted_at) values (:id, null)")
+                        .param("id", UUID.randomUUID())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("deleted_at");
+        assertThatThrownBy(() -> jdbc.sql("insert into restore_pending (restored_at) values (null)")
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("restored_at");
     }
 
     @Test
