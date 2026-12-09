@@ -63,9 +63,9 @@ function check(source, items) {
   return errors;
 }
 
-// Cada parte fica abaixo do limite de arquivos-fonte que o Code Review lê por PR (500 KB, com folga para o resto do
-// PR). Um item por linha, para o diff e os mutantes apontarem um exercício só.
-const MAX_PART_BYTES = 440_000;
+// Cada parte cabe no que o Code Review lê por PR (500 KB de arquivos-fonte e 350 mil caracteres de diff), com folga
+// para o resto do PR. Um item por linha, para o diff e os mutantes apontarem um exercício só.
+const MAX_PART_BYTES = 290_000;
 const PART = /^exercises-dataset\.pt-BR\.(\d+)\.json$/;
 
 function partsIn(outDir) {

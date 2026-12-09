@@ -1,5 +1,5 @@
 Os arquivos exercises-dataset.pt-BR.N.json trazem a tradução para o português do Brasil, feita pelo FitHub
-(DEV-0313 e DEV-0335), dos nomes e dos passos do exercises-dataset:
+(DEV-0313, DEV-0335 e DEV-0336), dos nomes e dos passos do exercises-dataset:
 https://github.com/hasaneyldrm/exercises-dataset (commit 7455efae41b330c265e7cd4b78dfa848e7ce5ebd).
 
 O arquivo não traz imagem, vídeo, GIF nem caminho de mídia do conjunto: a mídia é de terceiros (© Gym visual)

@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Formato das partes versionadas da tradução do exercises-dataset (DEV-0313), que a importação (DEV-0207) lê: ids e
  * nomes únicos entre as partes, campos obrigatórios e tamanhos dentro da tabela {@code exercise} (nome até 120,
- * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). A segunda parte e a conferência do
- * conjunto inteiro entram na DEV-0335.
+ * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). As outras partes e a conferência do
+ * conjunto inteiro entram na DEV-0335 e na DEV-0336.
  */
 class ExerciseDatasetTranslationTest {
 

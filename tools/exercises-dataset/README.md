@@ -6,8 +6,9 @@ Junta e confere a tradução para o português dos nomes e passos do
 `services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.N.json`, com o aviso de licença no
 `NOTICE` ao lado. O serviço não baixa nada, e as partes não trazem mídia nem caminho de mídia.
 
-Cada parte tem até 440 KB, um item por linha, para caber no que o Code Review lê por PR (500 KB de arquivos-fonte).
-Por isso a tradução entrou em dois PRs: a parte 1 na DEV-0313 e a parte 2 na DEV-0335.
+Cada parte tem até 290 KB, um item por linha, para caber no que o Code Review lê por PR (500 KB de arquivos-fonte e
+350 mil caracteres de diff).
+Por isso a tradução entrou em três PRs: a parte 1 na DEV-0313, a 2 na DEV-0335 e a 3 na DEV-0336.
 
 Cada item tem o id do conjunto, o nome original (`nameEn`, para conferência), o nome em português e os passos em
 português, na ordem do original. A importação (DEV-0207) monta as instruções do catálogo com os passos numerados.
