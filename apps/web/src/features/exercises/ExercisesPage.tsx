@@ -8,7 +8,9 @@ import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { messageOf } from '@/features/clients/messages';
 import type { Equipment, Exercise, ExerciseSearch, MuscleGroup } from '@/lib/trainingApi';
 
+import { ExerciseMedia } from './ExerciseMedia';
 import { EQUIPMENT, MUSCLE_GROUPS, equipmentLabel, muscleLabel } from './exerciseForm';
+import { videoUrl } from './mediaUrl';
 import { EXERCISES_KEY, useTrainingApi } from './useTrainingApi';
 
 const PAGE_SIZE = 20;
@@ -160,9 +162,11 @@ export function ExercisesPage() {
  */
 function ExerciseRow({ exercise }: { exercise: Exercise }) {
     const own = exercise.kind === 'OWN';
+    const video = videoUrl(exercise.mediaUrl);
     return (
         <TableRow aria-label={exercise.name}>
             <TableCell className="space-y-1">
+                <ExerciseMedia exercise={exercise} />
                 <div className="flex items-center gap-2">
                     <span className="font-semibold">{exercise.name}</span>
                     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
@@ -189,14 +193,9 @@ function ExerciseRow({ exercise }: { exercise: Exercise }) {
             <TableCell>{(exercise.muscleGroups ?? []).map(muscleLabel).join(', ')}</TableCell>
             <TableCell>{equipmentLabel(exercise.equipment ?? '')}</TableCell>
             <TableCell className="space-y-2">
-                {exercise.mediaUrl ? (
-                    // Link, sem player embutido no MVP; abre em outra aba sem dar acesso a esta página.
-                    <a
-                        className="underline"
-                        href={exercise.mediaUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
+                {video ? (
+                    // Link do personal, sem player embutido; abre em outra aba sem dar acesso a esta página.
+                    <a className="underline" href={video} target="_blank" rel="noopener noreferrer">
                         Ver vídeo ou imagem
                     </a>
                 ) : null}

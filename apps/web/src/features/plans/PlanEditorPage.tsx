@@ -9,7 +9,7 @@ import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { ApiProblemError } from '@/lib/api';
 import { isSubscriptionExpired } from '@/features/subscription/subscription';
 import { SubscriptionExpiredNotice } from '@/features/subscription/SubscriptionExpiredNotice';
-import type { WorkoutPlan, WorkoutPlanAlert } from '@/lib/trainingApi';
+import type { Exercise, WorkoutPlan, WorkoutPlanAlert } from '@/lib/trainingApi';
 
 import { DivisionTabs } from './DivisionTabs';
 import { ExercisePicker } from './ExercisePicker';
@@ -83,9 +83,11 @@ export function PlanEditorPage({ now = new Date() }: { now?: Date }) {
         return <p role="status">Carregando a ficha…</p>;
 
     const nameById = new Map<string, string>();
+    const mediaById = new Map<string, Exercise>();
     names.forEach((name, index) => {
         const id = ids[index];
         if (id) nameById.set(id, name.data?.name ?? 'Exercício indisponível');
+        if (id && name.data) mediaById.set(id, name.data);
     });
     // A chave troca a cada versão: recarregar depois de um conflito remonta o formulário com o que está salvo.
     return (
@@ -93,7 +95,7 @@ export function PlanEditorPage({ now = new Date() }: { now?: Date }) {
             key={`${plan.data.id}-${plan.data.version}-${plan.data.status}`}
             clientId={clientId}
             plan={plan.data}
-            initial={formOf(plan.data, nameById)}
+            initial={formOf(plan.data, nameById, mediaById)}
             notice={notice}
             onNotice={setNotice}
         />

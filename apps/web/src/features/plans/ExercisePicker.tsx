@@ -4,9 +4,13 @@ import { useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { messageOf } from '@/features/clients/messages';
+import { ExerciseMedia } from '@/features/exercises/ExerciseMedia';
 import { EXERCISES_KEY, useTrainingApi } from '@/features/exercises/useTrainingApi';
 
 import type { PickedExercise } from './planForm';
+
+/** Miniatura do GIF ou do ícone ao lado de cada resultado (DEV-0209). */
+const PICKER_MEDIA_SIZE = 48;
 
 /** Busca no catálogo (DEV-0055) para escolher um exercício; mostra até 10 resultados. */
 export function ExercisePicker({
@@ -59,12 +63,19 @@ export function ExercisePicker({
             {results.data ? (
                 <ul className="space-y-1">
                     {(results.data.items ?? []).map((exercise) => (
-                        <li key={exercise.id}>
+                        <li key={exercise.id} className="flex items-center gap-2">
+                            <ExerciseMedia exercise={exercise} size={PICKER_MEDIA_SIZE} />
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => onPick({ id: exercise.id ?? '', name: exercise.name ?? '' })}
+                                onClick={() =>
+                                    onPick({
+                                        id: exercise.id ?? '',
+                                        name: exercise.name ?? '',
+                                        media: exercise,
+                                    })
+                                }
                             >
                                 Adicionar {exercise.name}
                             </Button>

@@ -131,6 +131,41 @@ describe('catálogo de exercícios', () => {
         expect(screen.getByText('2 exercícios')).toBeInTheDocument();
     });
 
+    it('o importado com GIF mostra a animação com o crédito; o link de vídeo fica só para o https', async () => {
+        const gif = '/fithub-exercise-media/0193a1b2-0000-7000-8000-000000000001.gif';
+        const squat: Exercise = {
+            id: 'e-3',
+            kind: 'CATALOG',
+            name: 'Agachamento livre',
+            muscleGroups: ['QUADRICEPS'],
+            equipment: 'BARBELL',
+            mediaUrl: gif,
+            attribution: {
+                source: 'exercises-dataset',
+                license: 'MIT',
+                author: 'Hasan Emir Yıldırım',
+                mediaLicense: 'Gym visual',
+                mediaAuthor: 'Gym visual',
+            },
+        };
+        replies.set(`GET ${FIRST_PAGE}`, { status: 200, body: page([squat, bench, curl]) });
+        renderAt('/app/exercicios');
+
+        const row = await screen.findByRole('row', { name: 'Agachamento livre' });
+        const animation = within(row).getByRole('img', { name: 'Execução de Agachamento livre' });
+        expect(animation).toHaveAttribute('src', `${API}${gif}`);
+        expect(animation).toHaveAttribute('width', '180');
+        expect(within(row).getByText('© Gym visual')).toBeInTheDocument();
+        expect(within(row).queryByRole('link', { name: 'Ver vídeo ou imagem' })).not.toBeInTheDocument();
+
+        // Sem GIF: o ícone do grupo no lugar, e o link do vídeo continua.
+        const press = screen.getByRole('row', { name: 'Supino reto' });
+        expect(within(press).getByRole('img', { name: 'Sem vídeo; grupo: Peito' })).toBeInTheDocument();
+        expect(within(press).getByRole('link', { name: 'Ver vídeo ou imagem' })).toBeInTheDocument();
+        const own = screen.getByRole('row', { name: 'Rosca do meu jeito' });
+        expect(within(own).getByRole('img', { name: 'Sem vídeo; grupo: Bíceps' })).toBeInTheDocument();
+    });
+
     it('busca por nome com os filtros de grupo e equipamento', async () => {
         const user = userEvent.setup();
         replies.set(`GET ${FIRST_PAGE}`, { status: 200, body: page([bench, curl]) });

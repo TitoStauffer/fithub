@@ -1,0 +1,362 @@
+{
+    "issue": "DEV-0209",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Qualquer caminho dentro do bucket vira GIF, sem o nome <uuid>.gif",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/mediaUrl.ts",
+            "find": "const HOSTED_GIF = /^\\/fithub-exercise-media\\/[0-9a-f-]{36}\\.gif$/;",
+            "replace": "const HOSTED_GIF = /^\\/fithub-exercise-media\\//;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Caminho de outro bucket vira GIF",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/mediaUrl.ts",
+            "find": "const HOSTED_GIF = /^\\/fithub-exercise-media\\/[0-9a-f-]{36}\\.gif$/;",
+            "replace": "const HOSTED_GIF = /^\\/[a-z-]+\\/[0-9a-f-]{36}\\.gif$/;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O GIF usa o endereço inteiro da API em vez da origem",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/mediaUrl.ts",
+            "find": "return `${new URL(apiUrl).origin}${mediaUrl}`;",
+            "replace": "return `${apiUrl}${mediaUrl}`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O caminho do GIF vira link de vídeo para abrir fora",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/mediaUrl.ts",
+            "find": "return mediaUrl?.startsWith('https://') ? mediaUrl : undefined;",
+            "replace": "return mediaUrl ?? undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O GIF é esticado além dos 180",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "const side = Math.min(size, GIF_SIZE);",
+            "replace": "const side = size;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O GIF aparece sem o crédito da mídia",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "{author ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Sem GIF, o lugar do exercício fica sem o ícone",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "            <GroupIcon group={group} size={Math.round(side * 0.4)} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Sem GIF, o nome do grupo some do leitor de tela",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "aria-label={label ? `Sem vídeo; grupo: ${label}` : 'Sem vídeo'}",
+            "replace": "aria-label={'Sem vídeo'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Pernas perdem o ícone dos pés",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "if (group && LEGS.includes(group))",
+            "replace": "if (false)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Abdômen, lombar e corpo inteiro ganham o ícone do braço",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "if (!group || CORE.includes(group))",
+            "replace": "if (!group)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O quadro sem GIF perde as cores da identidade",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "rounded-md bg-accent text-accent-foreground",
+            "replace": "rounded-md",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Com 96 o nome do grupo some",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "side >= 96",
+            "replace": "side > 96",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O catálogo deixa de mostrar o GIF",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExercisesPage.tsx",
+            "find": "                <ExerciseMedia exercise={exercise} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exercises.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O catálogo oferece o caminho do GIF como vídeo",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExercisesPage.tsx",
+            "find": "const video = videoUrl(exercise.mediaUrl);",
+            "replace": "const video = exercise.mediaUrl;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exercises.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A busca da ficha deixa de mostrar a miniatura",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ExercisePicker.tsx",
+            "find": "                            <ExerciseMedia exercise={exercise} size={PICKER_MEDIA_SIZE} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O exercício escolhido entra na ficha sem a mídia",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ExercisePicker.tsx",
+            "find": "                                        media: exercise,\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O item da ficha deixa de mostrar a mídia",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "<ExerciseMedia exercise={item.exercise.media} size={ITEM_MEDIA_SIZE} />",
+            "replace": "null",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A ficha salva perde a mídia do exercício",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/planForm.ts",
+            "find": "        media: media.get(id),\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O editor não repassa a mídia lida da API",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "        if (id && name.data) mediaById.set(id, name.data);\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A miniatura da busca deixa de ter 48",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ExercisePicker.tsx",
+            "find": "const PICKER_MEDIA_SIZE = 48;",
+            "replace": "const PICKER_MEDIA_SIZE = 96;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A miniatura do item da ficha deixa de ter 48",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "const ITEM_MEDIA_SIZE = 48;",
+            "replace": "const ITEM_MEDIA_SIZE = 96;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        }
+    ]
+}

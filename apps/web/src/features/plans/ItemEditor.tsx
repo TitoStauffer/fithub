@@ -3,9 +3,13 @@ import { useId, useState, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input, NumberInput, Select } from '@/components/ui/field';
+import { ExerciseMedia } from '@/features/exercises/ExerciseMedia';
 import type { WorkoutPlanAlert } from '@/lib/trainingApi';
 
 import { ExercisePicker } from './ExercisePicker';
+
+/** Miniatura do GIF ou do ícone ao lado do nome do exercício na ficha (DEV-0209). */
+const ITEM_MEDIA_SIZE = 48;
 import { ITEM_COLUMNS, LIMITS, TECHNIQUES, regionLabel, type ItemForm } from './planForm';
 
 /** Campos que ficam nos detalhes da linha: um erro neles abre os detalhes, para a pessoa ver o que corrigir. */
@@ -90,7 +94,12 @@ export function ItemEditor({
     return (
         <article aria-label={name} className="space-y-2 border-t border-border py-2">
             <div className={ITEM_COLUMNS}>
-                <span className="font-semibold">{name}</span>
+                <span className="flex items-center gap-2 font-semibold">
+                    {item.exercise.media ? (
+                        <ExerciseMedia exercise={item.exercise.media} size={ITEM_MEDIA_SIZE} />
+                    ) : null}
+                    {name}
+                </span>
                 {field('sets', 'Séries')}
                 {field('repsMin', 'Repetições', 'reps')}
                 {field('repsMax', 'Até (faixa)', 'reps')}
