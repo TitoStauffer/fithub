@@ -3,9 +3,9 @@
 // todo id do conjunto traduzido uma vez, nenhum campo vazio, o mesmo número de passos do original, nomes únicos e
 // tamanhos dentro da tabela exercise (nome até 120, instruções até 4000). Sem dependências.
 //
-// Uso: node tools/exercises-dataset/merge.cjs <exercises.json do conjunto> <pasta dos lotes> <arquivo de saída>
-// Os lotes são arquivos *.json com arrays de {id, name, steps}. Se o arquivo de saída já existe, as correções de nome
-// feitas nele (revisão do Tito) valem sobre as dos lotes.
+// Uso: node tools/exercises-dataset/merge.cjs <exercises.json do conjunto> <pasta dos lotes> <pasta de saída>
+// Os lotes são arquivos *.json com arrays de {id, name, steps}. A saída são as partes exercises-dataset.pt-BR.N.json;
+// se já existem, as correções feitas nelas (revisão do Tito) valem sobre os lotes.
 'use strict';
 
 const fs = require('node:fs');
@@ -63,15 +63,51 @@ function check(source, items) {
   return errors;
 }
 
-function main([sourceFile, batchDir, outFile]) {
-  if (!outFile) {
-    console.error('Uso: merge.cjs <exercises.json> <pasta dos lotes> <arquivo de saída>');
+// Cada parte fica abaixo do limite de arquivos-fonte que o Code Review lê por PR (500 KB, com folga para o resto do
+// PR). Um item por linha, para o diff e os mutantes apontarem um exercício só.
+const MAX_PART_BYTES = 440_000;
+const PART = /^exercises-dataset\.pt-BR\.(\d+)\.json$/;
+
+function partsIn(outDir) {
+  if (!fs.existsSync(outDir)) return [];
+  return fs
+    .readdirSync(outDir)
+    .filter((f) => PART.test(f))
+    .sort((a, b) => Number(a.match(PART)[1]) - Number(b.match(PART)[1]));
+}
+
+function writeParts(outDir, items) {
+  for (const file of partsIn(outDir)) fs.rmSync(path.join(outDir, file));
+  const parts = [[]];
+  let bytes = 4;
+  for (const item of items) {
+    const line = JSON.stringify(item);
+    const size = Buffer.byteLength(line, 'utf8') + 2;
+    if (parts.at(-1).length && bytes + size > MAX_PART_BYTES) {
+      parts.push([]);
+      bytes = 4;
+    }
+    parts.at(-1).push(line);
+    bytes += size;
+  }
+  parts.forEach((lines, i) => {
+    fs.writeFileSync(path.join(outDir, `exercises-dataset.pt-BR.${i + 1}.json`), `[\n${lines.join(',\n')}\n]\n`);
+  });
+  return parts.length;
+}
+
+function main([sourceFile, batchDir, outDir]) {
+  if (!outDir) {
+    console.error('Uso: merge.cjs <exercises.json> <pasta dos lotes> <pasta de saída>');
     process.exit(2);
   }
   const source = JSON.parse(fs.readFileSync(sourceFile, 'utf8'));
-  const reviewed = fs.existsSync(outFile)
-    ? new Map(JSON.parse(fs.readFileSync(outFile, 'utf8')).map((x) => [x.id, x]))
-    : new Map();
+  // As partes já gravadas (com a revisão do Tito) valem sobre os lotes.
+  const reviewed = new Map(
+    partsIn(outDir)
+      .flatMap((f) => JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8')))
+      .map((x) => [x.id, x]),
+  );
   const translated = new Map();
   for (const file of fs.readdirSync(batchDir).filter((f) => f.endsWith('.json')).sort()) {
     for (const x of JSON.parse(fs.readFileSync(path.join(batchDir, file), 'utf8'))) {
@@ -96,8 +132,8 @@ function main([sourceFile, batchDir, outFile]) {
     console.error(`${errors.length} problema(s); nada foi gravado.`);
     process.exit(1);
   }
-  fs.writeFileSync(outFile, JSON.stringify(items, null, 1) + '\n');
-  console.log(`${items.length} exercícios gravados em ${outFile}.`);
+  const parts = writeParts(outDir, items);
+  console.log(`${items.length} exercícios gravados em ${parts} parte(s) em ${outDir}.`);
 }
 
 if (require.main === module) main(process.argv.slice(2));

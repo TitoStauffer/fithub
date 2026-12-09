@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -14,21 +15,21 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Formato do arquivo versionado da tradução do exercises-dataset (DEV-0313), que a importação (DEV-0207) lê: ids
- * únicos, campos obrigatórios, nomes únicos e tamanhos dentro da tabela {@code exercise} (nome até 120, instruções até
- * 4000). O arquivo leva só texto: nenhum campo de mídia (ADR-018).
+ * Formato das partes versionadas da tradução do exercises-dataset (DEV-0313), que a importação (DEV-0207) lê: ids e
+ * nomes únicos entre as partes, campos obrigatórios e tamanhos dentro da tabela {@code exercise} (nome até 120,
+ * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). A segunda parte e a conferência do
+ * conjunto inteiro entram na DEV-0335.
  */
 class ExerciseDatasetTranslationTest {
 
-    private static final String FILE = "/catalog/exercises-dataset.pt-BR.json";
+    private static final List<String> PARTS = List.of("/catalog/exercises-dataset.pt-BR.1.json");
     private static final Set<String> FIELDS = Set.of("id", "nameEn", "name", "steps");
-    private static final int DATASET_SIZE = 1324;
 
     @Test
-    void theTranslationCoversTheWholeDatasetWithUniqueIdsAndNames() throws IOException {
+    void idsAndNamesAreUniqueAcrossTheParts() throws IOException {
         List<JsonNode> items = read();
 
-        assertThat(items).hasSize(DATASET_SIZE);
+        assertThat(items).isNotEmpty();
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
         for (JsonNode item : items) {
@@ -78,11 +79,15 @@ class ExerciseDatasetTranslationTest {
     }
 
     private static List<JsonNode> read() throws IOException {
-        try (InputStream in = ExerciseDatasetTranslationTest.class.getResourceAsStream(FILE)) {
-            assertThat(in).as(FILE).isNotNull();
-            JsonNode root = JsonMapper.builder().build().readTree(in);
-            assertThat(root.isArray()).isTrue();
-            return IntStream.range(0, root.size()).mapToObj(root::get).toList();
+        List<JsonNode> items = new ArrayList<>();
+        for (String part : PARTS) {
+            try (InputStream in = ExerciseDatasetTranslationTest.class.getResourceAsStream(part)) {
+                assertThat(in).as(part).isNotNull();
+                JsonNode root = JsonMapper.builder().build().readTree(in);
+                assertThat(root.isArray()).as(part).isTrue();
+                IntStream.range(0, root.size()).mapToObj(root::get).forEach(items::add);
+            }
         }
+        return items;
     }
 }
