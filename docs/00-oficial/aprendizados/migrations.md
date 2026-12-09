@@ -179,3 +179,12 @@ caso, escreva `coluna IS NOT NULL AND coluna IN (...)`, e teste a constraint com
     `theDatabaseRejectsANoticeOutsideTheRules`; mutantes M25 a M27 de `mutations/DEV-0298.json`.
   - **Prevenção:** décima sexta ocorrência. Em `create table`, a regra da linha vale igual: cada `not null` e a
     `primary key` são linhas da tabela de mutantes, não só as CHECKs nomeadas.
+- **Revisão:** Code Review do PR #606, no SHA `6d62d13` (MEDIUM) — DEV-0310 (#599) · **PR:** #606
+  - **Impacto:** na `client_meal_photos` (V28 do client-service), a PK, alvo do `on conflict` do upsert, e os `not null`
+    de `has_photos` e `occurred_at` não tinham teste de escrita direta nem mutante. Sem o `not null` do instante, a
+    comparação do upsert daria nulo, e a linha nunca mais seria atualizada.
+  - **Correção:** `theMealPhotosTableRejectsADuplicateClientAndEmptyColumns` grava a chave repetida e cada coluna nula,
+    esperando o nome da constraint ou da coluna; mutantes M18 a M20 de `mutations/DEV-0310.json`.
+  - **Prevenção:** décima sétima ocorrência, a segunda seguida em `create table` de projeção. Antes do PR, para cada
+    `create table`, conte as linhas com `primary key`, `not null`, `references` e `check` e confira um mutante por
+    linha no manifesto.

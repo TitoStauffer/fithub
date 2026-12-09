@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -148,7 +149,7 @@ public class EraseInactivePhotos {
     }
 
     private boolean erase(InactivePhotos.ErasureDue due) {
-        List<String> objectKeys;
+        Optional<List<String>> objectKeys;
         try {
             objectKeys = transaction.execute(status -> eraseInTransaction(due));
         } catch (RuntimeException failure) {
@@ -161,11 +162,15 @@ public class EraseInactivePhotos {
         if (objectKeys == null || objectKeys.isEmpty()) {
             return false;
         }
-        deleteObjects(objectKeys);
+        deleteObjects(objectKeys.get());
         return true;
     }
 
-    private List<String> eraseInTransaction(InactivePhotos.ErasureDue due) {
+    /**
+     * Vazio quando nada saiu; senão, as chaves dos objetos das fotos de evolução, que podem faltar quando o cliente só
+     * tinha foto do prato (DEV-0310).
+     */
+    private Optional<List<String>> eraseInTransaction(InactivePhotos.ErasureDue due) {
         UUID client = due.clientId();
         // A mesma trava da mudança de vínculo e do Plus pago; depois, a do último acesso. Só então o instante e a
         // releitura: um vínculo, um Plus ou um acesso gravado antes aparece aqui, e o que chega depois espera.
@@ -173,17 +178,20 @@ public class EraseInactivePhotos {
         boolean samePeriod =
                 inactive.lockLastAccess(client).map(due.lastAccessOn()::equals).orElse(false);
         if (!samePeriod) {
-            return List.of();
+            return Optional.empty();
         }
         Instant at = clock.instant();
         if (!free(client, FollowUp.today(at), at)) {
-            return List.of();
+            return Optional.empty();
         }
         List<String> objectKeys = inactive.erasePhotos(client, at);
-        if (!objectKeys.isEmpty()) {
-            events.erased(client, at);
+        // As fotos do prato saem no nutrition, pelo mesmo evento: ele sai também quando só elas existem (DEV-0310).
+        boolean mealPhotos = inactive.mealPhotosOf(client).orElse(false);
+        if (objectKeys.isEmpty() && !mealPhotos) {
+            return Optional.empty();
         }
-        return objectKeys;
+        events.erased(client, at);
+        return Optional.of(objectKeys);
     }
 
     private boolean free(UUID client, LocalDate today, Instant now) {

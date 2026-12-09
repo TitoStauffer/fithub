@@ -139,7 +139,7 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 | `ProfissionalCadastrado` / `AssinaturaAlterada` | `account.professional-registered.v1` / `account.subscription-changed.v1` | account | training, nutrition, client | Bloquear criação de prescrições acima do limite de clientes ativos do plano (DEV-0246); no training, o nome do profissional na ficha ativa do aluno (DEV-0212) |
 | `RegistroConferido` | `account.professional-registration-reviewed.v1` | account | client (DEV-0268) | O admin conferiu ou recusou o registro no conselho (DEV-0231, FR-60); o client-service mostra o selo "registro conferido" |
 | `ContaExcluida` | `client.account-deleted.v1` | client | todos | Exclusão e anonimização (LGPD) |
-| `FotosDoPratoAlteradas` | `nutrition.meal-photos-changed.v1` | nutrition | client (DEV-0310) | O cliente passou a ter ou deixou de ter foto do prato (DEV-0312) |
+| `FotosDoPratoAlteradas` | `nutrition.meal-photos-changed.v1` | nutrition | client | O cliente passou a ter ou deixou de ter foto do prato (DEV-0312); o client-service o usa no aviso e na exclusão das fotos por inatividade (DEV-0310) |
 | `FotosApagadasPorInatividade` | `client.inactive-photos-erased.v1` | client | nutrition (DEV-0299) | Fotos do prato apagadas junto com as de evolução, depois de 6 meses sem entrar no grátis (DEV-0298) |
 
 ---

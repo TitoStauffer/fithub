@@ -13,8 +13,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 /**
- * Aviso das fotos de evolução que vão sair por inatividade no plano grátis, pelo SMTP configurado (DEV-0298, ADR-012
- * item 7). O texto traz o nome do perfil, as datas e o link que abre o app, onde entrar já cancela a exclusão e o
+ * Aviso das fotos de evolução e do prato (DEV-0310) que vão sair por inatividade no plano grátis, pelo SMTP configurado
+ * (DEV-0298, ADR-012 item 7). O texto traz o nome do perfil, as datas e o link que abre o app, onde entrar já cancela a exclusão e o
  * Perfil tem o "Baixar meus dados"; nenhum dado de saúde. Falha de envio vira {@code false} e um log sem o endereço.
  */
 @Component
@@ -43,15 +43,15 @@ class SmtpInactivePhotosMailer implements InactivePhotosMailer {
         message.setTo(notice.email());
         String erase = DATE.format(eraseOn);
         String greeting = notice.clientName() == null ? "Olá!" : "Olá, %s!".formatted(notice.clientName());
-        message.setSubject("Suas fotos de evolução no FitHub serão apagadas em " + erase);
+        message.setSubject("Suas fotos no FitHub serão apagadas em " + erase);
         message.setText("""
                 %s
 
                 Você está no plano grátis do FitHub e não entra no app desde %s. No plano grátis, as fotos de
-                evolução de quem fica 6 meses sem entrar são apagadas.
+                evolução e as fotos do prato de quem fica 6 meses sem entrar são apagadas.
 
-                Suas fotos de evolução serão apagadas em %s. As avaliações, as medidas e os seus outros registros
-                continuam.
+                Suas fotos de evolução e do prato serão apagadas em %s. As avaliações, as medidas, as refeições
+                registradas e os seus outros registros continuam.
 
                 Para manter as fotos, basta entrar no app antes dessa data: %s
 

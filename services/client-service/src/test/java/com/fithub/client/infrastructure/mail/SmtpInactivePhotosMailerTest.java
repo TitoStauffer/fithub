@@ -15,7 +15,7 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
-/** O texto do aviso das fotos por inatividade (DEV-0298), sem SMTP: datas, link do app e o que continua. */
+/** O texto do aviso das fotos por inatividade (DEV-0298, DEV-0310), sem SMTP: datas, link do app e o que continua. */
 class SmtpInactivePhotosMailerTest {
 
     private final JavaMailSender sender = mock(JavaMailSender.class);
@@ -39,12 +39,13 @@ class SmtpInactivePhotosMailerTest {
         SimpleMailMessage message = sent();
         assertThat(message.getTo()).containsExactly("ana@fithub.test");
         assertThat(message.getFrom()).isEqualTo("FitHub <nao-responda@fithub.test>");
-        assertThat(message.getSubject()).isEqualTo("Suas fotos de evolução no FitHub serão apagadas em 23/12/2026");
+        assertThat(message.getSubject()).isEqualTo("Suas fotos no FitHub serão apagadas em 23/12/2026");
         assertThat(message.getText())
                 .startsWith("Olá, Ana!")
                 .contains("não entra no app desde 01/06/2026")
-                .contains("serão apagadas em 23/12/2026")
-                .contains("As avaliações, as medidas e os seus outros registros")
+                .contains("as fotos de\nevolução e as fotos do prato de quem fica 6 meses sem entrar são apagadas")
+                .contains("Suas fotos de evolução e do prato serão apagadas em 23/12/2026")
+                .contains("As avaliações, as medidas, as refeições\nregistradas e os seus outros registros")
                 .contains("basta entrar no app antes dessa data: fithub://")
                 .contains("\"Baixar meus dados\"");
     }

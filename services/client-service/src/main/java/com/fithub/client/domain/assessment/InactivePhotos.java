@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * Fotos de evolução de quem está no plano grátis e não entra no app (DEV-0298, ADR-012 item 7): o aviso por e-mail de
  * cada período de inatividade e a exclusão das fotos depois dele. O período é o dia do último acesso; entrar no app muda
- * o período, e o aviso antigo deixa de valer. As listas só trazem quem tem foto de evolução.
+ * o período, e o aviso antigo deixa de valer. As listas só trazem quem tem foto de evolução ou, pela projeção do
+ * nutrition, foto do prato (DEV-0310).
  */
 public interface InactivePhotos {
 
@@ -24,7 +25,7 @@ public interface InactivePhotos {
 
     /**
      * Os avisos devidos, em ordem de cliente depois de {@code after}: o último acesso foi até {@code lastAccessUpTo}, o
-     * cliente tem foto de evolução e e-mail guardado, e o aviso do período nunca foi reservado ou foi reservado até
+     * cliente tem foto de evolução ou do prato e e-mail guardado, e o aviso do período nunca foi reservado ou foi reservado até
      * {@code retryBefore} sem envio confirmado. O plano não entra aqui: quem chama confere.
      */
     List<NoticeDue> noticesDue(LocalDate lastAccessUpTo, Instant retryBefore, UUID after, int limit);
@@ -40,7 +41,7 @@ public interface InactivePhotos {
 
     /**
      * Os clientes cujas fotos podem sair hoje, em ordem de cliente depois de {@code after}: o aviso do período atual foi
-     * enviado, o dia da exclusão chegou e ainda há foto de evolução.
+     * enviado, o dia da exclusão chegou e ainda há foto de evolução ou do prato.
      */
     List<ErasureDue> erasuresDue(LocalDate today, UUID after, int limit);
 
@@ -55,6 +56,15 @@ public interface InactivePhotos {
      * objetos, para apagar do bucket depois do commit. Avaliações e medidas continuam.
      */
     List<String> erasePhotos(UUID clientId, Instant at);
+
+    /**
+     * Grava o estado das fotos do prato do cliente que o nutrition publicou (DEV-0310): o evento mais novo por
+     * {@code occurredAt} vence, e o de mesmo instante que chega depois também.
+     */
+    void recordMealPhotos(UUID clientId, boolean hasPhotos, Instant occurredAt);
+
+    /** Se o cliente tem foto do prato, pela projeção; vazio se o nutrition nunca publicou o estado dele. */
+    Optional<Boolean> mealPhotosOf(UUID clientId);
 
     /** Os avisos do cliente, do mais antigo ao mais novo. */
     List<Notice> noticesOf(UUID clientId);
