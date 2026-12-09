@@ -499,4 +499,19 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
         assertThat(projected(link.linkId())).containsExactly(new Projected("NUTRITIONIST", "ACTIVE", null, true));
         assertThat(count("client_entitlement", returned)).isEqualTo(1);
     }
+
+    // A lista de bloqueio vale só para o titular: a exclusão de outra pessoa, gravada aqui mesmo com o instante depois
+    // dos eventos, não descarta os eventos deste cliente (Code Review do PR #640).
+    @Test
+    void anotherClientsDeletionDoesNotDiscardTheEventsOfThisClient() throws Exception {
+        Instant deletedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        insertDeleted(UUID.randomUUID(), deletedAt);
+        Link link = Link.of("personal_trainer");
+
+        awaitProcessed(activate(link, null, deletedAt.minus(1, ChronoUnit.HOURS)));
+        awaitProcessed(entitlement(link.clientId(), null, null, deletedAt.minus(1, ChronoUnit.HOURS)));
+
+        assertThat(projected(link.linkId())).containsExactly(new Projected("PERSONAL_TRAINER", "ACTIVE", null, true));
+        assertThat(count("client_entitlement", link.clientId())).isEqualTo(1);
+    }
 }

@@ -228,6 +228,16 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     vez só no arquivo e ter mutante próprio; mutantes M42 a M48 de `mutations/DEV-0316.json`.
   - **Prevenção:** ao copiar um upsert de outro serviço, copie também as linhas do manifesto que o provam (aqui, M35 a
     M40 da DEV-0240) e adapte-as; o código copiado sem o manifesto perde a prova junto.
+- **Revisão:** Code Review do PR #640, no SHA `26008cf` (MEDIUM) — DEV-0316 (#610) · **PR:** #640
+  - **Impacto:** o filtro pelo titular (`client_id = :c`) no `delete` da exclusão e na consulta da lista de contas
+    excluídas do health-service não tinha mutante; o M18 trocava o `where` inteiro. Sem o filtro na lista, a exclusão
+    de uma conta descartaria os eventos de todos os clientes até aquele instante, e nenhum teste gravava no próprio
+    teste a exclusão de outra pessoa. É a ocorrência do PR #495 repetida.
+  - **Correção:** `anotherClientsDeletionDoesNotDiscardTheEventsOfThisClient` grava a exclusão de outro cliente,
+    com instante depois dos eventos, e confere que os eventos deste são projetados; mutantes M60 (o `delete` sem o
+    filtro) e M61 (a lista sem o filtro) de `mutations/DEV-0316.json`.
+  - **Prevenção:** lista de bloqueio por id é consulta com dono: o `client_id` tem mutante próprio, e o caso que o
+    prova grava a linha de outra pessoa no próprio teste.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

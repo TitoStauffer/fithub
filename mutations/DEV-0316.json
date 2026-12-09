@@ -1180,6 +1180,46 @@
                 "-Dtest=AccountDeletionConsumerTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M60",
+            "description": "A exclusão apaga as projeções de todos os clientes, sem o filtro pelo titular",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "\" where client_id = :c\")",
+            "replace": "\" where true\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletionConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "A lista de contas excluídas descarta eventos de qualquer cliente, sem o filtro pelo titular",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "where client_id = :c and deleted_at >= :at)",
+            "replace": "where deleted_at >= :at)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest#anotherClientsDeletionDoesNotDiscardTheEventsOfThisClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
