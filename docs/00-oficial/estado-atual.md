@@ -167,11 +167,15 @@
 - Dados de saúde (E15, decididos pelo Tito em 29/11 e 08/12/2026): o produto está no PRD (seção 9.15) e a arquitetura
   no [ADR-019](adr/ADR-019-dados-de-saude.md) desde a DEV-0314. O `health-service` existe como esqueleto desde a
   DEV-0315 (banco `health`, porta 8085, exchange `fithub.health`, rota `/api/health`, nos composes, no CI e no
-  `@fithub/api-types`), sem endpoint. Desde a DEV-0316 ele projeta, pela fila `health.client-events`, os vínculos dos dois tipos de
+  `@fithub/api-types`). Desde a DEV-0316 ele projeta, pela fila `health.client-events`, os vínculos dos dois tipos de
   profissional (com a data do acompanhamento), o direito do cliente (vínculo e Plus) e as contas excluídas; a exclusão
   apaga tudo do titular pela lista `CLIENT_TABLES` do `JdbcClientErasure`, conferida contra o banco por teste, e a
-  reaplicação depois de restaurar e o expurgo de 30 dias seguem os outros serviços. O aceite, a sincronização do app
-  e os painéis vêm nas DEV-0317 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
+  reaplicação depois de restaurar e o expurgo de 30 dias seguem os outros serviços. Desde a DEV-0317, o cliente liga
+  ou desliga o aceite dos dados de saúde de cada profissional em `/me/health/consents`, com o
+  [termo próprio](legal/termo-dados-de-saude.md) (v1, rascunho para revisão jurídica). O aceite é do vínculo
+  (`link_id`): vínculo novo começa desligado, a renovação o mantém e o fim do vínculo o desliga; cada mudança vai para
+  o histórico, que entra no `/me/export` do serviço e sai na exclusão. A sincronização do app e os painéis vêm nas
+  DEV-0318 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
   usuário que faltam num volume que já tem dados.
 - Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
   profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus

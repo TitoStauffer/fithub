@@ -43,7 +43,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     @Autowired
     DeletedAccountPurgeScheduler scheduler;
 
-    /** Vínculos dos dois tipos e o direito do cliente, como as projeções gravam. */
+    /** Vínculos dos dois tipos, o direito do cliente e o aceite com o histórico, como cada parte grava. */
     private UUID seed() {
         UUID client = UUID.randomUUID();
         for (String type : new String[] {"PERSONAL_TRAINER", "NUTRITIONIST"}) {
@@ -61,6 +61,18 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         jdbc.sql("insert into client_entitlement (client_id, plus_until, occurred_at) values (:c, now(), now())")
                 .param("c", client)
                 .update();
+        // O aceite dos dados de saúde ligado e a linha do histórico (DEV-0317).
+        UUID link = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into health_consent (link_id, client_id, professional_id, granted, terms_version,
+                            changed_at)
+                        values (:l, :c, gen_random_uuid(), true, 'v1', now())
+                        """).param("l", link).param("c", client).update();
+        jdbc.sql("""
+                        insert into health_consent_history (id, link_id, client_id, professional_id, granted,
+                            terms_version, origin, occurred_at)
+                        values (gen_random_uuid(), :l, :c, gen_random_uuid(), true, 'v1', 'CLIENT', now())
+                        """).param("l", link).param("c", client).update();
         return client;
     }
 
@@ -72,7 +84,9 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     private List<Integer> leftovers(UUID client) {
         return List.of(
                 count("select count(*) from client_link where client_id = :id", client),
-                count("select count(*) from client_entitlement where client_id = :id", client));
+                count("select count(*) from client_entitlement where client_id = :id", client),
+                count("select count(*) from health_consent where client_id = :id", client),
+                count("select count(*) from health_consent_history where client_id = :id", client));
     }
 
     private int listed(UUID client) {
@@ -122,7 +136,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
     void deletesEverythingOfTheHolderAndListsTheIdWithoutTouchingOthers() throws Exception {
         UUID deleted = seed();
         UUID other = seed();
-        assertThat(leftovers(deleted)).containsExactly(2, 1);
+        assertThat(leftovers(deleted)).containsExactly(2, 1, 1, 1);
         Instant occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         String eventId = UUID.randomUUID().toString();
 
@@ -130,7 +144,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
         awaitProcessed(eventId);
 
         assertThat(leftovers(deleted)).containsOnly(0);
-        assertThat(leftovers(other)).containsExactly(2, 1);
+        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1);
         assertThat(jdbc.sql("select deleted_at from deleted_account where client_id = :id")
                         .param("id", deleted)
                         .query(Timestamp.class)
@@ -227,7 +241,7 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
                         .single())
                 .isZero();
         assertThat(leftovers(deleted)).containsOnly(0);
-        assertThat(leftovers(other)).containsExactly(2, 1);
+        assertThat(leftovers(other)).containsExactly(2, 1, 1, 1);
         assertThat(jdbc.sql("select deleted_at from deleted_account where client_id = :id")
                         .param("id", deleted)
                         .query(Timestamp.class)
@@ -248,6 +262,6 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
 
         scheduler.purge();
 
-        assertThat(leftovers(returned)).containsExactly(2, 1);
+        assertThat(leftovers(returned)).containsExactly(2, 1, 1, 1);
     }
 }
