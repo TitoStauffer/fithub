@@ -87,7 +87,10 @@ class ExerciseController {
             Equipment equipment,
             @Schema(nullable = true) String instructions,
 
-            @Schema(nullable = true, description = "Vídeo ou imagem da execução, sempre https.")
+            @Schema(
+                    nullable = true,
+                    description = "Vídeo ou imagem da execução: link https ou, no catálogo importado, o caminho de"
+                            + " um GIF no mesmo domínio da API (/fithub-exercise-media/ e o nome do arquivo).")
             String mediaUrl,
 
             // Ausente (e não null) em exercício próprio: o contrato declara o campo opcional, sem null. Um
@@ -98,7 +101,9 @@ class ExerciseController {
 
             // Ausente enquanto o exercício está ativo (DEV-0056).
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            @Schema(description = "Quando o dono arquivou o exercício próprio; presente só se arquivado.")
+            @Schema(
+                    description = "Quando o exercício foi arquivado (o próprio, pelo dono; o do catálogo, quando a"
+                            + " fonte dele foi aposentada); presente só se arquivado.")
             Instant archivedAt) {
 
         static ExerciseResponse of(Exercise exercise) {

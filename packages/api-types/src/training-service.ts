@@ -667,7 +667,7 @@ export interface components {
         Exercise: {
             /**
              * Format: date-time
-             * @description Quando o dono arquivou o exercício próprio; presente só se arquivado.
+             * @description Quando o exercício foi arquivado (o próprio, pelo dono; o do catálogo, quando a fonte dele foi aposentada); presente só se arquivado.
              */
             archivedAt?: string;
             /** @description Presente só em exercício importado; a tela mostra o crédito. */
@@ -679,7 +679,7 @@ export interface components {
             instructions?: string | null;
             /** @enum {string} */
             kind?: "CATALOG" | "OWN";
-            /** @description Vídeo ou imagem da execução, sempre https. */
+            /** @description Vídeo ou imagem da execução: link https ou, no catálogo importado, o caminho de um GIF no mesmo domínio da API (/fithub-exercise-media/ e o nome do arquivo). */
             mediaUrl?: string | null;
             /** @description Grupos musculares, em ordem alfabética. */
             muscleGroups?: ("CHEST" | "BACK" | "LOWER_BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "ABS" | "GLUTES" | "QUADRICEPS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES" | "NECK" | "FULL_BODY")[];

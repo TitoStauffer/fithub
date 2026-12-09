@@ -194,7 +194,7 @@
         "description" : "Exercício do catálogo ou próprio do personal.",
         "properties" : {
           "archivedAt" : {
-            "description" : "Quando o dono arquivou o exercício próprio; presente só se arquivado.",
+            "description" : "Quando o exercício foi arquivado (o próprio, pelo dono; o do catálogo, quando a fonte dele foi aposentada); presente só se arquivado.",
             "format" : "date-time",
             "type" : "string"
           },
@@ -218,7 +218,7 @@
             "type" : "string"
           },
           "mediaUrl" : {
-            "description" : "Vídeo ou imagem da execução, sempre https.",
+            "description" : "Vídeo ou imagem da execução: link https ou, no catálogo importado, o caminho de um GIF no mesmo domínio da API (/fithub-exercise-media/ e o nome do arquivo).",
             "type" : [ "string", "null" ]
           },
           "muscleGroups" : {

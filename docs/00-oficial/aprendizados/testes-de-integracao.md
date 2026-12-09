@@ -335,3 +335,18 @@ correção manual do arquivo por PR passa ao largo da ferramenta.
     regra da rosca inversa no glossário, com os nomes alinhados.
   - **Prevenção:** ao versionar dados gerados por ferramenta, o teste da ferramenta entra no mesmo PR; e, depois de
     traduzir em lotes paralelos, varra os termos do glossário que mudam de sentido conforme o movimento.
+
+## mutante-equivalente-no-armazenamento-de-teste
+
+**Regra:** o mutante troca o valor por um que o armazenamento do teste guarda como está. O SeaweedFS trata
+`application/octet-stream` como "sem tipo" e, na leitura, deduz o tipo pela extensão; um mutante que grava esse valor
+num `.gif` é equivalente, e o teste que confere `image/gif` não tem como derrubá-lo. Mutante que depende de
+Testcontainers e não roda na máquina local é conferido no primeiro CI antes de o PR seguir para revisão.
+
+### Ocorrências
+
+- **Validação:** CI do PR #635, passo `Mutation (java)`, no SHA `008144a` — DEV-0207 (#391) · **PR:** #635
+  - **Impacto:** M42 sobreviveu e reprovou o `Java Services`; a guarda (GIF gravado com `image/gif`) e o teste estavam
+    certos.
+  - **Correção:** o M42 grava `text/plain`, um tipo errado que o SeaweedFS guarda e o teste confere.
+  - **Prevenção:** em mutante de tipo, formato ou valor padrão, escolha um valor que o backend do teste não normalize.

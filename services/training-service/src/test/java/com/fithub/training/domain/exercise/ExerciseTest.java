@@ -187,6 +187,37 @@ class ExerciseTest {
                 () -> new Attribution("wger", "192", "CC-BY-SA 3", "wger.de", null, "autor"));
     }
 
+    /** DEV-0207, ADR-018: só o item importado guarda o caminho de um GIF no bucket das mídias, e só nesse formato. */
+    @Test
+    void onlyAnImportedExerciseKeepsAHostedGifPath() {
+        String path = "/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif";
+        Attribution withMedia = new Attribution(
+                "exercises-dataset", "0001", "MIT", "autor", "Gym visual", "© Gym visual — https://gymvisual.com/");
+
+        assertThat(imported(path, withMedia).mediaUrl()).isEqualTo(path);
+        // Exercício próprio não aponta para o bucket das mídias: o link dele é sempre https.
+        assertInvalid("mediaUrl", () -> own("Rosca direta", Set.of(MuscleGroup.BICEPS), null, path));
+        for (String outside : new String[] {
+            "/fithub-photos/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif",
+            "/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.png",
+            "/fithub-exercise-media/../fithub-photos/corpo.gif",
+            "/fithub-exercise-media/supino.gif",
+            "fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif",
+            "/fithub-exercise-media/0b4c7a52-6f1e-4a3e-9d2b-3c8e5f7a9b10.gif?x=1"
+        }) {
+            assertInvalid("mediaUrl", () -> imported(outside, withMedia));
+        }
+    }
+
+    /** DEV-0207: o importado de uma fonte aposentada pode ser arquivado; o catálogo sem origem, não. */
+    @Test
+    void anImportedCatalogExerciseCanBeArchived() {
+        Exercise archived = catalog(null).archive(NOW.plusSeconds(60));
+
+        assertThat(archived.archived()).isTrue();
+        assertThat(archived.archivedAt()).isEqualTo(NOW.plusSeconds(60));
+    }
+
     /** DEV-0056: só o dono edita e arquiva; o catálogo não é de ninguém e não se arquiva. */
     @Test
     void onlyTheOwnerChangesAndTheCatalogBelongsToNobody() {

@@ -199,6 +199,19 @@ test('a produção importa a TACO na subida e deixa o catálogo do wger desligad
   assert.notEqual(resolved.config.services['training-service'].environment.FITHUB_EXERCISES_IMPORT_ENABLED, 'true');
 });
 
+// DEV-0207: a importação do exercises-dataset só roda quando pedida, e a mídia (GIFs da Gym visual) só sobe para o bucket
+// público quando ligada à parte, depois da licença por escrito (DEV-0205, ADR-018). O compose de produção não liga
+// nenhuma das duas: o roteiro do infra/README.md as liga por um override, só na execução.
+test('a importação do exercises-dataset e a mídia dela ficam desligadas por padrão (DEV-0207)', () => {
+  const yml = read('services/training-service/src/main/resources/application.yml');
+  assert.ok(yml.includes('enabled: ${FITHUB_EXERCISES_DATASET_ENABLED:false}'), 'importação desligada por padrão');
+  assert.ok(yml.includes('media-enabled: ${FITHUB_EXERCISES_MEDIA_ENABLED:false}'), 'mídia desligada por padrão');
+  const training = resolved.config.services['training-service'].environment;
+  for (const name of ['FITHUB_EXERCISES_DATASET_ENABLED', 'FITHUB_EXERCISES_MEDIA_ENABLED', 'FITHUB_EXERCISES_IMPORT_ENABLED']) {
+    assert.notEqual(training[name], 'true', `${name} ligada no compose de produção`);
+  }
+});
+
 // DEV-0192: as regras de alerta sobem com o otel-lgtm e são avaliadas sempre; o e-mail só sai quando o .env liga.
 test('os alertas estão montados no Grafana, com o e-mail desligado por padrão (DEV-0192)', () => {
   const lgtm = resolved.config.services['otel-lgtm'];
@@ -358,9 +371,10 @@ test('o override do ambiente local só passa aos serviços variáveis que eles l
   );
   assert.equal(result.status, 0, result.stderr);
   const services = JSON.parse(result.stdout).services;
-  // DEV-0257: no ambiente local, a TACO e o catálogo provisório do wger entram na subida.
+  // DEV-0257: no ambiente local, a TACO entra na subida. O wger foi aposentado pelo exercises-dataset (DEV-0207): ligado,
+  // ele desarquivaria o que a importação do conjunto arquivou.
   assert.equal(services['nutrition-service'].environment.FITHUB_FOODS_IMPORT_ENABLED, 'true');
-  assert.equal(services['training-service'].environment.FITHUB_EXERCISES_IMPORT_ENABLED, 'true');
+  assert.notEqual(services['training-service'].environment.FITHUB_EXERCISES_IMPORT_ENABLED, 'true');
   for (const service of Object.keys(SERVICES)) {
     const yml = read(`services/${service}/src/main/resources/application.yml`);
     for (const name of Object.keys(services[service].environment ?? {})) {

@@ -27,10 +27,11 @@ Pelas APIs, como as pessoas fariam:
 
 Repetir não duplica nada: cada passo confere antes o que já existe, e a senha volta à de teste.
 
-Os alimentos da TACO (591) e o catálogo provisório de exercícios do wger não vêm do seed: o nutrition e o training os
-importam na subida (`FITHUB_FOODS_IMPORT_ENABLED` e `FITHUB_EXERCISES_IMPORT_ENABLED` no
-`docker-compose.app.yml`, DEV-0257). O wger precisa de internet e leva alguns minutos; a TACO vem de um CSV
-versionado, sem rede.
+Os alimentos da TACO (591) e o catálogo de exercícios não vêm do seed. O nutrition importa a TACO na subida
+(`FITHUB_FOODS_IMPORT_ENABLED` no `docker-compose.app.yml`, DEV-0257), de um CSV versionado, sem rede. O catálogo de
+exercícios vem do exercises-dataset (DEV-0207), importado de um clone do conjunto fora do repositório, com o roteiro
+do [infra/README.md](../README.md#importação-do-catálogo-de-exercícios-dev-0207); o wger, que entrava na subida, foi
+aposentado. Sem a importação, o catálogo local fica só com os exercícios próprios.
 
 ## E-mail de verdade (DEV-0267)
 

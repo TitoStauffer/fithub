@@ -52,6 +52,24 @@ O Tito negocia a licença da mídia (DEV-0205, #389) e escolheu desenvolver text
      app nunca pede um GIF que ainda não existe. No nginx local, o cache vai só nas respostas de sucesso.
 6. **Atribuição:** o exercício guarda a licença e o autor da mídia (como no ADR-010), e o app e a web mostram
    "© Gym visual" junto do GIF (DEV-0208 e DEV-0209).
+7. **Importação (DEV-0207, decisões do Agent na ausência do Tito, para revisão):**
+   - O caminho do GIF vai no mesmo campo `mediaUrl` do exercício, como `/fithub-exercise-media/<uuid>.gif`, relativo
+     ao domínio da API, e não como URL completa: o dado não depende do domínio nem do ambiente. Só o item importado
+     aceita esse caminho (domínio e `ck_exercise_media_https`, refeita na V25); o exercício próprio continua só com
+     link `https`. O contrato da API diz isso na descrição do campo.
+   - O texto leva a licença `MIT` e o autor do aviso MIT do conjunto; a mídia, a licença `Gym visual` e o crédito
+     "© Gym visual — https://gymvisual.com/".
+   - O grupo muscular vem só do músculo alvo do conjunto; os secundários encheriam a busca por grupo. O FitHub não tem
+     grupo "outro", então alvo fora da tabela pula o item (hoje os 19 alvos estão na tabela). Equipamento fora da
+     tabela ou acessório sem equivalente vira `OTHER`.
+   - O GIF sobe uma vez: o exercício que já tem o caminho o mantém nas reexecuções, porque cada envio ganharia um nome
+     novo e deixaria o anterior órfão no bucket. Trocar um GIF exige limpar o caminho antes.
+   - O wger é aposentado dentro da mesma execução, depois do conjunto inteiro e só se ele foi lido sem falha: os
+     exercícios dele que não estão em nenhuma ficha (item ou alternativa, qualquer versão) ganham `archivedAt` e saem
+     da busca, como o exercício próprio arquivado; a V25 passa a permitir arquivar o catálogo importado. A importação
+     do wger fica desligada também no ambiente local, porque ligada ela desarquivaria esses exercícios.
+   - A produção roda a importação uma vez, por um override do compose só na execução (roteiro no `infra/README.md`),
+     sem mudar o `docker-compose.prod.yml`.
 
 ## Alternativas consideradas
 

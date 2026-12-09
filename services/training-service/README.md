@@ -20,7 +20,8 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 ## Exercícios (DEV-0053)
 
 - Exercício: nome (2 a 120 caracteres), um ou mais grupos musculares, equipamento, instruções (até 4000) e mídia por
-  URL `https` de até 500 caracteres. O FitHub não hospeda vídeo nem imagem.
+  URL `https` de até 500 caracteres. O FitHub não hospeda o vídeo do personal; só o GIF do catálogo importado fica no
+  bucket das mídias, e o exercício guarda o caminho dele (DEV-0207, abaixo).
 - Dois tipos: `CATALOG`, comum a todos os personais, e `OWN`, visível só para o dono (BR-13). O dono é o `sub` do
   token (ADR-009).
 - Exercício importado guarda fonte, id externo, licença e autor ([ADR-010](../../docs/00-oficial/adr/ADR-010-base-de-exercicios.md));
@@ -39,9 +40,50 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
     personal, do catálogo ou inexistente responde o mesmo 404.
   - Arquivar não apaga (`archived_at`, migration V6): o exercício continua legível por id, com `archivedAt`, para as
     fichas antigas, mas sai da busca e não muda mais (editar responde 409). Arquivar de novo não troca a data. Só
-    exercício próprio pode ser arquivado (domínio e `ck_exercise_archived_own`).
+    exercício próprio pode ser arquivado pelo dono; do catálogo, só o importado de uma fonte aposentada, pela
+    importação (domínio e `ck_exercise_archived_own`, refeita na V25, DEV-0207).
+
+## Importação do exercises-dataset (DEV-0207)
+
+- Copia o [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)
+  ([ADR-018](../../docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md)) para o catálogo local: lê o
+  `data/exercises.json` e os GIFs de um clone **fora do repositório** e o português das partes versionadas em
+  `src/main/resources/catalog/exercises-dataset.pt-BR.*.json` (DEV-0313, com o `NOTICE` do MIT ao lado).
+- **Desligada por padrão.** Liga na subida, numa thread à parte, como a do wger; o roteiro de produção está no
+  [infra/README.md](../../infra/README.md#importação-do-catálogo-de-exercícios-dev-0207):
+
+  ```text
+  FITHUB_EXERCISES_DATASET_ENABLED=true
+  FITHUB_EXERCISES_DATASET_DIR=/caminho/do/clone
+  FITHUB_EXERCISES_MEDIA_ENABLED=false   # padrão; true só com a licença da mídia (DEV-0205)
+  ```
+
+- **Item do catálogo:** fonte `exercises-dataset`, id externo do conjunto, licença `MIT` e autor do texto (o do aviso
+  MIT); com o GIF, a licença `Gym visual` e o crédito "© Gym visual — https://gymvisual.com/". Nome e passos em
+  português; as instruções são os passos numerados, um por linha (`1. ...`).
+- **Mapeamento** versionado e testado em `ExerciseDatasetMapping` (`ExerciseDatasetMappingTest`): os 28 equipamentos
+  viram os 8 do FitHub, com `OTHER` para acessório sem equivalente ou valor fora da tabela; o grupo vem só do músculo
+  alvo (`target`, 19 valores). O FitHub não tem grupo "outro": alvo fora da tabela deixa o item sem grupo, e ele é
+  pulado e contado. Item sem tradução também é pulado.
+- **Mídia** (`FITHUB_EXERCISES_MEDIA_ENABLED=true`): cada GIF sobe para o bucket `fithub-exercise-media` com um UUID
+  aleatório como nome, e o exercício guarda o caminho `/fithub-exercise-media/<uuid>.gif` em `mediaUrl` **só depois**
+  do envio confirmado (a borda guarda o erro em cache). O GIF sobe uma vez: o exercício que já tem a mídia a mantém
+  nas reexecuções, mesmo com a mídia desligada. Só um `.gif` comum dentro do clone vale (nada de `..`, caminho
+  absoluto ou link simbólico para fora). Configuração do S3: `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`,
+  `S3_SECRET_KEY` (na produção, a identidade `TRAINING_S3_*`, só com esse bucket).
+- **Pode rodar de novo:** atualiza pelo par (fonte, id externo), não duplica, não regrava o que não mudou e não apaga
+  exercício (nem o que saiu do conjunto, nem o que está em ficha).
+- **O wger é aposentado na mesma execução**, depois do conjunto inteiro: os exercícios dele que não estão em nenhuma
+  ficha (como item ou alternativa, em qualquer versão) são arquivados e saem da busca; os que estão em ficha continuam.
+  Repetir não muda a data. Se a importação falha no meio, o wger fica como estava.
+- **Falha** (clone ausente, `exercises.json` vazio ou fora do formato, nenhuma parte da tradução, armazenamento fora
+  do ar) interrompe o job; o que já foi gravado continua, e a próxima execução segue de onde parou. O log traz só as
+  contagens ou o tipo do erro.
 
 ## Importação da base do wger (DEV-0054)
+
+> Aposentada pelo exercises-dataset (DEV-0207, ADR-018): fica desligada. Ligada, ela desarquivaria os exercícios dela
+> que a importação do conjunto arquivou.
 
 - Copia a API pública do wger (`/exerciseinfo/`, paginada por `limit`/`offset`) para o catálogo local, com o nome e
   as instruções em português quando houver tradução e em inglês quando não. Os ids de músculo, categoria e
