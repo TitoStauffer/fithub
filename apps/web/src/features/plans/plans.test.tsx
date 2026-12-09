@@ -394,21 +394,27 @@ describe('editor de ficha', () => {
         replies.set(`GET /plans/${PLAN}`, { status: 200, body: plan() });
         renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
 
-        // A ficha salva traz a mídia do exercício.
+        // A ficha salva traz a mídia do exercício, em miniatura de 48.
         const saved = await screen.findByRole('article', { name: 'Agachamento livre' });
-        expect(within(saved).getByRole('img', { name: 'Execução de Agachamento livre' })).toHaveAttribute(
-            'src',
-            `${API}${gif}`,
-        );
+        const savedGif = within(saved).getByRole('img', { name: 'Execução de Agachamento livre' });
+        expect(savedGif).toHaveAttribute('src', `${API}${gif}`);
+        expect(savedGif).toHaveAttribute('width', '48');
+        expect(savedGif).toHaveAttribute('height', '48');
         expect(within(saved).getByText('© Gym visual')).toBeInTheDocument();
 
         // A busca mostra a miniatura, e o exercício escolhido entra na ficha com ela.
         await user.type(screen.getByLabelText('Buscar exercício para o treino A'), 'leg');
         await user.click(screen.getByRole('button', { name: 'Buscar' }));
-        expect(await screen.findByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toBeInTheDocument();
+        expect(await screen.findByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toHaveStyle({
+            width: '48px',
+            height: '48px',
+        });
         await user.click(screen.getByRole('button', { name: 'Adicionar Leg press' }));
         const added = await screen.findByRole('article', { name: 'Leg press' });
-        expect(within(added).getByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toBeInTheDocument();
+        expect(within(added).getByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' })).toHaveStyle({
+            width: '48px',
+            height: '48px',
+        });
     });
 
     it('ordena os itens, troca alternativas e remove', async () => {

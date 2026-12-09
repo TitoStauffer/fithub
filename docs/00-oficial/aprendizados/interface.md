@@ -114,6 +114,13 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** quando a tela escolhe entre variantes (ícone por categoria, cor por estado), o teste confere uma
     entrada de cada variante e cada condição da escolha tem o seu mutante. Item visual do critério ("nas cores da
     identidade") vira asserção de estilo, e o limite numérico ganha um caso exatamente no valor.
+- **Revisão:** QA do PR #637, no SHA `cafacbd` (CHANGES_REQUESTED no critério 1) — DEV-0209 (#393) · **PR:** #637
+  - **Impacto:** o PR declarava miniatura de 48 na busca e nos itens da ficha, e o código passava 48. Mas o teste só
+    conferia que a mídia aparecia, e nenhum mutante mexia nas constantes de tamanho. O QA reprovou o critério.
+  - **Correção:** o `plans.test.tsx` confere `width`/`height` 48 do GIF no item salvo e o estilo 48×48 do quadro na
+    busca e no item adicionado. Os mutantes M20 e M21 de `mutations/DEV-0209.json` trocam as duas constantes.
+  - **Prevenção:** todo número que o PR afirma sobre a tela (tamanho, limite, quantidade) é conferido em cada lugar
+    onde é usado, e cada constante tem o seu mutante, não só a regra geral que a limita.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

@@ -323,6 +323,40 @@
                 "run",
                 "src/features/plans/plans.test.tsx"
             ]
+        },
+        {
+            "id": "M20",
+            "description": "A miniatura da busca deixa de ter 48",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ExercisePicker.tsx",
+            "find": "const PICKER_MEDIA_SIZE = 48;",
+            "replace": "const PICKER_MEDIA_SIZE = 96;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A miniatura do item da ficha deixa de ter 48",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/ItemEditor.tsx",
+            "find": "const ITEM_MEDIA_SIZE = 48;",
+            "replace": "const ITEM_MEDIA_SIZE = 96;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
         }
     ]
 }
