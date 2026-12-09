@@ -17,20 +17,23 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Formato das partes versionadas da tradução do exercises-dataset (DEV-0313), que a importação (DEV-0207) lê: ids e
  * nomes únicos entre as partes, campos obrigatórios e tamanhos dentro da tabela {@code exercise} (nome até 120,
- * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). A parte 2 é da DEV-0335; a terceira
- * e a conferência do conjunto inteiro entram na DEV-0336.
+ * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). Juntas, as três partes têm os 1.324
+ * exercícios do conjunto (DEV-0336).
  */
 class ExerciseDatasetTranslationTest {
 
-    private static final List<String> PARTS =
-            List.of("/catalog/exercises-dataset.pt-BR.1.json", "/catalog/exercises-dataset.pt-BR.2.json");
+    private static final List<String> PARTS = List.of(
+            "/catalog/exercises-dataset.pt-BR.1.json",
+            "/catalog/exercises-dataset.pt-BR.2.json",
+            "/catalog/exercises-dataset.pt-BR.3.json");
+    private static final int DATASET_SIZE = 1324;
     private static final Set<String> FIELDS = Set.of("id", "nameEn", "name", "steps");
 
     @Test
-    void idsAndNamesAreUniqueAcrossTheParts() throws IOException {
+    void thePartsCoverTheWholeDatasetWithUniqueIdsAndNames() throws IOException {
         List<JsonNode> items = read();
 
-        assertThat(items).isNotEmpty();
+        assertThat(items).hasSize(DATASET_SIZE);
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
         for (JsonNode item : items) {
