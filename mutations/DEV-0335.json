@@ -1,0 +1,145 @@
+{
+    "issue": "DEV-0335",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Um item da segunda parte repete o nome de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Supino reto com barra\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Um item da segunda parte fica com o nome em branco",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\" \",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Um item da segunda parte passa de 120 caracteres no nome",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído com o abdômen contraído\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Um item da segunda parte leva o caminho da mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"gif_url\":\"/images/0588.gif\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um item da segunda parte repete o id de outro",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0025\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Um item da segunda parte fica sem o nome original",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"nameEn\":\"\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Um item da segunda parte fica sem passos",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.2.json",
+            "find": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"steps\":[",
+            "replace": "{\"id\":\"0588\",\"nameEn\":\"lever narrow grip seated row\",\"name\":\"Remada sentada com pegada fechada na máquina\",\"ignored\":[",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetTranslationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

@@ -17,12 +17,13 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Formato das partes versionadas da tradução do exercises-dataset (DEV-0313), que a importação (DEV-0207) lê: ids e
  * nomes únicos entre as partes, campos obrigatórios e tamanhos dentro da tabela {@code exercise} (nome até 120,
- * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). As outras partes e a conferência do
- * conjunto inteiro entram na DEV-0335 e na DEV-0336.
+ * instruções até 4000). As partes levam só texto: nenhum campo de mídia (ADR-018). A parte 2 é da DEV-0335; a terceira
+ * e a conferência do conjunto inteiro entram na DEV-0336.
  */
 class ExerciseDatasetTranslationTest {
 
-    private static final List<String> PARTS = List.of("/catalog/exercises-dataset.pt-BR.1.json");
+    private static final List<String> PARTS =
+            List.of("/catalog/exercises-dataset.pt-BR.1.json", "/catalog/exercises-dataset.pt-BR.2.json");
     private static final Set<String> FIELDS = Set.of("id", "nameEn", "name", "steps");
 
     @Test
