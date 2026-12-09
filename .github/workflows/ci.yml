@@ -138,6 +138,11 @@ jobs:
         working-directory: .
         run: node --test tools/repo-checks/ci-scripts.test.mjs tools/repo-checks/mutations.test.mjs
 
+      # Conferência da tradução do exercises-dataset: ids, nomes, passos e tamanhos (DEV-0313).
+      - name: Test exercises-dataset tool
+        working-directory: .
+        run: node --test tools/exercises-dataset/merge.test.cjs
+
       # Asserção que falha quando um UUID aleatório contém o trecho (DEV-0273).
       - name: Check fragile test asserts
         working-directory: .

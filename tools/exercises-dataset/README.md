@@ -31,5 +31,7 @@ node tools/exercises-dataset/merge.cjs <clone>/data/exercises.json <pasta dos lo
 ## Correções de nome
 
 Correção da revisão (do Tito ou de um personal indicado por ele) entra direto na parte versionada, por PR. Rodar o
-`merge.cjs` de novo com as partes já existentes mantém o que está nelas e só refaz a conferência e a divisão. O
+`merge.cjs` de novo com as partes já existentes mantém o que está nelas e só refaz a conferência e a divisão; sem a pasta
+dos lotes, que fica fora do repositório, as partes gravadas são a fonte. O `merge.test.cjs` cobre cada guarda da
+conferência e roda no CI. O
 `ExerciseDatasetTranslationTest` do training-service confere o formato no CI.

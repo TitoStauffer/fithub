@@ -2,7 +2,7 @@
 
 Termos do [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (texto MIT, [ADR-018](../../docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md))
 e a tradução única de cada um no catálogo em português
-(`src/main/resources/catalog/exercises-dataset.pt-BR.json`). O nome é o que o personal procura na busca: ele segue o
+(as partes `src/main/resources/catalog/exercises-dataset.pt-BR.N.json`). O nome é o que o personal procura na busca: ele segue o
 jargão de academia do Brasil, não a tradução literal.
 
 ## Forma do nome
@@ -66,7 +66,7 @@ jargão de academia do Brasil, não a tradução literal.
 | hammer curl | rosca martelo |
 | preacher curl | rosca Scott |
 | concentration curl | rosca concentrada |
-| reverse curl | rosca inversa |
+| reverse curl / reverse grip curl | rosca inversa (pegada pronada; vale para concentrada, Scott e spider: "rosca concentrada inversa", "rosca Scott inversa") |
 | drag curl | rosca arrastada |
 | spider curl | rosca spider |
 | zottman curl | rosca Zottman |
@@ -151,7 +151,7 @@ jargão de academia do Brasil, não a tradução literal.
 | alternate / alternating | alternado(a) |
 | close grip / narrow grip | pegada fechada |
 | wide grip | pegada aberta |
-| reverse grip / underhand | pegada supinada |
+| reverse grip / underhand | pegada supinada (na rosca, "reverse grip curl" é a rosca inversa: veja abaixo) |
 | overhand | pegada pronada |
 | neutral grip / parallel grip | pegada neutra |
 | behind head / behind neck | atrás da nuca |

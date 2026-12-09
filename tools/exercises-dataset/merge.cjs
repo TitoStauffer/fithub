@@ -108,8 +108,10 @@ function main([sourceFile, batchDir, outDir]) {
       .flatMap((f) => JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8')))
       .map((x) => [x.id, x]),
   );
+  // Sem a pasta dos lotes (eles ficam fora do repositório), as partes gravadas são a fonte e só a conferência é refeita.
   const translated = new Map();
-  for (const file of fs.readdirSync(batchDir).filter((f) => f.endsWith('.json')).sort()) {
+  const batches = fs.existsSync(batchDir) ? fs.readdirSync(batchDir) : [];
+  for (const file of batches.filter((f) => f.endsWith('.json')).sort()) {
     for (const x of JSON.parse(fs.readFileSync(path.join(batchDir, file), 'utf8'))) {
       if (translated.has(x.id)) {
         console.error(`${x.id}: traduzido em mais de um lote (${file})`);
@@ -119,7 +121,7 @@ function main([sourceFile, batchDir, outDir]) {
     }
   }
   const items = source
-    .filter((x) => translated.has(x.id))
+    .filter((x) => reviewed.has(x.id) || translated.has(x.id))
     .map((x) => {
       const t = reviewed.get(x.id) ?? translated.get(x.id);
       return { id: x.id, nameEn: clean(x.name), name: clean(t.name), steps: t.steps.map(clean) };
