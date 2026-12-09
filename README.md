@@ -299,7 +299,7 @@ sequenceDiagram
 | **Google** | Login social | Provedor de identidade federado no Keycloak |
 | **S3 compatível** | Fotos de evolução e de refeições | SeaweedFS no local; Cloudflare R2 ou similar em produção; acesso só por link temporário |
 | **SMTP** | E-mails do Keycloak e convites | Mailpit no local; SMTP do domínio em produção |
-| **Bases públicas** | Catálogos iniciais | Exercícios do wger ([ADR-010](docs/00-oficial/adr/ADR-010-base-de-exercicios.md)) e alimentos da Tabela TACO ([ADR-011](docs/00-oficial/adr/ADR-011-base-de-alimentos-taco.md)) |
+| **Bases públicas** | Catálogos iniciais | Exercícios do exercises-dataset, com o texto traduzido e o GIF no bucket público ([ADR-018](docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md); antes, o wger, [ADR-010](docs/00-oficial/adr/ADR-010-base-de-exercicios.md)) e alimentos da Tabela TACO ([ADR-011](docs/00-oficial/adr/ADR-011-base-de-alimentos-taco.md)) |
 
 ### Assinatura do profissional
 

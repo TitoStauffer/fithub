@@ -1,0 +1,884 @@
+{
+    "issue": "DEV-0207",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Exercício próprio passa a aceitar o caminho de um GIF do bucket das mídias",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/exercise/Exercise.java",
+            "find": "boolean hosted = attribution != null && isHostedMedia(mediaUrl);",
+            "replace": "boolean hosted = isHostedMedia(mediaUrl);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Qualquer caminho dentro do bucket das mídias passa a valer, sem o nome <uuid>.gif",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/exercise/Exercise.java",
+            "find": "\"/fithub-exercise-media/[0-9a-f]{8}-",
+            "replace": "\"/fithub-exercise-media/.*|[0-9a-f]{8}-",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O catálogo importado deixa de poder ser arquivado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/exercise/Exercise.java",
+            "find": "if (archivedAt != null && kind != Kind.OWN && attribution == null) {",
+            "replace": "if (archivedAt != null && kind != Kind.OWN) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Banco aceita o caminho do bucket em exercício próprio",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "or (external_source is not null",
+            "replace": "or (true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Banco aceita qualquer caminho dentro do bucket das mídias",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "media_url ~ '^/fithub-exercise-media/[0-9a-f]{8}-",
+            "replace": "media_url ~ '^/fithub-exercise-media/.*|[0-9a-f]{8}-",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Banco passa a aceitar link http na mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "or media_url like 'https://%'",
+            "replace": "or media_url like 'http%'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Banco recusa arquivar o catálogo importado",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "or kind = 'OWN' or external_source is not null)",
+            "replace": "or kind = 'OWN')",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Banco recusa arquivar o exercício próprio",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "archived_at is null or kind = 'OWN' or external_source",
+            "replace": "archived_at is null or external_source",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Banco aceita arquivar o catálogo sem origem",
+            "area": "java",
+            "file": "services/training-service/src/main/resources/db/migration/V25__catalogo_do_exercises_dataset.sql",
+            "find": "check (archived_at is null or kind = 'OWN' or external_source is not null)",
+            "replace": "check (true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Reimportação cria exercício novo em vez de atualizar o do mesmo id externo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "existing.map(Exercise::id).orElseGet(UUID::randomUUID)",
+            "replace": "UUID.randomUUID()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O GIF sobe de novo a cada execução, mesmo com o exercício já com a mídia",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "if (mediaPath == null && mediaEnabled && entry.gif() != null) {",
+            "replace": "if (mediaEnabled && entry.gif() != null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O GIF sobe com a mídia desligada",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "if (mediaPath == null && mediaEnabled && entry.gif() != null) {",
+            "replace": "if (mediaPath == null && entry.gif() != null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Item sem GIF no clone tenta enviar mesmo assim",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "if (mediaPath == null && mediaEnabled && entry.gif() != null) {",
+            "replace": "if (mediaPath == null && mediaEnabled) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O exercício guarda um caminho antes de o envio do GIF ser confirmado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "            candidate = exercise(entry, existing, media.store(entry.gif()), now);\n",
+            "replace": "            exercises.save(exercise(entry, existing, \"/fithub-exercise-media/\" + UUID.randomUUID() + \".gif\", now));\n            candidate = exercise(entry, existing, media.store(entry.gif()), now);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Item sem mudança passa a ser regravado com data nova",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "if (candidate.equals(existing.get())) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O wger deixa de ser aposentado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());",
+            "replace": "int retired = 0;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O wger é aposentado antes de o conjunto inteiro ser importado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n        int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());\n",
+            "replace": "        int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());\n        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O arquivamento alcança exercícios de qualquer fonte importada",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcExerciseRepository.java",
+            "find": "where e.external_source = :source\n",
+            "replace": "where (e.external_source is not null or e.external_source = :source)\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Arquivar de novo troca a data de quem já foi arquivado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcExerciseRepository.java",
+            "find": "                            and e.archived_at is null\n                            and not exists (select 1 from workout_item i",
+            "replace": "                            and not exists (select 1 from workout_item i",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "Exercício do wger usado como item de ficha é arquivado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcExerciseRepository.java",
+            "find": "and not exists (select 1 from workout_item i where i.exercise_id = e.id)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Exercício do wger usado como alternativa de ficha é arquivado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/persistence/JdbcExerciseRepository.java",
+            "find": "and not exists (select 1 from workout_item_alternative a where a.exercise_id = e.id)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Sem a pasta do clone, a importação quebra com erro inesperado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (directory == null || directory.isBlank()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Um data/exercises.json nulo quebra com erro inesperado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "items == null",
+            "replace": "false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Item nulo no data/exercises.json passa adiante",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": ": Arrays.stream(items).filter(Objects::nonNull).toList();",
+            "replace": ": Arrays.stream(items).toList();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "Um conjunto vazio passa e aposentaria o wger",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (valid.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "Uma parte nula da tradução quebra com erro inesperado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (translations != null) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Tradução nula numa parte passa adiante",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "                            .filter(Objects::nonNull)\n",
+            "replace": "                            .filter(translation -> true)\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "Sem nenhuma tradução, a importação segue e pularia todos os itens",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (byId.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "Arquivo que não é .gif sobe para o bucket",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (relative == null || !relative.endsWith(\".gif\")) {",
+            "replace": "if (relative == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "GIF fora do clone sobe para o bucket público",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (!file.startsWith(root.toRealPath()) || !Files.isRegularFile(file)) {",
+            "replace": "if (!Files.isRegularFile(file)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "Pasta com nome .gif passa como GIF",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetFiles.java",
+            "find": "if (!file.startsWith(root.toRealPath()) || !Files.isRegularFile(file)) {",
+            "replace": "if (!file.startsWith(root.toRealPath())) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetFilesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "Equipamento fora da tabela fica sem equipamento em vez de OTHER",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "EQUIPMENT.getOrDefault(key(equipment), Equipment.OTHER)",
+            "replace": "EQUIPMENT.get(key(equipment))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "Equipamento ausente quebra o mapeamento",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "return equipment == null ? Equipment.OTHER : ",
+            "replace": "return ",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "Alvo ausente quebra o mapeamento",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "MuscleGroup group = target == null ? null : TARGETS.get(key(target));",
+            "replace": "MuscleGroup group = TARGETS.get(key(target));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Maiúsculas e espaços tiram o valor da tabela",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "return value.strip().toLowerCase(Locale.ROOT);",
+            "replace": "return value;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "Passo em branco vira um número sem texto",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": ".filter(step -> step != null && !step.isBlank())",
+            "replace": ".filter(step -> step != null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "Sem passos, as instruções viram texto vazio em vez de nada",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "if (texts.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "Ajuda de parceiro (\"assisted\") vira máquina",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "Map.entry(\"assisted\", Equipment.OTHER)",
+            "replace": "Map.entry(\"assisted\", Equipment.MACHINE)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "Eretores da espinha (\"spine\") viram costas em vez de lombar",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetMapping.java",
+            "find": "Map.entry(\"spine\", MuscleGroup.LOWER_BACK)",
+            "replace": "Map.entry(\"spine\", MuscleGroup.BACK)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetMappingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O job roda mesmo desligado",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetImportJob.java",
+            "find": "if (settings.enabled()) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportJobTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A falha da importação escapa do job",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/ExerciseDatasetImportJob.java",
+            "find": "} catch (RuntimeException failure) {",
+            "replace": "} catch (ArithmeticException failure) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportJobTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O GIF é gravado sem o tipo image/gif",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/infrastructure/catalog/S3ExerciseMediaStorage.java",
+            "find": ".contentType(\"image/gif\")",
+            "replace": ".contentType(\"application/octet-stream\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "A importação do exercises-dataset passa a rodar por padrão",
+            "area": "tools",
+            "file": "services/training-service/src/main/resources/application.yml",
+            "find": "enabled: ${FITHUB_EXERCISES_DATASET_ENABLED:false}",
+            "replace": "enabled: ${FITHUB_EXERCISES_DATASET_ENABLED:true}",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "A mídia passa a subir para o bucket por padrão",
+            "area": "tools",
+            "file": "services/training-service/src/main/resources/application.yml",
+            "find": "media-enabled: ${FITHUB_EXERCISES_MEDIA_ENABLED:false}",
+            "replace": "media-enabled: ${FITHUB_EXERCISES_MEDIA_ENABLED:true}",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O ambiente local volta a ligar o wger, que desarquivaria o que a importação arquivou",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "o wger fica desligado.\n      S3_ENDPOINT: http://seaweedfs:8333",
+            "replace": "o wger fica desligado.\n      FITHUB_EXERCISES_IMPORT_ENABLED: \"true\"\n      S3_ENDPOINT: http://seaweedfs:8333",
+            "command": [
+                "node",
+                "--test",
+                "infra/compose/prod.test.mjs"
+            ]
+        }
+    ]
+}

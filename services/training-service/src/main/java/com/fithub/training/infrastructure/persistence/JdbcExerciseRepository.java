@@ -9,6 +9,7 @@ import com.fithub.training.domain.exercise.MuscleGroup;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -107,6 +108,22 @@ class JdbcExerciseRepository implements ExerciseRepository {
                 .param("externalId", externalId)
                 .query(JdbcExerciseRepository::toExercise)
                 .optional();
+    }
+
+    @Override
+    public int archiveUnusedFrom(String source, Instant now) {
+        // "Em ficha" vale para qualquer versão de qualquer ficha, como item ou como alternativa: a ficha antiga
+        // continua mostrando o exercício, e o arquivado só sai da busca.
+        return jdbc.sql("""
+                        update exercise e set archived_at = :now, updated_at = :now
+                        where e.external_source = :source
+                            and e.archived_at is null
+                            and not exists (select 1 from workout_item i where i.exercise_id = e.id)
+                            and not exists (select 1 from workout_item_alternative a where a.exercise_id = e.id)
+                        """)
+                .param("source", source)
+                .param("now", Timestamp.from(now))
+                .update();
     }
 
     @Override

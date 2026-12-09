@@ -101,14 +101,19 @@ services:
 
   training-service:
     <<: *service
+    depends_on:
+      <<: *service-depends-on
+      seaweedfs:
+        condition: service_healthy
     build:
       context: ../..
       dockerfile: services/training-service/Dockerfile
     image: fithub-training-service:dev
     environment:
       <<: *service-environment
-      # Catálogo provisório de exercícios do wger (DEV-0257), até o pacote do E16; reexecutável, não duplica.
-      FITHUB_EXERCISES_IMPORT_ENABLED: "true"
+      # Bucket das mídias de exercício (DEV-0206): a importação do exercises-dataset grava os GIFs nele. O catálogo
+      # vem do conjunto (DEV-0207, ADR-018), importado com o roteiro do infra/README.md; o wger fica desligado.
+      S3_ENDPOINT: http://seaweedfs:8333
 
   nutrition-service:
     <<: *service

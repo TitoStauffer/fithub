@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Exercício (DEV-0053, FR-22): nome, grupos musculares, equipamento, instruções e mídia por URL. O do catálogo é
@@ -15,10 +16,16 @@ import java.util.UUID;
  * de tamanho e a mídia só por URL {@code https} (o FitHub não hospeda o arquivo).
  *
  * @param ownerId o {@code sub} do personal dono (ADR-009); {@code null} no catálogo
- * @param mediaUrl vídeo ou imagem da execução, ou {@code null}
+ * <p>Desde a DEV-0207, o item importado pode guardar, no lugar do link, o caminho do GIF no bucket das mídias de
+ * exercício (ADR-018), servido no mesmo domínio da API.
+ *
+ * @param ownerId o {@code sub} do personal dono (ADR-009); {@code null} no catálogo
+ * @param mediaUrl vídeo ou imagem da execução por link {@code https}; no item importado, também o caminho do GIF no
+ *     bucket ({@code /fithub-exercise-media/<uuid>.gif}); ou {@code null}
  * @param attribution origem e licença do item importado (ADR-010), ou {@code null}
- * @param archivedAt quando o dono arquivou o exercício próprio (DEV-0056), ou {@code null}; arquivado continua
- *     legível por id, para as fichas antigas, mas sai da busca e não muda mais
+ * @param archivedAt quando o exercício foi arquivado, ou {@code null}: o próprio, pelo dono (DEV-0056); o importado,
+ *     quando a fonte dele é aposentada (DEV-0207). Arquivado continua legível por id, para as fichas antigas, mas sai
+ *     da busca e não muda mais
  */
 public record Exercise(
         UUID id,
@@ -45,6 +52,10 @@ public record Exercise(
     public static final int MAX_INSTRUCTIONS_LENGTH = 4000;
     public static final int MAX_MEDIA_URL_LENGTH = 500;
 
+    /** Caminho de um GIF no bucket público das mídias de exercício (ADR-018): o nome é um UUID aleatório. */
+    private static final Pattern HOSTED_MEDIA = Pattern.compile(
+            "/fithub-exercise-media/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.gif");
+
     public Exercise {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(kind, "kind");
@@ -69,7 +80,7 @@ public record Exercise(
             throw new InvalidExerciseException("instructions", "As instruções podem ter até 4000 caracteres.");
         }
         mediaUrl = checkedMedia(blankToNull(mediaUrl), attribution);
-        requireArchivable(kind, archivedAt);
+        requireArchivable(kind, attribution, archivedAt);
     }
 
     /** Exercício ativo (sem arquivamento). */
@@ -124,10 +135,14 @@ public record Exercise(
                 null);
     }
 
-    /** Só o exercício próprio pode ser arquivado; o do catálogo é de todos. */
-    private static void requireArchivable(Kind kind, Instant archivedAt) {
-        if (archivedAt != null && kind != Kind.OWN) {
-            throw new InvalidExerciseException("archivedAt", "Só exercício próprio pode ser arquivado.");
+    /**
+     * O exercício próprio é arquivado pelo dono; o do catálogo, só o importado, quando a fonte dele é aposentada
+     * (DEV-0207). O catálogo sem origem é de todos e não sai.
+     */
+    private static void requireArchivable(Kind kind, Attribution attribution, Instant archivedAt) {
+        if (archivedAt != null && kind != Kind.OWN && attribution == null) {
+            throw new InvalidExerciseException(
+                    "archivedAt", "Só exercício próprio ou importado de uma base externa pode ser arquivado.");
         }
     }
 
@@ -191,7 +206,9 @@ public record Exercise(
     }
 
     private static String checkedMedia(String mediaUrl, Attribution attribution) {
-        if (mediaUrl != null && !acceptsMediaUrl(mediaUrl)) {
+        // O caminho no bucket das mídias vale só para o item importado: só a importação grava lá (ADR-018).
+        boolean hosted = attribution != null && isHostedMedia(mediaUrl);
+        if (mediaUrl != null && !hosted && !acceptsMediaUrl(mediaUrl)) {
             throw new InvalidExerciseException(
                     "mediaUrl", "O link da mídia precisa ser um endereço https de até 500 caracteres.");
         }
@@ -210,6 +227,11 @@ public record Exercise(
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    /** Se o valor é o caminho de um GIF no bucket das mídias de exercício ({@code /fithub-exercise-media/<uuid>.gif}). */
+    public static boolean isHostedMedia(String value) {
+        return value != null && HOSTED_MEDIA.matcher(value).matches();
     }
 
     /**

@@ -52,9 +52,26 @@ fithub:
   messaging:
     # Exchange topic de origem dos eventos deste serviço (ADR-003).
     exchange: fithub.training
+  storage:
+    # Bucket das mídias de exercício (DEV-0206, ADR-018), no SeaweedFS pela API S3; só a importação do
+    # exercises-dataset grava nele. As credenciais padrão são só de desenvolvimento local; fora dele, vêm de variável
+    # de ambiente (na produção, a identidade TRAINING_S3_*).
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:fithub-dev}
+    secret-key: ${S3_SECRET_KEY:fithub-dev-secret}
   exercises:
-    # Importação da base do wger (DEV-0054, ADR-010): desligada por padrão; liga com
-    # FITHUB_EXERCISES_IMPORT_ENABLED=true e roda uma vez na subida do serviço.
+    # Importação do exercises-dataset (DEV-0207, ADR-018): desligada por padrão; liga com
+    # FITHUB_EXERCISES_DATASET_ENABLED=true e roda uma vez na subida do serviço. Lê um clone do conjunto fora do
+    # repositório (FITHUB_EXERCISES_DATASET_DIR) e a tradução versionada. Os GIFs só sobem para o bucket com
+    # FITHUB_EXERCISES_MEDIA_ENABLED=true, depois da licença da mídia (DEV-0205); sem ela, entra só o texto.
+    dataset:
+      enabled: ${FITHUB_EXERCISES_DATASET_ENABLED:false}
+      directory: ${FITHUB_EXERCISES_DATASET_DIR:}
+      media-enabled: ${FITHUB_EXERCISES_MEDIA_ENABLED:false}
+      translations: classpath*:catalog/exercises-dataset.pt-BR.*.json
+    # Importação da base do wger (DEV-0054, ADR-010), aposentada pelo exercises-dataset (ADR-018): fica desligada.
+    # Ligada, ela desarquivaria o que a importação do conjunto arquivou.
     import:
       enabled: ${FITHUB_EXERCISES_IMPORT_ENABLED:false}
       base-url: ${FITHUB_EXERCISES_IMPORT_BASE_URL:https://wger.de/api/v2}

@@ -287,6 +287,74 @@ Voltar uma versão é rodar de novo com o SHA anterior.
   `KEYCLOAK_MAIL_FROM`, só o endereço. O import só roda com o realm ainda inexistente no banco: num banco que já tem o
   realm, mude esses campos pelo console.
 
+### Importação do catálogo de exercícios (DEV-0207)
+
+O catálogo vem do [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)
+([ADR-018](../docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md)): o training-service lê um clone do conjunto e grava
+o texto em português (versionado no serviço) e, se ligado, os GIFs no bucket `fithub-exercise-media`. Na mesma
+execução, os exercícios do wger que não estão em ficha são arquivados. O job é desligado por padrão e roda **uma vez**,
+na subida, só com as variáveis abaixo; repetir não duplica nada. O detalhe está no
+[README do serviço](../services/training-service/README.md).
+
+**A mídia fica desligada na produção** até a licença por escrito da Gym visual (DEV-0205): o roteiro abaixo importa só o
+texto. Ligar a mídia (`FITHUB_EXERCISES_MEDIA_ENABLED: "true"`) é decisão do Tito, depois de conferir a licença.
+
+1. Antes, faça o deploy de um commit com a DEV-0207 (a migration V25 precisa estar aplicada).
+2. Na VPS, clone o conjunto **fora do repositório e da pasta do deploy**, no commit citado no `NOTICE` da tradução
+   (`services/training-service/src/main/resources/catalog/NOTICE`), e deixe-o legível para o usuário dos containers:
+
+   ```sh
+   git clone https://github.com/hasaneyldrm/exercises-dataset.git ~/exercises-dataset
+   git -C ~/exercises-dataset checkout 7455efae41b330c265e7cd4b78dfa848e7ce5ebd
+   chmod -R a+rX ~/exercises-dataset
+   ```
+
+3. Crie, também fora da pasta do deploy, o override `~/exercises-import.yml`, com o caminho absoluto do clone:
+
+   ```yaml
+   services:
+     training-service:
+       environment:
+         FITHUB_EXERCISES_DATASET_ENABLED: "true"
+         FITHUB_EXERCISES_DATASET_DIR: /dataset
+         FITHUB_EXERCISES_MEDIA_ENABLED: "false"
+       volumes:
+         - /home/<usuário>/exercises-dataset:/dataset:ro
+   ```
+
+4. Recrie só o training-service com o override, na imagem que está em produção:
+
+   ```sh
+   cd ~/fithub
+   export FITHUB_IMAGE_TAG=<SHA em produção>
+   docker compose -f infra/compose/docker-compose.prod.yml -f ~/exercises-import.yml up -d --wait training-service
+   ```
+
+5. Confira o log (a importação leva alguns segundos e roda depois do serviço no ar). Espere 1.324 novos, 0 pulados,
+   0 GIFs e os exercícios do wger arquivados. Se aparecer "interrompida", o motivo vem no log: corrija e repita o passo
+   4, que continua de onde parou.
+
+   ```sh
+   docker compose -f infra/compose/docker-compose.prod.yml logs training-service | grep exercises-dataset
+   docker compose -f infra/compose/docker-compose.prod.yml exec postgres psql -U postgres -d training -c \
+     "select external_source, archived_at is not null as arquivado, count(*) from exercise where kind = 'CATALOG' group by 1, 2"
+   ```
+
+6. Volte o training-service ao normal, sem o override, e apague o override (o clone pode ficar para a mídia, depois):
+
+   ```sh
+   docker compose -f infra/compose/docker-compose.prod.yml up -d --wait training-service
+   rm ~/exercises-import.yml
+   ```
+
+**No ambiente local**, o mesmo override serve, com o caminho do clone no PC (por exemplo
+`C:/Users/<você>/exercises-dataset:/dataset:ro`) e a mídia ligada, porque o GIF fica só no SeaweedFS local:
+
+```sh
+docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml \
+  -f <caminho>/exercises-import.yml up -d --wait training-service
+```
+
 ### Testes
 
 - `node --test infra/compose/prod.test.mjs`: guardas das portas, dos segredos obrigatórios, das imagens fixadas, das
