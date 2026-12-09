@@ -3,7 +3,7 @@
     "mutants": [
         {
             "id": "M1",
-            "description": "Um item da segunda parte repete o nome de outro",
+            "description": "Um item da terceira parte repete o nome de outro",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -23,7 +23,7 @@
         },
         {
             "id": "M2",
-            "description": "Um item da segunda parte fica com o nome em branco",
+            "description": "Um item da terceira parte fica com o nome em branco",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -43,7 +43,7 @@
         },
         {
             "id": "M3",
-            "description": "Um item da segunda parte passa de 120 caracteres no nome",
+            "description": "Um item da terceira parte passa de 120 caracteres no nome",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -63,7 +63,7 @@
         },
         {
             "id": "M4",
-            "description": "Um item da segunda parte leva o caminho da mídia",
+            "description": "Um item da terceira parte leva o caminho da mídia",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -83,7 +83,7 @@
         },
         {
             "id": "M5",
-            "description": "Um item da segunda parte repete o id de outro",
+            "description": "Um item da terceira parte repete o id de outro",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -103,7 +103,7 @@
         },
         {
             "id": "M6",
-            "description": "Um item da segunda parte fica sem o nome original",
+            "description": "Um item da terceira parte fica sem o nome original",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
@@ -123,7 +123,7 @@
         },
         {
             "id": "M7",
-            "description": "Um item da segunda parte fica sem passos",
+            "description": "Um item da terceira parte fica sem passos",
             "area": "java",
             "file": "services/training-service/src/main/resources/catalog/exercises-dataset.pt-BR.3.json",
             "find": "{\"id\":\"1658\",\"nameEn\":\"dumbbell lunge with bicep curl\",\"name\":\"Avanço com rosca direta com halteres\",\"steps\":[",
