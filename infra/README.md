@@ -24,7 +24,7 @@ Para trocar porta ou senha, copie `compose/.env.example` para `compose/.env` (ig
 | Serviço | Porta | Acesso |
 |---|---|---|
 | PostgreSQL 17 | 5432 | superusuário `postgres` / `postgres` |
-| Bancos dos serviços | 5432 | bancos `account`, `client`, `training`, `nutrition`: usuário igual ao nome do banco, senha `fithub` |
+| Bancos dos serviços | 5432 | bancos `account`, `client`, `training`, `nutrition`, `health`: usuário igual ao nome do banco, senha `fithub` |
 | RabbitMQ | 5672 (AMQP), 15672 (painel) | `fithub` / `fithub` — painel em http://localhost:15672 |
 | Keycloak | 8080 | admin `admin` / `admin` — http://localhost:8080 (banco `keycloak` no Postgres) |
 | SeaweedFS (S3) | 8333 | access key `fithub-dev`, secret `fithub-dev-secret`, endpoint http://localhost:8333 ([ADR-006](../docs/00-oficial/adr/ADR-006-seaweedfs-s3-local.md)) |
@@ -34,7 +34,7 @@ Cada serviço só conecta no próprio banco: o `CONNECT` público é revogado na
 
 ### Sistema inteiro (web no PC e app no iPhone pelo Expo Go)
 
-Um comando sobe a infraestrutura, os quatro serviços, a web e uma borda nginx que faz o papel do Traefik de produção
+Um comando sobe a infraestrutura, os serviços, a web e uma borda nginx que faz o papel do Traefik de produção
 (DEV-0181, `compose/docker-compose.app.yml`). Tudo fica num endereço só, `http://<FITHUB_HOST>:8000`: a web em `/`, as
 APIs em `/api/<serviço>`, o Keycloak em `/auth` e os buckets das fotos. O navegador e o celular usam o mesmo endereço,
 então o token sai com um emissor só, que os serviços aceitam.
@@ -188,7 +188,7 @@ Um domínio só (`FITHUB_DOMAIN`), com TLS do Let's Encrypt e HTTP redirecionado
 
 | Caminho | Destino |
 |---|---|
-| `/api/account`, `/api/client`, `/api/training`, `/api/nutrition` | o serviço, sem o prefixo (`/api/client/clients/me` chega como `/clients/me`) |
+| `/api/account`, `/api/client`, `/api/training`, `/api/nutrition`, `/api/health` | o serviço, sem o prefixo (`/api/client/clients/me` chega como `/clients/me`) |
 | `/auth/realms/fithub/`, `/auth/resources/` | Keycloak |
 | `/fithub-photos/`, `/fithub-meal-photos/` | SeaweedFS (URLs pré-assinadas das fotos) |
 | `/fithub-exercise-media/<uuid>.gif` | SeaweedFS, só `GET`/`HEAD`, sem credencial e com cache longo (mídias de exercício, ADR-018) |
@@ -219,13 +219,18 @@ points → FitHub e-mail**, use **Test**.
    (`ACCOUNT_DB_PASSWORD`, `CLIENT_DB_PASSWORD`…, `KEYCLOAK_DB_PASSWORD`), e cada serviço recebe só a do seu banco.
    No RabbitMQ, o administrador (`RABBITMQ_ADMIN_*`) fica só para a operação: cada serviço tem o seu usuário
    (`<SERVIÇO>_RABBITMQ_PASSWORD`), que só publica na própria exchange e só configura as próprias filas e a própria
-   exchange. As quatro exchanges são declaradas pelo `rabbitmq-users`, e os serviços sobem com
+   exchange. As exchanges dos serviços são declaradas pelo `rabbitmq-users`, e os serviços sobem com
    `FITHUB_MESSAGING_DECLARE_SOURCE_EXCHANGES=false` (DEV-0177). O `rabbitmq-users` também declara as filas e os
    bindings dos consumidores de `compose/rabbitmq/topology` antes de os serviços subirem (DEV-0271). No S3, o client, o nutrition e o training têm cada um
    a sua identidade (`CLIENT_S3_*`, `NUTRITION_S3_*`, `TRAINING_S3_*`), só com o próprio bucket. O bucket das mídias de
    exercício (`fithub-exercise-media`, DEV-0206) também é lido sem credencial, um GIF pelo nome, sem listagem
    ([ADR-018](../docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md)). **Antes do primeiro deploy com a DEV-0206,
    crie `TRAINING_S3_ACCESS_KEY` e `TRAINING_S3_SECRET_KEY` no `.env`:** sem elas, o compose não sobe.
+   **Antes do primeiro deploy com a DEV-0315, crie `HEALTH_DB_PASSWORD` e `HEALTH_RABBITMQ_PASSWORD` no `.env`.** O
+   banco `health` nasce pelo `postgres-databases`, que roda o `postgres/init-databases.sh` a cada deploy: o script é
+   idempotente, cria só o banco e o usuário que faltam e reaplica as senhas do `.env`. No ambiente local, com o volume
+   do Postgres já criado, rode `docker compose -f infra/compose/docker-compose.dev.yml exec -e FITHUB_DATABASES=health
+   postgres sh /docker-entrypoint-initdb.d/init-databases.sh` (ou apague o volume).
 4. **Asaas (DEV-0100, [ADR-015](../docs/00-oficial/adr/ADR-015-pagamento-asaas.md)):**
    - crie a conta de produção (pede CNPJ, MEI serve, e conta bancária) e gere a chave da API;
    - em **Integrações > Webhooks**, cadastre `https://<domínio>/api/account/webhooks/asaas`, com a fila sequencial
@@ -262,7 +267,7 @@ Voltar uma versão é rodar de novo com o SHA anterior.
 
   | Container | Limite | Pico medido |
   |---|---|---|
-  | Cada serviço Java (4) | 896 MB (heap de 672 MB) | ~580 MB parado, na stack local |
+  | Cada serviço Java (5) | 896 MB (heap de 672 MB) | ~580 MB parado, na stack local |
   | Keycloak | 1.536 MB | 1.860 MB sem limite; 936 MB com ele |
   | `otel-lgtm` | 1.536 MB | 1.292 MB sem limite; 1.066 MB com ele |
   | Postgres | 768 MB | ~180 MB |
@@ -272,7 +277,7 @@ Voltar uma versão é rodar de novo com o SHA anterior.
   | Backup | 256 MB | — |
   | Web | 64 MB | ~20 MB |
 
-  A soma dá **8,7 GB**. Numa VPS de 16 GB, sobra memória para o sistema e para crescer. Numa de 8 GB, o sistema
+  A soma dá **9,6 GB**. Numa VPS de 16 GB, sobra memória para o sistema e para crescer. Numa de 8 GB, o sistema
   sobe (parado ele usa uns 6 GB), mas os limites passam da memória, e um pico pode faltar memória para o sistema.
   Para ajustar, mude o `mem_limit` do container. O `prod.test.mjs` exige o limite em todos os containers, pelo
   menos 768 MB nos serviços Java e a soma até 14 GB.

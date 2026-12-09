@@ -123,7 +123,7 @@ test('SHA fora do formato é recusado antes de chamar o git', () => {
 
 // --- imagens (DEV-0017) ---
 
-const SERVICES = ['account-service', 'client-service', 'nutrition-service', 'training-service'];
+const SERVICES = ['account-service', 'client-service', 'health-service', 'nutrition-service', 'training-service'];
 
 test('só o serviço alterado gera imagem', () => {
   assert.deepEqual(classifyServices(['services/client-service/src/main/java/A.java'], SERVICES), ['client-service']);
@@ -163,7 +163,7 @@ test('serviços com imagem são as pastas de services/ com Dockerfile, e o nome 
   }
 });
 
-test('os quatro serviços do repositório têm Dockerfile', () => {
+test('os serviços do repositório têm Dockerfile', () => {
   assert.deepEqual(discoverServices(join(import.meta.dirname, '..', '..')), SERVICES);
 });
 

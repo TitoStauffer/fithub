@@ -85,7 +85,7 @@ jobs:
       # A borda responde: health de cada serviço e o realm pelo Traefik, com o certificado válido.
       - name: Check the public endpoints
         run: |
-          for service in account client training nutrition; do
+          for service in account client training nutrition health; do
             curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "https://$FITHUB_DOMAIN/api/$service/actuator/health"
             echo "$service: ok"
           done

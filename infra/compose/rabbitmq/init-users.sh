@@ -3,7 +3,7 @@
 # broker, que fica só para a operação. Idempotente: a cada deploy, recria a senha e as permissões.
 # Cada serviço:
 #   - publica (write) só na própria exchange, fithub.<serviço>, e nas próprias filas (<serviço>.*);
-#   - declara (configure) só as próprias filas e a própria exchange. As quatro exchanges são declaradas aqui, pelo
+#   - declara (configure) só as próprias filas e a própria exchange. As exchanges dos serviços são declaradas aqui, pelo
 #     administrador, e os consumidores não as declaram (FITHUB_MESSAGING_DECLARE_SOURCE_EXCHANGES=false): no RabbitMQ,
 #     configure também vale para apagar, e um serviço comprometido apagaria a exchange de outro (DEV-0177);
 #   - lê (read) só as próprias filas e as exchanges dos serviços, para ligar as filas a elas.
@@ -25,7 +25,7 @@ until admin show overview >/dev/null 2>&1; do
   sleep 2
 done
 
-for service in account client training nutrition; do
+for service in account client training nutrition health; do
   admin declare exchange --name "fithub.$service" --type topic --durable true >/dev/null
   echo "Exchange fithub.$service pronta."
 done
@@ -34,7 +34,7 @@ done
 sh /init/declare-topology.sh /init/topology --host rabbitmq --port 15672 \
   --username "$RABBITMQ_ADMIN_USER" --password "$RABBITMQ_ADMIN_PASSWORD"
 
-for service in account client training nutrition; do
+for service in account client training nutrition health; do
   variable="$(echo "$service" | tr '[:lower:]' '[:upper:]')_RABBITMQ_PASSWORD"
   password=$(printenv "$variable") || { echo "Falta $variable." >&2; exit 1; }
   [ -n "$password" ] || { echo "Falta $variable." >&2; exit 1; }

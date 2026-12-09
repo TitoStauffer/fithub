@@ -72,6 +72,7 @@ vale até alguém contestar.
 | **client-service** | Perfil e perfil de saúde do cliente, vínculos e consentimentos, avaliações corporais (peso, circunferências, dobras, % de gordura), fotos de evolução | Cliente (compartilhado com profissionais autorizados) |
 | **training-service** | Base de exercícios e exercícios próprios, restrições de mobilidade, fichas (divisões, versões), execuções por série, recordes | Personal + Cliente |
 | **nutrition-service** | Base de alimentos (TACO) e alimentos próprios, restrições e preferências alimentares, planos (refeições, alternativas, versões), registro de refeições | Nutri + Cliente |
+| **health-service** | Totais diários de saúde do celular (passos, sono, calorias ativas, frequência cardíaca, atividades) e o aceite dos dados de saúde por profissional ([ADR-019](adr/ADR-019-dados-de-saude.md)); esqueleto desde a DEV-0315 | Cliente (compartilhado com profissionais com aceite) |
 
 ### Por que esse recorte
 - Os três lados do produto viram serviços (`training` = lado personal,
@@ -347,7 +348,7 @@ Somente **técnicas**, nunca de domínio:
   base de teste de integração com Postgres e RabbitMQ reais.
 
 Cada serviço escuta numa porta própria no desenvolvimento local: `account`
-8081, `client` 8082, `training` 8083, `nutrition` 8084 (o Keycloak usa a 8080).
+8081, `client` 8082, `training` 8083, `nutrition` 8084, `health` 8085 (o Keycloak usa a 8080).
 
 Domínio compartilhado entre serviços é proibido. Se dois serviços precisam do
 mesmo conceito, cada um tem o seu modelo.
@@ -393,7 +394,8 @@ fithub/
 │   ├── account-service/
 │   ├── client-service/
 │   ├── training-service/
-│   └── nutrition-service/
+│   ├── nutrition-service/
+│   └── health-service/
 ├── libs/
 │   ├── java-commons/
 │   ├── java-testing/

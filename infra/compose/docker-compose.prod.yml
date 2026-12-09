@@ -3,7 +3,7 @@
 # Os segredos vêm do .env desta pasta, na VPS (modelo: .env.prod.example); sem cada um, o compose não sobe.
 # O workflow Deploy copia esta pasta e roda, com a tag da imagem (SHA do commit):
 #   FITHUB_IMAGE_TAG=<sha> docker compose -f infra/compose/docker-compose.prod.yml up -d --wait
-# Memória (DEV-0211): todo container de longa duração tem mem_limit, medido no smoke com folga. A soma dá 8,7 GB:
+# Memória (DEV-0211): todo container de longa duração tem mem_limit, medido no smoke com folga. A soma dá 9,6 GB:
 # a VPS recomendada tem 16 GB; numa de 8 GB, os limites passam da memória (infra/README.md).
 name: fithub
 
@@ -15,6 +15,8 @@ x-service: &service
   depends_on: &service-depends-on
     postgres:
       condition: service_healthy
+    postgres-databases:
+      condition: service_completed_successfully
     rabbitmq-users:
       condition: service_completed_successfully
     keycloak:
@@ -87,12 +89,13 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       # Um banco e um usuário por serviço, mais o do Keycloak (postgres/init-databases.sh).
-      FITHUB_DATABASES: account client training nutrition keycloak
+      FITHUB_DATABASES: account client training nutrition health keycloak
       # Uma senha por usuário (init-databases.sh): cada serviço recebe só a do seu banco.
       ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD:?defina ACCOUNT_DB_PASSWORD no .env}
       CLIENT_DB_PASSWORD: ${CLIENT_DB_PASSWORD:?defina CLIENT_DB_PASSWORD no .env}
       TRAINING_DB_PASSWORD: ${TRAINING_DB_PASSWORD:?defina TRAINING_DB_PASSWORD no .env}
       NUTRITION_DB_PASSWORD: ${NUTRITION_DB_PASSWORD:?defina NUTRITION_DB_PASSWORD no .env}
+      HEALTH_DB_PASSWORD: ${HEALTH_DB_PASSWORD:?defina HEALTH_DB_PASSWORD no .env}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -102,6 +105,29 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    logging: *logging
+
+  # O init-databases.sh do postgres só roda com o volume vazio. Este job roda o mesmo script a cada deploy (DEV-0315):
+  # um serviço novo, como o health-service, ganha o banco e o usuário na VPS que já tem dados. Roda e termina.
+  postgres-databases:
+    image: postgres:17.12
+    entrypoint: ["sh", "/init/init-databases.sh"]
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_USER: postgres
+      FITHUB_DATABASES: account client training nutrition health keycloak
+      ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD:?defina ACCOUNT_DB_PASSWORD no .env}
+      CLIENT_DB_PASSWORD: ${CLIENT_DB_PASSWORD:?defina CLIENT_DB_PASSWORD no .env}
+      TRAINING_DB_PASSWORD: ${TRAINING_DB_PASSWORD:?defina TRAINING_DB_PASSWORD no .env}
+      NUTRITION_DB_PASSWORD: ${NUTRITION_DB_PASSWORD:?defina NUTRITION_DB_PASSWORD no .env}
+      HEALTH_DB_PASSWORD: ${HEALTH_DB_PASSWORD:?defina HEALTH_DB_PASSWORD no .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
+    volumes:
+      - ./postgres/init-databases.sh:/init/init-databases.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
     logging: *logging
 
   rabbitmq:
@@ -132,6 +158,7 @@ services:
       CLIENT_RABBITMQ_PASSWORD: ${CLIENT_RABBITMQ_PASSWORD:?defina CLIENT_RABBITMQ_PASSWORD no .env}
       TRAINING_RABBITMQ_PASSWORD: ${TRAINING_RABBITMQ_PASSWORD:?defina TRAINING_RABBITMQ_PASSWORD no .env}
       NUTRITION_RABBITMQ_PASSWORD: ${NUTRITION_RABBITMQ_PASSWORD:?defina NUTRITION_RABBITMQ_PASSWORD no .env}
+      HEALTH_RABBITMQ_PASSWORD: ${HEALTH_RABBITMQ_PASSWORD:?defina HEALTH_RABBITMQ_PASSWORD no .env}
     volumes:
       - ./rabbitmq/init-users.sh:/init/init-users.sh:ro
       - ./rabbitmq/declare-topology.sh:/init/declare-topology.sh:ro
@@ -315,6 +342,19 @@ services:
       # O catálogo do wger fica desligado na produção até o Tito decidir (licença e o pacote do E16).
       FITHUB_FOODS_IMPORT_ENABLED: "true"
 
+  # Dados de saúde do celular (DEV-0315, ADR-019): sem S3 e sem SMTP.
+  health-service:
+    <<: *service
+    image: ghcr.io/${FITHUB_IMAGE_OWNER:-titostauffer}/fithub-health-service:${FITHUB_IMAGE_TAG:?informe FITHUB_IMAGE_TAG (SHA do commit)}
+    environment:
+      <<: *service-environment
+      DB_NAME: health
+      DB_USER: health
+      DB_PASSWORD: ${HEALTH_DB_PASSWORD:?defina HEALTH_DB_PASSWORD no .env}
+      RABBITMQ_USER: health
+      RABBITMQ_PASSWORD: ${HEALTH_RABBITMQ_PASSWORD:?defina HEALTH_RABBITMQ_PASSWORD no .env}
+      LOGGING_FILE_NAME: /logs/health-service.log
+
   # Web do profissional (DEV-0176): estáticos num nginx sem privilégio, em / pelo Traefik.
   web:
     image: ghcr.io/${FITHUB_IMAGE_OWNER:-titostauffer}/fithub-web:${FITHUB_IMAGE_TAG:?informe FITHUB_IMAGE_TAG (SHA do commit)}
@@ -332,7 +372,7 @@ services:
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
-      FITHUB_DATABASES: account client training nutrition keycloak
+      FITHUB_DATABASES: account client training nutrition health keycloak
       BACKUP_DIR: /backups
       BACKUP_RETENTION_DAYS: "30"
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-0 3 * * *}

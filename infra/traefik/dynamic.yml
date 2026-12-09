@@ -24,6 +24,11 @@ http:
       entryPoints: [websecure]
       middlewares: [strip-api-nutrition, security-headers]
       service: nutrition
+    health:
+      rule: Host(`{{ env "FITHUB_DOMAIN" }}`) && PathPrefix(`/api/health`)
+      entryPoints: [websecure]
+      middlewares: [strip-api-health, security-headers]
+      service: health
     # Só o realm fithub e os recursos estáticos do Keycloak: o console de administração e o realm master ficam fora
     # da borda (acesso por túnel SSH).
     keycloak:
@@ -68,6 +73,9 @@ http:
     strip-api-nutrition:
       stripPrefix:
         prefixes: ["/api/nutrition"]
+    strip-api-health:
+      stripPrefix:
+        prefixes: ["/api/health"]
     security-headers:
       headers:
         stsSeconds: 31536000
@@ -111,6 +119,9 @@ http:
     nutrition:
       loadBalancer:
         servers: [{ url: "http://nutrition-service:8084" }]
+    health:
+      loadBalancer:
+        servers: [{ url: "http://health-service:8085" }]
     keycloak:
       loadBalancer:
         servers: [{ url: "http://keycloak:8080" }]

@@ -8,10 +8,11 @@ Um microsserviço por pasta, cada um com o próprio banco PostgreSQL e comunica�
 | `client-service` | Perfil, saúde, vínculos, consentimento, avaliações e fotos | 8082 | `fithub.client` |
 | `training-service` | Exercícios, fichas, execuções e recordes | 8083 | `fithub.training` |
 | `nutrition-service` | Alimentos, planos e registro de refeições | 8084 | `fithub.nutrition` |
+| `health-service` | Dados de saúde do celular e o aceite por profissional | 8085 | `fithub.health` |
 
 ## Esqueleto (DEV-0015)
 
-O template entrou com o `account-service` (DEV-0015) e foi aplicado a `client`, `training` e `nutrition` na DEV-0141.
+O template entrou com o `account-service` (DEV-0015) e foi aplicado a `client`, `training` e `nutrition` na DEV-0141 e ao `health` na DEV-0315.
 
 Todo serviço tem a mesma forma ([ENGENHARIA.md §5](../docs/00-oficial/ENGENHARIA.md)):
 

@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       # Um banco e um usuário por serviço, mais o do Keycloak (postgres/init-databases.sh).
-      FITHUB_DATABASES: account client training nutrition keycloak
+      FITHUB_DATABASES: account client training nutrition health keycloak
       FITHUB_DB_PASSWORD: ${FITHUB_DB_PASSWORD:-fithub}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

@@ -14,7 +14,7 @@ const COMPOSE = 'infra/compose/docker-compose.prod.yml';
 const read = (path) => readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, '\n');
 const example = read('infra/compose/.env.prod.example');
 const IMAGE_TAG = 'a'.repeat(40);
-const SERVICES = { 'account-service': 8081, 'client-service': 8082, 'training-service': 8083, 'nutrition-service': 8084 };
+const SERVICES = { 'account-service': 8081, 'client-service': 8082, 'training-service': 8083, 'nutrition-service': 8084, 'health-service': 8085 };
 // Todo segredo do .env.prod.example é obrigatório no compose.
 const SECRETS = example
   .split('\n')
@@ -79,17 +79,20 @@ test('cada segredo do .env é obrigatório: sem ele, o compose não sobe', () =>
 
 // Quem pode receber cada credencial: o dono e o container que cria a credencial (Code Review do PR #322).
 const CREDENTIAL_RECEIVERS = {
-  ACCOUNT_DB_PASSWORD: ['account-service', 'postgres'],
-  CLIENT_DB_PASSWORD: ['client-service', 'postgres'],
-  TRAINING_DB_PASSWORD: ['postgres', 'training-service'],
-  NUTRITION_DB_PASSWORD: ['nutrition-service', 'postgres'],
-  KEYCLOAK_DB_PASSWORD: ['keycloak', 'postgres'],
-  POSTGRES_PASSWORD: ['backup', 'postgres'],
+  // O postgres-databases recria o banco e o usuário que faltam a cada deploy (DEV-0315).
+  ACCOUNT_DB_PASSWORD: ['account-service', 'postgres', 'postgres-databases'],
+  CLIENT_DB_PASSWORD: ['client-service', 'postgres', 'postgres-databases'],
+  TRAINING_DB_PASSWORD: ['postgres', 'postgres-databases', 'training-service'],
+  NUTRITION_DB_PASSWORD: ['nutrition-service', 'postgres', 'postgres-databases'],
+  HEALTH_DB_PASSWORD: ['health-service', 'postgres', 'postgres-databases'],
+  KEYCLOAK_DB_PASSWORD: ['keycloak', 'postgres', 'postgres-databases'],
+  POSTGRES_PASSWORD: ['backup', 'postgres', 'postgres-databases'],
   RABBITMQ_ADMIN_PASSWORD: ['rabbitmq', 'rabbitmq-users'],
   ACCOUNT_RABBITMQ_PASSWORD: ['account-service', 'rabbitmq-users'],
   CLIENT_RABBITMQ_PASSWORD: ['client-service', 'rabbitmq-users'],
   TRAINING_RABBITMQ_PASSWORD: ['rabbitmq-users', 'training-service'],
   NUTRITION_RABBITMQ_PASSWORD: ['nutrition-service', 'rabbitmq-users'],
+  HEALTH_RABBITMQ_PASSWORD: ['health-service', 'rabbitmq-users'],
   CLIENT_S3_ACCESS_KEY: ['client-service', 'seaweedfs'],
   CLIENT_S3_SECRET_KEY: ['client-service', 'seaweedfs'],
   NUTRITION_S3_ACCESS_KEY: ['nutrition-service', 'seaweedfs'],
@@ -149,6 +152,24 @@ test('o rabbitmq-users declara as filas e os bindings da topologia antes dos ser
   for (const name of Object.keys(SERVICES)) {
     assert.equal(resolved.config.services[name].depends_on['rabbitmq-users'].condition, 'service_completed_successfully', name);
   }
+});
+
+// DEV-0315: o init-databases.sh do postgres só roda com o volume vazio. Sem o job, um serviço novo não teria banco na
+// VPS que já tem dados, e o deploy pararia com o serviço sem subir.
+test('cada banco é criado também num volume que já existe, antes de os serviços subirem', () => {
+  const job = resolved.config.services['postgres-databases'];
+  assert.deepEqual(job.entrypoint, ['sh', '/init/init-databases.sh']);
+  assert.equal(job.restart, undefined, 'o job roda e termina');
+  assert.equal(job.environment.FITHUB_DATABASES, resolved.config.services.postgres.environment.FITHUB_DATABASES);
+  assert.equal(job.environment.PGHOST, 'postgres');
+  for (const name of Object.keys(SERVICES)) {
+    assert.equal(resolved.config.services[name].depends_on['postgres-databases'].condition, 'service_completed_successfully', name);
+    assert.match(job.environment.FITHUB_DATABASES, new RegExp(`(^| )${name.replace('-service', '')}( |$)`), name);
+  }
+  // Idempotente: o banco e o usuário só são criados quando faltam.
+  const script = read('infra/compose/postgres/init-databases.sh');
+  assert.match(script, /WHERE NOT EXISTS \(SELECT FROM pg_roles WHERE rolname = :'name'\)\n\\gexec/);
+  assert.match(script, /WHERE NOT EXISTS \(SELECT FROM pg_database WHERE datname = :'name'\)\n\\gexec/);
 });
 
 test('cada identidade S3 só tem o bucket do seu serviço', () => {
@@ -414,7 +435,7 @@ test('cada rota do Traefik vai para o serviço certo, só em HTTPS', () => {
     assert.match(dynamic, new RegExp(`url: "http://${name}:${port}"`));
   }
   assert.doesNotMatch(dynamic, /entryPoints: \[web\]/);
-  assert.equal(dynamic.match(/entryPoints: \[websecure\]/g).length, 8);
+  assert.equal(dynamic.match(/entryPoints: \[websecure]/g).length, 9);
 });
 
 test('as mídias de exercício saem sem credencial, só um GIF pelo nome, com cache longo (DEV-0206)', () => {

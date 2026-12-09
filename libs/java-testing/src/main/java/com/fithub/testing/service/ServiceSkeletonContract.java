@@ -51,6 +51,25 @@ public abstract class ServiceSkeletonContract extends ServiceIntegrationTest {
     @Autowired
     private ApplicationContext context;
 
+    /**
+     * Se o serviço já consome eventos de outro. Um serviço novo pode subir antes dos consumidores (o health-service na
+     * DEV-0315, que ganha os seus na DEV-0316): ele sobrescreve com {@code false}, e o contrato passa a exigir que não
+     * haja exchange, binding nem fila de outro serviço. O primeiro consumidor derruba esse teste até a troca voltar.
+     */
+    protected boolean consumesFromOtherServices() {
+        return true;
+    }
+
+    private void assertConsumes(List<?> declared) {
+        if (consumesFromOtherServices()) {
+            assertThat(declared).as("o serviço consome de outro serviço").isNotEmpty();
+        } else {
+            assertThat(declared)
+                    .as("o serviço ainda não consome de outro serviço")
+                    .isEmpty();
+        }
+    }
+
     @Test
     void healthIsPublicAndUpWithDatabaseAndBroker() throws Exception {
         // O status agregado só fica UP com os indicadores do Postgres e do RabbitMQ saudáveis.
@@ -117,7 +136,7 @@ public abstract class ServiceSkeletonContract extends ServiceIntegrationTest {
                 .filter(exchange -> !exchange.getName().equals(ownExchange))
                 .toList();
 
-        assertThat(others).as("o serviço consome de outro serviço").isNotEmpty();
+        assertConsumes(others);
         assertThat(others)
                 .allSatisfy(exchange -> assertThat(exchange.shouldDeclare())
                         .as(exchange.getName())
@@ -143,7 +162,7 @@ public abstract class ServiceSkeletonContract extends ServiceIntegrationTest {
                 .map(binding -> binding.getDestination() + " " + binding.getExchange() + " " + binding.getRoutingKey())
                 .toList();
 
-        assertThat(bindings).as("o serviço consome de outro serviço").isNotEmpty();
+        assertConsumes(bindings);
         assertThat(topology).as("infra/compose/rabbitmq/topology").containsAll(bindings);
     }
 
@@ -162,7 +181,7 @@ public abstract class ServiceSkeletonContract extends ServiceIntegrationTest {
                                 .flatMap(declarables -> declarables.getDeclarablesByType(Queue.class).stream()))
                 .toList();
 
-        assertThat(queues).as("o serviço consome de outro serviço").isNotEmpty();
+        assertConsumes(queues);
         for (Queue queue : queues) {
             String broker = brokerQueues.stream()
                     .filter(line -> line.contains("\"name\":\"" + queue.getName() + "\""))

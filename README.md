@@ -205,6 +205,7 @@ gateway de pagamento e publicação de eventos.
 | [**client-service**](services/client-service) | Perfil e perfil de saúde do cliente, convites, vínculos e consentimentos, avaliações corporais, fotos de evolução, exportação e exclusão de conta |
 | [**training-service**](services/training-service) | Base de exercícios e exercícios próprios, restrições de mobilidade, fichas versionadas, execução por série e recordes |
 | [**nutrition-service**](services/nutrition-service) | Base de alimentos (TACO) e alimentos próprios, restrições alimentares, planos versionados com alternativas e registro de refeições |
+| [**health-service**](services/health-service) | Dados de saúde do celular e o aceite por profissional (E15, esqueleto desde a DEV-0315) |
 
 **Por que esse recorte:**
 
@@ -384,6 +385,7 @@ services/
   client-service/      # cliente, vínculos, avaliações, fotos
   training-service/    # exercícios, fichas, execuções, recordes
   nutrition-service/   # alimentos, planos, refeições
+  health-service/      # dados de saúde do celular
 libs/
   java-commons/        # outbox, mensageria, logs, métricas, segurança
   java-testing/        # apoio a testes (Testcontainers, tokens)

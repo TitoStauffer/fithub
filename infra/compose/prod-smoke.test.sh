@@ -39,6 +39,12 @@ $compose up -d --wait --wait-timeout 420 traefik keycloak seaweedfs rabbitmq bac
 # O rabbitmq-users roda e termina: no deploy, os serviços dependem dele (service_completed_successfully), e o
 # up --wait aceita a saída 0; sem os serviços, ele roda aqui pelo run.
 $compose run --rm rabbitmq-users >/dev/null || fail "o rabbitmq-users não criou os usuários dos serviços"
+# O postgres-databases cria o banco de um serviço novo num volume que já tem dados (DEV-0315): o init-databases.sh já
+# rodou na primeira subida do postgres, e a segunda rodada não pode falhar com o que já existe.
+$compose run --rm postgres-databases >/dev/null || fail "o postgres-databases falhou com os bancos já criados"
+$compose run --rm postgres-databases >/dev/null || fail "o postgres-databases não é idempotente"
+$compose exec -T postgres psql -U postgres -d postgres -tAc "select count(*) from pg_database where datname = 'health'" \
+  | grep -qx 1 || fail "o banco health não existe"
 
 # HTTP vira HTTPS.
 location=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$domain:$http:127.0.0.1" "http://$domain:$http/auth/")
@@ -174,7 +180,7 @@ broker $nutrition declare exchange --name fithub.client --type topic --durable t
   && fail "o nutrition-service declarou a exchange do client-service"
 # shellcheck disable=SC2086
 exchanges=$($compose exec -T rabbitmq rabbitmqadmin --non-interactive --host localhost $admin list exchanges 2>/dev/null)
-for service in account client training nutrition; do
+for service in account client training nutrition health; do
   echo "$exchanges" | grep -q "^fithub\.$service " || fail "o rabbitmq-users não declarou a exchange fithub.$service"
 done
 # Sem nenhum serviço de pé, o evento que o client-service publica já tem fila: a republicação na subida do produtor
@@ -194,7 +200,7 @@ for queue in training.client-events nutrition.client-events; do
 done
 
 # Cada API tem a sua rota: sem o serviço de pé, o Traefik responde 502 (rota existe), não 404.
-for service in account client training nutrition; do
+for service in account client training nutrition health; do
   code=$(edge -o /dev/null -w '%{http_code}' "https://$domain:$https/api/$service/actuator/health")
   [ "$code" = 502 ] || fail "a rota /api/$service respondeu $code, esperava 502 sem o serviço"
 done

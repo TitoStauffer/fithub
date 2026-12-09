@@ -1,4 +1,4 @@
-# Sistema inteiro no ambiente local (DEV-0181): a infraestrutura do docker-compose.dev.yml, os quatro serviços, a web e
+# Sistema inteiro no ambiente local (DEV-0181): a infraestrutura do docker-compose.dev.yml, os serviços, a web e
 # uma borda nginx que faz o papel do Traefik de produção (ADR-014). Só para desenvolvimento e teste manual.
 #
 #   docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml up -d --build --wait
@@ -132,6 +132,15 @@ services:
       # A TACO entra na subida (DEV-0257): sem ela, a nutricionista só vê os alimentos que cadastrou.
       FITHUB_FOODS_IMPORT_ENABLED: "true"
 
+  health-service:
+    <<: *service
+    build:
+      context: ../..
+      dockerfile: services/health-service/Dockerfile
+    image: fithub-health-service:dev
+    environment:
+      <<: *service-environment
+
   web:
     build:
       context: ../..
@@ -153,6 +162,7 @@ services:
       - client-service
       - training-service
       - nutrition-service
+      - health-service
       - web
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/auth/realms/fithub/.well-known/openid-configuration"]

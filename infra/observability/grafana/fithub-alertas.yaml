@@ -31,6 +31,7 @@ groups:
                   or label_replace(vector(1), "job", "client-service", "", "")
                   or label_replace(vector(1), "job", "training-service", "", "")
                   or label_replace(vector(1), "job", "nutrition-service", "", "")
+                  or label_replace(vector(1), "job", "health-service", "", "")
                 ) unless on (job) group by (job) (process_uptime_milliseconds)
           - refId: C
             datasourceUid: __expr__

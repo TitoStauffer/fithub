@@ -21,7 +21,7 @@ import org.testcontainers.utility.MountableFile;
  * ao validar um token, e testes que precisam de usuário autenticado declaram o próprio
  * {@code JwtDecoder}.
  *
- * <p>Como em produção, o administrador do broker declara as exchanges dos quatro serviços, e o serviço não declara as
+ * <p>Como em produção, o administrador do broker declara as exchanges de todos os serviços, e o serviço não declara as
  * dos outros ({@code fithub.messaging.declare-source-exchanges=false}, DEV-0177). Ele também declara as filas e os
  * bindings de {@code infra/compose/rabbitmq/topology}, com o mesmo script do deploy (DEV-0271): o serviço sobe
  * redeclarando o que já existe, e um argumento de fila diferente do script derruba a subida do contexto.
@@ -54,7 +54,7 @@ public abstract class ServiceIntegrationTest {
 
     /** As exchanges {@code topic} dos serviços, que o administrador do broker declara em produção. */
     public static final List<String> EXCHANGES =
-            List.of("fithub.account", "fithub.client", "fithub.training", "fithub.nutrition");
+            List.of("fithub.account", "fithub.client", "fithub.training", "fithub.nutrition", "fithub.health");
 
     static {
         POSTGRES.start();
