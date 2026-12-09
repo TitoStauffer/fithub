@@ -38,11 +38,13 @@ const MUSCLE_LABELS: Record<MuscleGroup, string> = {
 const LEGS: readonly MuscleGroup[] = ['GLUTES', 'QUADRICEPS', 'HAMSTRINGS', 'ADDUCTORS', 'CALVES'];
 const CORE: readonly MuscleGroup[] = ['ABS', 'LOWER_BACK', 'NECK', 'FULL_BODY'];
 
+/** O ícone da família do grupo; o testID diz qual saiu (pernas, corpo ou braço). */
 function GroupIcon({ group, size, color }: { group?: MuscleGroup; size: number; color: string }) {
-    const props = { size, color, testID: 'exercise-group-icon' };
-    if (group && LEGS.includes(group)) return <Footprints {...props} />;
-    if (!group || CORE.includes(group)) return <PersonStanding {...props} />;
-    return <BicepsFlexed {...props} />;
+    const props = { size, color };
+    if (group && LEGS.includes(group)) return <Footprints {...props} testID="exercise-group-icon-legs" />;
+    if (!group || CORE.includes(group))
+        return <PersonStanding {...props} testID="exercise-group-icon-body" />;
+    return <BicepsFlexed {...props} testID="exercise-group-icon-arms" />;
 }
 
 /** O endereço do GIF hospedado, na origem do training-service; link de fora (vídeo do personal) não é GIF. */

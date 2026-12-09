@@ -109,7 +109,7 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                 Exercise.Kind.CATALOG,
                 null,
                 "Agachamento livre",
-                Set.of(MuscleGroup.QUADRICEPS),
+                Set.of(MuscleGroup.QUADRICEPS, MuscleGroup.ADDUCTORS),
                 Equipment.BARBELL,
                 null,
                 "https://wger.de/media/agachamento.png",
@@ -282,10 +282,13 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$[0].divisions[0].name").value("Pernas"))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.id").value(squat.toString()))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.name").value("Agachamento livre"))
-                // O app mostra o ícone do grupo quando o exercício não tem mídia (DEV-0208).
+                // O app mostra o ícone do primeiro grupo quando o exercício não tem mídia (DEV-0208): a ordem é a
+                // alfabética do nome, não a da declaração do enum (QUADRICEPS vem antes de ADDUCTORS no enum).
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.muscleGroups.length()")
-                        .value(1))
+                        .value(2))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.muscleGroups[0]")
+                        .value("ADDUCTORS"))
+                .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.muscleGroups[1]")
                         .value("QUADRICEPS"))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.mediaUrl")
                         .value("https://wger.de/media/agachamento.png"))

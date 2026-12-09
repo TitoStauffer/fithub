@@ -102,6 +102,18 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** um mutante que desliga o elemento inteiro não prova o papel dele; o papel citado no critério tem um
     mutante próprio que só tira o atributo. Guarda repetida em dois lugares do mesmo componente (efeito e
     renderização) tem um mutante em cada lugar.
+- **Revisão:** QA do PR #636, no SHA `67f1328` (CHANGES_REQUESTED no critério 2; o Code Review tinha dado LOW) —
+  DEV-0208 (#392) · **PR:** #636
+  - **Impacto:** o critério pedia o ícone do grupo muscular "nas cores da identidade". O teste provava que o lugar não
+    ficava vazio, com um `testID` único para os três ícones. Mas trocar o ícone de cada família (pés, corpo, braço)
+    ou tirar as cores não derrubava nenhum teste. A condição que mostra o nome do grupo a partir de 96 também não tinha
+    mutante.
+  - **Correção:** cada família tem o seu `testID`, conferido por grupo com `it.each`. O teste confere o fundo
+    `accentSoft` do quadro e o traço `accent` do ícone, e há um caso no limite de 96. Os mutantes M14 a M18 de
+    `mutations/DEV-0208.json` cobrem cada um.
+  - **Prevenção:** quando a tela escolhe entre variantes (ícone por categoria, cor por estado), o teste confere uma
+    entrada de cada variante e cada condição da escolha tem o seu mutante. Item visual do critério ("nas cores da
+    identidade") vira asserção de estilo, e o limite numérico ganha um caso exatamente no valor.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

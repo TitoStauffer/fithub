@@ -1,3 +1,4 @@
+import { colors } from '@fithub/design-tokens';
 import { render, screen } from '@testing-library/react-native';
 
 import type { ClientExercise } from '../../lib/api';
@@ -73,10 +74,44 @@ describe('mídia do exercício', () => {
             />,
         );
 
-        expect(screen.getByLabelText('Sem vídeo; grupo: Quadríceps')).toBeOnTheScreen();
-        expect(screen.getByTestId('exercise-group-icon', { includeHiddenElements: true })).toBeOnTheScreen();
+        // O quadro e o ícone nas cores da identidade: destaque suave no fundo, destaque no traço.
+        expect(screen.getByLabelText('Sem vídeo; grupo: Quadríceps')).toHaveStyle({
+            backgroundColor: colors.accentSoft,
+        });
+        expect(screen.getByTestId('exercise-group-icon-legs', { includeHiddenElements: true })).toHaveProp(
+            'stroke',
+            colors.accent,
+        );
         expect(screen.getByText('Quadríceps')).toBeOnTheScreen();
         expect(screen.queryByTestId('exercise-gif')).toBeNull();
+    });
+
+    it.each([
+        ['CALVES', 'legs'],
+        ['GLUTES', 'legs'],
+        ['CHEST', 'arms'],
+        ['BACK', 'arms'],
+        ['SHOULDERS', 'arms'],
+        ['ABS', 'body'],
+        ['LOWER_BACK', 'body'],
+        ['FULL_BODY', 'body'],
+    ] as const)('o grupo %s ganha o ícone da família %s', async (group, family) => {
+        await render(<ExerciseMedia exercise={{ id: 'e', name: 'Exercício', muscleGroups: [group] }} />);
+
+        expect(
+            screen.getByTestId(`exercise-group-icon-${family}`, { includeHiddenElements: true }),
+        ).toBeOnTheScreen();
+    });
+
+    it('com 96, o tamanho da lista do treino, o nome do grupo ainda aparece', async () => {
+        await render(
+            <ExerciseMedia
+                exercise={{ id: 'e-squat', name: 'Agachamento', muscleGroups: ['CALVES'] }}
+                size={96}
+            />,
+        );
+
+        expect(screen.getByText('Panturrilhas')).toBeOnTheScreen();
     });
 
     it('o link do personal não vira GIF: o lugar fica com o ícone do grupo', async () => {
@@ -101,6 +136,9 @@ describe('mídia do exercício', () => {
         );
 
         expect(screen.getByLabelText('Sem vídeo')).toBeOnTheScreen();
+        expect(
+            screen.getByTestId('exercise-group-icon-body', { includeHiddenElements: true }),
+        ).toBeOnTheScreen();
     });
 
     it('na miniatura o ícone vai sem o nome do grupo, que não caberia', async () => {

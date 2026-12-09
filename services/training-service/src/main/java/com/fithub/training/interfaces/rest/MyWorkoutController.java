@@ -23,6 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -88,7 +89,9 @@ class MyWorkoutController {
             return new ExerciseSummary(
                     id,
                     exercise.name(),
-                    exercise.muscleGroups().stream().sorted().toList(),
+                    exercise.muscleGroups().stream()
+                            .sorted(Comparator.comparing(MuscleGroup::name))
+                            .toList(),
                     exercise.mediaUrl(),
                     ExerciseController.AttributionResponse.of(exercise.attribution()));
         }

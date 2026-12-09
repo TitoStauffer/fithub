@@ -221,6 +221,111 @@
                 "--ci",
                 "src/features/workouts/workoutSession.test.tsx"
             ]
+        },
+        {
+            "id": "M14",
+            "description": "Pernas perdem o ícone dos pés",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "if (group && LEGS.includes(group)) return",
+            "replace": "if (false) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Abdômen, lombar e corpo inteiro ganham o ícone do braço",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "if (!group || CORE.includes(group))",
+            "replace": "if (!group)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O quadro sem GIF perde o destaque suave",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "backgroundColor: colors.accentSoft,",
+            "replace": "backgroundColor: colors.surface,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O ícone perde a cor de destaque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "color={colors.accent}",
+            "replace": "color={colors.text}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Na lista (96) o nome do grupo some",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "side >= 96",
+            "replace": "side > 96",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Os grupos voltam à ordem do enum, não à alfabética que o contrato promete",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyWorkoutController.java",
+            "find": ".sorted(Comparator.comparing(MuscleGroup::name))",
+            "replace": ".sorted()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
