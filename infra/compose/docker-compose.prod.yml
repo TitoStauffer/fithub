@@ -202,6 +202,8 @@ services:
       CLIENT_S3_SECRET_KEY: ${CLIENT_S3_SECRET_KEY:?defina CLIENT_S3_SECRET_KEY no .env}
       NUTRITION_S3_ACCESS_KEY: ${NUTRITION_S3_ACCESS_KEY:?defina NUTRITION_S3_ACCESS_KEY no .env}
       NUTRITION_S3_SECRET_KEY: ${NUTRITION_S3_SECRET_KEY:?defina NUTRITION_S3_SECRET_KEY no .env}
+      TRAINING_S3_ACCESS_KEY: ${TRAINING_S3_ACCESS_KEY:?defina TRAINING_S3_ACCESS_KEY no .env}
+      TRAINING_S3_SECRET_KEY: ${TRAINING_S3_SECRET_KEY:?defina TRAINING_S3_SECRET_KEY no .env}
     volumes:
       - seaweedfs-data:/data
       - ./seaweedfs/start.sh:/init/start.sh:ro
@@ -272,6 +274,10 @@ services:
   training-service:
     <<: *service
     image: ghcr.io/${FITHUB_IMAGE_OWNER:-titostauffer}/fithub-training-service:${FITHUB_IMAGE_TAG:?informe FITHUB_IMAGE_TAG (SHA do commit)}
+    depends_on:
+      <<: *service-depends-on
+      seaweedfs:
+        condition: service_healthy
     environment:
       <<: *service-environment
       DB_NAME: training
@@ -279,6 +285,11 @@ services:
       DB_PASSWORD: ${TRAINING_DB_PASSWORD:?defina TRAINING_DB_PASSWORD no .env}
       RABBITMQ_USER: training
       RABBITMQ_PASSWORD: ${TRAINING_RABBITMQ_PASSWORD:?defina TRAINING_RABBITMQ_PASSWORD no .env}
+      # Bucket das mídias de exercício (DEV-0206, ADR-018): só esta identidade grava nele.
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: https://${FITHUB_DOMAIN:?defina FITHUB_DOMAIN no .env}
+      S3_ACCESS_KEY: ${TRAINING_S3_ACCESS_KEY:?defina TRAINING_S3_ACCESS_KEY no .env}
+      S3_SECRET_KEY: ${TRAINING_S3_SECRET_KEY:?defina TRAINING_S3_SECRET_KEY no .env}
       LOGGING_FILE_NAME: /logs/training-service.log
 
   nutrition-service:

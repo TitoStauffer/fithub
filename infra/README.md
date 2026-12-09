@@ -191,6 +191,7 @@ Um domínio só (`FITHUB_DOMAIN`), com TLS do Let's Encrypt e HTTP redirecionado
 | `/api/account`, `/api/client`, `/api/training`, `/api/nutrition` | o serviço, sem o prefixo (`/api/client/clients/me` chega como `/clients/me`) |
 | `/auth/realms/fithub/`, `/auth/resources/` | Keycloak |
 | `/fithub-photos/`, `/fithub-meal-photos/` | SeaweedFS (URLs pré-assinadas das fotos) |
+| `/fithub-exercise-media/<uuid>.gif` | SeaweedFS, só `GET`/`HEAD`, sem credencial e com cache longo (mídias de exercício, ADR-018) |
 
 Só o Traefik publica portas (80 e 443). O console do Keycloak e o Grafana ficam em `127.0.0.1` na VPS:
 
@@ -220,8 +221,11 @@ points → FitHub e-mail**, use **Test**.
    (`<SERVIÇO>_RABBITMQ_PASSWORD`), que só publica na própria exchange e só configura as próprias filas e a própria
    exchange. As quatro exchanges são declaradas pelo `rabbitmq-users`, e os serviços sobem com
    `FITHUB_MESSAGING_DECLARE_SOURCE_EXCHANGES=false` (DEV-0177). O `rabbitmq-users` também declara as filas e os
-   bindings dos consumidores de `compose/rabbitmq/topology` antes de os serviços subirem (DEV-0271). No S3, o client e o nutrition têm cada um
-   a sua identidade (`CLIENT_S3_*`, `NUTRITION_S3_*`), só com o próprio bucket.
+   bindings dos consumidores de `compose/rabbitmq/topology` antes de os serviços subirem (DEV-0271). No S3, o client, o nutrition e o training têm cada um
+   a sua identidade (`CLIENT_S3_*`, `NUTRITION_S3_*`, `TRAINING_S3_*`), só com o próprio bucket. O bucket das mídias de
+   exercício (`fithub-exercise-media`, DEV-0206) também é lido sem credencial, um GIF pelo nome, sem listagem
+   ([ADR-018](../docs/00-oficial/adr/ADR-018-midia-dos-exercicios.md)). **Antes do primeiro deploy com a DEV-0206,
+   crie `TRAINING_S3_ACCESS_KEY` e `TRAINING_S3_SECRET_KEY` no `.env`:** sem elas, o compose não sobe.
 4. **Asaas (DEV-0100, [ADR-015](../docs/00-oficial/adr/ADR-015-pagamento-asaas.md)):**
    - crie a conta de produção (pede CNPJ, MEI serve, e conta bancária) e gere a chave da API;
    - em **Integrações > Webhooks**, cadastre `https://<domínio>/api/account/webhooks/asaas`, com a fila sequencial

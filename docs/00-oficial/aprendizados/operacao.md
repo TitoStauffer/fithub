@@ -190,3 +190,34 @@ desfecho.
   - **Prevenção:** ao escrever uma rotina com `limit`, perguntar o que acontece com o item que falha sempre e testar um
     lote em que ele está na frente. Ao entregar algo que o `estado-atual.md` listava como limitação, procurar a
     limitação e tirá-la na mesma entrega.
+
+## regex-do-nginx-com-chave-vai-entre-aspas
+
+**Regra:** no nginx, a regex de um `location ~` que tem `{` ou `}` (quantificador como `{36}`) vai entre aspas. Sem
+elas, o parser lê o `{` como o começo do bloco e recusa a configuração inteira, e a borda local não sobe. O teste de
+texto do `prod.test.mjs` não pega isso; só o `nginx -t` do job Local Infrastructure pega. Antes do push, quando o
+`nginx.conf` muda, rode o `nginx -t` num contêiner, se o Docker local estiver de pé.
+
+### Ocorrências
+
+- **Revisão:** CI do PR #629, SHA `32c65db` (job Local Infrastructure, `nginx -t` da borda local) — DEV-0206 (#390) · **PR:** #629
+  - **Impacto:** a rota nova das mídias de exercício (`[0-9a-f-]{36}\.gif$`) sem aspas derrubou a validação da borda
+    local; com o compose de desenvolvimento, nenhuma rota da borda subiria.
+  - **Correção:** a regex entre aspas no `nginx.conf`, e o `prod.test.mjs` exige as aspas.
+  - **Prevenção:** mutante M11 de `mutations/DEV-0206.json`, que tira as aspas e cai no `prod.test.mjs`.
+
+## smoke-testa-pelo-caminho-que-o-servico-usa
+
+**Regra:** o smoke exercita cada fluxo pelo caminho que o serviço usa de verdade. A gravação do serviço no S3 vai por
+dentro da rede (`S3_ENDPOINT`), e a borda só leva até o S3 o que vem de fora, como as URLs pré-assinadas e a leitura das
+mídias. Testar a gravação pela borda mede a regra da borda, não a credencial.
+
+### Ocorrências
+
+- **Revisão:** CI do PR #629, SHA `f740206` (job Local Infrastructure, smoke do compose de produção) — DEV-0206 (#390) · **PR:** #629
+  - **Impacto:** o smoke criava o bucket das mídias pela borda; como a borda só leva `GET`/`HEAD` de `<uuid>.gif` (de
+    propósito), o `PUT` voltou 502 e o job falhou, sem testar a identidade do training.
+  - **Correção:** as gravações e o 403 cruzado das mídias rodam com um curl na rede do contêiner do SeaweedFS, e o
+    smoke confere à parte que a borda não leva gravação de mídia até o S3.
+  - **Prevenção:** ao criar um bucket novo, decida primeiro por onde cada lado (serviço, navegador, anônimo) chega a ele
+    e escreva o smoke por esse caminho.

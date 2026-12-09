@@ -1,7 +1,8 @@
 #!/bin/sh
 # SeaweedFS em produção (DEV-0110, Code Review do PR #322): uma identidade S3 por serviço, cada uma só com o próprio
 # bucket. O client-service não lê as fotos de prato, e o nutrition-service não lê as fotos corporais, mesmo
-# comprometidos. As chaves vêm do ambiente e vão para um arquivo só do container; nada fica no repositório.
+# comprometidos. O training-service só grava as mídias de exercício (DEV-0206). As chaves vêm do ambiente e vão para um
+# arquivo só do container; nada fica no repositório.
 set -eu
 umask 077
 
@@ -17,18 +18,31 @@ identity() {
   printf '{"name":"%s","credentials":[{"accessKey":"%s","secretKey":"%s"}],' "$1" "$2" "$3"
   printf '"actions":["Read:%s","Write:%s","List:%s","Tagging:%s","Admin:%s"]}' "$4" "$4" "$4" "$4" "$4"
 }
+# As mídias de exercício (DEV-0206, ADR-018) não são dado pessoal: qualquer um lê um objeto pelo nome, sem credencial.
+# Só Read, sem List: ninguém descobre os nomes nem baixa o bucket inteiro, como pede a licença da mídia.
+anonymous_read() {
+  printf '{"name":"anonymous","actions":["Read:%s"]}' "$1"
+}
 
 client_key=$(check CLIENT_S3_ACCESS_KEY)
 client_secret=$(check CLIENT_S3_SECRET_KEY)
 nutrition_key=$(check NUTRITION_S3_ACCESS_KEY)
 nutrition_secret=$(check NUTRITION_S3_SECRET_KEY)
+training_key=$(check TRAINING_S3_ACCESS_KEY)
+training_secret=$(check TRAINING_S3_SECRET_KEY)
 [ "$client_key" != "$nutrition_key" ] || { echo "As access keys do client e do nutrition precisam ser diferentes." >&2; exit 1; }
+[ "$training_key" != "$client_key" ] && [ "$training_key" != "$nutrition_key" ] \
+  || { echo "A access key do training precisa ser diferente das do client e do nutrition." >&2; exit 1; }
 
 {
   printf '{"identities":['
   identity client-service "$client_key" "$client_secret" fithub-photos
   printf ','
   identity nutrition-service "$nutrition_key" "$nutrition_secret" fithub-meal-photos
+  printf ','
+  identity training-service "$training_key" "$training_secret" fithub-exercise-media
+  printf ','
+  anonymous_read fithub-exercise-media
   printf ']}\n'
 } >/tmp/s3-identities.json
 # O entrypoint da imagem troca para o usuário seaweed: o arquivo é só dele.

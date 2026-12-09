@@ -210,6 +210,14 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Prevenção:** em job paginado, o cursor (`id > :after`) é uma condição da consulta como as outras, e cada termo de
     um `or`/`and` recebe o seu mutante, não só a expressão inteira.
 
+- **Revisão:** Code Review do PR #629, no SHA `fcab236` (MEDIUM) — DEV-0206 (#390) · **PR:** #629
+  - **Impacto:** a comparação das access keys do training (`!= client && != nutrition`, no `start.sh` do SeaweedFS)
+    tinha só o mutante que apagava a guarda inteira, e a regex local das mídias só o que tirava as aspas. Sem o termo do
+    nutrition, o training poderia se autenticar como nutrition-service e ler as fotos do prato.
+  - **Correção:** mutantes M12 a M14 de `mutations/DEV-0206.json`, um por termo e um que afrouxa a regex.
+  - **Prevenção:** a regra vale também para script e configuração de infraestrutura: cada termo de um `&&`/`||` de
+    guarda e cada regex de rota têm o próprio mutante, além do que apaga a linha.
+
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 
 **Regra:** um nome gerado pelo relógio com precisão de segundo (pasta de backup, arquivo, chave) colide quando duas
