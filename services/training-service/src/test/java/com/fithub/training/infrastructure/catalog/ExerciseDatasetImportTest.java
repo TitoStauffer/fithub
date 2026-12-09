@@ -335,6 +335,20 @@ class ExerciseDatasetImportTest extends ServiceIntegrationTest {
     }
 
     @Test
+    void whenEveryItemIsSkippedTheWgerStaysInTheCatalog() throws IOException {
+        Exercise wger = wger("Crucifixo do wger");
+        // A tradução não bate com o id do clone (outro commit do conjunto): o único item é pulado.
+        dataset(item(1, "barbell", "pectorals"));
+        portuguese(translation(9, "Supino fictício", "Empurre."));
+
+        ImportExerciseDataset.Result result = importer(FIRST_RUN).run(false);
+
+        assertThat(result.skipped()).isEqualTo(1);
+        assertThat(result.retired()).isZero();
+        assertThat(exercises.findById(wger.id()).orElseThrow().archived()).isFalse();
+    }
+
+    @Test
     void theWgerExercisesOutsideAnyPlanAreArchivedAndTheOnesInAPlanStay() throws IOException {
         Exercise unused = wger("Supino do wger");
         Exercise inAPlan = wger("Agachamento do wger");

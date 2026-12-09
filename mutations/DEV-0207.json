@@ -306,7 +306,7 @@
             "description": "O wger deixa de ser aposentado",
             "area": "java",
             "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
-            "find": "int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());",
+            "find": "int retired = anyImported ? exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant()) : 0;",
             "replace": "int retired = 0;",
             "command": [
                 "mvn",
@@ -326,8 +326,8 @@
             "description": "O wger é aposentado antes de o conjunto inteiro ser importado",
             "area": "java",
             "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
-            "find": "        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n        int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());\n",
-            "replace": "        int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());\n        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n",
+            "find": "        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n",
+            "replace": "        exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());\n        source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);\n",
             "command": [
                 "mvn",
                 "-B",
@@ -878,6 +878,26 @@
                 "node",
                 "--test",
                 "infra/compose/prod.test.mjs"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O wger é aposentado mesmo com todos os itens pulados",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/application/ImportExerciseDataset.java",
+            "find": "int retired = anyImported ? exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant()) : 0;",
+            "replace": "int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ExerciseDatasetImportTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
         }
     ]

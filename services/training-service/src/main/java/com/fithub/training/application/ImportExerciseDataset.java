@@ -54,7 +54,13 @@ public class ImportExerciseDataset {
         int[] counts = new int[Outcome.values().length];
         int[] stored = {0};
         source.forEach(entry -> counts[importOne(entry, mediaEnabled, stored).ordinal()]++);
-        int retired = exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant());
+        // Com tudo pulado (clone de outro commit, tradução que não bate com os ids), o wger fica: arquivá-lo deixaria
+        // o catálogo vazio para o personal.
+        boolean anyImported = counts[Outcome.CREATED.ordinal()]
+                        + counts[Outcome.UPDATED.ordinal()]
+                        + counts[Outcome.UNCHANGED.ordinal()]
+                > 0;
+        int retired = anyImported ? exercises.archiveUnusedFrom(RETIRED_SOURCE, clock.instant()) : 0;
         return new Result(
                 counts[Outcome.CREATED.ordinal()],
                 counts[Outcome.UPDATED.ordinal()],
