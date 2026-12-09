@@ -16,6 +16,7 @@ import {
     useStyles,
 } from '../../ui';
 import { BackButton } from '../../ui/Button';
+import { ExerciseMedia, hostedGifUrl, videoUrl } from './ExerciseMedia';
 import {
     formatDate,
     formatKg,
@@ -192,6 +193,9 @@ function PlanCard({
     );
 }
 
+/** Na lista o GIF vai menor, ao lado do nome; na sessão, no tamanho dele. */
+const LIST_MEDIA_SIZE = 96;
+
 function ExerciseRow({
     item,
     openUrl,
@@ -208,28 +212,33 @@ function ExerciseRow({
         item.technique ? TECHNIQUE_LABELS[item.technique] : null,
     ].filter(Boolean);
     const alternatives = (item.alternatives ?? []).map((alternative) => alternative.name).filter(Boolean);
+    const video = videoUrl(item.exercise?.mediaUrl);
     return (
         <View style={styles.exercise} accessibilityLabel={name}>
-            <Text variant="bodyStrong">{name}</Text>
-            <Text>{details.join(' · ')}</Text>
+            <View style={styles.exerciseHeader}>
+                <ExerciseMedia exercise={item.exercise} size={LIST_MEDIA_SIZE} />
+                <View style={styles.exerciseText}>
+                    <Text variant="bodyStrong">{name}</Text>
+                    <Text>{details.join(' · ')}</Text>
+                </View>
+            </View>
             {item.note ? <Text>Observação: {item.note}</Text> : null}
             {alternatives.length > 0 ? <Text>Alternativas: {alternatives.join(', ')}</Text> : null}
-            {item.exercise?.mediaUrl ? (
-                <Button onPress={() => void openUrl(item.exercise?.mediaUrl ?? '')}>
-                    Ver vídeo de {name}
-                </Button>
-            ) : null}
+            {video ? <Button onPress={() => void openUrl(video)}>Ver vídeo de {name}</Button> : null}
             <Credit exercise={item.exercise} />
         </View>
     );
 }
 
-/** Crédito do exercício importado (ADR-010): fonte, licença e autor, e o da mídia quando houver. */
+/**
+ * Crédito do texto do exercício importado (ADR-010): fonte, licença e autor. O da mídia fica junto do GIF, e só no
+ * link de fora (wger) vem aqui.
+ */
 function Credit({ exercise }: { exercise?: ClientExercise }) {
     const attribution = exercise?.attribution;
     if (!attribution) return null;
     const media =
-        attribution.mediaAuthor && attribution.mediaLicense
+        attribution.mediaAuthor && attribution.mediaLicense && !hostedGifUrl(exercise?.mediaUrl)
             ? ` Mídia: ${attribution.mediaAuthor} (${attribution.mediaLicense}).`
             : '';
     return (
@@ -243,4 +252,6 @@ const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[4], gap: space[3] },
         exercise: { gap: space[1], paddingVertical: space[1] },
+        exerciseHeader: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
+        exerciseText: { flex: 1, gap: space[1] },
     });

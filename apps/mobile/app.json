@@ -20,7 +20,8 @@
                     "photosPermission": false,
                     "microphonePermission": false
                 }
-            ]
+            ],
+            "expo-image"
         ],
         "scheme": "fithub"
     }

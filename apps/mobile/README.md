@@ -15,6 +15,7 @@ série, refeições, avaliações) chegam com as histórias do E1 em diante.
 | react-native-safe-area-context                     | 5.11               | Área segura do aparelho (entalhe, ilha e barra de início)                                              |
 | lucide-react-native + react-native-svg             | 1.72 / 15.16       | Ícones de traço do guia, escolhidos pelo Tito (DEV-0195)                                               |
 | expo-haptics                                       | 58.0               | Vibração leve no fim do descanso da sessão, aprovada pelo Tito (DEV-0198)                              |
+| expo-image                                         | 58.0               | GIF animado do exercício no iPhone e no Android, aprovado pelo Tito (DEV-0208)                         |
 
 ## Comandos
 
@@ -198,7 +199,12 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 - "Treino de hoje", na aba Treino (e no atalho da aba Hoje): cada ficha ativa (a do personal e, se houver, a própria) com o próximo treino da
   sequência e cada exercício com séries e repetições (ou a faixa), carga sugerida, descanso, técnica, observação e
-  alternativas. A mídia abre fora do app, pelo link; o exercício importado mostra o crédito (fonte, licença e autor).
+  alternativas. O exercício importado mostra o crédito (fonte, licença e autor).
+- **Mídia do exercício** (DEV-0208, ADR-018): o GIF do catálogo aparece ao lado do nome na lista e no tamanho dele
+  (180×180, nunca esticado) na sessão, com "© Gym visual" junto. O endereço é a origem do training-service mais o
+  caminho `/fithub-exercise-media/<uuid>.gif`; sem a borda (só o serviço em `localhost:8083`), o GIF não carrega.
+  Sem GIF, o lugar fica com o ícone do grupo muscular no destaque suave. O link de vídeo do personal continua como
+  "ver vídeo", abrindo fora do app.
 - Ficha vencida mostra o aviso e continua disponível; sem ficha, a tela convida a pedir ao personal.
 - "Começar treino" inicia a sessão com um id gerado no aparelho (`expo-crypto`), então o toque duplo não abre duas;
   com sessão aberta, a ficha mostra "Continuar treino". O registro das séries é a DEV-0071.

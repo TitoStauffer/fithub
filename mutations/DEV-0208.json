@@ -1,0 +1,226 @@
+{
+    "issue": "DEV-0208",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Qualquer caminho dentro do bucket vira GIF, sem o nome <uuid>.gif",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "const HOSTED_GIF = /^\\/fithub-exercise-media\\/[0-9a-f-]{36}\\.gif$/;",
+            "replace": "const HOSTED_GIF = /^\\/fithub-exercise-media\\//;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Caminho de outro bucket vira GIF",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "const HOSTED_GIF = /^\\/fithub-exercise-media\\/[0-9a-f-]{36}\\.gif$/;",
+            "replace": "const HOSTED_GIF = /^\\/[a-z-]+\\/[0-9a-f-]{36}\\.gif$/;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O GIF usa o endereço inteiro da API em vez da origem",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "return `${new URL(apiUrl).origin}${mediaUrl}`;",
+            "replace": "return `${apiUrl}${mediaUrl}`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O caminho do GIF vira link de vídeo para abrir fora",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "return mediaUrl?.startsWith('https://') ? mediaUrl : undefined;",
+            "replace": "return mediaUrl;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O GIF é esticado além dos 180",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "const side = Math.min(size, GIF_SIZE);",
+            "replace": "const side = size;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O GIF aparece sem o crédito da mídia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "{author ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Sem GIF, o lugar do exercício fica vazio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "            <GroupIcon group={group} size={Math.round(side * 0.4)} color={colors.accent} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Sem GIF, o nome do grupo some do leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/ExerciseMedia.tsx",
+            "find": "accessibilityLabel={group ? `Sem vídeo; grupo: ${MUSCLE_LABELS[group]}` : 'Sem vídeo'}",
+            "replace": "accessibilityLabel={'Sem vídeo'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A lista do treino deixa de mostrar o GIF",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/TodayWorkoutScreen.tsx",
+            "find": "                <ExerciseMedia exercise={item.exercise} size={LIST_MEDIA_SIZE} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/todayWorkout.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A lista mostra o crédito da mídia duas vezes, junto do texto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/TodayWorkoutScreen.tsx",
+            "find": "attribution.mediaAuthor && attribution.mediaLicense && !hostedGifUrl(exercise?.mediaUrl)",
+            "replace": "attribution.mediaAuthor && attribution.mediaLicense",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/todayWorkout.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A lista oferece o caminho do GIF como vídeo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/TodayWorkoutScreen.tsx",
+            "find": "const video = videoUrl(item.exercise?.mediaUrl);",
+            "replace": "const video = item.exercise?.mediaUrl;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/todayWorkout.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A sessão deixa de mostrar o GIF",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "                <ExerciseMedia exercise={current} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A sessão oferece o caminho do GIF como vídeo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "const video = videoUrl(current?.mediaUrl);",
+            "replace": "const video = current?.mediaUrl;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        }
+    ]
+}

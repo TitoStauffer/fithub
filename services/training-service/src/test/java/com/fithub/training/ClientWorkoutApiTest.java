@@ -282,6 +282,11 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$[0].divisions[0].name").value("Pernas"))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.id").value(squat.toString()))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.name").value("Agachamento livre"))
+                // O app mostra o ícone do grupo quando o exercício não tem mídia (DEV-0208).
+                .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.muscleGroups.length()")
+                        .value(1))
+                .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.muscleGroups[0]")
+                        .value("QUADRICEPS"))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.mediaUrl")
                         .value("https://wger.de/media/agachamento.png"))
                 .andExpect(jsonPath("$[0].divisions[0].items[0].exercise.attribution.author")

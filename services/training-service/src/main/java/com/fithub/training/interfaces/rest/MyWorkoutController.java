@@ -3,6 +3,7 @@ package com.fithub.training.interfaces.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.training.application.ClientWorkouts;
 import com.fithub.training.domain.exercise.Exercise;
+import com.fithub.training.domain.exercise.MuscleGroup;
 import com.fithub.training.domain.plan.InvalidPlanException;
 import com.fithub.training.domain.plan.PlanItem;
 import com.fithub.training.domain.plan.PlanNotFoundException;
@@ -58,13 +59,21 @@ class MyWorkoutController {
         this.clientWorkouts = clientWorkouts;
     }
 
-    @Schema(name = "ClientExercise", description = "O exercício como o aluno vê: nome, mídia e crédito.")
+    @Schema(name = "ClientExercise", description = "O exercício como o aluno vê: nome, grupos, mídia e crédito.")
     record ExerciseSummary(
             UUID id,
             String name,
 
+            @Schema(
+                    description = "Grupos musculares, em ordem alfabética; o app mostra o ícone do primeiro quando não"
+                            + " há mídia. Vazio se o exercício estiver indisponível.")
+            List<MuscleGroup> muscleGroups,
+
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            @Schema(description = "Vídeo ou imagem, https; ausente se não houver.")
+            @Schema(
+                    description = "Vídeo ou imagem da execução: link https ou, no catálogo importado, o caminho de um"
+                            + " GIF no mesmo domínio da API (/fithub-exercise-media/ e o nome do arquivo); ausente se"
+                            + " não houver.")
             String mediaUrl,
 
             @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -74,11 +83,12 @@ class MyWorkoutController {
         static ExerciseSummary of(UUID id, Map<UUID, Exercise> exercises) {
             Exercise exercise = exercises.get(id);
             if (exercise == null) {
-                return new ExerciseSummary(id, "Exercício indisponível", null, null);
+                return new ExerciseSummary(id, "Exercício indisponível", List.of(), null, null);
             }
             return new ExerciseSummary(
                     id,
                     exercise.name(),
+                    exercise.muscleGroups().stream().sorted().toList(),
                     exercise.mediaUrl(),
                     ExerciseController.AttributionResponse.of(exercise.attribution()));
         }

@@ -113,6 +113,51 @@ describe('treino de hoje', () => {
         ).toBeOnTheScreen();
     });
 
+    it('o exercício do catálogo mostra o GIF com o crédito junto, sem link de vídeo (DEV-0208)', async () => {
+        const curl: ClientWorkoutItem = {
+            ...bench,
+            exercise: {
+                id: 'e-curl',
+                name: 'Rosca direta com barra',
+                muscleGroups: ['BICEPS'],
+                mediaUrl: '/fithub-exercise-media/0b6f3c2a-6f1e-4c39-9d1b-2f5f6a7e8c90.gif',
+                attribution: {
+                    source: 'exercises-dataset',
+                    license: 'MIT',
+                    author: 'Hasan Emir Yıldırım',
+                    mediaLicense: 'Gym visual',
+                    mediaAuthor: 'Gym visual',
+                },
+            },
+        };
+        const plan = abc(0);
+        plan.divisions = [{ position: 0, letter: 'A', name: 'Braços', items: [curl] }];
+        await render(
+            <TodayWorkoutScreen api={api({ activePlans: jest.fn(async () => [plan]) })} onDone={jest.fn()} />,
+        );
+
+        expect(await screen.findByLabelText('Execução de Rosca direta com barra')).toBeOnTheScreen();
+        expect(screen.getByText('© Gym visual')).toBeOnTheScreen();
+        // O crédito da mídia fica junto do GIF; aqui só o do texto.
+        expect(
+            screen.getByText('Fonte: exercises-dataset (MIT), por Hasan Emir Yıldırım.'),
+        ).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Ver vídeo de Rosca direta com barra' })).toBeNull();
+    });
+
+    it('sem mídia, o exercício mostra o ícone do grupo muscular', async () => {
+        const plan = abc(1);
+        plan.divisions = plan.divisions?.map((division) => ({
+            ...division,
+            items: [{ ...bench, exercise: { id: 'e-bench', name: 'Supino reto', muscleGroups: ['CHEST'] } }],
+        }));
+        await render(
+            <TodayWorkoutScreen api={api({ activePlans: jest.fn(async () => [plan]) })} onDone={jest.fn()} />,
+        );
+
+        expect(await screen.findByLabelText('Sem vídeo; grupo: Peito')).toBeOnTheScreen();
+    });
+
     it('começa o treino com o id do aparelho e passa a mostrar continuar', async () => {
         const user = userEvent.setup();
         const workouts = api();

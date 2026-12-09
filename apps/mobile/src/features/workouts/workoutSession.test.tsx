@@ -329,6 +329,44 @@ describe('um exercício por vez (DEV-0198)', () => {
         expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
     });
 
+    it('o exercício do catálogo mostra o GIF com o crédito, sem botão de vídeo (DEV-0208)', async () => {
+        await renderScreen(
+            api(
+                {},
+                view(
+                    {},
+                    {
+                        exercise: {
+                            id: 'e-curl',
+                            name: 'Rosca direta com barra',
+                            muscleGroups: ['BICEPS'],
+                            mediaUrl: '/fithub-exercise-media/0b6f3c2a-6f1e-4c39-9d1b-2f5f6a7e8c90.gif',
+                            attribution: {
+                                source: 'exercises-dataset',
+                                license: 'MIT',
+                                author: 'Hasan Emir Yıldırım',
+                                mediaLicense: 'Gym visual',
+                                mediaAuthor: 'Gym visual',
+                            },
+                        },
+                    },
+                ),
+            ),
+        );
+
+        expect(await screen.findByLabelText('Execução de Rosca direta com barra')).toBeOnTheScreen();
+        expect(screen.getByText('© Gym visual')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Ver vídeo' })).toBeNull();
+    });
+
+    it('sem mídia, a sessão mostra o ícone do grupo muscular', async () => {
+        await renderScreen(
+            api({}, view({}, { exercise: { id: 'e-calf', name: 'Panturrilha', muscleGroups: ['CALVES'] } })),
+        );
+
+        expect(await screen.findByLabelText('Sem vídeo; grupo: Panturrilhas')).toBeOnTheScreen();
+    });
+
     it('se o aparelho não abre o vídeo, a tela avisa (revisão do PR #402)', async () => {
         const user = userEvent.setup();
         const openUrl = jest.fn(async () => {

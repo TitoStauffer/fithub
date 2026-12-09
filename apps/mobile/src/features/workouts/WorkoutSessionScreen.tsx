@@ -21,6 +21,7 @@ import {
 } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
+import { ExerciseMedia, videoUrl } from './ExerciseMedia';
 import { RestBar, useRestTimer } from './RestBar';
 import {
     EXERCISE_STATE_LABELS,
@@ -393,8 +394,8 @@ function ExerciseCard({
         item.restSeconds ? `descanso ${item.restSeconds} s` : null,
         item.technique ? TECHNIQUE_LABELS[item.technique] : null,
     ].filter(Boolean);
-    // Vídeo do exercício em tela: o da alternativa escolhida ou, sem ele, o do item.
-    const mediaUrl = current?.mediaUrl;
+    // Mídia do exercício em tela: a da alternativa escolhida. O GIF aparece aqui; o link do personal abre fora.
+    const video = videoUrl(current?.mediaUrl);
 
     return (
         <View style={styles.exercise} accessibilityLabel={current?.name ?? 'Exercício'}>
@@ -404,10 +405,13 @@ function ExerciseCard({
             <Text variant="title" accessibilityRole="header">
                 {current?.name}
             </Text>
+            <View style={styles.media}>
+                <ExerciseMedia exercise={current} />
+            </View>
             <Text color="textSecondary">Prescrito: {prescribed.join(' · ')}</Text>
             {item.note ? <Text color="textSecondary">{item.note}</Text> : null}
-            {mediaUrl ? (
-                <Button variant="quiet" onPress={() => void openUrl(mediaUrl)}>
+            {video ? (
+                <Button variant="quiet" onPress={() => void openUrl(video)}>
                     Ver vídeo
                 </Button>
             ) : null}
@@ -721,6 +725,7 @@ const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         page: { flex: 1, backgroundColor: colors.background },
         exercise: { gap: space[2] },
+        media: { alignItems: 'center' },
         sets: { gap: 0, paddingVertical: space[1] },
         set: { paddingVertical: space[2], gap: space[2] },
         setDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
