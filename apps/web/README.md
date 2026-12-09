@@ -11,6 +11,7 @@ histórias do E1 em diante.
 | React Router                           | 8.5                | Rotas e rota protegida por papel                                                 |
 | shadcn/ui (Tailwind 4)                 | —                  | Componentes copiados para `src/components/ui`, configurados em `components.json` |
 | @fontsource-variable/plus-jakarta-sans | 5.3                | A fonte do guia no build, sem servidor de fora (DEV-0201)                        |
+| lucide-react                           | 1.72               | Ícones de traço do guia (ADR-017), os mesmos do app; entrou na DEV-0209          |
 | ESLint + typescript-eslint + Prettier  | 10.14 / 8.72 / 3.9 | Lint com tipos, hooks do React e formatação                                      |
 | Vitest + React Testing Library         | 5.1 / 16.3         | Testes de comportamento, em jsdom                                                |
 
@@ -138,7 +139,8 @@ suba o Keycloak pelo compose de `infra/`). A decisão dos papéis e dos clients 
 - **Mídia do exercício** (DEV-0209, ADR-018): o GIF do catálogo aparece no tamanho dele (180×180, nunca esticado) no
   catálogo, e em miniatura de 48 na busca e nos itens da ficha, sempre com "© Gym visual" junto. O endereço é a origem
   do training-service mais `/fithub-exercise-media/<uuid>.gif` (o Traefik serve o bucket); no `pnpm dev`, que só
-  repassa `/api`, o GIF não carrega. Sem GIF, o lugar fica com o ícone e o nome do grupo muscular no destaque suave.
+  repassa `/api`, o GIF não carrega. Sem GIF, o lugar fica com o ícone do Lucide (pés para as pernas, braço para o tronco de cima, o
+  corpo para o resto, como no app) e o nome do grupo muscular no destaque suave.
   O link de vídeo do personal (`https`) continua como "Ver vídeo ou imagem", em outra aba
   (`rel="noopener noreferrer"`).
 - **Exercício próprio:** `/app/exercicios/novo` e `/app/exercicios/:id/editar`, com a validação da API espelhada

@@ -1,3 +1,7 @@
+import { BicepsFlexed, Footprints, PersonStanding } from 'lucide-react';
+
+import type { MuscleGroup } from '@/lib/trainingApi';
+
 import { muscleLabel } from './exerciseForm';
 import { hostedGifUrl, type ExerciseMediaSource } from './mediaUrl';
 
@@ -48,28 +52,23 @@ export function ExerciseMedia({
             className="flex shrink-0 flex-col items-center justify-center gap-1 rounded-md bg-accent text-accent-foreground"
             style={{ width: side, height: side }}
         >
-            <GroupIcon size={Math.round(side * 0.4)} />
+            <GroupIcon group={group} size={Math.round(side * 0.4)} />
             {label && side >= 96 ? <span className="text-xs font-medium">{label}</span> : null}
         </div>
     );
 }
 
-/** Halter de traço, no estilo dos ícones do guia; decorativo, o rótulo fica no quadro. */
-function GroupIcon({ size }: { size: number }) {
-    return (
-        <svg
-            data-testid="exercise-group-icon"
-            aria-hidden="true"
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
-        </svg>
-    );
+// O Lucide não tem um desenho por músculo: braço para o tronco de cima, pés para as pernas, o corpo para o resto,
+// como no app (DEV-0208).
+const LEGS: readonly MuscleGroup[] = ['GLUTES', 'QUADRICEPS', 'HAMSTRINGS', 'ADDUCTORS', 'CALVES'];
+const CORE: readonly MuscleGroup[] = ['ABS', 'LOWER_BACK', 'NECK', 'FULL_BODY'];
+
+/** O ícone da família do grupo, decorativo (o rótulo fica no quadro); o data-testid diz qual saiu. */
+function GroupIcon({ group, size }: { group?: MuscleGroup; size: number }) {
+    const props = { size, 'aria-hidden': true } as const;
+    if (group && LEGS.includes(group))
+        return <Footprints {...props} data-testid="exercise-group-icon-legs" />;
+    if (!group || CORE.includes(group))
+        return <PersonStanding {...props} data-testid="exercise-group-icon-body" />;
+    return <BicepsFlexed {...props} data-testid="exercise-group-icon-arms" />;
 }

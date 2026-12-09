@@ -108,7 +108,7 @@
             "description": "Sem GIF, o lugar do exercício fica sem o ícone",
             "area": "apps",
             "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
-            "find": "            <GroupIcon size={Math.round(side * 0.4)} />\n",
+            "find": "            <GroupIcon group={group} size={Math.round(side * 0.4)} />\n",
             "replace": "",
             "command": [
                 "pnpm",
@@ -139,6 +139,74 @@
         },
         {
             "id": "M9",
+            "description": "Pernas perdem o ícone dos pés",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "if (group && LEGS.includes(group))",
+            "replace": "if (false)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Abdômen, lombar e corpo inteiro ganham o ícone do braço",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "if (!group || CORE.includes(group))",
+            "replace": "if (!group)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O quadro sem GIF perde as cores da identidade",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "rounded-md bg-accent text-accent-foreground",
+            "replace": "rounded-md",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Com 96 o nome do grupo some",
+            "area": "apps",
+            "file": "apps/web/src/features/exercises/ExerciseMedia.tsx",
+            "find": "side >= 96",
+            "replace": "side > 96",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/exercises/exerciseMedia.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
             "description": "O catálogo deixa de mostrar o GIF",
             "area": "apps",
             "file": "apps/web/src/features/exercises/ExercisesPage.tsx",
@@ -155,7 +223,7 @@
             ]
         },
         {
-            "id": "M10",
+            "id": "M14",
             "description": "O catálogo oferece o caminho do GIF como vídeo",
             "area": "apps",
             "file": "apps/web/src/features/exercises/ExercisesPage.tsx",
@@ -172,7 +240,7 @@
             ]
         },
         {
-            "id": "M11",
+            "id": "M15",
             "description": "A busca da ficha deixa de mostrar a miniatura",
             "area": "apps",
             "file": "apps/web/src/features/plans/ExercisePicker.tsx",
@@ -189,7 +257,7 @@
             ]
         },
         {
-            "id": "M12",
+            "id": "M16",
             "description": "O exercício escolhido entra na ficha sem a mídia",
             "area": "apps",
             "file": "apps/web/src/features/plans/ExercisePicker.tsx",
@@ -206,7 +274,7 @@
             ]
         },
         {
-            "id": "M13",
+            "id": "M17",
             "description": "O item da ficha deixa de mostrar a mídia",
             "area": "apps",
             "file": "apps/web/src/features/plans/ItemEditor.tsx",
@@ -223,7 +291,7 @@
             ]
         },
         {
-            "id": "M14",
+            "id": "M18",
             "description": "A ficha salva perde a mídia do exercício",
             "area": "apps",
             "file": "apps/web/src/features/plans/planForm.ts",
@@ -240,7 +308,7 @@
             ]
         },
         {
-            "id": "M15",
+            "id": "M19",
             "description": "O editor não repassa a mídia lida da API",
             "area": "apps",
             "file": "apps/web/src/features/plans/PlanEditorPage.tsx",

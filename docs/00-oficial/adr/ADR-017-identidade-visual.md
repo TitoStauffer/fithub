@@ -57,7 +57,7 @@ Depois de rodar o app no iPhone (DEV-0187), o Tito achou a interface feia e pouc
   O `expo-haptics` (vibração leve no fim do descanso) foi aprovado pelo Tito na DEV-0198.
 - **Ícones** (DEV-0195): o Tito escolheu o Lucide, entre o Lucide, o Ionicons e o Feather. No app, entram o
   `lucide-react-native` e o `react-native-svg` (que também desenha as ilustrações dos estados vazios); na web, o
-  `lucide-react`, na DEV-0201.
+  `lucide-react`, que a DEV-0201 acabou não usando e entrou na DEV-0209 (ícone do grupo muscular).
 - **Abas do app** (DEV-0196): o Tito escolheu os ícones clássicos do Lucide (casa, haltere, talheres, linha subindo e
   pessoa) e o cabeçalho de título grande que encolhe ao rolar. Entram o React Navigation 7 (`native`, `bottom-tabs` e
   `native-stack`) e o `react-native-screens`, nas versões do Expo SDK 58.

@@ -57,9 +57,31 @@ describe('mídia do exercício', () => {
         expect(screen.queryByRole('img', { name: /Execução/ })).not.toBeInTheDocument();
         const placeholder = screen.getByRole('img', { name: 'Sem vídeo; grupo: Quadríceps' });
         expect(placeholder).toHaveStyle({ width: '180px', height: '180px' });
-        expect(screen.getByTestId('exercise-group-icon')).toBeInTheDocument();
+        // Nas cores da identidade: o quadro no destaque suave, e o ícone na cor do texto sobre ele.
+        expect(placeholder).toHaveClass('bg-accent', 'text-accent-foreground');
+        expect(screen.getByTestId('exercise-group-icon-legs')).toHaveAttribute('stroke', 'currentColor');
         expect(screen.getByText('Quadríceps')).toBeInTheDocument();
         expect(screen.queryByText('© Gym visual')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['CALVES', 'legs'],
+        ['GLUTES', 'legs'],
+        ['CHEST', 'arms'],
+        ['BACK', 'arms'],
+        ['SHOULDERS', 'arms'],
+        ['ABS', 'body'],
+        ['LOWER_BACK', 'body'],
+        ['FULL_BODY', 'body'],
+    ] as const)('o grupo %s ganha o ícone da família %s', (group, family) => {
+        render(<ExerciseMedia exercise={{ name: 'Exercício', muscleGroups: [group] }} />);
+
+        expect(screen.getByTestId(`exercise-group-icon-${family}`)).toBeInTheDocument();
+    });
+
+    it('com 96 o nome do grupo ainda aparece; abaixo, só no rótulo', () => {
+        render(<ExerciseMedia exercise={{ ...squat, mediaUrl: null }} size={96} />);
+        expect(screen.getByText('Quadríceps')).toBeInTheDocument();
     });
 
     it('na miniatura o nome do grupo fica só no rótulo; sem grupo, só "Sem vídeo"', () => {
@@ -70,5 +92,6 @@ describe('mídia do exercício', () => {
 
         render(<ExerciseMedia exercise={{ name: 'Exercício indisponível', muscleGroups: [] }} />);
         expect(screen.getByRole('img', { name: 'Sem vídeo' })).toBeInTheDocument();
+        expect(screen.getByTestId('exercise-group-icon-body')).toBeInTheDocument();
     });
 });
