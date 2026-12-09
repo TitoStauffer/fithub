@@ -38,6 +38,7 @@ si podem ser feitas em paralelo.
 | E12 | LGPD e operação | Exportar e excluir dados, auditoria, backup, observabilidade | E2 |
 | E13 | Lançamento | Beta fechado com profissionais reais, app nas lojas | E10, E11, E12, E17 |
 | E14 | Identidade visual e UI | App e web com a identidade acolhedora (areia e laranja pêssego), tokens compartilhados e o app em abas | E10 |
+| E15 | Dados de saúde | O cliente conecta o Apple Saúde ou o Health Connect e vê passos, sono, atividade e coração cruzados com o treino e a dieta; os profissionais veem com o aceite dele | E2, E10, E17 |
 | E16 | Mídia dos exercícios | Catálogo do exercises-dataset em português, com o GIF de cada exercício no app e na web | E4 |
 | E17 | Planos e vínculo | Vínculo com data de renovação e troca em um passo; planos do profissional por faixa de clientes e do cliente (grátis, Plus e acompanhado) | E2, E11 |
 
@@ -58,6 +59,8 @@ E0 → E1 ─┬→ E2 ─┬→ E3 ──────────────�
   independentes entre si.
 - E3, E11 e E12 podem andar em paralelo às trilhas.
 - E17 (planos e vínculo) depende de E2 e E11 e vem antes do E13, porque o lançamento cobra pelos planos novos.
+- E15 (dados de saúde) depende de E2 (vínculo), E10 (as telas de evolução onde entram os painéis) e E17 (o limite do
+  grátis). No E15, o backend (health-service) e o development build do app andam em paralelo.
 
 ### Sugestão de lançamento em duas ondas (decisão do Tito)
 
@@ -301,6 +304,33 @@ dias, e a DEV-0218 traz as telas de login para a mesma paleta. A DEV-0213 (estru
 Tito) vem primeiro, porque as outras se encaixam nela. O modo escuro tem as decisões do Tito (fundo espresso, pêssego
 mais claro e a escolha do tema nas configurações), registradas na issue #385, e foi quebrado em três partes: a paleta
 nos tokens (DEV-0203), o app (DEV-0219) e a web (DEV-0220).
+
+---
+
+## E15 — Dados de saúde
+
+Decisões do Tito em 29/11/2026 (DEV-0204, #388) e no refinamento de 08/12/2026, quando o épico saiu do pós-MVP: ele é
+desenvolvido agora e testado pelo Tito no iPhone quando houver a conta Apple Developer (DEV-0112), e no emulador
+Android com o Health Connect. Produto no PRD (seção 9.15, BR-17 e BR-18); arquitetura no
+[ADR-019](adr/ADR-019-dados-de-saude.md).
+
+| ID | Tarefa | Tam. | Depende |
+|---|---|---|---|
+| DEV-0314 | PRD e ADR dos dados de saúde | P | — |
+| DEV-0315 | Health-service: esqueleto do serviço novo | M | DEV-0314 |
+| DEV-0316 | Health-service: projeção de vínculos, Plus e contas excluídas | M | DEV-0315 |
+| DEV-0317 | Health-service: aceite dos dados de saúde por profissional | M | DEV-0316 |
+| DEV-0318 | Health-service: sincronização dos totais diários | M | DEV-0316 |
+| DEV-0319 | Health-service: resumo por período, limite do grátis e leitura do profissional | M | DEV-0317, DEV-0318 |
+| DEV-0320 | Health-service: os quatro avisos por regra | M | DEV-0319 |
+| DEV-0321 | App: development build e conexão com o app de saúde | M | DEV-0314 |
+| DEV-0322 | App: sincronização ao abrir e pelo botão | M | DEV-0318, DEV-0321 |
+| DEV-0323 | App: cartão Seu dia no Hoje | M | DEV-0319, DEV-0320, DEV-0322 |
+| DEV-0324 | App: painel Saúde na Evolução | M | DEV-0319, DEV-0320, DEV-0322, DEV-0325 |
+| DEV-0325 | Nutrition: proteína estimada e adesão por dia | M | DEV-0314 |
+| DEV-0326 | Web: painel de saúde do cliente para o personal | M | DEV-0319, DEV-0320 |
+| DEV-0327 | Web: painel de saúde do paciente para a nutricionista | M | DEV-0319, DEV-0320, DEV-0325 |
+| DEV-0328 | Privacidade, termo e roteiro das lojas dos dados de saúde | P | DEV-0317, DEV-0318 |
 
 ---
 

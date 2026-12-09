@@ -1,0 +1,142 @@
+# ADR-019 — Dados de saúde no health-service, em totais diários por métrica, com aceite por profissional
+
+- **Status:** aceita (decisões do Tito em 29/11/2026 e 08/12/2026; o prazo de guarda do item 9 é decisão do Agent,
+  para revisão do Tito)
+- **Data:** 09/12/2026
+- **Tarefa:** DEV-0314 (#608), épico E15; decisões da DEV-0204 (#388)
+
+## Contexto
+
+O cliente registra no FitHub o treino, as refeições e o peso, mas a atividade do dia, o sono e o coração ficam no app
+de saúde do aparelho: o Apple Saúde (HealthKit) no iPhone e o Health Connect no Android. Qualquer relógio ou pulseira
+escreve nesses apps. O Tito decidiu ler esses dados para cruzar com o que só o FitHub tem (adesão ao treino e à dieta,
+proteína e peso), sem integrar relógio nenhum direto (PRD, `NON-GOAL-04` revisto e seção 9.15).
+
+Três fatos técnicos moldam a decisão:
+
+- **Não há API de servidor.** O HealthKit e o Health Connect só são lidos de dentro do app, no aparelho, com a
+  permissão do usuário. O backend nunca busca o dado na Apple ou no Google.
+- **O Expo Go não carrega os módulos de saúde.** O app passa a ter um development build (DEV-0321).
+- **As lojas revisam o uso.** A Apple revisa o HealthKit, e o Google Play pede a declaração das permissões do Health
+  Connect. As duas proíbem usar o dado para publicidade, vendê-lo ou compartilhá-lo fora do que o usuário aceitou.
+
+Pela LGPD, dado de saúde é sensível (art. 5º, II, e art. 11): o tratamento precisa de consentimento específico e
+destacado, para finalidade determinada, e só do necessário para ela (art. 6º, III).
+
+## Decisão
+
+1. **Serviço novo, `health-service`, com banco próprio** (DEV-0315), no padrão dos outros (ADR-001, ADR-002): domínio
+   sem Spring nem JPA, Flyway, resource server do Keycloak, outbox e consumo idempotente (ADR-003), atrás da borda em
+   `/api/health/**`.
+
+2. **Projeções por eventos** (DEV-0316). O serviço consome os eventos que já existem e não publica nada novo nesta
+   fase:
+   - os vínculos ativos (cliente, profissional e o tipo dele: personal ou nutricionista);
+   - o Plus do cliente, com a data até quando vale;
+   - as contas excluídas, como lista de bloqueio.
+
+   Cada consumidor tem a fila própria, e evento antigo não sobrescreve o mais novo.
+
+3. **Só totais por dia, nunca amostra** (DEV-0318). Uma linha por (cliente, dia, métrica), com o dia no fuso do
+   aparelho, como o app o soma. As métricas são:
+
+   | Métrica | Valor do dia |
+   |---|---|
+   | Passos | total |
+   | Distância | total, em metros |
+   | Calorias ativas | total, em kcal |
+   | Sono | duração total e a duração de cada estágio (leve, profundo, REM, acordado) |
+   | Frequência cardíaca | média, mínima, máxima e a de repouso |
+   | Atividades | por tipo de atividade, a duração somada e quantas sessões |
+
+   O app soma as amostras no aparelho. O servidor valida as faixas: nenhum valor negativo, passos até 200 mil, sono
+   até 24 h, frequência cardíaca entre 20 e 250, nenhum dia futuro.
+
+4. **Sincronização só pelo app** (DEV-0318, DEV-0322):
+   - o app manda um lote de até 31 dias em `PUT /me/health/days`;
+   - o lote regrava cada métrica presente no dia, então o reenvio não duplica e uma exclusão feita no app de saúde
+     aparece no FitHub;
+   - métrica ausente no lote não apaga a que já estava;
+   - a primeira conexão lê 30 dias, e cada sincronização seguinte relê os últimos 7;
+   - ela acontece ao abrir o app, no máximo a cada 15 minutos, e pelo botão de atualizar, sem segundo plano;
+   - nada é escrito no app de saúde.
+
+   Se o cliente sincroniza de dois aparelhos, o último envio do dia vale.
+
+5. **Aceite por profissional** (DEV-0317), separado do consentimento do vínculo (FR-11):
+   - o serviço guarda um aceite por (cliente, profissional), com o estado, a versão do termo dos dados de saúde e
+     quando mudou;
+   - o vínculo novo começa com o aceite desligado, e o cliente liga ou desliga cada um em `/me/health/consents`, sem
+     encerrar o vínculo;
+   - o fim ou o vencimento do vínculo desliga o aceite pela projeção, e um vínculo novo começa desligado de novo;
+   - ligado, o aceite cobre todos os totais guardados, inclusive os de antes dele; desligado, o profissional não vê
+     nenhum;
+   - toda mudança fica auditada.
+
+6. **Leitura do profissional** (DEV-0319) em `/clients/{id}/health/summary`. Ela exige o vínculo ativo na projeção e o
+   aceite ligado, e cada leitura entra na auditoria de acesso (NFR-03). O serviço corta os campos pelo tipo de
+   profissional, e o corte não fica para a tela:
+   - **personal:** todos os dados de saúde. Nada de nutrição existe no health-service (BR-03);
+   - **nutricionista:** só os totais do dia (passos, calorias ativas e sono). Ela não recebe as atividades, a
+     frequência cardíaca nem o aviso de coração.
+
+7. **Painéis compostos por quem mostra.** O app e a web montam o bloco "Cruzando com o FitHub" chamando cada serviço
+   pelo próprio endpoint:
+   - os treinos feitos vêm do training-service;
+   - a adesão à dieta e a proteína estimada vêm do nutrition-service (DEV-0325);
+   - o peso vem do client-service;
+   - os dados de saúde vêm do health-service.
+
+   Nenhum serviço chama outro de forma síncrona (ADR-001), e a falha de um não derruba o painel dos outros (NFR-06).
+
+8. **Plano e avisos calculados na leitura** (DEV-0319, DEV-0320):
+   - no grátis, o resumo libera só a última semana. O mês e as 12 semanas respondem com o motivo do bloqueio, no
+     padrão do E17;
+   - os quatro avisos são regras fixas, sem IA (`NON-GOAL-03`). Eles comparam o cliente com a média das 4 semanas
+     anteriores dele mesmo, e os limiares ficam no README do serviço;
+   - nada disso é gravado: muda a regra, muda a resposta.
+
+9. **Guarda por 13 meses** (decisão do Agent, para revisão do Tito):
+   - cada total diário é apagado 13 meses depois do dia a que se refere, por uma tarefa diária do serviço;
+   - as telas usam no máximo 12 semanas, e a base dos avisos mais 4 semanas. Os 13 meses cobrem isso com folga e
+     deixam espaço para uma comparação com o mesmo mês do ano anterior sem novo aceite;
+   - guardar mais, sem nenhuma tela que use, fere a necessidade (LGPD, art. 6º, III), e a fonte continua no aparelho;
+   - a exclusão da conta apaga tudo na hora, totais e aceites (ADR-012, item 1);
+   - a auditoria de leitura segue os 6 meses do ADR-012, item 6;
+   - a exportação (FR-62) leva o que estiver guardado.
+
+10. **Sem uso fora da finalidade.** Os dados de saúde não vão para publicidade, não são vendidos nem compartilhados
+    fora dos profissionais aceitos e não entram em métricas de produto, como exigem as lojas. A política de privacidade
+    e o termo dizem isso (DEV-0328).
+
+## Alternativas consideradas
+
+- **Guardar no client-service, junto do perfil de saúde:** rejeitada. O volume e o ritmo (lotes diários) são outros, o
+  aceite por profissional é uma regra que o client-service não tem, e uma falha na sincronização não pode afetar
+  perfil, vínculo e convite (NFR-06).
+- **Guardar cada amostra:** rejeitada pelo Tito em 29/11/2026. Multiplica o volume e a exposição do dado sensível, e
+  nenhuma tela usa a amostra.
+- **Sincronizar em segundo plano:** rejeitada pelo Tito. Pede permissão extra, gasta bateria e complica a revisão das
+  lojas, e o cliente abre o app todo dia para treinar ou comer.
+- **Um aceite só para todos os profissionais:** rejeitada pelo Tito. O cliente pode querer mostrar ao personal e não
+  à nutricionista, e o aceite único some quando o vínculo troca.
+- **Compor o painel no servidor (um serviço chamando os outros):** rejeitada. Fere o ADR-001 e junta numa resposta
+  dados que a BR-03 separa.
+- **Guardar enquanto a conta existir:** rejeitada. Guarda por anos um dado sensível que nenhuma tela usa.
+- **Guardar só 16 semanas (o que as telas usam):** rejeitada por ora. Uma visão anual pediria um novo aceite e a
+  reimportação de um histórico que o aparelho já pode não ter.
+
+## Consequências
+
+- Um serviço a mais no compose, na borda, no CI, no OpenAPI e no `@fithub/api-types` (DEV-0315). A ENGENHARIA passa a
+  listar cinco serviços quando ele existir.
+- O app ganha o development build e quatro dependências de produção aprovadas pelo Tito em 08/12/2026
+  (`expo-dev-client`, `@kingstinct/react-native-healthkit` com `react-native-nitro-modules`, `react-native-health-connect`
+  e `expo-health-connect`). O teste no iPhone espera a conta Apple Developer (DEV-0112).
+- Um termo novo, com versão própria, em `docs/00-oficial/legal/` (DEV-0317), e a política de privacidade revista
+  (DEV-0328).
+- A DEV-0318 ganha a tarefa diária que apaga os totais com mais de 13 meses.
+- O lançamento nas lojas passa pela revisão do HealthKit e pela declaração do Health Connect, com o roteiro da
+  DEV-0328.
+- **O que se perde:** sem amostra, não há gráfico de hora em hora nem a frequência cardíaca de um treino específico.
+  Isso pediria um novo ADR.

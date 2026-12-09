@@ -164,6 +164,9 @@
 
 - Regras de negócio, endpoints e tabelas dos serviços — épicos E1 em diante. Apps e demais bibliotecas — resto do E0.
 - Deploy na VPS — épico de operação.
+- Dados de saúde (E15, decididos pelo Tito em 29/11 e 08/12/2026): o produto está no PRD (seção 9.15) e a arquitetura
+  no [ADR-019](adr/ADR-019-dados-de-saude.md) desde a DEV-0314; o `health-service`, a sincronização do app e os
+  painéis vêm nas DEV-0315 a DEV-0328.
 - Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
   profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus
   e acompanhado). Os planos do profissional estão no account-service (DEV-0230) e o limite de clientes ativos vale

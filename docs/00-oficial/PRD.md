@@ -1,7 +1,7 @@
 # PRD — FitHub
 
-**Versão:** 1.1.0
-**Data:** 2026-11-21 (planos e vínculo revistos em 2026-11-30)
+**Versão:** 1.2.0
+**Data:** 2026-11-21 (planos e vínculo revistos em 2026-11-30; dados de saúde em 2026-12-09)
 **Dono:** Tito Stauffer
 **Status:** Em revisão
 
@@ -120,7 +120,9 @@ histórico, continua usando no grátis ou no Plus e traz o próximo profissional
 - **NON-GOAL-02** — Atender academias com vários personais e gestor (o modelo
   de dados deve permitir, mas não entra no MVP).
 - **NON-GOAL-03** — Recomendações ou geração automática de treino ou dieta por IA.
-- **NON-GOAL-04** — Integração com wearables e balanças inteligentes.
+- **NON-GOAL-04** — Integração direta com wearables e balanças inteligentes. Desde o E15, o app lê o app
+  de saúde do aparelho (Apple Saúde e Health Connect, seção 9.15), onde qualquer relógio escreve; o FitHub não
+  fala com o relógio nem com a balança e não escreve no app de saúde (decisão do Tito em 29/11/2026).
 - **NON-GOAL-05** — Notificações push (lembretes e alertas ficam para depois).
 - **NON-GOAL-06** — Chat entre profissional e cliente.
 - **NON-GOAL-07** — Modo offline no app.
@@ -482,6 +484,40 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   está sem registrar atividade há X dias (substitui as notificações push no
   MVP).
 
+### 9.15 Dados de saúde (E15)
+
+Decisões do Tito em 29/11/2026 (DEV-0204) e no refinamento de 08/12/2026, quando o E15 saiu do pós-MVP. A arquitetura
+está no [ADR-019](adr/ADR-019-dados-de-saude.md).
+
+- **FR-66** — O cliente conecta o app de saúde do aparelho (Apple Saúde no iPhone, Health Connect no Android), e o
+  app lê passos, distância, calorias ativas, atividades (tipo e duração), sono (duração e estágios) e frequência
+  cardíaca (média, mínima, máxima e repouso). Nada é escrito no app de saúde. Só com o celular vêm passos e
+  distância; sono e coração dependem de relógio, e as telas mostram o que houver, sem buraco.
+- **FR-67** — O FitHub guarda só o total de cada dia por métrica, nunca cada amostra. A primeira conexão traz os
+  últimos 30 dias; depois, cada sincronização relê os últimos 7, para refletir o que o cliente apagou no app de
+  saúde. Ela acontece ao abrir o app (no máximo a cada 15 minutos) e pelo botão de atualizar, sem segundo plano.
+- **FR-68** — O cliente dá um aceite dos dados de saúde por profissional vinculado, com termo de versão própria. O
+  aceite começa desligado em todo vínculo novo, e o cliente o liga ou desliga a qualquer hora sem encerrar o vínculo.
+  O fim ou o vencimento do vínculo desliga o aceite. Ligado, ele cobre todos os totais guardados.
+- **FR-69** — O cliente vê todos os seus dados de saúde. O personal com aceite vê os dados de saúde e nada de
+  nutrição (BR-03). A nutricionista com aceite vê os totais do dia (passos, calorias ativas e sono), o peso, a adesão à
+  dieta e a proteína estimada; ela não vê as sessões de atividade nem a frequência cardíaca (BR-17).
+- **FR-70** — A proteína do dia é estimada pelas refeições que o cliente marca como feitas, com os valores do plano
+  alimentar: a parcial conta meia porção, e a alternativa escolhida vale a proteína dela. Refeição sem marcação ou
+  livre, fora do plano, não conta. A tela mostra o número como estimativa.
+- **FR-71** — Quatro avisos por regra fixa, sem IA (NON-GOAL-03), comparam o cliente com a média das 4 semanas
+  anteriores dele mesmo: sono abaixo do normal, atividade abaixo do normal, frequência cardíaca de repouso alta e
+  dados parados. Com menos de 14 dias de dado, só o de dados parados vale. A nutricionista não recebe o de coração.
+- **FR-72** — No plano grátis, o cliente vê só a última semana. O Plus e o acompanhado veem a semana, o mês e as 12
+  semanas. No app, o que é do Plus aparece como "Disponível no Plus", sem preço nem link (seção 9.2). A leitura do
+  profissional segue o plano do cliente; como o cliente com vínculo ativo é acompanhado (FR-61), na prática o
+  profissional vê os três períodos.
+- **FR-73** — Telas: no app, o cartão "Seu dia" no Hoje (passos, sono, calorias ativas, FC de repouso, o aviso e a
+  última sincronização) e o painel "Saúde" na Evolução (gráficos, atividades, FC de repouso, o bloco "Cruzando com o
+  FitHub" com treinos feitos, dieta seguida, proteína estimada e peso, e o bloco "Quem vê", que leva aos aceites). Na
+  web, o painel de saúde na evolução do cliente, um para o personal e outro para a nutricionista, cada um com o que
+  ele pode ver.
+
 ---
 
 ## 10. Regras de negócio
@@ -528,6 +564,12 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   evolução e do prato) de quem está no grátis e não entra no app há 6 meses: elas
   são apagadas, com aviso por e-mail 30 dias antes e o link para exportar
   (ADR-012, item 7; DEV-0238).
+- **BR-17** — Dados de saúde (seção 9.15): o profissional só os vê com vínculo ativo e o aceite dos dados de saúde
+  ligado para ele (FR-68), além do consentimento do vínculo. O personal vê os dados de saúde; a nutricionista só os
+  totais do dia (passos, calorias ativas e sono). O corte é feito pelo serviço, não pela tela.
+- **BR-18** — Os dados de saúde são do cliente (BR-01), mas, por serem sensíveis e só existirem para as telas da
+  seção 9.15, os totais diários são guardados por 13 meses e depois apagados (ADR-019, item 9). Eles não vão para
+  publicidade, não são vendidos e não entram em métricas de produto.
 
 ---
 
@@ -613,6 +655,10 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Peso registrado pelo cliente e pelo profissional no mesmo dia | Ambos ficam, com autor e tipo identificados |
 | Cliente exclui a conta | Dados excluídos ou anonimizados conforme política de retenção (QUESTÃO-06) |
 | Base de exercícios externa muda ou sai do ar | Exercícios já importados continuam funcionando (cópia local) |
+| Cliente sem relógio | O app de saúde só tem passos e distância; as telas mostram esses dois e dizem que sono e coração aparecem quando houver dado |
+| Cliente apaga um dado no app de saúde | Some do FitHub na próxima sincronização, se o dia estiver entre os 7 relidos |
+| Cliente sincroniza de dois aparelhos | O último envio do dia vale |
+| Cliente desliga o aceite com o painel do profissional aberto | A próxima leitura do profissional é negada |
 
 ---
 
@@ -635,13 +681,15 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   refeições, ficha própria, recordes
 - Telas de evolução para os três lados e sinalização de clientes inativos
 - Exportação e exclusão dos dados do cliente (LGPD)
+- Dados de saúde lidos do app de saúde do aparelho, com aceite por profissional (E15, seção 9.15; desenvolvido agora,
+  testado no iPhone quando houver a conta Apple Developer)
 
 ### Fora do MVP
 - Academias com vários personais
 - Notificações push e lembretes
 - Chat
 - IA
-- Wearables e balanças
+- Integração direta com wearables e balanças (o E15 lê o app de saúde do aparelho)
 - Offline
 - Marketplace
 - Dieta para cliente sem nutricionista
@@ -660,6 +708,7 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Consulta pública dos conselhos (CFN e CREFs) | Conferência manual do registro para o plano Início (FR-60); não há API oficial |
 | Lojas de aplicativo (Apple/Google) | Publicação do app do cliente; contas de desenvolvedor e revisão das lojas |
 | Envio de e-mail | Convites e recuperação de senha |
+| Apple Saúde (HealthKit) e Health Connect | Leitura dos dados de saúde (E15). Só funcionam dentro do app, num development build; a Apple revisa o uso do HealthKit, e o Google Play pede a declaração das permissões. O teste no iPhone exige a conta Apple Developer (DEV-0112) |
 
 ---
 
@@ -697,6 +746,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Conta falsa de profissional no Início para dar o Plus a outra conta | Plus de graça e base suja | O Início só libera com o registro conferido (FR-60) |
 | Regras das lojas sobre venda fora delas | App recusado ou removido | O Plus é vendido só na web, e o app não mostra preço nem link (seção 9.2) |
 | Vínculo "zumbi" (ninguém encerra) | Ex-profissional vê dados novos de saúde | Data de renovação com vencimento (FR-63, FR-64) |
+| Revisão do HealthKit ou do Health Connect recusa o app | Dados de saúde fora das lojas | Só leitura, texto claro do que é lido e de quem vê, nenhum uso fora da finalidade e o roteiro das lojas (DEV-0328) |
+| Profissional vê dado de saúde que o cliente não quis mostrar | Quebra de confiança e da LGPD | Aceite por profissional, desligado por padrão, cortado pelo serviço e auditado (BR-17) |
 
 ---
 

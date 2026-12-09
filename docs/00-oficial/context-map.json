@@ -89,6 +89,20 @@
     },
     {
       "paths": [
+        "services/health-service/**",
+        "apps/mobile/src/features/health/**",
+        "apps/web/src/features/health/**"
+      ],
+      "documents": [
+        "docs/00-oficial/adr/ADR-019-dados-de-saude.md",
+        "docs/00-oficial/adr/ADR-001-microsservicos.md",
+        "docs/00-oficial/adr/ADR-003-rabbitmq-outbox.md",
+        "docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md",
+        "docs/00-oficial/aprendizados/mensageria.md"
+      ]
+    },
+    {
+      "paths": [
         "libs/java-commons/**",
         "libs/event-contracts/**",
         "libs/java-testing/**"
