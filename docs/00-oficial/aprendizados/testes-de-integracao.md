@@ -371,3 +371,12 @@ Testcontainers e não roda na máquina local é conferido no primeiro CI antes d
     certos.
   - **Correção:** o M42 grava `text/plain`, um tipo errado que o SeaweedFS guarda e o teste confere.
   - **Prevenção:** em mutante de tipo, formato ou valor padrão, escolha um valor que o backend do teste não normalize.
+- **Validação:** CI do PR #643, passo `Mutation (java)`, no SHA `8695a9a` — DEV-0318 (#612) · **PR:** #643
+  - **Impacto:** quatro mutantes sobreviveram e reprovaram o `Java Services`. Três tiravam o `not null` de colunas
+    da chave primária da V7 (`client_id`, `day`, `metric`): no Postgres a chave primária já recusa o nulo, então
+    eram equivalentes. O quarto (passos ausentes apagando os guardados) era um caso sem teste: o
+    `anAbsentMetricKeepsTheStoredOne` sempre mandava os passos no segundo lote.
+  - **Correção:** os três mutantes equivalentes saíram do `mutations/DEV-0318.json` (a chave primária já tem o
+    mutante dela); o teste ganhou um lote só com a distância, que confere os passos guardados.
+  - **Prevenção:** `not null` de coluna da chave primária não leva mutante próprio; o mutante da chave basta. No
+    caso "ausente não muda", cada métrica precisa de um lote em que ela esteja ausente.

@@ -1563,66 +1563,6 @@
         },
         {
             "id": "M79",
-            "description": "O total aceita sem cliente",
-            "area": "java",
-            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
-            "find": "client_id uuid not null,",
-            "replace": "client_id uuid,",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/health-service",
-                "-am",
-                "test",
-                "-Dtest=HealthDaySyncApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M80",
-            "description": "O total aceita sem dia",
-            "area": "java",
-            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
-            "find": "day date not null,",
-            "replace": "day date,",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/health-service",
-                "-am",
-                "test",
-                "-Dtest=HealthDaySyncApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M81",
-            "description": "O total aceita sem métrica",
-            "area": "java",
-            "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
-            "find": "metric varchar(16) not null,",
-            "replace": "metric varchar(16),",
-            "command": [
-                "mvn",
-                "-B",
-                "-ntp",
-                "-q",
-                "-pl",
-                "services/health-service",
-                "-am",
-                "test",
-                "-Dtest=HealthDaySyncApiTest",
-                "-Dsurefire.failIfNoSpecifiedTests=false"
-            ]
-        },
-        {
-            "id": "M82",
             "description": "O total aceita sem valor",
             "area": "java",
             "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
@@ -1642,7 +1582,7 @@
             ]
         },
         {
-            "id": "M83",
+            "id": "M80",
             "description": "O total aceita sem o momento do envio",
             "area": "java",
             "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",
@@ -1662,7 +1602,7 @@
             ]
         },
         {
-            "id": "M84",
+            "id": "M81",
             "description": "O total aceita uma métrica fora da lista",
             "area": "java",
             "file": "services/health-service/src/main/resources/db/migration/V7__totais_diarios_de_saude.sql",

@@ -194,6 +194,12 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
         for (String metric : List.of("DISTANCE", "ACTIVE_CALORIES", "SLEEP", "HEART_RATE", "ACTIVITIES")) {
             assertThat(after.get(metric)).as(metric).isEqualTo(before.get(metric));
         }
+
+        // Os passos também ficam quando o lote traz só outra métrica.
+        sync(client, "{\"date\": \"%s\", \"distanceMeters\": 7000}".formatted(day))
+                .andExpect(status().isNoContent());
+
+        assertThat(stored(client, day)).containsEntry("STEPS", "9000").containsEntry("DISTANCE", "7000");
     }
 
     // A lista vazia de atividades é o dia sem atividade: substitui a que estava.
