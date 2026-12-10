@@ -42,7 +42,7 @@ class HealthDayController {
     }
 
     @Schema(name = "HealthSleep", description = "O sono do dia, em minutos.")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL) // estágio ausente não vira nulo
     record SleepPayload(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "1440")
             Integer totalMinutes,
@@ -56,7 +56,7 @@ class HealthDayController {
             name = "HealthHeartRate",
             description = "A frequência cardíaca do dia, em bpm, de 20 a 250. Ao menos um valor; mínima ≤ média ≤"
                     + " máxima.")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL) // valor ausente da FC não vira nulo
     record HeartRatePayload(Integer average, Integer minimum, Integer maximum, Integer resting) {}
 
     @Schema(name = "HealthActivity", description = "Um tipo de atividade no dia, sem repetir o tipo.")
@@ -77,7 +77,7 @@ class HealthDayController {
             name = "HealthDay",
             description = "Os totais de um dia, no fuso do aparelho. Cada métrica é opcional: a que vem substitui a"
                     + " guardada, e a ausente fica como estava. As atividades, quando vêm, substituem a lista do dia.")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL) // métrica ausente do dia não vira nulo
     record DayPayload(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             LocalDate date,

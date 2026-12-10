@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -39,7 +40,10 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 class HealthDaySyncApiTest extends ServiceIntegrationTest {
 
-    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+    /** O dia de São Paulo calculado a cada uso, para a suíte que cruza a meia-noite seguir o relógio do serviço. */
+    private static LocalDate today() {
+        return LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+    }
 
     @Autowired
     MockMvc mvc;
@@ -124,7 +128,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void aFullDayIsSavedOneRowPerMetricAndComesBackInTheExport() throws Exception {
         UUID client = UUID.randomUUID();
-        LocalDate day = TODAY.minusDays(1);
+        LocalDate day = today().minusDays(1);
 
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
 
@@ -150,7 +154,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void resendingTheSameBatchDoesNotDuplicate() throws Exception {
         UUID client = UUID.randomUUID();
-        LocalDate day = TODAY;
+        LocalDate day = today();
 
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
@@ -163,7 +167,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void aNewBatchRewritesEachMetricThatCameAndReplacesTheActivities() throws Exception {
         UUID client = UUID.randomUUID();
-        LocalDate day = TODAY.minusDays(2);
+        LocalDate day = today().minusDays(2);
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
 
         sync(client, """
@@ -179,11 +183,31 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.days[0].activities[0].type").value("cycling"));
     }
 
+    // O que não veio não aparece na exportação, nem como nulo: o tipo do api-types declara os campos opcionais e sem
+    // null (aprendizado nulo-sobre-ref-no-openapi; Code Review do PR #643).
+    @Test
+    void theExportLeavesOutTheKeysThatDidNotCome() throws Exception {
+        UUID client = UUID.randomUUID();
+        LocalDate day = today().minusDays(5);
+        sync(client, """
+                        {"date": "%s", "steps": 1200, "sleep": {"totalMinutes": 400},
+                         "heartRate": {"resting": 58}}
+                        """.formatted(day)).andExpect(status().isNoContent());
+
+        export(client)
+                .andExpect(jsonPath("$.days[0]").value(Matchers.not(Matchers.hasKey("distanceMeters"))))
+                .andExpect(jsonPath("$.days[0]").value(Matchers.not(Matchers.hasKey("activeCalories"))))
+                .andExpect(jsonPath("$.days[0]").value(Matchers.not(Matchers.hasKey("activities"))))
+                .andExpect(jsonPath("$.days[0].sleep").value(Matchers.not(Matchers.hasKey("remMinutes"))))
+                .andExpect(jsonPath("$.days[0].heartRate").value(Matchers.not(Matchers.hasKey("average"))))
+                .andExpect(jsonPath("$.days[0].heartRate.resting").value(58));
+    }
+
     // Métrica ausente no lote não apaga a que já estava, nem vira nulo.
     @Test
     void anAbsentMetricKeepsTheStoredOne() throws Exception {
         UUID client = UUID.randomUUID();
-        LocalDate day = TODAY.minusDays(3);
+        LocalDate day = today().minusDays(3);
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
         Map<String, String> before = stored(client, day);
 
@@ -206,7 +230,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void anEmptyActivityListClearsTheDayActivities() throws Exception {
         UUID client = UUID.randomUUID();
-        LocalDate day = TODAY.minusDays(4);
+        LocalDate day = today().minusDays(4);
         sync(client, FULL_DAY.formatted(day)).andExpect(status().isNoContent());
 
         sync(client, "{\"date\": \"%s\", \"activities\": []}".formatted(day)).andExpect(status().isNoContent());
@@ -220,7 +244,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     void theSyncAndTheExportNeverTouchAnotherClientRow() throws Exception {
         UUID client = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        LocalDate day = TODAY.minusDays(1);
+        LocalDate day = today().minusDays(1);
         insert(other, day, "STEPS", "1234");
         insert(other, day.minusDays(1), "SLEEP", "{\"totalMinutes\": 300}");
 
@@ -239,21 +263,21 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     void anInvalidDayRefusesTheWholeBatchWithTheFieldAndWithoutTheValue() throws Exception {
         UUID client = UUID.randomUUID();
 
-        sync(client, "{\"date\": \"%s\", \"steps\": 100}".formatted(TODAY), """
-                        {"date": "%s", "steps": 200001}""".formatted(TODAY.minusDays(1)))
+        sync(client, "{\"date\": \"%s\", \"steps\": 100}".formatted(today()), """
+                        {"date": "%s", "steps": 200001}""".formatted(today().minusDays(1)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Dados inválidos"))
                 .andExpect(jsonPath("$.errors[0].field").value("days[1].steps"))
                 .andExpect(jsonPath("$.errors[0].message")
                         .value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("200001"))));
-        sync(client, "{\"date\": \"%s\", \"steps\": 100}".formatted(TODAY.plusDays(2)))
+        sync(client, "{\"date\": \"%s\", \"steps\": 100}".formatted(today().plusDays(2)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("days[0].date"));
-        sync(client, "{\"date\": \"%s\"}".formatted(TODAY), "{\"date\": \"%s\"}".formatted(TODAY))
+        sync(client, "{\"date\": \"%s\"}".formatted(today()), "{\"date\": \"%s\"}".formatted(today()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("days[1].date"));
         String[] tooMany = IntStream.range(0, 32)
-                .mapToObj(back -> "{\"date\": \"%s\"}".formatted(TODAY.minusDays(back)))
+                .mapToObj(back -> "{\"date\": \"%s\"}".formatted(today().minusDays(back)))
                 .toArray(String[]::new);
         sync(client, tooMany)
                 .andExpect(status().isBadRequest())
@@ -270,7 +294,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void onlyAnAuthenticatedClientSyncs() throws Exception {
         UUID professional = UUID.randomUUID();
-        String body = "{\"days\": [{\"date\": \"%s\", \"steps\": 10}]}".formatted(TODAY);
+        String body = "{\"days\": [{\"date\": \"%s\", \"steps\": 10}]}".formatted(today());
         mvc.perform(put("/me/health/days")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -280,7 +304,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isForbidden());
-        assertThat(stored(professional, TODAY)).isEmpty();
+        assertThat(stored(professional, today())).isEmpty();
     }
 
     // --- Guarda de 13 meses ---
@@ -288,7 +312,7 @@ class HealthDaySyncApiTest extends ServiceIntegrationTest {
     @Test
     void thePurgeRemovesOnlyDaysBeforeTheThirteenMonthCutoff() {
         UUID client = UUID.randomUUID();
-        LocalDate cutoff = TODAY.minusMonths(13);
+        LocalDate cutoff = today().minusMonths(13);
         insert(client, cutoff, "STEPS", "1");
         insert(client, cutoff.minusDays(1), "STEPS", "2");
         insert(client, cutoff.minusDays(1), "SLEEP", "{\"totalMinutes\": 60}");

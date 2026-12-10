@@ -1620,6 +1620,66 @@
                 "-Dtest=HealthDaySyncApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M82",
+            "description": "O estágio ausente do sono sai como nulo na exportação",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthDayController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // estágio ausente não vira nulo",
+            "replace": "// sem o @JsonInclude",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest#theExportLeavesOutTheKeysThatDidNotCome",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M83",
+            "description": "O valor ausente da frequência cardíaca sai como nulo na exportação",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthDayController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // valor ausente da FC não vira nulo",
+            "replace": "// sem o @JsonInclude",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest#theExportLeavesOutTheKeysThatDidNotCome",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M84",
+            "description": "A métrica ausente do dia sai como nula na exportação",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthDayController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // métrica ausente do dia não vira nulo",
+            "replace": "// sem o @JsonInclude",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthDaySyncApiTest#theExportLeavesOutTheKeysThatDidNotCome",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }
