@@ -1,6 +1,29 @@
 {
   "components" : {
     "schemas" : {
+      "HealthActivity" : {
+        "description" : "Um tipo de atividade no dia, sem repetir o tipo.",
+        "properties" : {
+          "minutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "sessions" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "type" : {
+            "example" : "running",
+            "pattern" : "^[a-z][a-z0-9_]{0,63}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "minutes", "sessions", "type" ],
+        "type" : "object"
+      },
       "HealthConsent" : {
         "description" : "O aceite dos dados de saúde de um vínculo.",
         "properties" : {
@@ -96,6 +119,60 @@
         },
         "type" : "object"
       },
+      "HealthDay" : {
+        "description" : "Os totais de um dia, no fuso do aparelho. Cada métrica é opcional: a que vem substitui a guardada, e a ausente fica como estava. As atividades, quando vêm, substituem a lista do dia.",
+        "properties" : {
+          "activeCalories" : {
+            "description" : "Em kcal.",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "activities" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthActivity"
+            },
+            "type" : "array"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "distanceMeters" : {
+            "description" : "Em metros.",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "heartRate" : {
+            "$ref" : "#/components/schemas/HealthHeartRate"
+          },
+          "sleep" : {
+            "$ref" : "#/components/schemas/HealthSleep"
+          },
+          "steps" : {
+            "format" : "int32",
+            "maximum" : 200000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "date" ],
+        "type" : "object"
+      },
+      "HealthDaysRequest" : {
+        "description" : "Um lote de 1 a 31 dias, sem dia repetido.",
+        "properties" : {
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDay"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "days" ],
+        "type" : "object"
+      },
       "HealthExport" : {
         "description" : "Todos os dados que o health tem do cliente.",
         "properties" : {
@@ -113,11 +190,77 @@
             },
             "type" : "array"
           },
+          "days" : {
+            "description" : "Os totais diários guardados, do dia mais antigo para o mais novo.",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDay"
+            },
+            "type" : "array"
+          },
           "exportedAt" : {
             "format" : "date-time",
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "HealthHeartRate" : {
+        "description" : "A frequência cardíaca do dia, em bpm, de 20 a 250. Ao menos um valor; mínima ≤ média ≤ máxima.",
+        "properties" : {
+          "average" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maximum" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minimum" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resting" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "HealthSleep" : {
+        "description" : "O sono do dia, em minutos.",
+        "properties" : {
+          "awakeMinutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "deepMinutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "lightMinutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "remMinutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "totalMinutes" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "totalMinutes" ],
         "type" : "object"
       },
       "Problem" : {
@@ -181,7 +324,7 @@
   "paths" : {
     "/me/export" : {
       "get" : {
-        "description" : "Os aceites dos dados de saúde de cada vínculo e o histórico das mudanças. O app junta com a exportação dos outros serviços.",
+        "description" : "Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças e os totais diários. O app junta com a exportação dos outros serviços.",
         "operationId" : "exportMyHealthData",
         "responses" : {
           "200" : {
@@ -346,6 +489,69 @@
         "summary" : "Liga ou desliga o aceite dos dados de saúde de um profissional vinculado",
         "tags" : [ "Aceite dos dados de saúde" ]
       }
+    },
+    "/me/health/days" : {
+      "put" : {
+        "description" : "Lote de até 31 dias. Reenviar não duplica. Dia futuro (mais de um dia à frente de São Paulo) ou de antes dos 13 meses guardados é recusado, e um dia inválido recusa o lote inteiro.",
+        "operationId" : "syncMyHealthDays",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDaysRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Lote gravado."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Lote fora das regras, com o campo em errors[]."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "O token não traz o id de uma conta."
+          }
+        },
+        "summary" : "Grava os totais diários de saúde do cliente",
+        "tags" : [ "Dados de saúde" ]
+      }
     }
   },
   "security" : [ {
@@ -358,6 +564,9 @@
   "tags" : [ {
     "description" : "O aceite dos dados de saúde de cada profissional vinculado",
     "name" : "Aceite dos dados de saúde"
+  }, {
+    "description" : "Os totais diários de saúde que o app lê do celular",
+    "name" : "Dados de saúde"
   }, {
     "description" : "Exportação dos dados do cliente autenticado",
     "name" : "Exportação"

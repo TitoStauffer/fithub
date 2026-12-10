@@ -98,6 +98,15 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     desvio; mutantes M13 e M14 de `mutations/DEV-0311.json` tiram as anotações.
   - **Prevenção:** quinta repetição. Ao escrever o manifesto, contar os `@JsonInclude` do diff
     (`git diff | grep -c "JsonInclude"`) e conferir um mutante por ocorrência antes de abrir o PR.
+- **Revisão:** Code Review do PR #643, no SHA `f5a108c` (MEDIUM) — DEV-0318 (#612) · **PR:** #643
+  - **Impacto:** os três `@JsonInclude(NON_NULL)` novos da exportação dos totais diários (dia, sono e frequência
+    cardíaca) não tinham mutante, e a única ausência conferida usava `jsonPath(...).doesNotExist()`. O `/me/export`
+    que o app vai consumir (DEV-0337) poderia devolver `null` sem teste falhar.
+  - **Correção:** `theExportLeavesOutTheKeysThatDidNotCome` confere com `not(hasKey(...))` as chaves ausentes no dia,
+    no sono e na frequência cardíaca; mutantes M82 a M84 de `mutations/DEV-0318.json`, um por anotação. As anotações
+    idênticas ganharam um comentário diferente na mesma linha, para cada mutante ter um trecho único.
+  - **Prevenção:** sexta repetição, agora em código escrito por subagente. O pedido de implementação a qualquer agente
+    inclui a contagem de `@JsonInclude` do diff, com um mutante e um caso `not(hasKey(...))` por ocorrência.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 

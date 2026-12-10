@@ -174,8 +174,11 @@
   ou desliga o aceite dos dados de saúde de cada profissional em `/me/health/consents`, com o
   [termo próprio](legal/termo-dados-de-saude.md) (v1, rascunho para revisão jurídica). O aceite é do vínculo
   (`link_id`): vínculo novo começa desligado, a renovação o mantém e o fim do vínculo o desliga; cada mudança vai para
-  o histórico, que entra no `/me/export` do serviço e sai na exclusão. A sincronização do app e os painéis vêm nas
-  DEV-0318 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
+  o histórico, que entra no `/me/export` do serviço e sai na exclusão. Desde a DEV-0318, o app grava os totais
+  diários em `PUT /me/health/days` (lote de até 31 dias, uma linha por cliente, dia e métrica, a métrica presente
+  substitui a guardada e a ausente fica), com as faixas do ADR-019 conferidas antes de gravar; os totais entram no
+  `/me/export`, saem na exclusão e são apagados 13 meses depois do dia por uma tarefa diária. O lado do app e os
+  painéis vêm nas DEV-0319 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
   usuário que faltam num volume que já tem dados.
 - Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
   profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus

@@ -61,7 +61,10 @@ class HealthExportController {
             List<HealthConsentController.ConsentResponse> consents,
 
             @Schema(description = "Cada mudança dos aceites, da mais antiga para a mais nova.")
-            List<HistoryEntry> consentHistory) {
+            List<HistoryEntry> consentHistory,
+
+            @Schema(description = "Os totais diários guardados, do dia mais antigo para o mais novo.")
+            List<HealthDayController.DayPayload> days) {
 
         static ExportResponse of(ExportHealthData.Export export) {
             return new ExportResponse(
@@ -69,7 +72,10 @@ class HealthExportController {
                     export.consents().stream()
                             .map(HealthConsentController.ConsentResponse::of)
                             .toList(),
-                    export.consentHistory().stream().map(HistoryEntry::of).toList());
+                    export.consentHistory().stream().map(HistoryEntry::of).toList(),
+                    export.days().stream()
+                            .map(HealthDayController.DayPayload::of)
+                            .toList());
         }
     }
 
@@ -78,8 +84,9 @@ class HealthExportController {
     @Operation(
             operationId = "exportMyHealthData",
             summary = "Exporta todos os dados que o health tem do cliente",
-            description = "Os aceites dos dados de saúde de cada vínculo e o histórico das mudanças. O app junta com a"
-                    + " exportação dos outros serviços.",
+            description =
+                    "Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças e os totais diários. O app junta com a"
+                            + " exportação dos outros serviços.",
             responses = {
                 @ApiResponse(responseCode = "200", description = "Os dados do cliente."),
                 @ApiResponse(
