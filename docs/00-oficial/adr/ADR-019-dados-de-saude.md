@@ -64,8 +64,10 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
    Se o cliente sincroniza de dois aparelhos, o último envio do dia vale.
 
 5. **Aceite por profissional** (DEV-0317), separado do consentimento do vínculo (FR-11):
-   - o serviço guarda um aceite por (cliente, profissional), com o estado, a versão do termo dos dados de saúde e
-     quando mudou;
+   - o serviço guarda um aceite por vínculo (`link_id`), com o estado, a versão do termo dos dados de saúde e quando
+     mudou. Entre os vínculos ativos, cada par (cliente, profissional) tem um vínculo só, então é um aceite por
+     profissional; e um vínculo novo, mesmo com o mesmo profissional, tem id novo e começa desligado sem depender da
+     ordem dos eventos (DEV-0317);
    - o vínculo novo começa com o aceite desligado, e o cliente liga ou desliga cada um em `/me/health/consents`, sem
      encerrar o vínculo;
    - o encerramento do vínculo desliga o aceite pela projeção, e um vínculo novo, por convite, começa desligado;
