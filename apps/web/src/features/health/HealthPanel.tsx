@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useId, useState, type ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { messageOf } from '@/features/clients/messages';
-import { HealthAccessError, type HealthPeriod, type HealthSummary } from '@/lib/healthApi';
+import { HealthAccessError, type HealthAlert, type HealthPeriod, type HealthSummary } from '@/lib/healthApi';
 import { cn } from '@/lib/utils';
 
 import {
@@ -15,7 +15,9 @@ import {
     HEALTH_METRICS,
     healthBlock,
     syncText,
+    type ChartSeries,
     type HealthBlock,
+    type HealthBucket,
     type HealthMetric,
 } from './healthFormat';
 import { useHealthApi } from './useHealthApi';
@@ -27,8 +29,12 @@ const PERIODS: { id: HealthPeriod; label: string }[] = [
     { id: '12w', label: '12 semanas' },
 ];
 
+/** O aviso de quando o cliente não ligou o compartilhamento dos dados de saúde para o profissional. */
+const NOT_SHARED_TEXT =
+    'O cliente não compartilhou os dados de saúde com você. Quando ele ligar o compartilhamento no app, o resumo aparece aqui.';
+
 /** Um aviso em cartão interno, lido como nota, sem interromper o leitor de tela. */
-function Notice({ children }: { children: string }) {
+export function Notice({ children }: { children: string }) {
     return (
         <p role="note" className="rounded-lg bg-background p-4 text-sm">
             {children}
@@ -37,7 +43,7 @@ function Notice({ children }: { children: string }) {
 }
 
 /** O seletor segmentado do período: o escolhido cheio no destaque, como o "Como foi?" do app (DEV-0198). */
-function PeriodChoice({
+export function PeriodChoice({
     period,
     onChange,
 }: {
@@ -74,32 +80,34 @@ function PeriodChoice({
 }
 
 /**
- * Barras de uma métrica por dia (ou por semana), no destaque. O desenho é uma imagem com nome (`role="img"`), descrita
+ * Barras de uma série por dia (ou por semana), no destaque. O desenho é uma imagem com nome (`role="img"`), descrita
  * pelo resumo em texto logo abaixo. Dia sem dado fica tracejado na borda de controle, nunca como uma barra zero.
  */
-function HealthBars({
-    metric,
-    summary,
+export function HealthBars<T extends HealthBucket>({
+    series,
+    entries,
     block,
+    summary,
 }: {
-    metric: HealthMetric;
-    summary: HealthSummary;
+    series: ChartSeries<T>;
+    entries: T[];
     block: HealthBlock;
+    /** O resumo em texto, que descreve o gráfico. */
+    summary: string;
 }) {
     const descriptionId = useId();
-    const totals = summary.totals ?? [];
-    const max = Math.max(0, ...totals.map((total) => metric.value(total) ?? 0));
+    const max = Math.max(0, ...entries.map((entry) => series.value(entry) ?? 0));
     return (
         <figure className="space-y-2">
             <div
                 role="img"
-                aria-label={`${metric.label} por ${block}`}
+                aria-label={`${series.label} por ${block}`}
                 aria-describedby={descriptionId}
                 className="flex h-20 items-end gap-0.5"
             >
-                {totals.map((total, index) => {
-                    const value = metric.value(total);
-                    const when = blockWhen(total, block);
+                {entries.map((entry, index) => {
+                    const value = series.value(entry);
+                    const when = blockWhen(entry, block);
                     return value === undefined ? (
                         <span
                             key={index}
@@ -111,7 +119,7 @@ function HealthBars({
                         <span
                             key={index}
                             data-testid="health-bar"
-                            title={`${when}: ${metric.format(value)}`}
+                            title={`${when}: ${series.format(value)}`}
                             className="flex-1 rounded-t-sm bg-primary"
                             style={{ height: `${max > 0 ? Math.max(2, (value / max) * 100) : 2}%` }}
                         />
@@ -119,9 +127,37 @@ function HealthBars({
                 })}
             </div>
             <p id={descriptionId} className="text-sm text-muted-foreground">
-                {chartSummary(metric, summary, block)}
+                {summary}
             </p>
         </figure>
+    );
+}
+
+/** O cartão de uma série: a média do período em destaque e, embaixo, o que mais couber (o gráfico, a faixa da FC). */
+export function MetricCard({
+    label,
+    average,
+    format,
+    per,
+    children,
+}: {
+    label: string;
+    average: number | undefined;
+    format: (value: number) => string;
+    per: string;
+    children: ReactNode;
+}) {
+    return (
+        <li className="flex flex-col gap-1 rounded-lg bg-background p-4">
+            <span className="text-sm text-muted-foreground">{label}</span>
+            <span className="text-[22px] font-bold tabular-nums">
+                {average !== undefined ? format(average) : '—'}
+            </span>
+            <span className="text-sm text-muted-foreground">
+                {average !== undefined ? `média ${per}` : 'Sem dado no período.'}
+            </span>
+            {children}
+        </li>
     );
 }
 
@@ -139,9 +175,22 @@ function ActivityTypes({ summary }: { summary: HealthSummary }) {
     ) : null;
 }
 
-function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date }) {
+function HealthSummaryView({
+    summary,
+    now,
+    metrics,
+    showAlert,
+    extraCards,
+}: {
+    summary: HealthSummary;
+    now: Date;
+    metrics: HealthMetric[];
+    showAlert: (alert: HealthAlert) => boolean;
+    extraCards?: ReactNode;
+}) {
     const block = healthBlock(summary);
     const alerts = (summary.alerts ?? [])
+        .filter(showAlert)
         .map((alert) => alertText(alert, summary.lastSyncedAt, now))
         .filter((text): text is string => text !== null);
     return (
@@ -166,28 +215,79 @@ function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date
                 aria-label="Métricas de saúde"
                 className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3"
             >
-                {HEALTH_METRICS.map((metric) => {
-                    const average = metric.average(summary);
+                {metrics.map((metric) => {
                     const extra = metric.extra?.(summary);
                     return (
-                        <li key={metric.key} className="flex flex-col gap-1 rounded-lg bg-background p-4">
-                            <span className="text-sm text-muted-foreground">{metric.label}</span>
-                            <span className="text-[22px] font-bold tabular-nums">
-                                {average !== undefined ? metric.format(average) : '—'}
-                            </span>
-                            <span className="text-sm text-muted-foreground">
-                                {average !== undefined ? `média ${metric.per}` : 'Sem dado no período.'}
-                            </span>
+                        <MetricCard
+                            key={metric.key}
+                            label={metric.label}
+                            average={metric.average(summary)}
+                            format={metric.format}
+                            per={metric.per}
+                        >
                             {extra ? <span className="text-sm text-muted-foreground">{extra}</span> : null}
                             {metric.key === 'activities' ? <ActivityTypes summary={summary} /> : null}
-                            <HealthBars metric={metric} summary={summary} block={block} />
-                        </li>
+                            <HealthBars
+                                series={metric}
+                                entries={summary.totals ?? []}
+                                block={block}
+                                summary={chartSummary(metric, summary, block)}
+                            />
+                        </MetricCard>
                     );
                 })}
+                {extraCards}
             </ul>
         </>
     );
 }
+
+/** A leitura do resumo do health-service, como o TanStack Query a devolve. */
+type SummaryRead = Pick<UseQueryResult<HealthSummary>, 'data' | 'error' | 'isError' | 'isPending'>;
+
+/** O 403 do painel de saúde (sem o aceite ou além do limite do grátis), ou nada. */
+function refusalOf(error: unknown): HealthAccessError | null {
+    return error instanceof HealthAccessError ? error : null;
+}
+
+/**
+ * O resumo do health-service no painel, com o que a pessoa pode ver (`metrics` e `showAlert`): carregando, o aviso de
+ * que o cliente não compartilhou, a explicação do limite do grátis, o erro ou o resumo.
+ */
+export function HealthSummaryPart({
+    read,
+    now,
+    metrics,
+    showAlert,
+    extraCards,
+}: {
+    read: SummaryRead;
+    now: Date;
+    metrics: HealthMetric[];
+    showAlert: (alert: HealthAlert) => boolean;
+    extraCards?: ReactNode;
+}) {
+    const refusal = refusalOf(read.error);
+    return (
+        <>
+            {read.isPending ? <p role="status">Carregando os dados de saúde…</p> : null}
+            {refusal?.kind === 'NOT_SHARED' ? <Notice>{NOT_SHARED_TEXT}</Notice> : null}
+            {refusal?.kind === 'FREE_PLAN_LIMIT' ? <Notice>{refusal.message}</Notice> : null}
+            {read.isError && !refusal ? <Alert>{messageOf(read.error)}</Alert> : null}
+            {read.data ? (
+                <HealthSummaryView
+                    summary={read.data}
+                    now={now}
+                    metrics={metrics}
+                    showAlert={showAlert}
+                    extraCards={extraCards}
+                />
+            ) : null}
+        </>
+    );
+}
+
+const showEveryAlert = () => true;
 
 /**
  * O painel de saúde do cliente para o personal (DEV-0326), na evolução: o resumo do health-service por semana, mês ou
@@ -204,23 +304,21 @@ export function HealthPanel({ clientId, now = new Date() }: { clientId: string; 
         queryFn: () => api.clientSummary(clientId, period),
         retry: false,
     });
-    const refusal = summary.error instanceof HealthAccessError ? summary.error : null;
 
     return (
         <div className="space-y-4">
             <h5 className="text-sm font-medium">Saúde</h5>
-            {refusal?.kind === 'NOT_SHARED' ? (
-                <Notice>
-                    O cliente não compartilhou os dados de saúde com você. Quando ele ligar o compartilhamento
-                    no app, o resumo aparece aqui.
-                </Notice>
+            {refusalOf(summary.error)?.kind === 'NOT_SHARED' ? (
+                <Notice>{NOT_SHARED_TEXT}</Notice>
             ) : (
                 <>
                     <PeriodChoice period={period} onChange={setPeriod} />
-                    {summary.isPending ? <p role="status">Carregando os dados de saúde…</p> : null}
-                    {refusal?.kind === 'FREE_PLAN_LIMIT' ? <Notice>{refusal.message}</Notice> : null}
-                    {summary.isError && !refusal ? <Alert>{messageOf(summary.error)}</Alert> : null}
-                    {summary.data ? <HealthSummaryView summary={summary.data} now={now} /> : null}
+                    <HealthSummaryPart
+                        read={summary}
+                        now={now}
+                        metrics={HEALTH_METRICS}
+                        showAlert={showEveryAlert}
+                    />
                 </>
             )}
         </div>

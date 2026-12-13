@@ -2,6 +2,7 @@ import type { NutritionServiceComponents } from '@fithub/api-types';
 
 import { problem } from './api';
 import { AccessEndedError } from './clientApi';
+import { HealthAccessError, type HealthPeriod } from './healthApi';
 import type { ApiFetch } from './http';
 
 type Schemas = NutritionServiceComponents['schemas'];
@@ -26,6 +27,8 @@ export type PatientActivity = Schemas['PatientActivity'];
 export type PatientDietAdherence = Schemas['PatientDietAdherence'];
 export type DietAdherenceDay = Schemas['DietAdherenceDay'];
 export type MealLog = Schemas['MealLog'];
+export type DailyNutrition = Schemas['DailyNutrition'];
+export type DailyNutritionEntry = Schemas['DailyNutritionEntry'];
 
 /** Filtros da busca (DEV-0078); campo vazio não filtra. */
 export interface FoodSearch {
@@ -192,6 +195,29 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
                 { headers: { Accept: 'application/json' } },
             );
             if (response.status === 404) throw new AccessEndedError();
+            return json(response);
+        },
+        /**
+         * A adesão à dieta e a proteína estimada do paciente vinculado por dia (ou por bloco de 7 dias em 12w), nos planos
+         * da nutricionista (DEV-0325), para o painel de saúde (DEV-0327). Sem vínculo, o acesso acabou (404); além do
+         * limite do grátis, {@link HealthAccessError} com a explicação da API (403, título "Limite do plano grátis").
+         */
+        async clientDailyNutrition(clientId: string, period: HealthPeriod): Promise<DailyNutrition> {
+            const response = await apiFetch(
+                url(
+                    `/clients/${encodeURIComponent(clientId)}/progress/nutrition/daily?period=${encodeURIComponent(period)}`,
+                ),
+                { headers: { Accept: 'application/json' } },
+            );
+            if (response.status === 404) throw new AccessEndedError(); // sem vínculo ativo com o paciente
+            if (response.status === 403) {
+                const body = (await response
+                    .clone()
+                    .json()
+                    .catch(() => ({}))) as { title?: unknown };
+                if (body.title === 'Limite do plano grátis')
+                    throw new HealthAccessError('FREE_PLAN_LIMIT', (await problem(response)).message);
+            }
             return json(response);
         },
         /**
