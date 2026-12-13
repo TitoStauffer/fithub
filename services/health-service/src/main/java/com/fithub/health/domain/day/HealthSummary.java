@@ -26,6 +26,7 @@ import java.util.function.Function;
  * Dia fora da janela é ignorado. Valor ausente fica nulo: o dia sem dado não vira zero.
  *
  * @param lastSyncedAt o último envio do app, de qualquer dia; nulo se o cliente nunca sincronizou
+ * @param alerts os avisos (DEV-0320), sempre sobre a última semana, em qualquer período; vazia sem nenhum
  */
 public record HealthSummary(
         SummaryPeriod period,
@@ -33,7 +34,8 @@ public record HealthSummary(
         LocalDate to,
         Instant lastSyncedAt,
         List<Totals> totals,
-        Averages averages) {
+        Averages averages,
+        List<HealthAlert> alerts) {
 
     /** Os totais de um dia ou de um bloco de 7 dias; {@code from} e {@code to} entram no bloco. */
     public record Totals(
@@ -76,12 +78,18 @@ public record HealthSummary(
             inWindow.addAll(block);
             totals.add(totals(first, last, block));
         }
-        return new HealthSummary(period, from, today, lastSyncedAt, totals, averages(inWindow));
+        return new HealthSummary(period, from, today, lastSyncedAt, totals, averages(inWindow), List.of());
+    }
+
+    /** O mesmo resumo com os avisos, calculados à parte porque olham uma janela própria ({@link HealthAlert}). */
+    public HealthSummary withAlerts(List<HealthAlert> computed) {
+        return new HealthSummary(period, from, to, lastSyncedAt, totals, averages, List.copyOf(computed));
     }
 
     /**
      * O que a nutricionista vê (ADR-019, item 6): só passos, calorias ativas e sono. A distância, a frequência cardíaca
-     * e as atividades saem do resumo, nos totais e nas médias.
+     * e as atividades saem do resumo, nos totais e nas médias, e o aviso de frequência cardíaca sai da lista; os de
+     * sono e de passos ficam com os valores, que ela vê.
      */
     public HealthSummary forNutritionist() {
         List<Totals> cut = totals.stream()
@@ -102,7 +110,10 @@ public record HealthSummary(
                 averages.sleep(),
                 null, // frequência cardíaca média: fora
                 null); // atividades médias: fora
-        return new HealthSummary(period, from, to, lastSyncedAt, cut, cutAverages);
+        List<HealthAlert> cutAlerts = alerts.stream()
+                .filter(alert -> alert.type() != HealthAlert.Type.RESTING_HEART_RATE_HIGH)
+                .toList();
+        return new HealthSummary(period, from, to, lastSyncedAt, cut, cutAverages, cutAlerts);
     }
 
     private static Totals totals(LocalDate from, LocalDate to, List<HealthDay> days) {

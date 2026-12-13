@@ -6,12 +6,15 @@ import com.fithub.health.domain.access.FreePlanLimitException;
 import com.fithub.health.domain.access.ProfessionalAccessAudit;
 import com.fithub.health.domain.access.ProfessionalType;
 import com.fithub.health.domain.consent.HealthConsents;
+import com.fithub.health.domain.day.HealthAlert;
+import com.fithub.health.domain.day.HealthDay;
 import com.fithub.health.domain.day.HealthDays;
 import com.fithub.health.domain.day.HealthSummary;
 import com.fithub.health.domain.day.SummaryPeriod;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -120,9 +123,20 @@ public class ReadHealthSummary {
         return !entitlement.plusAt(SyncHealthDays.today(clock), clock.instant());
     }
 
+    /**
+     * Lê de uma vez o que o período e os avisos pedem: os avisos olham os 35 dias antes de hoje (DEV-0320), mais que a
+     * semana, e valem em qualquer período e também no grátis. O resumo ignora o dia fora da janela dele.
+     */
     private HealthSummary summary(UUID clientId, SummaryPeriod period) {
         LocalDate today = SyncHealthDays.today(clock);
         Instant lastSyncedAt = days.lastSyncedAt(clientId).orElse(null);
-        return HealthSummary.of(period, today, days.between(clientId, period.firstDay(today), today), lastSyncedAt);
+        LocalDate from = earliest(period.firstDay(today), HealthAlert.firstDay(today));
+        List<HealthDay> stored = days.between(clientId, from, today);
+        return HealthSummary.of(period, today, stored, lastSyncedAt)
+                .withAlerts(HealthAlert.evaluate(today, clock.instant(), stored, lastSyncedAt));
+    }
+
+    private static LocalDate earliest(LocalDate first, LocalDate second) {
+        return first.isBefore(second) ? first : second;
     }
 }

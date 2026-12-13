@@ -2,6 +2,7 @@ package com.fithub.health;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,7 +38,8 @@ import org.springframework.test.web.servlet.ResultActions;
  * para o cliente e para o profissional, o vínculo ativo e o aceite exigidos, o corte da nutricionista, o dado de outro
  * cliente fora do resumo, a auditoria gravada só na leitura do profissional (na exportação, depois da exclusão da conta
  * e com o expurgo de 6 meses) e as restrições da V8 por escrita direta. As datas partem do dia de São Paulo do relógio
- * do serviço, nunca de uma data fixa.
+ * do serviço, nunca de uma data fixa. Os avisos (DEV-0320) saem para o cliente, no grátis e em qualquer período, para
+ * o personal e para a nutricionista, sem o de frequência cardíaca.
  */
 class HealthSummaryApiTest extends ServiceIntegrationTest {
 
@@ -112,6 +114,47 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 "{\"average\": 72, \"minimum\": 51, \"maximum\": 160, \"resting\": 58}",
                 syncedAt);
         metric(client, day, "ACTIVITIES", "[{\"type\": \"running\", \"minutes\": 35, \"sessions\": 1}]", syncedAt);
+    }
+
+    /** Passos, sono total e frequência cardíaca de repouso de um dia, {@code ago} dias antes de hoje. */
+    private void alertDay(UUID client, int ago, int steps, int sleepMinutes, int resting, Instant syncedAt) {
+        LocalDate day = today().minusDays(ago);
+        metric(client, day, "STEPS", String.valueOf(steps), syncedAt);
+        metric(client, day, "SLEEP", "{\"totalMinutes\": " + sleepMinutes + "}", syncedAt);
+        metric(client, day, "HEART_RATE", "{\"resting\": " + resting + "}", syncedAt);
+    }
+
+    /**
+     * Uma semana com os quatro avisos (DEV-0320): a base tem os 14 dias mais antigos que a leitura alcança (do 22º ao
+     * 35º antes de hoje), o mínimo, com sono de 400 min, 10.000 passos e repouso de 60 bpm; os 7 dias até ontem têm
+     * 300 min, 5.000 passos e 70 bpm; e o último envio foi há 4 dias.
+     */
+    private void weekWithAllAlerts(UUID client) {
+        Instant synced = Instant.now().minus(4, ChronoUnit.DAYS);
+        for (int ago = 22; ago <= 35; ago++) {
+            alertDay(client, ago, 10000, 400, 60, synced);
+        }
+        for (int ago = 1; ago <= 7; ago++) {
+            alertDay(client, ago, 5000, 300, 70, synced);
+        }
+    }
+
+    /** Os quatro avisos da {@link #weekWithAllAlerts}, com os valores. */
+    private static void expectAllFourAlerts(ResultActions result) throws Exception {
+        result.andExpect(jsonPath("$.alerts.length()").value(4))
+                .andExpect(jsonPath("$.alerts[0].type").value("SLEEP_BELOW_NORMAL"))
+                .andExpect(jsonPath("$.alerts[0].current").value(300))
+                .andExpect(jsonPath("$.alerts[0].baseline").value(400))
+                .andExpect(jsonPath("$.alerts[1].type").value("ACTIVITY_BELOW_NORMAL"))
+                .andExpect(jsonPath("$.alerts[1].current").value(5000))
+                .andExpect(jsonPath("$.alerts[1].baseline").value(10000))
+                .andExpect(jsonPath("$.alerts[2].type").value("RESTING_HEART_RATE_HIGH"))
+                .andExpect(jsonPath("$.alerts[2].current").value(70))
+                .andExpect(jsonPath("$.alerts[2].baseline").value(60))
+                .andExpect(jsonPath("$.alerts[3].type").value("DATA_STALE"))
+                // Dados parados não têm valor: as chaves ficam fora, não nulas.
+                .andExpect(jsonPath("$.alerts[3]").value(not(hasKey("current"))))
+                .andExpect(jsonPath("$.alerts[3]").value(not(hasKey("baseline"))));
     }
 
     /** Vínculo ativo na projeção, sem data do acompanhamento; devolve o id do vínculo. */
@@ -232,7 +275,37 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$").value(not(hasKey("lastSyncedAt"))))
                 .andExpect(jsonPath("$.totals.length()").value(7))
                 .andExpect(jsonPath("$.averages").value(not(hasKey("steps"))))
-                .andExpect(jsonPath("$.averages").value(not(hasKey("heartRate"))));
+                .andExpect(jsonPath("$.averages").value(not(hasKey("heartRate"))))
+                // Sem aviso, a lista vem vazia, nunca ausente; quem nunca sincronizou não tem dados parados.
+                .andExpect(jsonPath("$", hasKey("alerts")))
+                .andExpect(jsonPath("$.alerts.length()").value(0));
+    }
+
+    @Test
+    void theFreeClientWeekBringsTheFourAlertsFromItsOwnData() throws Exception {
+        UUID client = UUID.randomUUID();
+        weekWithAllAlerts(client);
+        // Outro cliente, com a semana normal e sincronizado agora, não muda os avisos deste.
+        UUID other = UUID.randomUUID();
+        for (int ago = 0; ago <= 35; ago++) {
+            alertDay(other, ago, 20000, 600, 40, Instant.now());
+        }
+
+        expectAllFourAlerts(mine(client, "week").andExpect(status().isOk()));
+        mine(other, "week")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alerts.length()").value(0));
+    }
+
+    @Test
+    void theAlertsAreAboutTheLastWeekInAnyPeriod() throws Exception {
+        UUID client = UUID.randomUUID();
+        plusUntil(client, Instant.now().plus(30, ChronoUnit.DAYS));
+        weekWithAllAlerts(client);
+
+        for (String period : List.of("week", "month", "12w")) {
+            expectAllFourAlerts(mine(client, period).andExpect(status().isOk()));
+        }
     }
 
     @Test
@@ -357,6 +430,38 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.averages").value(not(hasKey("heartRate"))))
                 .andExpect(jsonPath("$.averages").value(not(hasKey("activities"))));
 
+        assertThat(audited(client)).containsExactly(nutritionist + " HEALTH_SUMMARY WEEK");
+    }
+
+    @Test
+    void thePersonalReceivesTheFourAlertsInOneAuditedRead() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID personal = UUID.randomUUID();
+        linkedWithConsent(client, personal, "PERSONAL_TRAINER");
+        weekWithAllAlerts(client);
+
+        expectAllFourAlerts(asPersonal(personal, client, "week").andExpect(status().isOk()));
+        // Uma linha só, sem os valores dos avisos.
+        assertThat(audited(client)).containsExactly(personal + " HEALTH_SUMMARY WEEK");
+    }
+
+    @Test
+    void theNutritionistReceivesTheAlertsWithoutTheHeartRateOne() throws Exception {
+        UUID client = UUID.randomUUID();
+        UUID nutritionist = UUID.randomUUID();
+        linkedWithConsent(client, nutritionist, "NUTRITIONIST");
+        weekWithAllAlerts(client);
+
+        asNutritionist(nutritionist, client, "week")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alerts.length()").value(3))
+                .andExpect(jsonPath("$.alerts[*].type").value(not(hasItem("RESTING_HEART_RATE_HIGH"))))
+                .andExpect(jsonPath("$.alerts[0].type").value("SLEEP_BELOW_NORMAL"))
+                .andExpect(jsonPath("$.alerts[0].current").value(300))
+                .andExpect(jsonPath("$.alerts[0].baseline").value(400))
+                .andExpect(jsonPath("$.alerts[1].type").value("ACTIVITY_BELOW_NORMAL"))
+                .andExpect(jsonPath("$.alerts[1].current").value(5000))
+                .andExpect(jsonPath("$.alerts[2].type").value("DATA_STALE"));
         assertThat(audited(client)).containsExactly(nutritionist + " HEALTH_SUMMARY WEEK");
     }
 
