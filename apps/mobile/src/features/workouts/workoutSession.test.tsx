@@ -1,6 +1,12 @@
 import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
-import { OfflineError, type ActivePlan, type RecordedSet, type SessionView } from '../../lib/api';
+import {
+    ApiProblemError,
+    OfflineError,
+    type ActivePlan,
+    type RecordedSet,
+    type SessionView,
+} from '../../lib/api';
 import { ClientArea } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
 import { colors } from '@fithub/design-tokens';
@@ -991,6 +997,184 @@ describe('registro com menos toques (DEV-0340)', () => {
             await user.press(screen.getByRole('button', { name: 'Desfazer' }));
 
             await waitFor(() => expect(screen.queryByTestId('rest-bar')).toBeNull());
+        });
+    });
+});
+
+// DEV-0342: o "Desfazer" só fica com as séries que ainda são o último registro, como foram gravadas.
+describe('"Desfazer" depois de apagar ou corrigir (DEV-0342)', () => {
+    it('apagar a série do aviso tira o aviso, e nada mais é apagado', async () => {
+        const user = userEvent.setup();
+        const sessions = api();
+        await renderScreen(sessions);
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        expect(await screen.findByText('Série 1 registrada')).toBeOnTheScreen();
+        await openSet(user, 'Agachamento livre, série 1');
+        await user.press(screen.getByRole('button', { name: 'Apagar Agachamento livre, série 1' }));
+
+        await waitFor(() => expect(screen.queryByTestId('undo-bar')).toBeNull());
+        expect(sessions.remove).toHaveBeenCalledTimes(1);
+        expect(sessions.remove).toHaveBeenCalledWith(SESSION, 'set-1');
+    });
+
+    it('apagar uma série do "Concluir todas" deixa as outras no aviso, e o "Desfazer" apaga só elas', async () => {
+        const user = userEvent.setup();
+        const sessions = api();
+        await renderScreen(sessions);
+
+        await user.press(await screen.findByRole('button', { name: 'Concluir todas como prescrito' }));
+        expect(await screen.findByText('3 séries registradas')).toBeOnTheScreen();
+        await openSet(user, 'Agachamento livre, série 2');
+        await user.press(screen.getByRole('button', { name: 'Apagar Agachamento livre, série 2' }));
+        expect(await screen.findByText('2 séries registradas')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+        await waitFor(() => expect(screen.queryByTestId('undo-bar')).toBeNull());
+        expect((sessions.remove as jest.Mock).mock.calls.map((call: [string, string]) => call[1])).toEqual([
+            'set-2',
+            'set-3',
+            'set-1',
+        ]);
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getByRole('header', { name: 'Série 1 de 3' })).toBeOnTheScreen();
+    });
+
+    it('corrigir uma série do aviso a tira dele: o "Desfazer" não apaga a correção', async () => {
+        const user = userEvent.setup();
+        const sessions = api();
+        await renderScreen(sessions);
+
+        await user.press(await screen.findByRole('button', { name: 'Concluir todas como prescrito' }));
+        expect(await screen.findByText('3 séries registradas')).toBeOnTheScreen();
+        await openSet(user, 'Agachamento livre, série 2');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre, série 2');
+        await user.clear(load);
+        await user.type(load, '45');
+        await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 2' }));
+        expect(await screen.findByText('2 séries registradas')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+        await waitFor(() => expect(screen.queryByTestId('undo-bar')).toBeNull());
+        expect((sessions.remove as jest.Mock).mock.calls.map((call: [string, string]) => call[1])).toEqual([
+            'set-3',
+            'set-1',
+        ]);
+        // A série corrigida continua feita, com o valor da correção.
+        expect(
+            screen.getByRole('button', {
+                name: 'Ajustar Agachamento livre, série 2: 45 kg, 10 repetições, registrada',
+            }),
+        ).toBeOnTheScreen();
+    });
+
+    it('corrigir a única série do aviso tira o aviso', async () => {
+        const user = userEvent.setup();
+        await renderScreen(api());
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        expect(await screen.findByText('Série 1 registrada')).toBeOnTheScreen();
+        await openSet(user, 'Agachamento livre, série 1');
+        await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 1' }));
+
+        await waitFor(() => expect(screen.queryByTestId('undo-bar')).toBeNull());
+    });
+
+    it('a correção com carga inválida não grava e deixa o aviso como estava', async () => {
+        const user = userEvent.setup();
+        const sessions = api();
+        await renderScreen(sessions);
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        expect(await screen.findByText('Série 1 registrada')).toBeOnTheScreen();
+        await openSet(user, 'Agachamento livre, série 1');
+        const load = screen.getByLabelText('Carga (kg) de Agachamento livre, série 1');
+        await user.clear(load);
+        await user.type(load, 'abc');
+        await user.press(screen.getByRole('button', { name: 'Corrigir Agachamento livre, série 1' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Informe a carga (em kg) e as repetições da série.',
+        );
+        expect(sessions.record).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('Série 1 registrada')).toBeOnTheScreen();
+    });
+
+    it('o 404 no "Desfazer" quer dizer que a série já não existe: conta como desfeita, sem erro', async () => {
+        const user = userEvent.setup();
+        const remove = jest.fn(async () => {
+            throw new ApiProblemError(404, 'Série não encontrada.', {});
+        });
+        await renderScreen(api({ remove }));
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        await user.press(await screen.findByRole('button', { name: 'Desfazer' }));
+
+        await waitFor(() => expect(screen.queryByTestId('undo-bar')).toBeNull());
+        expect(remove).toHaveBeenCalledWith(SESSION, 'set-1');
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.queryByTestId('set-done-1', { includeHiddenElements: true })).toBeNull();
+        expect(screen.getByRole('header', { name: 'Série 1 de 3' })).toBeOnTheScreen();
+    });
+
+    it('outra recusa no "Desfazer" (409, prazo acabou) avisa e a série continua registrada', async () => {
+        const user = userEvent.setup();
+        const remove = jest.fn(async () => {
+            throw new ApiProblemError(409, 'O prazo de correção acabou.', {});
+        });
+        await renderScreen(api({ remove }));
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        await user.press(await screen.findByRole('button', { name: 'Desfazer' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('O prazo de correção acabou.');
+        expect(screen.getByTestId('set-done-1', { includeHiddenElements: true })).toBeOnTheScreen();
+        expect(screen.getByText('Série 1 registrada')).toBeOnTheScreen();
+    });
+});
+
+// Revisão do PR #649 (LOW de precisão), entregue na DEV-0342.
+describe('registro que para no meio e exercício sem próximo (DEV-0342)', () => {
+    it('carga ou repetições inválidas param o "Feito" e o "Concluir todas": nada grava, sem descanso nem "Desfazer"', async () => {
+        const user = userEvent.setup();
+        const sessions = api({}, view({}, { restSeconds: 60 }));
+        await renderScreen(sessions);
+
+        const load = await screen.findByLabelText('Carga (kg) de Agachamento livre, série 1');
+        await user.clear(load);
+        await user.type(load, 'abc');
+        await user.press(screen.getByRole('button', { name: 'Feito' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Informe a carga (em kg) e as repetições da série.',
+        );
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+        expect(screen.queryByTestId('undo-bar')).toBeNull();
+
+        await user.clear(screen.getByLabelText('Carga (kg) de Agachamento livre, série 1'));
+        await user.type(screen.getByLabelText('Carga (kg) de Agachamento livre, série 1'), '40');
+        await user.clear(screen.getByLabelText('Repetições de Agachamento livre, série 1'));
+        await user.press(screen.getByRole('button', { name: 'Concluir todas como prescrito' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Informe a carga (em kg) e as repetições da série.',
+        );
+
+        // A primeira série inválida para o lote: as seguintes, válidas, não gravam.
+        expect(sessions.record).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('rest-bar')).toBeNull();
+        expect(screen.queryByTestId('undo-bar')).toBeNull();
+    });
+
+    it('completar o último exercício com série por fazer deixa a tela nele, com o fim do treino', async () => {
+        const user = userEvent.setup();
+        await renderScreen(api());
+
+        await user.press(await screen.findByRole('button', { name: 'Concluir todas como prescrito' }));
+
+        expect(await screen.findByText('3 séries registradas')).toBeOnTheScreen();
+        expect(screen.getByText('Exercício 1 de 1')).toBeOnTheScreen();
+        expect(screen.getByTestId('set-done-3', { includeHiddenElements: true })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Finalizar treino' })).toHaveStyle({
+            backgroundColor: colors.accent,
         });
     });
 });
