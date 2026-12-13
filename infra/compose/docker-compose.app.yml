@@ -15,6 +15,9 @@ x-service: &service
   depends_on: &service-depends-on
     postgres:
       condition: service_healthy
+    # O banco do serviço existe mesmo num volume antigo (docker-compose.dev.yml, DEV-0338).
+    postgres-databases:
+      condition: service_completed_successfully
     rabbitmq:
       condition: service_healthy
     keycloak:
@@ -114,6 +117,16 @@ services:
       # Bucket das mídias de exercício (DEV-0206): a importação do exercises-dataset grava os GIFs nele. O catálogo
       # vem do conjunto (DEV-0207, ADR-018), importado com o roteiro do infra/README.md; o wger fica desligado.
       S3_ENDPOINT: http://seaweedfs:8333
+      # Importação local do conjunto, com os GIFs (DEV-0338): desligada por padrão, ligada pelo compose/.env. Os GIFs
+      # ficam só neste SeaweedFS local, para validar o produto; produção e beta seguem sem a mídia até a licença
+      # (DEV-0205, ADR-018).
+      FITHUB_EXERCISES_DATASET_ENABLED: ${FITHUB_EXERCISES_DATASET_ENABLED:-false}
+      FITHUB_EXERCISES_DATASET_DIR: /dataset
+      FITHUB_EXERCISES_MEDIA_ENABLED: ${FITHUB_EXERCISES_MEDIA_ENABLED:-false}
+    volumes:
+      # O clone do conjunto, fora do repositório (FITHUB_EXERCISES_DATASET_PATH, caminho absoluto). Sem ele, um volume
+      # vazio, só para a montagem existir.
+      - ${FITHUB_EXERCISES_DATASET_PATH:-exercises-dataset-empty}:/dataset:ro
 
   nutrition-service:
     <<: *service
@@ -193,6 +206,12 @@ services:
       FITHUB_DEV_SMTP_PASSWORD: ${FITHUB_DEV_SMTP_PASSWORD:-}
     volumes:
       - ../dev-seed:/seed:ro
+      # Os endereços fixos dos clients (fithub://auth, localhost) vêm do realm versionado (DEV-0338).
+      - ../keycloak/realm-fithub.json:/keycloak/realm-fithub.json:ro
     depends_on:
       edge:
         condition: service_healthy
+
+volumes:
+  # Montado no lugar do clone do exercises-dataset quando ele não está no compose/.env (training-service).
+  exercises-dataset-empty:

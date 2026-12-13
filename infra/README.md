@@ -48,6 +48,21 @@ então o token sai com um emissor só, que os serviços aceitam.
 3. No iPhone, instale o **Expo Go** (App Store) e deixe-o na mesma rede Wi-Fi do PC.
 4. Para o checkout da assinatura (opcional), ponha em `compose/.env` a chave do **sandbox** do Asaas,
    **entre aspas simples**: ela começa com `$`, e sem as aspas o compose a lê como variável e a entrega vazia.
+5. **Fixe o IP do PC no roteador** (recomendado): o roteador entrega os IPs por DHCP e pode trocar o do PC, e aí o
+   `FITHUB_HOST`, a opção do Chrome (abaixo) e o endereço no celular ficam velhos. No painel do roteador (em geral
+   `http://192.168.0.1` ou o endereço do "Gateway padrão" do `ipconfig`), procure **DHCP → Reserva de endereço** (ou
+   "IP fixo", "Static lease", "Address reservation"), escolha o PC pelo nome ou pelo endereço físico (no PowerShell,
+   `ipconfig /all`, linha "Endereço Físico" do adaptador em uso) e reserve o IP atual. O nome do menu muda de um
+   roteador para outro.
+6. **Chrome no PC:** o login da web pelo IP (`http://<FITHUB_HOST>:8000`) só funciona com a opção abaixo. O login do
+   Keycloak usa a Web Crypto do navegador, que só existe em contexto seguro (HTTPS ou `localhost`), e o endereço pelo IP,
+   sem HTTPS, não é; sem a opção, a web mostra "Não foi possível entrar". Abra `chrome://flags/#unsafely-treat-insecure-origin-as-secure`,
+   ponha o endereço atual (`http://<FITHUB_HOST>:8000`), escolha **Enabled** e clique em **Relaunch**. Outra saída é um
+   atalho do Chrome com
+   `--unsafely-treat-insecure-origin-as-secure=http://<FITHUB_HOST>:8000 --user-data-dir=<pasta só para isso>`.
+   **Quando o IP muda, refaça a opção com o endereço novo:** ela vale só para o endereço escrito nela.
+7. **Safari do iPhone:** ele não tem essa opção, então a web local pelo IP **não faz login** no iPhone. O app no Expo
+   Go faz, porque o login dele não depende do navegador: teste o lado do cliente pelo app e a web pelo PC.
 
 **Subir e parar (na raiz):**
 
@@ -66,8 +81,17 @@ docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-c
 de teste, com a senha de `FITHUB_SEED_PASSWORD`: `personal@fithub.test`, `nutri@fithub.test` e `cliente@fithub.test`.
 A personal e a nutricionista já estão cadastradas, o cliente está vinculado aos dois, e há uma ficha de treino e um
 plano alimentar publicados. O seed também faz o realm local aceitar o retorno do Expo Go (`exp://`); o realm
-versionado, que vai para produção, continua só com `fithub://auth`. Para rodar o seed de novo:
+versionado, que vai para produção, continua só com `fithub://auth`. A cada rodada, o seed reescreve os endereços da
+web no realm local a partir do `FITHUB_HOST` (endereço raiz, retorno do login, retorno depois de sair e origem): o IP
+antigo sai, e ficam o atual, o `exp://` do Expo Go e os endereços do realm versionado (`fithub://auth` e
+`http://localhost:5173`). **Quando o IP do PC mudar,** troque o `FITHUB_HOST` e suba de novo com `up -d --wait`: os
+serviços e a borda pegam o endereço novo, e o seed corrige o Keycloak. Para rodar o seed de novo:
 `docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml run --rm seed`.
+
+**Bancos num volume antigo:** o `postgres-databases` roda o `compose/postgres/init-databases.sh` a cada subida, como em
+produção, e cria o banco e o usuário que faltam (um serviço novo, como o health-service). O Keycloak e os serviços
+esperam por ele. Ele fica no `docker-compose.dev.yml`, então vale também para quem sobe só a infraestrutura e roda os
+serviços pela IDE.
 
 **App no iPhone:** na raiz, `pnpm --filter mobile start` e leia o QR code com a câmera do iPhone, que abre o Expo Go.
 O login volta pelo `exp://` do Expo Go. O link de convite (`fithub://convite/...`) não abre no Expo Go: no app, use o
@@ -169,8 +193,8 @@ POSTGRES_PORT=55432 docker compose -f infra/compose/docker-compose.dev.yml up -d
 
 ### Resetar os dados
 
-Os bancos e usuários são criados só na primeira subida, com o volume vazio
-(`compose/postgres/init-databases.sh`). Para recomeçar do zero, apague os volumes:
+Os bancos e usuários são criados na primeira subida, com o volume vazio, e o que faltar é criado a cada subida pelo
+`postgres-databases` (`compose/postgres/init-databases.sh`), sem apagar nada. Para recomeçar do zero, apague os volumes:
 
 ```sh
 docker compose -f infra/compose/docker-compose.dev.yml down -v
@@ -228,9 +252,8 @@ points → FitHub e-mail**, use **Test**.
    crie `TRAINING_S3_ACCESS_KEY` e `TRAINING_S3_SECRET_KEY` no `.env`:** sem elas, o compose não sobe.
    **Antes do primeiro deploy com a DEV-0315, crie `HEALTH_DB_PASSWORD` e `HEALTH_RABBITMQ_PASSWORD` no `.env`.** O
    banco `health` nasce pelo `postgres-databases`, que roda o `postgres/init-databases.sh` a cada deploy: o script é
-   idempotente, cria só o banco e o usuário que faltam e reaplica as senhas do `.env`. No ambiente local, com o volume
-   do Postgres já criado, rode `docker compose -f infra/compose/docker-compose.dev.yml exec -e FITHUB_DATABASES=health
-   postgres sh /docker-entrypoint-initdb.d/init-databases.sh` (ou apague o volume).
+   idempotente, cria só o banco e o usuário que faltam e reaplica as senhas do `.env`. O compose local tem o mesmo job
+   (DEV-0338).
 4. **Asaas (DEV-0100, [ADR-015](../docs/00-oficial/adr/ADR-015-pagamento-asaas.md)):**
    - crie a conta de produção (pede CNPJ, MEI serve, e conta bancária) e gere a chave da API;
    - em **Integrações > Webhooks**, cadastre `https://<domínio>/api/account/webhooks/asaas`, com a fila sequencial
@@ -352,13 +375,41 @@ texto. Ligar a mídia (`FITHUB_EXERCISES_MEDIA_ENABLED: "true"`) é decisão do 
    rm ~/exercises-import.yml
    ```
 
-**No ambiente local**, o mesmo override serve, com o caminho do clone no PC (por exemplo
-`C:/Users/<você>/exercises-dataset:/dataset:ro`) e a mídia ligada, porque o GIF fica só no SeaweedFS local:
+#### No ambiente local, com os GIFs (DEV-0338)
 
-```sh
-docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml \
-  -f <caminho>/exercises-import.yml up -d --wait training-service
-```
+**Só no ambiente local**, por decisão do Tito em 12/12/2026: os GIFs da Gym visual entram no SeaweedFS do PC, para
+validar o produto com a mídia. Eles ainda não têm a licença por escrito (DEV-0205), então **produção e beta continuam
+sem a mídia** (ADR-018, item 4), e nada disso vai para o Git: o clone fica fora do repositório, que é público, e os
+GIFs ficam só no volume local. O `docker-compose.app.yml` já repassa as variáveis ao training-service, desligadas por
+padrão; não precisa de override.
+
+1. Clone o conjunto **fora do repositório**, no commit citado no `NOTICE` da tradução
+   (`services/training-service/src/main/resources/catalog/NOTICE`):
+
+   ```sh
+   git clone https://github.com/hasaneyldrm/exercises-dataset.git C:/Users/<você>/exercises-dataset
+   git -C C:/Users/<você>/exercises-dataset checkout 7455efae41b330c265e7cd4b78dfa848e7ce5ebd
+   ```
+
+2. No `compose/.env`, com o caminho absoluto do clone (barras normais):
+
+   ```sh
+   FITHUB_EXERCISES_DATASET_PATH=C:/Users/<você>/exercises-dataset
+   FITHUB_EXERCISES_DATASET_ENABLED=true
+   FITHUB_EXERCISES_MEDIA_ENABLED=true
+   ```
+
+3. Recrie o training-service (na raiz). A importação roda na subida, numa thread à parte, e leva alguns minutos com os
+   GIFs; o log mostra as contagens:
+
+   ```sh
+   docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml up -d --wait training-service
+   docker compose -f infra/compose/docker-compose.dev.yml -f infra/compose/docker-compose.app.yml logs training-service | grep exercises-dataset
+   ```
+
+Repetir não duplica nada e não sobe o GIF de novo. Depois da primeira importação, pode voltar
+`FITHUB_EXERCISES_DATASET_ENABLED` a `false` (ou apagar as linhas) para o serviço subir sem reler o conjunto: os
+exercícios e os GIFs ficam no banco e no SeaweedFS locais.
 
 ### Testes
 

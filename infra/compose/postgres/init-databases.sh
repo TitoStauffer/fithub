@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cria um usuário e um banco por nome em FITHUB_DATABASES (DEV-0012). Roda na primeira subida, com o volume vazio
-# (docker-entrypoint-initdb.d), e, em produção, também a cada deploy, pelo postgres-databases (DEV-0315): um serviço
-# novo ganha o banco num volume que já tem dados. Idempotente: o que já existe fica, e só a senha é reaplicada.
+# (docker-entrypoint-initdb.d), e também a cada subida, pelo postgres-databases de produção (DEV-0315) e do ambiente
+# local (DEV-0338): um serviço novo ganha o banco num volume que já tem dados. Idempotente: o que já existe fica, e só a senha é reaplicada.
 # A senha de cada usuário vem de <NOME>_DB_PASSWORD (por exemplo CLIENT_DB_PASSWORD), exigida em
 # produção (DEV-0110): cada serviço recebe só a sua. Sem ela, vale FITHUB_DB_PASSWORD, a senha única
 # do compose de desenvolvimento.

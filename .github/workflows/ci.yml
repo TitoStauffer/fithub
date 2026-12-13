@@ -358,6 +358,12 @@ jobs:
         if: env.RUN_AREA == 'true'
         run: node --test infra/keycloak/realm.test.mjs
 
+      # Endereços que o seed local grava nos clients (DEV-0338): o IP atual da borda, sem o antigo, com o exp:// e os
+      # endereços do realm versionado.
+      - name: Check local seed client addresses
+        if: env.RUN_AREA == 'true'
+        run: node --test infra/dev-seed/clients.test.mjs
+
       # Infraestrutura local (DEV-0012): o compose sobe e todos os serviços ficam saudáveis.
       - name: Validate local infrastructure compose
         if: env.RUN_AREA == 'true'
