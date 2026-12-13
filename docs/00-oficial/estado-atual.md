@@ -183,8 +183,15 @@
   o histórico, que entra no `/me/export` do serviço e sai na exclusão. Desde a DEV-0318, o app grava os totais
   diários em `PUT /me/health/days` (lote de até 31 dias, uma linha por cliente, dia e métrica, a métrica presente
   substitui a guardada e a ausente fica), com as faixas do ADR-019 conferidas antes de gravar; os totais entram no
-  `/me/export`, saem na exclusão e são apagados 13 meses depois do dia por uma tarefa diária. O lado do app e os
-  painéis vêm nas DEV-0319 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
+  `/me/export`, saem na exclusão e são apagados 13 meses depois do dia por uma tarefa diária. Desde a DEV-0319, o
+  resumo por período sai em `GET /me/health/summary?period=week|month|12w` (cliente) e em
+  `GET /clients/{clientId}/health/summary` (personal e nutricionista): totais por dia (semana e mês) ou por bloco de
+  7 dias corridos terminando hoje (12 semanas), médias por dia só dos dias com dado e o último envio, com a agregação
+  do ADR-019, item 8. No grátis, só a semana (403 "Limite do plano grátis", também para o profissional que lê um
+  cliente do grátis). O profissional precisa do vínculo ativo (404 sem ele) e do aceite ligado (403); a nutricionista
+  recebe só passos, calorias ativas e sono. Cada leitura do profissional vai para a auditoria `professional_access_log`
+  (sem o valor, com o período), que entra no `/me/export`, fica 6 meses e sobrevive à exclusão até o prazo
+  (ADR-012, item 6). Os avisos e as telas vêm nas DEV-0320 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
   usuário que faltam num volume que já tem dados.
 - Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
   profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus

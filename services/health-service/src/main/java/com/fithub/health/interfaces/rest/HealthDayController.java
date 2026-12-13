@@ -57,7 +57,11 @@ class HealthDayController {
             description = "A frequência cardíaca do dia, em bpm, de 20 a 250. Ao menos um valor; mínima ≤ média ≤"
                     + " máxima.")
     @JsonInclude(JsonInclude.Include.NON_NULL) // valor ausente da FC não vira nulo
-    record HeartRatePayload(Integer average, Integer minimum, Integer maximum, Integer resting) {}
+    record HeartRatePayload(
+            @Schema(minimum = "20", maximum = "250") Integer average,
+            @Schema(minimum = "20", maximum = "250") Integer minimum,
+            @Schema(minimum = "20", maximum = "250") Integer maximum,
+            @Schema(minimum = "20", maximum = "250") Integer resting) {}
 
     @Schema(name = "HealthActivity", description = "Um tipo de atividade no dia, sem repetir o tipo.")
     record ActivityPayload(

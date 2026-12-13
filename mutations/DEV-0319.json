@@ -1,0 +1,1245 @@
+{
+    "issue": "DEV-0319",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A semana passa a ter 8 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "WEEK(\"week\", 7, 1),",
+            "replace": "WEEK(\"week\", 8, 1),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O mês passa a ter 31 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "MONTH(\"month\", 30, 1),",
+            "replace": "MONTH(\"month\", 31, 1),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "As 12 semanas passam a ter 13 semanas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "TWELVE_WEEKS(\"12w\", 84, 7);",
+            "replace": "TWELVE_WEEKS(\"12w\", 91, 7);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "As 12 semanas passam a ter um total por dia",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "TWELVE_WEEKS(\"12w\", 84, 7);",
+            "replace": "TWELVE_WEEKS(\"12w\", 84, 1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A janela deixa de contar hoje como o último dia",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "return today.minusDays(days - 1L);",
+            "replace": "return today.minusDays(days);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O mês passa a valer no grátis",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": "return this == WEEK;",
+            "replace": "return this != TWELVE_WEEKS;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O período aceita o valor fora do contrato (maiúsculas)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/SummaryPeriod.java",
+            "find": ".filter(period -> period.contractValue.equals(value))",
+            "replace": ".filter(period -> period.contractValue.equalsIgnoreCase(value))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O último bloco (hoje) sai do resumo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "for (LocalDate start = from; !start.isAfter(today); start = start.plusDays(period.bucketDays())) {",
+            "replace": "for (LocalDate start = from; start.isBefore(today); start = start.plusDays(period.bucketDays())) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O bloco ganha um dia a mais",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "LocalDate last = start.plusDays(period.bucketDays() - 1L);",
+            "replace": "LocalDate last = start.plusDays(period.bucketDays());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O dia antes da janela entra no primeiro bloco",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".filter(day -> !day.date().isBefore(first) && !day.date().isAfter(last))",
+            "replace": ".filter(day -> !day.date().isAfter(last))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O dia depois do bloco (amanhã) entra nele",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".filter(day -> !day.date().isBefore(first) && !day.date().isAfter(last))",
+            "replace": ".filter(day -> !day.date().isBefore(first))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A nutricionista recebe a distância do bloco",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null, // distância: fora do que a nutricionista vê",
+            "replace": "bucket.distanceMeters(), // distância: fora do que a nutricionista vê",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A nutricionista recebe a frequência cardíaca do bloco",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null, // frequência cardíaca do bloco: fora",
+            "replace": "bucket.heartRate(), // frequência cardíaca do bloco: fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A nutricionista recebe as atividades do bloco",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null)) // atividades do bloco: fora",
+            "replace": "bucket.activities())) // atividades do bloco: fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A nutricionista recebe a distância média",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null, // distância média: fora",
+            "replace": "averages.distanceMeters(), // distância média: fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A nutricionista recebe a frequência cardíaca média",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null, // frequência cardíaca média: fora",
+            "replace": "averages.heartRate(), // frequência cardíaca média: fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A nutricionista recebe as atividades médias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "null); // atividades médias: fora",
+            "replace": "averages.activities()); // atividades médias: fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A soma do bloco fica só com o último dia",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "return saturated(values.stream().mapToLong(Integer::longValue).sum());",
+            "replace": "return values.getLast();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A média conta um dia sem dado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "return divide(values.stream().mapToLong(Integer::longValue).sum(), values.size());",
+            "replace": "return divide(values.stream().mapToLong(Integer::longValue).sum(), values.size() + 1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A mínima da FC vira a maior",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".min(Integer::compare)",
+            "replace": ".max(Integer::compare)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A máxima da FC vira a menor",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".max(Integer::compare)",
+            "replace": ".min(Integer::compare)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Os minutos da atividade deixam de somar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "sums[0] += activity.minutes();",
+            "replace": "sums[0] = activity.minutes();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "As sessões da atividade deixam de somar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": "sums[1] += activity.sessions();",
+            "replace": "sums[1] = activity.sessions();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A média da atividade ignora o dia sincronizado sem atividade",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".map(total -> new ActivityAverage(total.type(), divide(total.minutes(), lists.size())))",
+            "replace": ".map(total -> new ActivityAverage(total.type(), divide(total.minutes(), 2)))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O vínculo deixa de valer no último dia",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "boolean linked = linkedUntil != null && !today.isAfter(linkedUntil);",
+            "replace": "boolean linked = linkedUntil != null && today.isBefore(linkedUntil);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O Plus vale no instante em que termina",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "boolean plus = plusUntil != null && now.isBefore(plusUntil);",
+            "replace": "boolean plus = plusUntil != null && !now.isAfter(plusUntil);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Só o Plus assinado conta",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "return linked || plus;",
+            "replace": "return plus;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "Só o vínculo conta",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "return linked || plus;",
+            "replace": "return linked;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A semana passa a ser bloqueada no grátis",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "if (period.freePlan()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O plano vem de outro cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "ClientEntitlement entitlement = entitlements.find(clientId).orElse(ClientEntitlement.FREE);",
+            "replace": "ClientEntitlement entitlement = entitlements.find(UUID.randomUUID()).orElse(ClientEntitlement.FREE);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O cliente do grátis lê o mês e as 12 semanas",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "throw FreePlanLimitException.summaryPeriod();",
+            "replace": "clientId.hashCode();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O profissional lê o mês e as 12 semanas do cliente do grátis",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "throw FreePlanLimitException.clientSummaryPeriod();",
+            "replace": "clientId.hashCode();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O aceite desligado libera a leitura",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "if (!link.granted()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A nutricionista recebe tudo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return link.professionalType() == ProfessionalType.PERSONAL_TRAINER ? summary : summary.forNutritionist();",
+            "replace": "return true ? summary : summary.forNutritionist();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O personal recebe o corte da nutricionista",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return link.professionalType() == ProfessionalType.PERSONAL_TRAINER ? summary : summary.forNutritionist();",
+            "replace": "return summary.forNutritionist();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O vínculo de outro profissional libera a leitura",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "\" and l.professional_id = :reader limit 1\"",
+            "replace": "\" and cast(:reader as uuid) is not null limit 1\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O vínculo encerrado libera a leitura",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "and l.status = 'ACTIVE'",
+            "replace": "and l.status in ('ACTIVE', 'ENDED')",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "O vínculo vencido libera a leitura",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "and (l.follow_up_until is null or l.follow_up_until >= (now() at time zone 'America/Sao_Paulo')::date)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O vínculo com outro cliente libera a leitura",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthConsents.java",
+            "find": "  where l.client_id = :clientId",
+            "replace": "  where cast(:clientId as uuid) is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O papel de cliente lê o resumo de outro cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@PreAuthorize(\"hasAnyRole('PERSONAL', 'NUTRITIONIST')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('PERSONAL', 'NUTRITIONIST', 'CLIENT')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "O papel de personal lê o próprio resumo como cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('CLIENT', 'PERSONAL')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O resumo traz os dias de outro cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "where client_id = :owner and day between :from and :to",
+            "replace": "where cast(:owner as uuid) is not null and day between :from and :to",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "A última sincronização é a de outro cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcHealthDays.java",
+            "find": "select synced_at from health_day_metric where client_id = :synced",
+            "replace": "select synced_at from health_day_metric where cast(:synced as uuid) is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O dia sem dado traz a métrica nula",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // métrica sem dado no bloco fica fora",
+            "replace": "// métrica sem dado no bloco fica fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "A média sem dado traz a métrica nula",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // métrica sem dado no período fica fora",
+            "replace": "// métrica sem dado no período fica fora",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O resumo sem sincronização traz lastSyncedAt nulo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // sem sincronização, sem lastSyncedAt",
+            "replace": "// sem sincronização, sem lastSyncedAt",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A leitura do profissional não é auditada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "recordRead(professionalId, clientId, chosen);",
+            "replace": "clientId.hashCode();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "A auditoria grava outro período",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "professionalId, clientId, ProfessionalAccessAudit.Resource.HEALTH_SUMMARY, period, clock.instant());",
+            "replace": "professionalId, clientId, ProfessionalAccessAudit.Resource.HEALTH_SUMMARY, SummaryPeriod.MONTH, clock.instant());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "A leitura do próprio cliente é auditada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return summary(clientId, chosen);",
+            "replace": "recordRead(clientId, clientId, chosen); return summary(clientId, chosen);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "A exportação sai sem a auditoria",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ExportHealthData.java",
+            "find": "audit.logOf(clientId));",
+            "replace": "List.of());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "A exportação traz a auditoria de outros clientes",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcProfessionalAccessAudit.java",
+            "find": "where client_id = :clientId order by accessed_at desc, id desc",
+            "replace": "where cast(:clientId as uuid) is not null order by accessed_at desc, id desc",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "A exclusão da conta apaga a auditoria antes do prazo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/infrastructure/persistence/JdbcClientErasure.java",
+            "find": "\"client_link\", \"client_entitlement\", \"health_consent\", \"health_consent_history\", \"health_day_metric\");",
+            "replace": "\"client_link\", \"client_entitlement\", \"health_consent\", \"health_consent_history\", \"health_day_metric\", \"professional_access_log\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "A auditoria fica 7 meses",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/AccessLogRetention.java",
+            "find": "static final int RETENTION_MONTHS = 6;",
+            "replace": "static final int RETENTION_MONTHS = 7;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "A auditoria fica 5 meses",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/AccessLogRetention.java",
+            "find": "static final int RETENTION_MONTHS = 6;",
+            "replace": "static final int RETENTION_MONTHS = 5;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "O id da auditoria aceita repetição",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "    id uuid primary key,",
+            "replace": "    id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "A auditoria aceita o profissional vazio",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "professional_id uuid not null,",
+            "replace": "professional_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "A auditoria aceita o cliente vazio",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "    client_id uuid not null,",
+            "replace": "    client_id uuid,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "A auditoria aceita o recurso vazio",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "resource varchar(32) not null,",
+            "replace": "resource varchar(32),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "A auditoria aceita o período vazio",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "period varchar(16) not null,",
+            "replace": "period varchar(16),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "A auditoria aceita a data vazia",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "accessed_at timestamptz not null,",
+            "replace": "accessed_at timestamptz,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "A auditoria aceita outro recurso",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "check (resource in ('HEALTH_SUMMARY'))",
+            "replace": "check (resource is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "A auditoria aceita outro período",
+            "area": "java",
+            "file": "services/health-service/src/main/resources/db/migration/V8__auditoria_de_leitura.sql",
+            "find": "check (period in ('WEEK', 'MONTH', 'TWELVE_WEEKS'))",
+            "replace": "check (period is not null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

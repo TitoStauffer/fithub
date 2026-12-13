@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,16 @@ class HealthDayPurgeSchedulerTest {
 
         @Override
         public List<HealthDay> allOf(UUID clientId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<HealthDay> between(UUID clientId, LocalDate from, LocalDate to) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<Instant> lastSyncedAt(UUID clientId) {
             throw new UnsupportedOperationException();
         }
 

@@ -25,7 +25,7 @@ O serviço consome do client-service, na fila `health.client-events` (DLQ `healt
   que voltou e é projetado.
 - **Exclusão:** o `JdbcClientErasure` apaga cada tabela da lista `CLIENT_TABLES`. Tabela nova com dado do titular
   (os aceites e o histórico deles, da DEV-0317; os totais da DEV-0318) entra nessa lista; o `AccountDeletionConsumerTest` falha se uma
-  tabela com `client_id` ficar de fora.
+  tabela com `client_id` ficar de fora (menos a auditoria das leituras, da DEV-0319, que fica até o prazo de 6 meses).
 - **Backup:** depois de uma restauração (marcador `restore_pending` da `infra/backup/restore.sh`), o expurgo periódico,
   que também roda na subida, reaplica a exclusão de quem está na lista (ADR-012, item 4).
 
@@ -40,7 +40,7 @@ o [termo dos dados de saúde](../../docs/00-oficial/legal/termo-dados-de-saude.m
 |---|---|---|
 | `GET /me/health/consents` | cliente | o termo vigente e cada vínculo ativo (`ACTIVE`, dentro da data do acompanhamento) com o aceite: `linkId`, `professionalId`, tipo, ligado, versão e quando mudou |
 | `PUT /me/health/consents/{professionalId}` | cliente | liga (`granted: true` com a `termsVersion` vigente) ou desliga; 404 sem vínculo ativo deste cliente, 409 com outra versão |
-| `GET /me/export` | cliente | os aceites de todos os vínculos, o histórico das mudanças e os totais diários guardados |
+| `GET /me/export` | cliente | os aceites de todos os vínculos, o histórico das mudanças, os totais diários guardados e as leituras pelos profissionais (`accessLog`, DEV-0319) |
 
 - **Chave:** o aceite pertence ao vínculo (`health_consent.link_id`). Vínculo novo, mesmo com o mesmo profissional,
   não tem linha e começa desligado; a renovação é o mesmo vínculo e mantém o aceite. Entre os vínculos ativos, cada
@@ -84,8 +84,42 @@ cliente, conta do token, sem aceite; ADR-019, itens 3, 4 e 9). Resposta 204; 400
   fica. O log traz só a quantidade.
 - **Exportação e exclusão:** os totais entram em `days` no `/me/export` e a tabela está em `CLIENT_TABLES`.
 
+## Resumo por período (DEV-0319)
+
+| Método e caminho | Quem | O que faz |
+|---|---|---|
+| `GET /me/health/summary?period=week\|month\|12w` | cliente | os totais, as médias e o último envio do próprio cliente |
+| `GET /clients/{clientId}/health/summary?period=...` | personal ou nutricionista | o mesmo resumo do cliente vinculado, com o aceite ligado |
+
+- **Janelas:** terminam hoje no calendário de São Paulo (o mesmo "hoje" da sincronização). `week`: os últimos 7 dias,
+  um total por dia; `month`: os últimos 30 dias, um total por dia; `12w`: 12 blocos de 7 dias corridos, o último
+  terminando hoje (não a semana ISO). `grouping` diz `DAY` ou `WEEK`. Período fora desses três, 400 com `period` em
+  `errors[]`.
+- **Agregação** (`HealthSummary`, calculada na leitura, nunca gravada):
+
+  | Métrica | No bloco (dia ou 7 dias) | Na média do período (por dia) |
+  |---|---|---|
+  | Passos, distância, calorias ativas | soma | média dos dias com a métrica |
+  | Sono (total e estágios) | média por dia com sono | média por dia com sono; cada estágio só dos dias em que veio |
+  | Frequência cardíaca | média das médias e das de repouso; menor mínima; maior máxima | o mesmo, no período |
+  | Atividades | soma dos minutos e das sessões por tipo | minutos de cada tipo por dia com atividades sincronizadas |
+
+  Médias arredondadas para o inteiro mais próximo. Dia ou período sem a métrica não traz a chave (nunca zero nem
+  `null`); `lastSyncedAt` some se o cliente nunca sincronizou.
+- **Grátis:** só a `week`. `month` e `12w` respondem 403, título "Limite do plano grátis", com a explicação no
+  `detail`, como o E17 nos outros serviços; vale também para o profissional que lê um cliente do grátis. O plano vem
+  da projeção do direito (`client_entitlement`): Plus até o último dia do vínculo ou antes do fim do Plus.
+- **Profissional**, nesta ordem: sem vínculo ativo dentro da data, 404 (igual para o cliente que não existe); com o
+  vínculo e o aceite desligado, 403 "Dados de saúde não liberados"; depois o limite do grátis. O tipo vem do vínculo
+  na projeção: o personal recebe tudo; a nutricionista, só passos, calorias ativas e sono (sem distância, frequência
+  cardíaca e atividades, nos totais e nas médias).
+- **Auditoria:** cada leitura do profissional que devolve o resumo grava em `professional_access_log` (V8) quem leu,
+  de quem, o recurso, o período e quando, nunca o valor; a do cliente e a negada não entram. Vai para o `/me/export`
+  (`accessLog`), sai depois de 6 meses (`AccessLogPurgeScheduler`, `fithub.access-log.purge-interval`, padrão 6 h) e
+  fica depois da exclusão da conta até o prazo (ADR-012, item 6), por isso não está em `CLIENT_TABLES`.
+
 ## Próximas entregas
 
-- **DEV-0319 em diante:** a leitura do profissional com o aceite ligado, os painéis e os avisos.
+- **DEV-0320 em diante:** os avisos e os painéis do app e da web.
 
 Como nos outros serviços, toda leitura de profissional confere o vínculo ativo, e o dado de saúde nunca vai para log.

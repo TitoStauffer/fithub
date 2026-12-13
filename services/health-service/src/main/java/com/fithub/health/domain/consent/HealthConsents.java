@@ -52,6 +52,12 @@ public interface HealthConsents {
      */
     Optional<LinkConsent> lockActiveLink(UUID clientId, UUID professionalId);
 
+    /**
+     * O vínculo ativo do cliente com o profissional, dentro da data do acompanhamento, com o aceite, para a leitura do
+     * profissional (DEV-0319). Sem trava. Vazio se não há vínculo ativo entre os dois.
+     */
+    Optional<LinkConsent> activeLink(UUID clientId, UUID professionalId);
+
     /** Grava o novo estado do aceite do vínculo e a linha do histórico, na mesma transação. */
     void record(Change change);
 

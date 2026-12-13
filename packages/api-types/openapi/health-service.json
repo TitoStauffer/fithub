@@ -24,6 +24,36 @@
         "required" : [ "minutes", "sessions", "type" ],
         "type" : "object"
       },
+      "HealthActivityAverage" : {
+        "description" : "Os minutos de um tipo de atividade por dia com atividades sincronizadas.",
+        "properties" : {
+          "minutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HealthActivityTotal" : {
+        "description" : "Um tipo de atividade no dia ou no bloco: os minutos e as sessões somados.",
+        "properties" : {
+          "minutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "HealthConsent" : {
         "description" : "O aceite dos dados de saúde de um vínculo.",
         "properties" : {
@@ -176,6 +206,13 @@
       "HealthExport" : {
         "description" : "Todos os dados que o health tem do cliente.",
         "properties" : {
+          "accessLog" : {
+            "description" : "As leituras dos dados de saúde pelos profissionais, da mais nova para a mais antiga.",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExportAccess"
+            },
+            "type" : "array"
+          },
           "consentHistory" : {
             "description" : "Cada mudança dos aceites, da mais antiga para a mais nova.",
             "items" : {
@@ -204,23 +241,54 @@
         },
         "type" : "object"
       },
+      "HealthExportAccess" : {
+        "description" : "Uma leitura dos dados de saúde por um profissional, sem o conteúdo lido.",
+        "properties" : {
+          "accessedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "period" : {
+            "description" : "O período lido: WEEK, MONTH ou TWELVE_WEEKS.",
+            "enum" : [ "WEEK", "MONTH", "TWELVE_WEEKS" ],
+            "type" : "string"
+          },
+          "professionalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "resource" : {
+            "enum" : [ "HEALTH_SUMMARY" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "HealthHeartRate" : {
         "description" : "A frequência cardíaca do dia, em bpm, de 20 a 250. Ao menos um valor; mínima ≤ média ≤ máxima.",
         "properties" : {
           "average" : {
             "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 20,
             "type" : "integer"
           },
           "maximum" : {
             "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 20,
             "type" : "integer"
           },
           "minimum" : {
             "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 20,
             "type" : "integer"
           },
           "resting" : {
             "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 20,
             "type" : "integer"
           }
         },
@@ -261,6 +329,118 @@
           }
         },
         "required" : [ "totalMinutes" ],
+        "type" : "object"
+      },
+      "HealthSummary" : {
+        "description" : "Os totais e as médias de saúde do período.",
+        "properties" : {
+          "averages" : {
+            "$ref" : "#/components/schemas/HealthSummaryAverages"
+          },
+          "from" : {
+            "description" : "O primeiro dia da janela.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "grouping" : {
+            "description" : "DAY em week e month; WEEK (blocos de 7 dias) em 12w.",
+            "enum" : [ "DAY", "WEEK" ],
+            "type" : "string"
+          },
+          "lastSyncedAt" : {
+            "description" : "O último envio do app, de qualquer dia; ausente se o cliente nunca sincronizou.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "period" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "O último dia da janela: hoje, em São Paulo.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "totals" : {
+            "description" : "Um item por dia ou por bloco, do mais antigo para o mais novo, inclusive os sem dado.",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSummaryTotals"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "HealthSummaryAverages" : {
+        "description" : "As médias por dia do período, cada métrica contando só os dias em que veio. Na frequência cardíaca, a mínima e a máxima são as do período. A métrica sem dado fica fora. Para a nutricionista, só passos, calorias ativas e sono.",
+        "properties" : {
+          "activeCalories" : {
+            "description" : "Em kcal.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "activities" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthActivityAverage"
+            },
+            "type" : "array"
+          },
+          "distanceMeters" : {
+            "description" : "Em metros.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "heartRate" : {
+            "$ref" : "#/components/schemas/HealthHeartRate"
+          },
+          "sleep" : {
+            "$ref" : "#/components/schemas/HealthSleep"
+          },
+          "steps" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "HealthSummaryTotals" : {
+        "description" : "Os totais de um dia (week e month) ou de um bloco de 7 dias (12w), de from a to. Passos, distância, calorias e atividades são somados; o sono é a média por dia com sono; a frequência cardíaca traz a média das médias e das de repouso, a menor mínima e a maior máxima. A métrica sem dado fica fora. Para a nutricionista, só passos, calorias ativas e sono.",
+        "properties" : {
+          "activeCalories" : {
+            "description" : "Em kcal.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "activities" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthActivityTotal"
+            },
+            "type" : "array"
+          },
+          "distanceMeters" : {
+            "description" : "Em metros.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "heartRate" : {
+            "$ref" : "#/components/schemas/HealthHeartRate"
+          },
+          "sleep" : {
+            "$ref" : "#/components/schemas/HealthSleep"
+          },
+          "steps" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "Problem" : {
@@ -322,9 +502,87 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/clients/{clientId}/health/summary" : {
+      "get" : {
+        "description" : "Exige o vínculo ativo e o aceite dos dados de saúde ligado para este profissional. O personal recebe tudo; a nutricionista, só passos, calorias ativas e sono. Cada leitura entra na auditoria, sem o conteúdo.",
+        "operationId" : "getClientHealthSummary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "clientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "week: os últimos 7 dias, um total por dia; month: os últimos 30 dias, um total por dia; 12w: as últimas 12 semanas, em blocos de 7 dias corridos terminando hoje. Hoje é o dia de São Paulo. No grátis, só week.",
+          "in" : "query",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSummary"
+                }
+              }
+            },
+            "description" : "Os totais e as médias do período."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Período fora de week, month e 12w, com o campo em errors[]."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é de profissional; o cliente não ligou o aceite para ele (título \"Dados de saúde não liberados\"); ou o cliente está no grátis e o período não é week (título \"Limite do plano grátis\")."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Não há vínculo ativo com o cliente (a resposta não diz se ele existe)."
+          }
+        },
+        "summary" : "O resumo de saúde de um cliente vinculado, para o profissional",
+        "tags" : [ "Resumo de saúde" ]
+      }
+    },
     "/me/export" : {
       "get" : {
-        "description" : "Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças e os totais diários. O app junta com a exportação dos outros serviços.",
+        "description" : "Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças, os totais diários e as leituras pelos profissionais (accessLog), sem o conteúdo. O app junta com a exportação dos outros serviços.",
         "operationId" : "exportMyHealthData",
         "responses" : {
           "200" : {
@@ -552,6 +810,75 @@
         "summary" : "Grava os totais diários de saúde do cliente",
         "tags" : [ "Dados de saúde" ]
       }
+    },
+    "/me/health/summary" : {
+      "get" : {
+        "operationId" : "getMyHealthSummary",
+        "parameters" : [ {
+          "description" : "week: os últimos 7 dias, um total por dia; month: os últimos 30 dias, um total por dia; 12w: as últimas 12 semanas, em blocos de 7 dias corridos terminando hoje. Hoje é o dia de São Paulo. No grátis, só week.",
+          "in" : "query",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSummary"
+                }
+              }
+            },
+            "description" : "Os totais e as médias do período."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Período fora de week, month e 12w, com o campo em errors[]."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o papel de cliente, ou o período está fora do plano grátis (título \"Limite do plano grátis\")."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "O token não traz o id de uma conta."
+          }
+        },
+        "summary" : "O resumo de saúde do cliente no período",
+        "tags" : [ "Resumo de saúde" ]
+      }
     }
   },
   "security" : [ {
@@ -567,6 +894,9 @@
   }, {
     "description" : "Os totais diários de saúde que o app lê do celular",
     "name" : "Dados de saúde"
+  }, {
+    "description" : "Os totais e as médias de saúde por período",
+    "name" : "Resumo de saúde"
   }, {
     "description" : "Exportação dos dados do cliente autenticado",
     "name" : "Exportação"
