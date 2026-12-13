@@ -1,0 +1,31 @@
+{
+    "cli": {
+        "appVersionSource": "remote"
+    },
+    "build": {
+        "development": {
+            "developmentClient": true,
+            "distribution": "internal",
+            "android": {
+                "buildType": "apk"
+            },
+            "env": {
+                "EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES": "true"
+            }
+        },
+        "preview": {
+            "distribution": "internal",
+            "android": {
+                "buildType": "apk"
+            },
+            "env": {
+                "EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES": "true"
+            }
+        },
+        "production": {
+            "env": {
+                "EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES": "false"
+            }
+        }
+    }
+}

@@ -36,8 +36,10 @@ import { TodayScreen } from '../home/TodayScreen';
 import type { DataExportApi } from '../account/dataExport';
 import { DeleteAccountScreen } from '../account/DeleteAccountScreen';
 import { DownloadDataScreen, type ShareText } from '../account/DownloadDataScreen';
+import { ConnectHealthScreen } from '../health/ConnectHealthScreen';
 import type { HealthConsentsApi } from '../health/healthConsentsApi';
 import { HealthConsentsScreen } from '../health/HealthConsentsScreen';
+import type { HealthPlatform } from '../health/healthPlatform';
 import { HealthPreviewScreen } from '../health/HealthPreviewScreen';
 import type { AssessmentApi, PhotoSource } from '../assessments/assessmentApi';
 import { OnlineAssessmentScreen } from '../assessments/OnlineAssessmentScreen';
@@ -87,6 +89,8 @@ export interface ClientApis {
     dataExport: DataExportApi;
     /** Quem vê os dados de saúde (DEV-0337). */
     healthConsents: HealthConsentsApi;
+    /** O app de saúde do aparelho (DEV-0321). */
+    healthPlatform: HealthPlatform;
     shareText?: ShareText;
 }
 
@@ -113,6 +117,8 @@ type ProfileStack = {
     HealthPreview: undefined;
     /** Quem vê os dados de saúde (DEV-0337): abre pelo Perfil e pelo bloco "Quem vê" do painel de saúde (DEV-0324). */
     HealthConsents: undefined;
+    /** Conectar app de saúde (DEV-0321). */
+    ConnectHealth: undefined;
     Links: undefined;
     Accept: { token?: string } | undefined;
     DownloadData: undefined;
@@ -571,7 +577,8 @@ function ProfileTab({
     // A área "Saúde" em construção (DEV-0339) entra no Perfil, sem mexer nas cinco abas, e só com a configuração ligada.
     // Quando a DEV-0324 entrar, ela vira o painel de saúde. Os aceites dos dados de saúde (DEV-0337) ficam atrás da
     // mesma configuração enquanto não há o que compartilhar (a leitura do aparelho é da DEV-0321 e da DEV-0322) e o
-    // termo é o rascunho v1, ainda sem a revisão jurídica.
+    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321) também, até a
+    // sincronização (DEV-0322).
     const preview = showPreviewFeatures();
     return (
         <Profile.Navigator screenOptions={stackOptions}>
@@ -604,6 +611,11 @@ function ProfileTab({
                                     title="Saúde"
                                     subtitle="Em construção"
                                     onPress={() => stack.navigate('HealthPreview')}
+                                />
+                                <ListItem
+                                    title="Conectar app de saúde"
+                                    divider
+                                    onPress={() => stack.navigate('ConnectHealth')}
                                 />
                                 <ListItem
                                     title="Quem vê seus dados de saúde"
@@ -659,6 +671,16 @@ function ProfileTab({
             {preview ? (
                 <Profile.Screen name="HealthConsents" options={{ title: 'Quem vê seus dados de saúde' }}>
                     {() => <HealthConsentsScreen api={apis.healthConsents} />}
+                </Profile.Screen>
+            ) : null}
+            {preview ? (
+                <Profile.Screen name="ConnectHealth" options={{ title: 'Conectar app de saúde' }}>
+                    {({ navigation: stack }) => (
+                        <ConnectHealthScreen
+                            platform={apis.healthPlatform}
+                            onOpenConsents={() => stack.navigate('HealthConsents')}
+                        />
+                    )}
                 </Profile.Screen>
             ) : null}
             <Profile.Screen name="Links" options={{ title: 'Meus vínculos' }}>

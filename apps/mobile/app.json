@@ -9,7 +9,17 @@
         "ios": {
             "supportsTablet": false
         },
-        "android": {},
+        "android": {
+            "permissions": [
+                "android.permission.health.READ_STEPS",
+                "android.permission.health.READ_DISTANCE",
+                "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+                "android.permission.health.READ_SLEEP",
+                "android.permission.health.READ_EXERCISE",
+                "android.permission.health.READ_HEART_RATE",
+                "android.permission.health.READ_RESTING_HEART_RATE"
+            ]
+        },
         "plugins": [
             "expo-secure-store",
             "expo-web-browser",
@@ -21,7 +31,18 @@
                     "microphonePermission": false
                 }
             ],
-            "expo-image"
+            "expo-image",
+            "expo-dev-client",
+            [
+                "@kingstinct/react-native-healthkit",
+                {
+                    "NSHealthShareUsageDescription": "O FitHub lê do Apple Saúde seus passos, distância, calorias ativas, sono, atividades e frequência cardíaca, para mostrar sua evolução e, só com o seu aceite, compartilhar com seu personal ou sua nutricionista. O FitHub nunca escreve no Apple Saúde.",
+                    "NSHealthUpdateUsageDescription": false,
+                    "background": false
+                }
+            ],
+            "react-native-health-connect",
+            "./plugins/withHealthConnectMinSdk"
         ],
         "scheme": "fithub"
     }

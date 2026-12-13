@@ -173,6 +173,17 @@ verdade. A simulação prova o código; só a configuração prova o comportamen
     plataforma que vença a geral, com o mutante M14.
   - **Prevenção:** ao simular um gancho do sistema (`useColorScheme`, permissões), procurar no `app.json` a chave que o
     controla e cobri-la com teste no mesmo PR.
+- **Revisão:** Code Review CHANGES_REQUESTED do PR #663, no SHA `7df0349e` (MEDIUM e LOW) — DEV-0321 (#615) · **PR:** #663
+  - **Impacto:** a configuração de "só leitura" dos dados de saúde no `app.json` (`NSHealthUpdateUsageDescription:
+    false`, `background: false`, só permissões `READ_*` e o `expo-health-connect` fora dos plugins) tinha asserção, mas
+    nenhum mutante: o PR não provava que o teste pega uma escrita ou a leitura em segundo plano (ADR-019, itens 4 e 10).
+    Na mesma rodada, a tela afirmava "tem permissão" no iPhone, onde o HealthKit não revela a recusa.
+  - **Correção:** mutantes M23 a M26 de `mutations/DEV-0321.json`, um por linha do `app.json` (o texto de escrita, o
+    segundo plano, um `WRITE_STEPS` e o `expo-health-connect` acrescentados). O texto de conectado passou a depender de
+    `reportsDenial` da `HealthPlatform`, com um teste por texto e os mutantes M30 e M31.
+  - **Prevenção:** a configuração nativa que o teste confere é guarda como o código: cada chave do `app.json` com
+    asserção ganha o seu mutante no mesmo PR, com âncora única de uma linha. O texto de um estado simulado só afirma o
+    que a plataforma de fato informa.
 
 ## acao-que-envia-consentimento-depende-da-caixa
 
