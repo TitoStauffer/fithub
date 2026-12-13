@@ -290,7 +290,8 @@ class HealthConsentApiTest extends ServiceIntegrationTest {
 
         change(client, professional, "{\"granted\": true, \"termsVersion\": \"v0\"}")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Termo desatualizado"));
+                .andExpect(jsonPath("$.title").value("Termo desatualizado"))
+                .andExpect(jsonPath("$.reason").value("TERMS_OUTDATED"));
         change(client, professional, "{\"granted\": true}").andExpect(status().isConflict());
         change(client, professional, "{\"termsVersion\": \"v1\"}").andExpect(status().isBadRequest());
 

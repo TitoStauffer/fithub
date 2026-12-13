@@ -2,7 +2,7 @@ import type { NutritionServiceComponents } from '@fithub/api-types';
 
 import { problem } from './api';
 import { AccessEndedError } from './clientApi';
-import { HealthAccessError, type HealthPeriod } from './healthApi';
+import { HealthAccessError, healthProblemKind, type HealthPeriod } from './healthApi';
 import type { ApiFetch } from './http';
 
 type Schemas = NutritionServiceComponents['schemas'];
@@ -200,7 +200,7 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
         /**
          * A adesão à dieta e a proteína estimada do paciente vinculado por dia (ou por bloco de 7 dias em 12w), nos planos
          * da nutricionista (DEV-0325), para o painel de saúde (DEV-0327). Sem vínculo, o acesso acabou (404); além do
-         * limite do grátis, {@link HealthAccessError} com a explicação da API (403, título "Limite do plano grátis").
+         * limite do grátis, {@link HealthAccessError} com a explicação da API (403, `reason` FREE_PLAN_LIMIT, DEV-0341).
          */
         async clientDailyNutrition(clientId: string, period: HealthPeriod): Promise<DailyNutrition> {
             const response = await apiFetch(
@@ -214,8 +214,8 @@ export function nutritionApi(apiFetch: ApiFetch, baseUrl: string) {
                 const body = (await response
                     .clone()
                     .json()
-                    .catch(() => ({}))) as { title?: unknown };
-                if (body.title === 'Limite do plano grátis')
+                    .catch(() => ({}))) as { reason?: unknown; title?: unknown };
+                if (healthProblemKind(body) === 'FREE_PLAN_LIMIT')
                     throw new HealthAccessError('FREE_PLAN_LIMIT', (await problem(response)).message);
             }
             return json(response);

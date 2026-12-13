@@ -322,7 +322,12 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
     it('sem o aceite do cliente, diz que ele não compartilhou, sem botão para pedir nem período', async () => {
         replies.set(url('week'), {
             status: 403,
-            body: { title: 'Dados de saúde não liberados', status: 403, detail: 'O cliente não liberou.' },
+            body: {
+                title: 'Dados de saúde não liberados',
+                reason: 'HEALTH_CONSENT_REQUIRED',
+                status: 403,
+                detail: 'O cliente não liberou.',
+            },
         });
         renderPanel();
 
@@ -341,7 +346,12 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         replies.set(url('week'), { status: 200, body: WEEK });
         replies.set(url('month'), {
             status: 403,
-            body: { title: 'Limite do plano grátis', status: 403, detail: FREE_PLAN_DETAIL },
+            body: {
+                title: 'Limite do plano grátis',
+                reason: 'FREE_PLAN_LIMIT',
+                status: 403,
+                detail: FREE_PLAN_DETAIL,
+            },
         });
         renderPanel();
         await screen.findByRole('list', { name: 'Métricas de saúde' });
@@ -530,9 +540,22 @@ describe('textos do painel de saúde (DEV-0326)', () => {
         expect(heartRateRange({})).toBeUndefined();
     });
 
-    it('o motivo do 403 sai do título, num lugar só (até a DEV-0341)', () => {
+    it('o motivo do 403 sai do reason, e não do texto do título (DEV-0341)', () => {
+        expect(healthProblemKind({ reason: 'HEALTH_CONSENT_REQUIRED', title: 'Outro texto' })).toBe(
+            'NOT_SHARED',
+        );
+        expect(healthProblemKind({ reason: 'FREE_PLAN_LIMIT', title: 'Outro texto' })).toBe(
+            'FREE_PLAN_LIMIT',
+        );
+        // Com o reason, o título não decide: código de outro bloqueio não vira motivo do painel.
+        expect(healthProblemKind({ reason: 'TERMS_OUTDATED', title: 'Limite do plano grátis' })).toBeNull();
+        expect(healthProblemKind({ reason: 'constructor' })).toBeNull();
+    });
+
+    it('servidor de antes do reason: o motivo ainda sai do título (DEV-0341)', () => {
         expect(healthProblemKind({ title: 'Dados de saúde não liberados' })).toBe('NOT_SHARED');
         expect(healthProblemKind({ title: 'Limite do plano grátis' })).toBe('FREE_PLAN_LIMIT');
+        expect(healthProblemKind({ reason: null, title: 'Limite do plano grátis' })).toBe('FREE_PLAN_LIMIT');
         expect(healthProblemKind({ title: 'Forbidden' })).toBeNull();
         expect(healthProblemKind({})).toBeNull();
     });

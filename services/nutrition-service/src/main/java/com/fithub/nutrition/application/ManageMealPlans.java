@@ -248,7 +248,7 @@ public class ManageMealPlans {
             plans.saveStatus(published, plan.updatedAt());
         } catch (DataIntegrityViolationException otherPublished) {
             // Duas publicações para o mesmo paciente ao mesmo tempo: a segunda bate no índice de um ativo por vez.
-            throw new MealPlanStateException("Outro plano foi publicado ao mesmo tempo. Tente de novo.");
+            throw MealPlanStateException.editConflict("Outro plano foi publicado ao mesmo tempo. Tente de novo.");
         }
         return view(published);
     }

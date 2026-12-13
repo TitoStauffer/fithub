@@ -1,6 +1,7 @@
 package com.fithub.health.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.health.application.ReadHealthSummary;
 import com.fithub.health.application.SyncHealthDays;
 import com.fithub.health.domain.access.FreePlanLimitException;
@@ -301,16 +302,17 @@ class HealthSummaryController {
 
     @ExceptionHandler(FreePlanLimitException.class)
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Limite do plano grátis");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, "Limite do plano grátis", exception.getMessage());
     }
 
     @ExceptionHandler(ReadHealthSummary.ConsentNotGrantedException.class)
     ProblemDetail consentNotGranted(ReadHealthSummary.ConsentNotGrantedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Dados de saúde não liberados");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN,
+                ProblemReason.HEALTH_CONSENT_REQUIRED,
+                "Dados de saúde não liberados",
+                exception.getMessage());
     }
 
     @ExceptionHandler(ReadHealthSummary.ClientNotFoundException.class)

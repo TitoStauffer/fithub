@@ -1,5 +1,6 @@
 package com.fithub.nutrition;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -244,7 +245,10 @@ class MealPlanApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PUBLISHED"))
                 .andExpect(jsonPath("$.publishedAt").exists());
-        publish(nutri(), first).andExpect(status().isConflict());
+        publish(nutri(), first)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.reason").value("MEAL_PLAN_STATE_CONFLICT"));
         // Editar o publicado sem a versão base: a edição dele gera versão (DEV-0083) e precisa saber de qual partiu.
         update(nutri(), first, plan("Plano um", meal("Café", item(rice.id(), "60"))))
                 .andExpect(status().isBadRequest())
@@ -386,8 +390,11 @@ class MealPlanApiTest extends ServiceIntegrationTest {
                 List.of(new Meal.Draft(
                         "Ceia", null, null, List.of(new MealItem(beans.id(), BigDecimal.TEN, null, null)))),
                 Instant.now());
+        // A corrida é edição concorrente, e não estado do plano: vira o MEAL_PLAN_EDIT_CONFLICT (DEV-0341).
         assertThatThrownBy(() -> plans.saveDraft(staleEdit, stale.updatedAt()))
-                .isInstanceOf(MealPlanStateException.class);
+                .isInstanceOfSatisfying(
+                        MealPlanStateException.class,
+                        error -> assertThat(error.editConflict()).isTrue());
         mvc.perform(get(location).header("Authorization", nutri()))
                 .andExpect(jsonPath("$.status").value("PUBLISHED"))
                 .andExpect(jsonPath("$.name").value("Plano simples"))
@@ -404,7 +411,9 @@ class MealPlanApiTest extends ServiceIntegrationTest {
 
         MealPlan stalePublished = stale.publish(Instant.now());
         assertThatThrownBy(() -> plans.saveStatus(stalePublished, stale.updatedAt()))
-                .isInstanceOf(MealPlanStateException.class);
+                .isInstanceOfSatisfying(
+                        MealPlanStateException.class,
+                        error -> assertThat(error.editConflict()).isTrue());
         mvc.perform(get(location).header("Authorization", nutri()))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.name").value("Plano editado"))
@@ -632,7 +641,10 @@ class MealPlanApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.errors[0].field").value("baseVersion"));
         update(nutri(), location, basedOn(1, body)).andExpect(status().isOk());
         // Outra edição feita a partir da versão 1, que já não é a atual.
-        update(nutri(), location, basedOn(1, body)).andExpect(status().isConflict());
+        update(nutri(), location, basedOn(1, body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.reason").value("MEAL_PLAN_EDIT_CONFLICT"));
         // A versão nova também precisa de alimento em cada refeição (BR-10).
         update(nutri(), location, basedOn(2, plan("Plano", meal("Jantar", item(beans.id(), "80")), meal("Ceia"))))
                 .andExpect(status().isBadRequest())
@@ -640,7 +652,9 @@ class MealPlanApiTest extends ServiceIntegrationTest {
 
         // No rascunho, a versão base é opcional, mas desatualizada também responde 409.
         String draft = simplePlan();
-        update(nutri(), draft, basedOn(2, body)).andExpect(status().isConflict());
+        update(nutri(), draft, basedOn(2, body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("MEAL_PLAN_EDIT_CONFLICT"));
         update(nutri(), draft, basedOn(1, body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(1))
@@ -648,7 +662,10 @@ class MealPlanApiTest extends ServiceIntegrationTest {
 
         // Publicar o rascunho substitui o plano anterior, que não pode mais ser editado.
         publish(nutri(), draft).andExpect(status().isOk());
-        update(nutri(), location, basedOn(2, body)).andExpect(status().isConflict());
+        update(nutri(), location, basedOn(2, body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.reason").value("MEAL_PLAN_STATE_CONFLICT"));
     }
 
     @Test

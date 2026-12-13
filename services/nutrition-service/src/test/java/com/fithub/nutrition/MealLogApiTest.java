@@ -199,7 +199,10 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PARTIAL"))
                 .andExpect(jsonPath("$.substitutions.length()").value(0));
-        log(patient(), UUID.randomUUID(), body(planId, 0, "SKIPPED", "[]")).andExpect(status().isConflict());
+        log(patient(), UUID.randomUUID(), body(planId, 0, "SKIPPED", "[]"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.reason").value("MEAL_LOG_CONFLICT"));
         // O mesmo id em outra refeição também é conflito: o registro é daquela refeição.
         log(patient(), logId, body(planId, 1, "DONE", "[]")).andExpect(status().isConflict());
         log(patient(), UUID.randomUUID(), body(planId, 1, "SKIPPED", null)).andExpect(status().isOk());

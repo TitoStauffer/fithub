@@ -364,6 +364,11 @@ export interface components {
             /** @description Campos inválidos; presente só nas respostas 400. */
             errors?: components["schemas"]["ProblemFieldError"][] | null;
             instance?: string | null;
+            /**
+             * @description Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
+             * @enum {string|null}
+             */
+            reason?: "FREE_PLAN_LIMIT" | "HEALTH_CONSENT_REQUIRED" | "TERMS_OUTDATED" | null;
             /** Format: int32 */
             status?: number;
             title?: string;

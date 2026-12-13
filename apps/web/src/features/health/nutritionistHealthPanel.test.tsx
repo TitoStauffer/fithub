@@ -337,13 +337,20 @@ describe('painel de saúde do paciente para a nutricionista (DEV-0327)', () => {
         withDietTab();
         replies.set(health('week'), { status: 200, body: WEEK });
         replies.set(daily('week'), { status: 200, body: DAILY_WEEK });
+        // O health responde como um servidor de antes do reason (só o título); o nutrition decide pelo reason, mesmo
+        // com outro texto no título (DEV-0341).
         replies.set(health('month'), {
             status: 403,
             body: { title: 'Limite do plano grátis', status: 403, detail: HEALTH_FREE_DETAIL },
         });
         replies.set(daily('month'), {
             status: 403,
-            body: { title: 'Limite do plano grátis', status: 403, detail: DAILY_FREE_DETAIL },
+            body: {
+                title: 'Fora do plano grátis',
+                reason: 'FREE_PLAN_LIMIT',
+                status: 403,
+                detail: DAILY_FREE_DETAIL,
+            },
         });
         renderSection();
         await openHealthTab();

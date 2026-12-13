@@ -1,6 +1,7 @@
 package com.fithub.nutrition.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.nutrition.application.LogMeals;
 import com.fithub.nutrition.application.MealLogPhotos;
 import com.fithub.nutrition.domain.log.InvalidMealLogException;
@@ -431,8 +432,7 @@ class MyMealLogController {
 
     @ExceptionHandler(MealLogConflictException.class)
     ProblemDetail conflict(MealLogConflictException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Conflito");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.MEAL_LOG_CONFLICT, "Conflito", exception.getMessage());
     }
 }
