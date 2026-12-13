@@ -614,6 +614,7 @@ describe('abas (DEV-0196)', () => {
         // DEV-0321: "Conectar app de saúde" fica no Perfil, atrás da mesma configuração, até a sincronização (DEV-0322).
         const healthPlatform = () => ({
             name: 'Apple Saúde',
+            reportsDenial: false,
             status: jest.fn(async () => 'notConnected' as const),
             requestPermission: jest.fn(async () => 'connected' as const),
             openSettings: jest.fn(async () => undefined),

@@ -440,7 +440,8 @@ Num Mac com o Xcode, `npx expo run:ios --device` gera `ios/` (fora do git) e ins
 - Mostra o estado: conectado, não conectado (com o pedido), permissão negada (com "Abrir ajustes") ou indisponível no
   aparelho. Ao voltar dos ajustes, relê o estado. Um pedido por vez.
 - **iPhone:** o HealthKit não conta se a leitura foi negada (privacidade da Apple). Depois do pedido, a tela mostra
-  conectado e oferece os ajustes para mudar. O estado "negado" só aparece no Android.
+  conectado, sem afirmar permissão ("O FitHub já pediu a leitura do Apple Saúde…"), e oferece os ajustes para conferir.
+  A plataforma diz isso em `reportsDenial`. O estado "negado" só aparece no Android.
 - O acesso ao módulo nativo fica em `features/health/healthPlatform.ts`, numa interface pequena (`HealthPlatform`): o
   módulo é carregado só na hora do uso, e qualquer falha vira "indisponível". Os testes injetam uma plataforma falsa
   (`healthPlatform` da `ClientArea`).

@@ -15,6 +15,7 @@ import {
 function fakePlatform(overrides: Partial<HealthPlatform> = {}): HealthPlatform {
     return {
         name: 'Health Connect',
+        reportsDenial: true,
         status: jest.fn(async (): Promise<HealthConnection> => 'notConnected'),
         requestPermission: jest.fn(async () => 'connected' as const),
         openSettings: jest.fn(async () => undefined),
@@ -99,6 +100,55 @@ describe('ConnectHealthScreen', () => {
         await user.press(screen.getByRole('button', { name: 'Abrir ajustes' }));
         expect(platform.openSettings).toHaveBeenCalledTimes(1);
         expect(platform.requestPermission).not.toHaveBeenCalled();
+    });
+
+    // O HealthKit não conta a recusa: no iPhone, "conectado" só quer dizer que o pedido foi respondido.
+    it('sem o aviso de recusa (iPhone), conectado diz que a leitura foi pedida, sem afirmar permissão', async () => {
+        const platform = fakePlatform({
+            name: 'Apple Saúde',
+            reportsDenial: false,
+            status: jest.fn(async () => 'connected' as const),
+        });
+        await render(<ConnectHealthScreen platform={platform} onOpenConsents={jest.fn()} />);
+
+        expect(await screen.findByText('Conectado')).toBeOnTheScreen();
+        expect(
+            screen.getByText(
+                'O FitHub já pediu a leitura do Apple Saúde. Para conferir ou mudar o que ele lê, use os ajustes do aparelho.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(/tem permissão/)).not.toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Abrir ajustes' })).toBeOnTheScreen();
+    });
+
+    it('com o aviso de recusa (Android), conectado afirma a permissão', async () => {
+        const platform = fakePlatform({ status: jest.fn(async () => 'connected' as const) });
+        await render(<ConnectHealthScreen platform={platform} onOpenConsents={jest.fn()} />);
+
+        expect(
+            await screen.findByText(
+                'O FitHub tem permissão para ler o Health Connect. Para mudar o que ele lê, use os ajustes do aparelho.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(/já pediu a leitura/)).not.toBeOnTheScreen();
+    });
+
+    it('se os ajustes não abrem, avisa', async () => {
+        const user = userEvent.setup();
+        const platform = fakePlatform({
+            requestPermission: jest.fn(async () => 'denied' as const),
+            openSettings: jest.fn(async () => {
+                throw new Error('sem ajustes');
+            }),
+        });
+        await render(<ConnectHealthScreen platform={platform} onOpenConsents={jest.fn()} />);
+        await user.press(await screen.findByRole('button', { name: 'Conectar ao Health Connect' }));
+
+        await user.press(await screen.findByRole('button', { name: 'Abrir ajustes' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Não deu para abrir os ajustes. Abra pelo próprio aparelho.',
+        );
     });
 
     it('com a permissão negada, mostra o estado e leva aos ajustes do aparelho', async () => {

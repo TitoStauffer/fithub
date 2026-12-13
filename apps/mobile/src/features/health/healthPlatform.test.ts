@@ -151,6 +151,11 @@ describe('Apple Saúde', () => {
         await expect(appleHealthPlatform().requestPermission()).resolves.toBe('denied');
     });
 
+    it('não conta a recusa: a tela não afirma permissão no iPhone', () => {
+        expect(appleHealthPlatform().reportsDenial).toBe(false);
+        expect(healthConnectPlatform().reportsDenial).toBe(true);
+    });
+
     it('os ajustes abrem os do app', async () => {
         const openAppSettings = jest.fn(async () => undefined);
 

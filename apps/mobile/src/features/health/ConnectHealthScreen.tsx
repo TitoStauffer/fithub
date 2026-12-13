@@ -136,6 +136,7 @@ export function ConnectHealthScreen({
                         <ConnectionBody
                             state={state}
                             name={platform.name}
+                            reportsDenial={platform.reportsDenial}
                             busy={busy}
                             onConnect={() => void connect()}
                             onOpenSettings={openSettings}
@@ -151,12 +152,15 @@ export function ConnectHealthScreen({
 function ConnectionBody({
     state,
     name,
+    reportsDenial,
     busy,
     onConnect,
     onOpenSettings,
 }: {
     state: HealthConnection;
     name: string;
+    /** Sem o aviso de recusa (HealthKit), conectado só quer dizer que o pedido foi respondido: a tela não afirma permissão. */
+    reportsDenial: boolean;
     busy: boolean;
     onConnect: () => void;
     onOpenSettings: () => void;
@@ -166,8 +170,9 @@ function ConnectionBody({
             return (
                 <>
                     <Text>
-                        O FitHub tem permissão para ler o {name}. Para mudar o que ele lê, use os ajustes do
-                        aparelho.
+                        {reportsDenial
+                            ? `O FitHub tem permissão para ler o ${name}. Para mudar o que ele lê, use os ajustes do aparelho.`
+                            : `O FitHub já pediu a leitura do ${name}. Para conferir ou mudar o que ele lê, use os ajustes do aparelho.`}
                     </Text>
                     <Button variant="quiet" onPress={onOpenSettings}>
                         Abrir ajustes

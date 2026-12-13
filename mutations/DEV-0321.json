@@ -352,6 +352,150 @@
                 "jest",
                 "src/features/health/connectHealth.test.tsx"
             ]
+        },
+        {
+            "id": "M23",
+            "description": "O iOS passa a pedir escrita no Apple Saúde",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "\"NSHealthUpdateUsageDescription\": false,",
+            "replace": "\"NSHealthUpdateUsageDescription\": \"O FitHub grava dados no Apple Saúde.\",",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O iOS passa a ter a entrega em segundo plano do HealthKit",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "\"background\": false",
+            "replace": "\"background\": true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O Android passa a pedir escrita de passos no Health Connect",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "\"android.permission.health.READ_RESTING_HEART_RATE\"",
+            "replace": "\"android.permission.health.READ_RESTING_HEART_RATE\", \"android.permission.health.WRITE_STEPS\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O expo-health-connect volta aos plugins (classe nativa duplicada)",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "\"react-native-health-connect\",",
+            "replace": "\"react-native-health-connect\", \"expo-health-connect\",",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "No Android, a leitura de outra métrica conta como conectado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "(HEALTH_CONNECT_READ_RECORDS as readonly string[]).includes(permission.recordType ?? ''),",
+            "replace": "true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O pedido não invalida a leitura que começou antes dele",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "latest.current += 1;",
+            "replace": "latest.current += 0;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A falha ao abrir os ajustes não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": ".catch(() => setError('Não deu para abrir os ajustes. Abra pelo próprio aparelho.'));",
+            "replace": ".catch(() => setError(undefined));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "No iPhone, conectado afirma uma permissão que o HealthKit não confirma",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "{reportsDenial",
+            "replace": "{true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O HealthKit passa a contar como plataforma que informa a recusa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "reportsDenial: false,",
+            "replace": "reportsDenial: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
         }
     ]
 }

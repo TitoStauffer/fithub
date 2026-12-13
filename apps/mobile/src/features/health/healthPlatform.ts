@@ -16,6 +16,11 @@ export type HealthConnection = 'connected' | 'notConnected' | 'denied' | 'unavai
 export interface HealthPlatform {
     /** O nome do app de saúde que a pessoa conhece: "Apple Saúde" ou "Health Connect". */
     readonly name: string;
+    /**
+     * Se o app de saúde conta que a leitura foi recusada. O Health Connect conta; o HealthKit não (privacidade da Apple),
+     * e ali `connected` só quer dizer que o pedido já foi respondido.
+     */
+    readonly reportsDenial: boolean;
     /** O estado atual, sem pedir nada. Nunca rejeita: qualquer falha do módulo vira `unavailable`. */
     status(): Promise<HealthConnection>;
     /** Pede a permissão de leitura e devolve o estado depois da resposta da pessoa. */
@@ -71,6 +76,7 @@ export function appleHealthPlatform(
     };
     return {
         name: 'Apple Saúde',
+        reportsDenial: false,
         status: () => current().catch(() => 'unavailable' as const),
         requestPermission: async () => {
             if ((await current()) === 'unavailable') return 'unavailable';
@@ -105,6 +111,7 @@ export function healthConnectPlatform(): HealthPlatform {
     };
     return {
         name: 'Health Connect',
+        reportsDenial: true,
         status: async () => {
             try {
                 const healthConnect = await ready();
@@ -131,6 +138,7 @@ export function healthConnectPlatform(): HealthPlatform {
 /** Plataforma sem app de saúde (web): sempre indisponível. */
 const unavailablePlatform: HealthPlatform = {
     name: 'app de saúde',
+    reportsDenial: true,
     status: async () => 'unavailable',
     requestPermission: async () => 'unavailable',
     openSettings: () => Linking.openSettings(),
