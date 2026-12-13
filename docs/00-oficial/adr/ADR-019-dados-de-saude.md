@@ -196,6 +196,9 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
 - O app ganha o development build e quatro dependências de produção aprovadas pelo Tito em 08/12/2026
   (`expo-dev-client`, `@kingstinct/react-native-healthkit` com `react-native-nitro-modules`, `react-native-health-connect`
   e `expo-health-connect`). O teste no iPhone espera a conta Apple Developer (DEV-0112).
+  **Nota (DEV-0321):** o `expo-health-connect` foi incorporado ao `react-native-health-connect` (v4 em diante) e ficou
+  obsoleto; os dois juntos quebram o build Android com a mesma classe nativa. O plugin do próprio
+  `react-native-health-connect` o substitui, e o app usa três das quatro dependências aprovadas.
 - Um termo novo, com versão própria, em `docs/00-oficial/legal/` (DEV-0317), e a política de privacidade revista
   (DEV-0328).
 - A DEV-0318 ganha a tarefa diária que apaga os totais com mais de 13 meses.

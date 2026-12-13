@@ -253,6 +253,16 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Prevenção:** na tabela de termos, o `join` conta como o `where`: cada condição do `on` de um `left join` é um
     termo com mutante. O caso que prova o termo do alimento ou da posição tem mais de uma linha candidata no próprio
     teste (dois alimentos, duas alternativas); com uma só, o termo some sem mudar o resultado.
+- **Revisão:** Code Review CHANGES_REQUESTED do PR #663, no SHA `7df0349e` (MEDIUM) — DEV-0321 (#615) · **PR:** #663
+  - **Impacto:** a regra vale também fora de consulta. No app, o `anyReadGranted` do Health Connect tinha dois termos
+    (`accessType === 'read'` e a métrica na lista do E15) e só o primeiro tinha mutante; o `latest.current += 1` do
+    pedido, que invalida a leitura começada antes dele, também não tinha, porque o mutante existente só trocava a
+    comparação do ticket.
+  - **Correção:** mutantes M27 (o `includes` da métrica trocado por `true`) e M28 (o incremento anulado) de
+    `mutations/DEV-0321.json`, derrubados pelos testes que já existiam.
+  - **Prevenção:** guarda composta em código de tela ou de adaptador (um `&&`, um contador que invalida leitura) lista
+    os termos como a consulta lista as condições: um mutante por termo, e por cada lado de um par (o incremento e a
+    comparação).
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

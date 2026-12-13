@@ -610,6 +610,49 @@ describe('abas (DEV-0196)', () => {
 
             expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
         });
+
+        // DEV-0321: "Conectar app de saúde" fica no Perfil, atrás da mesma configuração, até a sincronização (DEV-0322).
+        const healthPlatform = () => ({
+            name: 'Apple Saúde',
+            reportsDenial: false,
+            status: jest.fn(async () => 'notConnected' as const),
+            requestPermission: jest.fn(async () => 'connected' as const),
+            openSettings: jest.fn(async () => undefined),
+        });
+
+        it('com a configuração ligada, o Perfil abre "Conectar app de saúde", que leva a "Quem vê"', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthConsentsApi={healthConsentsApi()}
+                    healthPlatform={healthPlatform()}
+                />,
+            );
+
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Conectar app de saúde' }));
+
+            expect(await screen.findByRole('button', { name: 'Conectar ao Apple Saúde' })).toBeOnTheScreen();
+            await waitFor(() => expect(headerTitles()).toContain('Conectar app de saúde'));
+            await user.press(screen.getByRole('button', { name: 'Escolher quem vê' }));
+            expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
+        });
+
+        it('com a configuração desligada, o Perfil não mostra "Conectar app de saúde"', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
+            const user = userEvent.setup();
+            await render(
+                <ClientArea api={withProfile()} linkSource={NO_LINK} healthPlatform={healthPlatform()} />,
+            );
+
+            await openTab(user, 'Perfil', 5);
+
+            expect(await screen.findByRole('button', { name: 'Perfil de saúde' })).toBeOnTheScreen();
+            expect(screen.queryByRole('button', { name: 'Conectar app de saúde' })).not.toBeOnTheScreen();
+        });
     });
 
     it('nas pilhas, a tela não tem "Voltar" no fim: vale o voltar do sistema', async () => {

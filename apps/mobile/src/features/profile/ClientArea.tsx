@@ -10,6 +10,7 @@ import { assessmentApiFrom, type AssessmentApi, type PhotoSource } from '../asse
 import { expoPhotoSource } from '../assessments/expoPhotoSource';
 import { useSession } from '../auth/SessionProvider';
 import { healthConsentsApiFrom, type HealthConsentsApi } from '../health/healthConsentsApi';
+import { nativeHealthPlatform, type HealthPlatform } from '../health/healthPlatform';
 import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
@@ -55,6 +56,7 @@ export function ClientArea({
     onAccountDeleted,
     dataExportApi: injectedExport,
     healthConsentsApi: injectedHealthConsents,
+    healthPlatform: injectedHealthPlatform,
     shareText,
     onSignOut,
     statusBanner,
@@ -81,6 +83,8 @@ export function ClientArea({
     dataExportApi?: DataExportApi;
     /** Quem vê os dados de saúde (DEV-0337). */
     healthConsentsApi?: HealthConsentsApi;
+    /** O app de saúde do aparelho (DEV-0321); por padrão, o Apple Saúde ou o Health Connect, pelo módulo nativo. */
+    healthPlatform?: HealthPlatform;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -106,6 +110,7 @@ export function ClientArea({
             account: injectedAccount ?? accountApiFrom(apiFetch),
             dataExport: injectedExport ?? dataExportApiFrom(apiFetch),
             healthConsents: injectedHealthConsents ?? healthConsentsApiFrom(apiFetch),
+            healthPlatform: injectedHealthPlatform ?? nativeHealthPlatform(),
             shareText,
         }),
         [
@@ -125,6 +130,7 @@ export function ClientArea({
             injectedAccount,
             injectedExport,
             injectedHealthConsents,
+            injectedHealthPlatform,
             shareText,
         ],
     );
