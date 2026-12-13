@@ -111,7 +111,8 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
    - no grátis, o resumo libera só a última semana. O mês e as 12 semanas respondem com o motivo do bloqueio, no
      padrão do E17 (403, título "Limite do plano grátis" e a explicação no `detail`), também para o profissional que
      lê um cliente do grátis. O plano é o da projeção do direito: Plus até o último dia do vínculo ou antes do fim do
-     Plus, como no training e no nutrition;
+     Plus, como no training e no nutrition. Os avisos também são do Plus (DEV-0344, decisão do Tito em 13/12/2026):
+     no grátis, `alerts` vem vazio, para o cliente e para o profissional, e eles nem são calculados;
    - **janelas** (DEV-0319), terminando hoje no calendário de São Paulo, o mesmo "hoje" da sincronização: `week` são
      os últimos 7 dias e `month` os últimos 30, um total por dia; `12w` são 12 blocos de 7 dias corridos, o último
      terminando hoje. Não é a semana ISO: assim todo bloco tem 7 dias e o da semana atual não fica pela metade. O dia
@@ -131,7 +132,7 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
        sincronização há 3 dias, pelo `lastSyncedAt`. O limiar exato já dá o aviso (limite inclusivo);
      - **janelas:** terminam ontem em São Paulo, porque hoje ainda está em andamento e distorceria os passos. Os 3
        dias e a semana (7 dias) terminam ontem, e a base são os 28 dias antes da semana. A leitura alcança, por isso,
-       os 35 dias antes de hoje, em qualquer período e também no grátis;
+       os 35 dias antes de hoje, em qualquer período, só no Plus; no grátis, só a semana;
      - **médias e base:** por dia, só dos dias com a métrica. Com menos de 14 dias com a métrica na base, o aviso
        dela não sai, e sem dia com a métrica na janela também não; base com média zero não dá aviso de queda. Os
        dados parados não dependem da base, e o cliente que nunca sincronizou não os recebe;

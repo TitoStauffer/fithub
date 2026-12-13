@@ -1,0 +1,185 @@
+{
+    "issue": "DEV-0344",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Os avisos saem também no grátis",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "if (!plus) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Os avisos somem também no Plus",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "if (!plus) {",
+            "replace": "if (true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A leitura do cliente trata o grátis como Plus",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return summary(clientId, chosen, plus);",
+            "replace": "return summary(clientId, chosen, true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A leitura do profissional trata o grátis como Plus",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "HealthSummary summary = summary(clientId, chosen, plus);",
+            "replace": "HealthSummary summary = summary(clientId, chosen, true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O limite do grátis perde o termo do período e bloqueia a semana",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return !period.freePlan() && !plus;",
+            "replace": "return !plus;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O limite do grátis perde o termo do plano e bloqueia o mês do Plus",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return !period.freePlan() && !plus;",
+            "replace": "return !period.freePlan();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O plano do cliente nunca é o Plus",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return entitlement.plusAt(SyncHealthDays.today(clock), clock.instant());",
+            "replace": "return false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O vínculo ativo deixa de contar como Plus para os avisos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "return linked || plus;",
+            "replace": "return plus;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O Plus assinado deixa de contar para os avisos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/access/ClientEntitlement.java",
+            "find": "return linked || plus;",
+            "replace": "return linked;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
