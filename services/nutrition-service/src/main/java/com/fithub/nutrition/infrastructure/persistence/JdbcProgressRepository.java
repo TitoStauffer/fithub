@@ -1,5 +1,6 @@
 package com.fithub.nutrition.infrastructure.persistence;
 
+import com.fithub.nutrition.domain.progress.DailyNutrition;
 import com.fithub.nutrition.domain.progress.ProgressRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -77,6 +78,42 @@ class JdbcProgressRepository implements ProgressRepository {
                         rs.getObject("plan_id", UUID.class),
                         rs.getString("status"),
                         rs.getBigDecimal("eaten_fraction")))
+                .list();
+    }
+
+    @Override
+    public List<DailyNutrition.LoggedItem> loggedItems(
+            UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to) {
+        // Os alimentos vêm da versão em que a refeição foi registrada (BR-09); a alternativa e a quantidade comida, do
+        // próprio registro. A refeição sem marcação não tem registro e não entra.
+        return jdbc.sql("""
+                        select l.logged_on, l.status, l.eaten_fraction, i.amount, f.protein_g,
+                            a.amount alternative_amount, af.protein_g alternative_protein_g, po.amount eaten_amount
+                        from meal_log l
+                            join meal_plan p on p.id = l.plan_id
+                            join meal_item i on i.version_id = l.version_id and i.meal_position = l.meal_position
+                            join food f on f.id = i.food_id
+                            left join meal_log_substitution s on s.log_id = l.id and s.item_position = i.position
+                            left join meal_item_alternative a on a.version_id = l.version_id
+                                and a.meal_position = l.meal_position and a.item_position = i.position
+                                and s.alternative = a.position
+                            left join food af on af.id = a.food_id
+                            left join meal_log_portion po on po.log_id = l.id and po.item_position = i.position
+                        where l.logged_on between :from and :to and l.client_id = :clientId
+                        """ + AUTHOR_FILTER)
+                .param("clientId", clientId)
+                .param("nutritionistId", nutritionistId)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, index) -> new DailyNutrition.LoggedItem(
+                        rs.getObject("logged_on", LocalDate.class),
+                        rs.getString("status"),
+                        rs.getBigDecimal("eaten_fraction"),
+                        rs.getBigDecimal("amount"),
+                        rs.getBigDecimal("protein_g"),
+                        rs.getBigDecimal("alternative_amount"),
+                        rs.getBigDecimal("alternative_protein_g"),
+                        rs.getBigDecimal("eaten_amount")))
                 .list();
     }
 

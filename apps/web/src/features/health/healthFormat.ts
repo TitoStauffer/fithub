@@ -2,6 +2,7 @@ import { formatDay } from '@/features/progress/progressPeriod';
 import type { HealthAlert, HealthSummary, HealthSummaryTotals } from '@/lib/healthApi';
 
 const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const KILOMETERS = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 const RELATIVE = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'always' });
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -16,9 +17,84 @@ export function formatSleep(minutes: number): string {
     return `${Math.floor(rounded / 60)} h ${rounded % 60} min`;
 }
 
+/** Metros como quilômetros, com uma casa: "5,2 km". */
+export function formatDistance(meters: number): string {
+    return `${KILOMETERS.format(meters / 1000)} km`;
+}
+
+function formatBpm(value: number): string {
+    return `${formatNumber(value)} bpm`;
+}
+
 /** A soma dos minutos das atividades; a lista ausente é falta de dado, e a vazia é um dia sem atividade (zero). */
 function activityMinutes(list: { minutes?: number }[] | undefined): number | undefined {
     return list?.reduce((sum, activity) => sum + (activity.minutes ?? 0), 0);
+}
+
+/**
+ * O nome em português de cada tipo de atividade. O health-service aceita qualquer tipo em minúsculas, dígitos e
+ * sublinhado (`HealthDayRules`), como o app o normaliza a partir do Health Connect (`EXERCISE_TYPE_*`) e do Apple Saúde
+ * (`HKWorkoutActivityType`). A lista cobre os tipos mais comuns dos dois; o resto vira "Outra atividade".
+ */
+const ACTIVITY_NAMES = new Map<string, string>([
+    ['running', 'Corrida'],
+    ['running_treadmill', 'Corrida na esteira'],
+    ['walking', 'Caminhada'],
+    ['hiking', 'Trilha'],
+    ['cycling', 'Ciclismo'],
+    ['biking', 'Ciclismo'],
+    ['biking_stationary', 'Bicicleta ergométrica'],
+    ['swimming', 'Natação'],
+    ['swimming_pool', 'Natação'],
+    ['swimming_open_water', 'Natação'],
+    ['strength_training', 'Musculação'],
+    ['weightlifting', 'Musculação'],
+    ['traditional_strength_training', 'Musculação'],
+    ['functional_strength_training', 'Treino funcional'],
+    ['high_intensity_interval_training', 'HIIT'],
+    ['calisthenics', 'Calistenia'],
+    ['cross_training', 'Cross training'],
+    ['elliptical', 'Elíptico'],
+    ['rowing', 'Remo'],
+    ['rowing_machine', 'Remo ergométrico'],
+    ['stair_climbing', 'Escada'],
+    ['stair_climbing_machine', 'Escada ergométrica'],
+    ['yoga', 'Ioga'],
+    ['pilates', 'Pilates'],
+    ['stretching', 'Alongamento'],
+    ['flexibility', 'Alongamento'],
+    ['dancing', 'Dança'],
+    ['boxing', 'Boxe'],
+    ['martial_arts', 'Artes marciais'],
+    ['soccer', 'Futebol'],
+    ['basketball', 'Basquete'],
+    ['volleyball', 'Vôlei'],
+    ['tennis', 'Tênis'],
+]);
+
+/** O nome do tipo de atividade em português; tipo sem tradução é "Outra atividade", nunca o código em inglês. */
+export function activityName(type: string | undefined): string {
+    return ACTIVITY_NAMES.get(type ?? '') ?? 'Outra atividade';
+}
+
+/**
+ * As médias de minutos por tipo de atividade, com o nome em português, da maior para a menor. Tipos com o mesmo nome
+ * (por exemplo, os sem tradução) somam numa linha só.
+ */
+export function activitiesByName(summary: HealthSummary): { name: string; minutes: number }[] {
+    const byName = new Map<string, number>();
+    for (const activity of summary.averages?.activities ?? []) {
+        const name = activityName(activity.type);
+        byName.set(name, (byName.get(name) ?? 0) + (activity.minutes ?? 0));
+    }
+    return [...byName].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes);
+}
+
+/** A mínima e a máxima da frequência cardíaca do período, ou nada quando não vieram. */
+export function heartRateRange(summary: HealthSummary): string | undefined {
+    const { minimum, maximum } = summary.averages?.heartRate ?? {};
+    if (minimum === undefined && maximum === undefined) return undefined;
+    return `Mínima ${amount(minimum, formatBpm)} · máxima ${amount(maximum, formatBpm)}`;
 }
 
 /** Uma métrica do painel: de onde vem a média do período e o valor de cada dia (ou bloco), e como escrever. */
@@ -30,10 +106,12 @@ export interface HealthMetric {
     average: (summary: HealthSummary) => number | undefined;
     value: (total: HealthSummaryTotals) => number | undefined;
     format: (value: number) => string;
+    /** Uma linha a mais no cartão, como a mínima e a máxima da frequência cardíaca. */
+    extra?: (summary: HealthSummary) => string | undefined;
 }
 
 /**
- * As métricas do painel do personal (DEV-0326), na ordem da tela. Nada de nutrição: as calorias são as gastas em
+ * As métricas do painel do personal (DEV-0326; distância e frequência cardíaca na DEV-0343), na ordem da tela. Nada de nutrição: as calorias são as gastas em
  * atividade, lidas do aparelho (BR-03).
  */
 export const HEALTH_METRICS: HealthMetric[] = [
@@ -44,6 +122,14 @@ export const HEALTH_METRICS: HealthMetric[] = [
         average: (summary) => summary.averages?.steps,
         value: (total) => total.steps,
         format: (value) => `${formatNumber(value)} passos`,
+    },
+    {
+        key: 'distance',
+        label: 'Distância',
+        per: 'por dia',
+        average: (summary) => summary.averages?.distanceMeters,
+        value: (total) => total.distanceMeters,
+        format: formatDistance,
     },
     {
         key: 'sleep',
@@ -70,12 +156,21 @@ export const HEALTH_METRICS: HealthMetric[] = [
         format: (value) => `${formatNumber(value)} min`,
     },
     {
+        key: 'heartRate',
+        label: 'Frequência cardíaca',
+        per: 'no período',
+        average: (summary) => summary.averages?.heartRate?.average,
+        value: (total) => total.heartRate?.average,
+        format: formatBpm,
+        extra: heartRateRange,
+    },
+    {
         key: 'restingHeartRate',
         label: 'FC de repouso',
         per: 'no período',
         average: (summary) => summary.averages?.heartRate?.resting,
         value: (total) => total.heartRate?.resting,
-        format: (value) => `${formatNumber(value)} bpm`,
+        format: formatBpm,
     },
 ];
 

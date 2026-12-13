@@ -295,6 +295,28 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         await waitFor(() => expect(card('Aderência à ficha')).toHaveTextContent('nas últimas 12 semanas'));
     });
 
+    it('com a aba Saúde aberta, o período de 4/8/12 semanas some; nas outras abas ele continua (DEV-0343)', async () => {
+        withData();
+        withMonth();
+        replies.set(HEALTH, { status: 200, pending: true });
+        renderSection();
+        await screen.findByRole('tab', { name: 'Corpo' });
+        expect(screen.getByLabelText('Período')).toBeInTheDocument();
+
+        await openTab('Treino');
+        expect(screen.getByLabelText('Período')).toBeInTheDocument();
+        await openTab('Recordes');
+        expect(screen.getByLabelText('Período')).toBeInTheDocument();
+
+        await openTab('Saúde');
+        expect(screen.queryByLabelText('Período')).not.toBeInTheDocument();
+        // O painel de saúde segue com o período próprio dele.
+        expect(screen.getByRole('group', { name: 'Período da saúde' })).toBeInTheDocument();
+
+        await openTab('Corpo');
+        expect(screen.getByLabelText('Período')).toBeInTheDocument();
+    });
+
     // DEV-0188: ficha publicada há poucos dias espera menos de 1 treino no período (1 divisão × 1 dia / 7).
     function withAdherence(done: number, expected: number, percent: number) {
         withData();

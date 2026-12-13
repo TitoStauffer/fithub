@@ -3,8 +3,10 @@ package com.fithub.nutrition.interfaces.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.nutrition.application.DietProgress;
 import com.fithub.nutrition.domain.access.ClientNotFoundException;
+import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.progress.InvalidProgressException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -37,6 +39,9 @@ import org.springframework.web.bind.annotation.RestController;
 class DietProgressController {
 
     private static final String PROBLEM = MediaType.APPLICATION_PROBLEM_JSON_VALUE;
+    static final String DAILY_PERIOD =
+            "week: os últimos 7 dias; month: os últimos 30; 12w: 12 blocos de 7 dias, o último"
+                    + " terminando hoje (São Paulo). No grátis, só week.";
 
     private final DietProgress progress;
 
@@ -192,6 +197,52 @@ class DietProgressController {
                         each.adherence().prescribed(),
                         each.adherence().percent()))
                 .toList();
+    }
+
+    @GetMapping(path = "/clients/{clientId}/progress/nutrition/daily", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "getClientDailyNutrition",
+            summary =
+                    "A proteína estimada e a adesão à dieta por dia do paciente vinculado, nos planos da nutricionista",
+            description = "Exige o vínculo ativo. O personal não tem acesso (BR-03). Cada leitura entra na auditoria,"
+                    + " sem os valores.",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Um item por dia ou por bloco de 7 dias."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Período fora de week, month e 12w, com o campo em errors[].",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é nutricionista (o personal também recebe 403), ou o cliente está no"
+                                + " grátis e o período não é week (título \"Limite do plano grátis\").",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "Sem vínculo ativo com o paciente.",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class)))
+            })
+    DietProgressResponses.DailyResponse dailyOfClient(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID clientId,
+            @Parameter(description = DAILY_PERIOD, schema = @Schema(allowableValues = {"week", "month", "12w"}))
+                    @RequestParam
+                    String period) {
+        return DietProgressResponses.DailyResponse.of(progress.dailyOfClient(jwt.getSubject(), clientId, period));
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        return DietProgressResponses.freePlanLimit(exception);
     }
 
     @ExceptionHandler(InvalidProgressException.class)

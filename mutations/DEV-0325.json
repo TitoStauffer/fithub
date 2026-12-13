@@ -1,0 +1,705 @@
+{
+    "issue": "DEV-0325",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A parcial sem quantidade informada conta a porção inteira",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "return prescribed.multiply(HALF);",
+            "replace": "return prescribed;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A alternativa escolhida é ignorada e vale o alimento principal",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "boolean alternative = item.alternativeAmount() != null;",
+            "replace": "boolean alternative = false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A parcial com quantidade informada ignora o que foi comido",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "return item.eatenAmount() != null ? item.eatenAmount() : prescribed;",
+            "replace": "return prescribed;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A refeição não feita (e a livre, no desvio) conta a proteína prescrita",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "default -> BigDecimal.ZERO;",
+            "replace": "default -> prescribed;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O dia sem refeição marcada passa a ter proteína zero",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "if (adherence.logged() > 0) {",
+            "replace": "if (adherence.logged() >= 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O dia sem plano passa a calcular a adesão (divisão por zero)",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "BigDecimal percent = prescribed == 0",
+            "replace": "BigDecimal percent = prescribed < 0",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O último item (hoje) sai da resposta",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyNutrition.java",
+            "find": "for (LocalDate start = from; !start.isAfter(today); start = start.plusDays(period.bucketDays())) {",
+            "replace": "for (LocalDate start = from; start.isBefore(today); start = start.plusDays(period.bucketDays())) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A semana passa a ter 8 dias",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "WEEK(\"week\", 7, 1),",
+            "replace": "WEEK(\"week\", 8, 1),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O mês passa a ter 31 dias",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "MONTH(\"month\", 30, 1),",
+            "replace": "MONTH(\"month\", 31, 1),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "As 12 semanas passam a ter 13 semanas",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "TWELVE_WEEKS(\"12w\", 84, 7);",
+            "replace": "TWELVE_WEEKS(\"12w\", 91, 7);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "As 12 semanas passam a ter um item por dia",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "TWELVE_WEEKS(\"12w\", 84, 7);",
+            "replace": "TWELVE_WEEKS(\"12w\", 84, 1);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A janela deixa de contar hoje como o último dia",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "return today.minusDays(days - 1L);",
+            "replace": "return today.minusDays(days);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O período aceita o valor fora do contrato (maiúsculas)",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": ".filter(period -> period.contractValue.equals(value))",
+            "replace": ".filter(period -> period.contractValue.equalsIgnoreCase(value))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O mês passa a valer no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/progress/DailyPeriod.java",
+            "find": "return this == WEEK;",
+            "replace": "return this != TWELVE_WEEKS;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O cliente no grátis vê o mês e as 12 semanas",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O cliente no grátis perde também a semana",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "boolean beyondTheFreeWeek = !chosen.freePlan();",
+            "replace": "boolean beyondTheFreeWeek = true;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A nutricionista vê o mês de um cliente no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A nutricionista sem vínculo ativo lê o cliente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "clientAccess.requireActiveLink(nutritionistAccount, clientId); // sem vínculo ativo, 404 antes do plano",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A nutricionista passa a ver os planos de outra nutricionista",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "DailyNutrition.Result result = daily(clientId, ViewFood.accountId(nutritionistAccount), chosen);",
+            "replace": "DailyNutrition.Result result = daily(clientId, null, chosen);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A leitura da nutricionista deixa de entrar na auditoria",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.DAILY_NUTRITION);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O personal passa a ler a nutrição do cliente (BR-03)",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/DietProgressController.java",
+            "find": "@PreAuthorize(\"hasRole('NUTRITIONIST')\")",
+            "replace": "@PreAuthorize(\"hasAnyRole('NUTRITIONIST', 'PERSONAL')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O banco recusa o registro da leitura por dia",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/resources/db/migration/V24__auditoria_da_nutricao_por_dia.sql",
+            "find": "check (resource in ('FOOD_RESTRICTIONS', 'MEAL_DEVIATIONS', 'MEAL_LOGS', 'DAILY_NUTRITION'));",
+            "replace": "check (resource in ('FOOD_RESTRICTIONS', 'MEAL_DEVIATIONS', 'MEAL_LOGS'));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Os registros de outro cliente entram na conta",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "where l.logged_on between :from and :to and l.client_id = :clientId",
+            "replace": "where l.logged_on between :from and :to",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A consulta deixa de trazer a alternativa escolhida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "a.amount alternative_amount, af.protein_g alternative_protein_g, po.amount eaten_amount",
+            "replace": "null alternative_amount, af.protein_g alternative_protein_g, po.amount eaten_amount",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A consulta deixa de trazer a quantidade comida informada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "left join meal_log_portion po on po.log_id = l.id and po.item_position = i.position",
+            "replace": "left join meal_log_portion po on po.log_id = l.id and po.item_position = -1",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A refeição marcada passa a somar os alimentos de todas as refeições",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "join meal_item i on i.version_id = l.version_id and i.meal_position = l.meal_position",
+            "replace": "join meal_item i on i.version_id = l.version_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O dia sem refeição marcada traz proteinG nulo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/DietProgressResponses.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = \"Proteína estimada em gramas (uma casa).\")",
+            "replace": "@Schema(description = \"Proteína estimada em gramas (uma casa).\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O dia sem plano traz adherence nulo",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/DietProgressResponses.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = \"Adesão em %, ausente sem plano no dia.\")",
+            "replace": "@Schema(description = \"Adesão em %, ausente sem plano no dia.\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O cliente no Plus fica preso à semana, como no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "replace": "if (clientId != null && beyondTheFreeWeek) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#aPlusClientSeesTheMonthAndTwelveWeeks",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A conta sem id de cliente é tratada como grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "replace": "if (beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#anAccountWithoutAClientIdGetsAnEmptyMonthInsteadOfThePlanLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "A nutricionista não vê nem a semana do cliente no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) {",
+            "replace": "if (clientPlan.isFree(clientId)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#theNutritionistFollowsThePlanOfTheClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "A nutricionista do cliente no Plus fica presa à semana",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) {",
+            "replace": "if (!chosen.freePlan()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#theNutritionistFollowsThePlanOfTheClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O limite do grátis responde antes do vínculo e revela o plano do cliente a quem não é vinculada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "clientAccess.requireActiveLink(nutritionistAccount, clientId); // sem vínculo ativo, 404 antes do plano",
+            "replace": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) { throw FreePlanLimitException.clientDailyPeriod(); } clientAccess.requireActiveLink(nutritionistAccount, clientId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#withoutALinkTheMonthOfAFreeClientIsNotFoundBeforeThePlanLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A troca num alimento puxa a alternativa de outro alimento da refeição",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "and a.meal_position = l.meal_position and a.item_position = i.position",
+            "replace": "and a.meal_position = l.meal_position",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#onlyTheChosenAlternativeOfTheSwappedItemCounts",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Toda alternativa cadastrada conta, mesmo sem troca ou não escolhida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "and s.alternative = a.position",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#onlyTheChosenAlternativeOfTheSwappedItemCounts",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

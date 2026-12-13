@@ -106,6 +106,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{clientId}/progress/nutrition/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A proteína estimada e a adesão à dieta por dia do paciente vinculado, nos planos da nutricionista
+         * @description Exige o vínculo ativo. O personal não tem acesso (BR-03). Cada leitura entra na auditoria, sem os valores.
+         */
+        get: operations["getClientDailyNutrition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/foods": {
         parameters: {
             query?: never;
@@ -354,6 +374,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/progress/nutrition/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A proteína estimada e a adesão à dieta por dia do paciente, em todos os planos dele */
+        get: operations["getMyDailyNutrition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meal-plans/{planId}": {
         parameters: {
             query?: never;
@@ -468,6 +505,45 @@ export interface components {
             foodName?: string;
             /** Format: int64 */
             times?: number;
+        };
+        /** @description A proteína estimada e a adesão à dieta por dia do período (DEV-0325, FR-69, FR-70), para o painel de saúde. */
+        DailyNutrition: {
+            /** @description Um item por dia ou por bloco, do mais antigo para o mais novo, inclusive os sem dado. A proteína é uma estimativa pelas refeições marcadas e pelos valores do plano: a parcial conta meia porção (ou a quantidade informada) e a alternativa vale a proteína dela; sem refeição marcada, ausente. A adesão é a mesma da evolução da dieta (feitas sobre prescritas, a parcial pela proporção comida ou meia); sem plano em vigor, ausente. Em 12w, a proteína é a média dos dias com refeição marcada e a adesão soma o bloco. */
+            days?: components["schemas"]["DailyNutritionEntry"][];
+            /**
+             * Format: date
+             * @description O primeiro dia da janela.
+             */
+            from?: string;
+            /**
+             * @description DAY em week e month; WEEK (blocos de 7 dias) em 12w.
+             * @enum {string}
+             */
+            grouping?: "DAY" | "WEEK";
+            /** @enum {string} */
+            period?: "week" | "month" | "12w";
+            /**
+             * Format: date
+             * @description O último dia da janela: hoje, em São Paulo.
+             */
+            to?: string;
+        };
+        /** @description Um dia do período (week e month) ou um bloco de 7 dias (12w), com a proteína estimada e a adesão à dieta. */
+        DailyNutritionEntry: {
+            /** @description Adesão em %, ausente sem plano no dia. */
+            adherence?: number;
+            /**
+             * Format: date
+             * @description O primeiro dia do item.
+             */
+            from?: string;
+            /** @description Proteína estimada em gramas (uma casa). */
+            proteinG?: number;
+            /**
+             * Format: date
+             * @description O último dia do item; igual ao from em week e month.
+             */
+            to?: string;
         };
         /** @description Refeições feitas contra prescritas no período. */
         DietAdherence: {
@@ -955,7 +1031,7 @@ export interface components {
             /** Format: uuid */
             professionalId?: string;
             /** @enum {string} */
-            resource?: "FOOD_RESTRICTIONS" | "MEAL_DEVIATIONS" | "MEAL_LOGS";
+            resource?: "FOOD_RESTRICTIONS" | "MEAL_DEVIATIONS" | "MEAL_LOGS" | "DAILY_NUTRITION";
         };
         /** @description A última atividade de um paciente vinculado. */
         PatientActivity: {
@@ -1427,6 +1503,58 @@ export interface operations {
                 };
             };
             /** @description A conta não é nutricionista. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem vínculo ativo com o paciente. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getClientDailyNutrition: {
+        parameters: {
+            query: {
+                /** @description week: os últimos 7 dias; month: os últimos 30; 12w: 12 blocos de 7 dias, o último terminando hoje (São Paulo). No grátis, só week. */
+                period: "week" | "month" | "12w";
+            };
+            header?: never;
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um item por dia ou por bloco de 7 dias. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyNutrition"];
+                };
+            };
+            /** @description Período fora de week, month e 12w, com o campo em errors[]. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é nutricionista (o personal também recebe 403), ou o cliente está no grátis e o período não é week (título "Limite do plano grátis"). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2234,6 +2362,47 @@ export interface operations {
                 };
             };
             /** @description A conta não é de cliente, ou o período começa antes dos 90 dias do grátis. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyDailyNutrition: {
+        parameters: {
+            query: {
+                /** @description week: os últimos 7 dias; month: os últimos 30; 12w: 12 blocos de 7 dias, o último terminando hoje (São Paulo). No grátis, só week. */
+                period: "week" | "month" | "12w";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um item por dia ou por bloco de 7 dias. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyNutrition"];
+                };
+            };
+            /** @description Período fora de week, month e 12w, com o campo em errors[]. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é de cliente, ou o cliente está no grátis e o período não é week (título "Limite do plano grátis"). */
             403: {
                 headers: {
                     [name: string]: unknown;

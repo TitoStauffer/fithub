@@ -7,9 +7,11 @@ import { HealthAccessError, type HealthPeriod, type HealthSummary } from '@/lib/
 import { cn } from '@/lib/utils';
 
 import {
+    activitiesByName,
     alertText,
     blockWhen,
     chartSummary,
+    formatNumber,
     HEALTH_METRICS,
     healthBlock,
     syncText,
@@ -123,6 +125,20 @@ function HealthBars({
     );
 }
 
+/** As médias de minutos por tipo de atividade, com o nome em português ("Corrida 35 min"). */
+function ActivityTypes({ summary }: { summary: HealthSummary }) {
+    const activities = activitiesByName(summary);
+    return activities.length > 0 ? (
+        <ul aria-label="Atividades por tipo" className="text-sm">
+            {activities.map((activity) => (
+                <li key={activity.name}>
+                    {activity.name} {formatNumber(activity.minutes)} min
+                </li>
+            ))}
+        </ul>
+    ) : null;
+}
+
 function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date }) {
     const block = healthBlock(summary);
     const alerts = (summary.alerts ?? [])
@@ -152,6 +168,7 @@ function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date
             >
                 {HEALTH_METRICS.map((metric) => {
                     const average = metric.average(summary);
+                    const extra = metric.extra?.(summary);
                     return (
                         <li key={metric.key} className="flex flex-col gap-1 rounded-lg bg-background p-4">
                             <span className="text-sm text-muted-foreground">{metric.label}</span>
@@ -161,6 +178,8 @@ function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date
                             <span className="text-sm text-muted-foreground">
                                 {average !== undefined ? `média ${metric.per}` : 'Sem dado no período.'}
                             </span>
+                            {extra ? <span className="text-sm text-muted-foreground">{extra}</span> : null}
+                            {metric.key === 'activities' ? <ActivityTypes summary={summary} /> : null}
                             <HealthBars metric={metric} summary={summary} block={block} />
                         </li>
                     );
@@ -172,9 +191,10 @@ function HealthSummaryView({ summary, now }: { summary: HealthSummary; now: Date
 
 /**
  * O painel de saúde do cliente para o personal (DEV-0326), na evolução: o resumo do health-service por semana, mês ou
- * 12 semanas, com os avisos por regra, as médias de passos, sono, calorias ativas, atividades e FC de repouso, e o
- * último envio do app. A API decide o acesso: sem o aceite do cliente, o painel diz que ele não compartilhou (sem
- * botão para pedir); no grátis, mês e 12 semanas trazem a explicação da API. Nada de nutrição aqui (BR-03).
+ * 12 semanas, com os avisos por regra, as médias de passos, distância, sono, calorias ativas, atividades (por tipo),
+ * frequência cardíaca (média, mínima e máxima) e FC de repouso (DEV-0343), e o último envio do app. A API decide o
+ * acesso: sem o aceite do cliente, o painel diz que ele não compartilhou (sem botão para pedir); no grátis, mês e 12
+ * semanas trazem a explicação da API. Nada de nutrição aqui (BR-03).
  */
 export function HealthPanel({ clientId, now = new Date() }: { clientId: string; now?: Date }) {
     const api = useHealthApi();

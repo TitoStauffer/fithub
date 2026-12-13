@@ -171,6 +171,45 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
   dias. É o que abre um dia do calendário de adesão da web.
 - Tudo é calculado na leitura, sem tabela derivada. O personal não tem rota (BR-03).
 
+## Proteína estimada e adesão por dia (DEV-0325, FR-69, FR-70)
+
+Os números da dieta do painel de saúde (E15, [ADR-019](../../docs/00-oficial/adr/ADR-019-dados-de-saude.md), item
+7). O app e a web os pedem aqui e juntam com o health-service na tela; nenhum serviço chama o outro.
+
+- `GET /me/progress/nutrition/daily?period=` (cliente, todos os planos dele) e
+  `GET /clients/{clientId}/progress/nutrition/daily?period=` (nutricionista com vínculo ativo, só os planos dela, como
+  na evolução da dieta).
+- **Períodos:** as janelas do resumo de saúde (DEV-0319), terminando hoje em São Paulo e contando hoje. `week` são os
+  últimos 7 dias e `month` os últimos 30, um item por dia (`grouping: DAY`); `12w` são 12 blocos de 7 dias corridos,
+  o último terminando hoje (`grouping: WEEK`). Fora desses valores, 400 com o campo `period` em `errors[]`.
+- **Proteína estimada (`proteinG`, gramas, uma casa):** soma a proteína dos alimentos das refeições que o cliente
+  marcou no dia, pela quantidade da versão do plano em que a refeição foi registrada (BR-09) e pela proteína por 100 g
+  (ou ml) do alimento.
+    - A feita conta a quantidade prescrita.
+    - A parcial conta meia porção de cada alimento. Se o cliente informou quanto comeu (DEV-0255), vale a quantidade
+      informada, e o alimento sem quantidade informada conta como prescrito.
+    - A alternativa escolhida vale a quantidade e a proteína dela, no lugar do principal.
+    - A não feita conta zero. A refeição sem marcação não entra.
+    - A refeição livre, fora do plano, não tem registro próprio: vai como desvio (texto e foto), sem alimento, e não
+      tem proteína.
+    - Dia sem nenhuma refeição marcada: sem `proteinG` (a chave não vem), nunca zero. Dia só com refeições não feitas:
+      `proteinG` 0.
+    - A proteína do alimento é obrigatória no cadastro; na TACO, "Tr" e "NA" entram como 0 (DEV-0075). Por isso não
+      há dia de estimativa parcial: o alimento sem valor já conta zero. O valor é o atual do alimento; se a
+      nutricionista corrigir um alimento próprio, a estimativa dos dias passados muda junto.
+- **Adesão (`adherence`, %, uma casa):** a mesma da evolução da dieta: as refeições feitas (1), as parciais (a
+  proporção comida, ou 0,5 sem ela) e as não feitas ou sem registro (0), sobre as refeições prescritas pela versão do
+  plano em vigor no dia. Dia sem plano em vigor: sem `adherence` (a chave não vem).
+- **12 semanas:** em cada bloco, a proteína é a média dos dias com refeição marcada, e a adesão soma as feitas e as
+  prescritas dos 7 dias.
+- **Grátis (FR-72):** só `week`; `month` e `12w` respondem 403 com o título "Limite do plano grátis", no padrão do
+  E17, também para a nutricionista que lê um cliente do grátis. O plano vem da projeção do direito
+  (`client_entitlement`): o vínculo ativo dentro da data conta como Plus.
+- **Acesso:** sem vínculo ativo, 404, antes do limite do grátis. O personal recebe 403: as rotas são do papel
+  `nutritionist` e nada de nutrição vai para ele (BR-03). Cada leitura da nutricionista que devolve os números grava
+  `DAILY_NUTRITION` em `professional_access_log` (V24), sem os valores; a leitura negada e a do cliente não gravam.
+- Calculado na leitura, sem tabela nova.
+
 ## Limite do cliente grátis (DEV-0292, PRD 9.2)
 
 - Consome o `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`, na fila `nutrition.client-events`) e guarda
@@ -265,6 +304,7 @@ fotos por inatividade (DEV-0310). Apagar um registro sem foto não publica nada.
   quem, o quê e quando, nunca o conteúdo. A leitura do próprio paciente não grava.
 - Abrir o plano alimentar com alertas de restrição (DEV-0084) também registra a leitura, porque o alerta mostra a
   descrição da restrição. Registra quando o paciente tem restrições, mesmo que nenhum alimento as dispare.
+- A proteína estimada e a adesão por dia (DEV-0325) gravam `DAILY_NUTRITION` (V24) em cada leitura da nutricionista.
 - **Expurgo:** a cada `fithub.access-log.purge-interval` (padrão 6 h), sai o que passou de 6 meses (ADR-012, item 6).
   Fica mesmo depois da exclusão da conta, até o prazo.
 - **Exportação:** `GET /me/export` traz o registro em `accessLog`.
