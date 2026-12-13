@@ -108,7 +108,8 @@ cliente, conta do token, sem aceite; ADR-019, itens 3, 4 e 9). Resposta 204; 400
   `null`); `lastSyncedAt` some se o cliente nunca sincronizou.
 - **Grátis:** só a `week`. `month` e `12w` respondem 403, título "Limite do plano grátis", com a explicação no
   `detail`, como o E17 nos outros serviços; vale também para o profissional que lê um cliente do grátis. O plano vem
-  da projeção do direito (`client_entitlement`): Plus até o último dia do vínculo ou antes do fim do Plus.
+  da projeção do direito (`client_entitlement`): Plus até o último dia do vínculo ou antes do fim do Plus. Os avisos
+  também são do Plus (DEV-0344): no grátis, `alerts` vem vazio.
 - **Profissional**, nesta ordem: sem vínculo ativo dentro da data, 404 (igual para o cliente que não existe); com o
   vínculo e o aceite desligado, 403 "Dados de saúde não liberados"; depois o limite do grátis. O tipo vem do vínculo
   na projeção: o personal recebe tudo; a nutricionista, só passos, calorias ativas e sono (sem distância, frequência
@@ -133,8 +134,9 @@ leitura, nunca gravado).
 
 - **Janelas:** terminam **ontem** no calendário de São Paulo, porque hoje ainda está em andamento (os passos de hoje,
   pela manhã, dariam o aviso todo dia). Os "últimos 3 dias" são os 3 dias até ontem; a semana, os 7 dias até ontem;
-  a base, os 28 dias antes da semana (do 8º ao 35º dia antes de hoje). A leitura do resumo alcança, então, os 35
-  dias antes de hoje, em qualquer período, sempre filtrada pelo cliente; o resumo ignora o dia fora da janela dele.
+  a base, os 28 dias antes da semana (do 8º ao 35º dia antes de hoje). No Plus, a leitura do resumo alcança, então,
+  os 35 dias antes de hoje, em qualquer período, sempre filtrada pelo cliente; o resumo ignora o dia fora da janela
+  dele. No grátis, ela fica na semana.
 - **Médias:** por dia, contando só os dias com a métrica, na janela e na base. Os passos comparam média diária com
   média diária, então o dia da semana sem passos não pesa como zero.
 - **Limite inclusivo:** a média exatamente no limiar já dá o aviso (com base de 400 min de sono, 340 min avisa e
@@ -147,8 +149,9 @@ leitura, nunca gravado).
   cliente que nunca sincronizou não recebe esse aviso: não há o que parar.
 - **Contrato:** `alerts` vem sempre, na ordem da tabela; sem aviso, a lista vem vazia (`[]`), nunca ausente. No
   `DATA_STALE`, `current` e `baseline` ficam fora do JSON, não nulos.
-- **Visibilidade:** as mesmas regras do resumo, inclusive no grátis (os avisos são sobre a semana) e em qualquer
-  período. A nutricionista recebe os avisos de sono, de passos e de dados parados, com os valores, que ela vê; o de
+- **Visibilidade:** só no Plus (decisão do Tito em 13/12/2026, DEV-0344), com o plano da mesma projeção do limite do
+  grátis, em que o vínculo ativo conta como Plus. No grátis, `alerts` vem vazio (`[]`) em `/me/health/summary` e na
+  leitura do profissional, e os avisos nem são calculados. No Plus, em qualquer período. A nutricionista recebe os avisos de sono, de passos e de dados parados, com os valores, que ela vê; o de
   frequência cardíaca nunca chega a ela. A leitura do profissional continua com uma linha de auditoria, sem os
   valores dos avisos.
 

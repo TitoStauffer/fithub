@@ -195,7 +195,8 @@
   (ADR-012, item 6). Desde a DEV-0320, o resumo traz `alerts`, os quatro avisos por regra fixa (sono, passos,
   frequência cardíaca de repouso e dados parados), sempre sobre a última semana até ontem contra a base dos 28 dias
   anteriores, com os limiares e as janelas do README do serviço e do ADR-019, item 8; a lista vem vazia sem aviso, vale
-  no grátis e em qualquer período, e a nutricionista não recebe o de frequência cardíaca. Desde a DEV-0325, o
+  em qualquer período, e a nutricionista não recebe o de frequência cardíaca. Desde a DEV-0344, os avisos são do Plus
+  (o vínculo ativo conta como Plus): no grátis, `alerts` vem vazio para o cliente e para o profissional. Desde a DEV-0325, o
   nutrition-service dá a proteína estimada e a adesão à dieta por dia para o painel, nas mesmas janelas e com o mesmo
   limite do grátis, em `GET /me/progress/nutrition/daily?period=` (cliente) e
   `GET /clients/{clientId}/progress/nutrition/daily` (nutricionista com vínculo ativo, só os planos dela, com a leitura
