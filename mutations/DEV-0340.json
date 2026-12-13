@@ -1,0 +1,213 @@
+{
+    "issue": "DEV-0340",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "As repetições do − passam abaixo de zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "return String(Math.max(0, (parseReps(text) ?? 0) + direction));",
+            "replace": "return String((parseReps(text) ?? 0) + direction);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A carga do − passa abaixo de zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "const next = Math.max(0, (parseLoad(text) ?? 0) + direction * LOAD_STEP);",
+            "replace": "const next = (parseLoad(text) ?? 0) + direction * LOAD_STEP;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O pré-preenchimento ignora o último treino",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "if (previous) return { load: loadText(previous.loadKg), reps: String(previous.reps ?? 0) };",
+            "replace": "if (false) return { load: loadText(previous.loadKg), reps: String(previous.reps ?? 0) };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "\"Da última vez\" some mesmo com o último treino",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "if (!previous) return undefined;",
+            "replace": "if (true) return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A série registrada continua como por fazer",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/sessionForm.ts",
+            "find": "(setNumber) => !item.recorded?.some((each) => each.setNumber === setNumber),",
+            "replace": "(setNumber) => item.recorded?.some((each) => each.setNumber === setNumber),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O \"Desfazer\" fica com o primeiro registro, não com o último",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "setUndo({ ...next, token: undoToken.current });",
+            "replace": "setUndo((current) => current ?? { ...next, token: undoToken.current });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O \"Desfazer\" deixa o id da série apagada para o próximo registro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "delete newIds.current[key];",
+            "replace": "void key;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O \"Desfazer\" mantém o descanso da série apagada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "rest.skip();",
+            "replace": "void rest;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O exercício completo não leva ao próximo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/WorkoutSessionScreen.tsx",
+            "find": "if (remaining.length > 0) return;",
+            "replace": "if (true) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A imagem recolhida não é lembrada no aparelho",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/SessionMedia.tsx",
+            "find": "void store.write(next).catch(() => undefined);",
+            "replace": "void next;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A escolha guardada não vale ao abrir",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/SessionMedia.tsx",
+            "find": "setCollapsed(saved === '1');",
+            "replace": "setCollapsed(false);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A leitura atrasada do aparelho vence o toque",
+            "area": "apps",
+            "file": "apps/mobile/src/features/workouts/SessionMedia.tsx",
+            "find": "if (active && !chosen.current) setCollapsed",
+            "replace": "if (active) setCollapsed",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/workouts/workoutSession.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "\"Criar conta\" vira uma segunda ação principal",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "<Button variant=\"quiet\" disabled={busy !== undefined} onPress={() => start('signUp')}>",
+            "replace": "<Button variant=\"primary\" disabled={busy !== undefined} onPress={() => start('signUp')}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/auth/SignInScreen.test.tsx"
+            ]
+        }
+    ]
+}

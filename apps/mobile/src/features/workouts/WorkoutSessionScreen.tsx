@@ -21,29 +21,51 @@ import {
 } from '../../ui';
 import { BackButton } from '../../ui/Button';
 import { borderWidth, minTouchTarget, pressedOpacity } from '../../ui/theme';
-import { ExerciseMedia, videoUrl } from './ExerciseMedia';
+import { videoUrl } from './ExerciseMedia';
 import { RestBar, useRestTimer } from './RestBar';
+import { type MediaPreferenceStore, SessionMedia, useMediaCollapsed } from './SessionMedia';
 import {
     EXERCISE_STATE_LABELS,
     exerciseDetail,
     exerciseState,
     FEELING_LABELS,
+    lastTimeText,
     loadText,
     nudgeLoad,
     nudgeReps,
     parseLoad,
     parseReps,
+    pendingSets,
     prefill,
     type SetDraft,
 } from './sessionForm';
+import { UndoBar } from './UndoBar';
 import { newSessionId, setsAndReps, TECHNIQUE_LABELS, type SessionApi } from './workoutsApi';
 
+/** Uma série nova a gravar: o número, a chave na tela e o que vai ser gravado. */
+interface PendingSet {
+    setNumber: number;
+    key: string;
+    draft: SetDraft;
+}
+
+/** O último registro, que o "Desfazer" apaga (DEV-0340): uma série ou as do "Concluir todas". */
+interface LastRecord {
+    itemIndex: number;
+    position: number;
+    sets: { key: string; set: RecordedSet }[];
+    message: string;
+    token: number;
+}
+
 /**
- * Registro do treino (DEV-0071, FR-48, FR-49), pensado para a academia na DEV-0198: um exercício por vez, com o
- * progresso, o prescrito e o vídeo; cada série vem preenchida (último treino ou prescrito) e o ✓ grava com um toque.
- * Tocar na série abre o ajuste rápido de carga e repetições. Ao concluir a série, começa o descanso prescrito, na barra
- * embaixo. O id da série é gerado no aparelho, então o toque duplo e o reenvio não duplicam. Trocar pela alternativa
- * muda o exercício das próximas séries do item. Sem conexão, a tela avisa e mantém o que foi digitado (PRD §14).
+ * Registro do treino (DEV-0071, FR-48, FR-49), pensado para a academia na DEV-0198 e com menos toques na DEV-0340: um
+ * exercício por vez, com o GIF compacto no topo, o prescrito e a série da vez já preenchida (último treino ou
+ * prescrito), com − e + na carga e nas repetições. "Feito" grava com um toque, começa o descanso e passa à série
+ * seguinte; com o exercício completo, a tela vai ao próximo com série por fazer. "Concluir todas como prescrito" grava
+ * as séries restantes de uma vez. Depois de gravar, "Desfazer" fica uns 5 s embaixo, no lugar de confirmações. Tocar
+ * numa série feita abre a correção. O id da série é gerado no aparelho, então o toque duplo e o reenvio não duplicam.
+ * Sem conexão, a tela avisa e mantém o que foi digitado (PRD §14); nada fica numa fila para depois.
  */
 export function WorkoutSessionScreen({
     api,
@@ -52,6 +74,7 @@ export function WorkoutSessionScreen({
     openUrl = (url) => Linking.openURL(url),
     clock,
     onRestEnd,
+    mediaStore,
     onFinished,
     onBack,
 }: {
@@ -62,6 +85,8 @@ export function WorkoutSessionScreen({
     /** Relógio e fim do descanso injetáveis nos testes. */
     clock?: () => number;
     onRestEnd?: () => void;
+    /** Onde fica a escolha de recolher a imagem do exercício; injetável nos testes. */
+    mediaStore?: MediaPreferenceStore;
     onFinished: () => void;
     onBack: () => void;
 }) {
@@ -77,10 +102,13 @@ export function WorkoutSessionScreen({
     const [busy, setBusy] = useState<string>();
     const [comment, setComment] = useState('');
     const [feeling, setFeeling] = useState<string>();
-    // O exercício na tela (índice na lista) e a série com o ajuste aberto.
+    // O exercício na tela (índice na lista) e a série feita com a correção aberta.
     const [index, setIndex] = useState<number>();
     const [editing, setEditing] = useState<string>();
+    const [undo, setUndo] = useState<LastRecord>();
+    const undoToken = useRef(0);
     const rest = useRestTimer({ clock, onEnd: onRestEnd });
+    const media = useMediaCollapsed(mediaStore);
 
     useEffect(() => {
         let active = true;
@@ -154,48 +182,134 @@ export function WorkoutSessionScreen({
         );
     };
 
+    const goTo = (next: number) => {
+        setEditing(undefined);
+        setIndex(next);
+    };
+
     /**
-     * Grava a série. {@code doneWith} é o exercício feito: na série nova, o escolhido agora; na correção, o que a
-     * série gravou, para corrigir carga e repetições não trocar o exercício sem o aluno pedir.
+     * Grava a série e devolve o que o servidor guardou; carga ou repetições inválidas avisam e devolvem `undefined`.
+     * {@code doneWith} é o exercício feito: na série nova, o escolhido agora; na correção, o que a série gravou, para
+     * corrigir carga e repetições não trocar o exercício sem o aluno pedir. A falha da API sobe para quem chamou.
      */
-    const confirm = async (
+    const save = async (
         target: SessionItem,
         setNumber: number,
         draft: SetDraft,
-        setId: string,
         key: string,
         doneWith: string | undefined,
-        isNew: boolean,
-    ) => {
+        recorded?: RecordedSet,
+    ): Promise<RecordedSet | undefined> => {
+        // O id nasce antes do primeiro await: o toque duplo já encontra o mesmo.
+        newIds.current[key] ??= newId();
+        const setId = recorded?.id ?? newIds.current[key];
         const loadKg = parseLoad(draft.load);
         const reps = parseReps(draft.reps);
         if (loadKg === undefined || reps === undefined) {
             setError('Informe a carga (em kg) e as repetições da série.');
-            return;
+            return undefined;
         }
         const position = target.position ?? 0;
+        const saved = await api.record(sessionId, setId, {
+            itemPosition: position,
+            setNumber,
+            loadKg,
+            reps,
+            exerciseId: doneWith && doneWith !== target.exercise?.id ? doneWith : null,
+        });
+        replaceSet(position, saved);
+        // Gravada, a série mostra o que está no servidor: o rascunho sai e a correção fecha.
+        setDrafts((all) => {
+            const restDrafts = { ...all };
+            delete restDrafts[key];
+            return restDrafts;
+        });
+        setEditing((current) => (current === key ? undefined : current));
+        return saved;
+    };
+
+    /** O "Desfazer" vale só para o último registro: cada registro novo toma o lugar do anterior. */
+    const offerUndo = (next: Omit<LastRecord, 'token'>) => {
+        undoToken.current += 1;
+        setUndo({ ...next, token: undoToken.current });
+    };
+
+    /**
+     * "Feito" e "Concluir todas" (DEV-0340): grava as séries novas em ordem e para na primeira falha. O que gravou
+     * começa o descanso e vira o "Desfazer"; com o exercício completo, a tela vai ao próximo com série por fazer.
+     */
+    const record = async (target: SessionItem, sets: PendingSet[], doneWith: string | undefined) => {
+        const itemIndex = items.indexOf(target);
+        const position = target.position ?? 0;
+        setBusy(`record-${position}`);
+        setError(undefined);
+        const saved: LastRecord['sets'] = [];
+        try {
+            for (const each of sets) {
+                const set = await save(target, each.setNumber, each.draft, each.key, doneWith);
+                if (!set) break;
+                saved.push({ key: each.key, set });
+            }
+        } catch (failure) {
+            // Sem conexão: o valor digitado fica, e o reenvio usa o mesmo id.
+            setError(messageOf(failure));
+        } finally {
+            setBusy(undefined);
+        }
+        if (saved.length === 0) return;
+        if (target.restSeconds) rest.start(target.restSeconds);
+        offerUndo({
+            itemIndex,
+            position,
+            sets: saved,
+            message:
+                saved.length === 1
+                    ? `Série ${saved[0]?.set.setNumber ?? ''} registrada`
+                    : `${saved.length} séries registradas`,
+        });
+        const savedNumbers = saved.map((each) => each.set.setNumber);
+        const remaining = pendingSets(target).filter((setNumber) => !savedNumbers.includes(setNumber));
+        if (remaining.length > 0) return;
+        const next = items.findIndex((each, at) => at > itemIndex && pendingSets(each).length > 0);
+        if (next >= 0) goTo(next);
+    };
+
+    /** Desfaz o último registro pela exclusão da série no servidor e volta ao exercício dele. */
+    const undoLast = async () => {
+        const target = undo;
+        if (!target) return;
+        setUndo(undefined);
+        setBusy('undo');
+        setError(undefined);
+        try {
+            for (const { key, set } of [...target.sets].reverse()) {
+                await api.remove(sessionId, set.id ?? '');
+                replaceSet(target.position, undefined, set.id);
+                // A série apagada nasce de novo com outro id, se for feita outra vez.
+                delete newIds.current[key];
+            }
+            rest.skip();
+            goTo(target.itemIndex);
+        } catch (failure) {
+            setError(messageOf(failure));
+        } finally {
+            setBusy(undefined);
+        }
+    };
+
+    const correct = async (
+        target: SessionItem,
+        set: RecordedSet,
+        draft: SetDraft,
+        key: string,
+        doneWith: string | undefined,
+    ) => {
         setBusy(key);
         setError(undefined);
         try {
-            const saved = await api.record(sessionId, setId, {
-                itemPosition: position,
-                setNumber,
-                loadKg,
-                reps,
-                exerciseId: doneWith && doneWith !== target.exercise?.id ? doneWith : null,
-            });
-            replaceSet(position, saved);
-            // Gravada, a série mostra o que está no servidor: o rascunho sai e o ajuste fecha.
-            setDrafts((all) => {
-                const restDrafts = { ...all };
-                delete restDrafts[key];
-                return restDrafts;
-            });
-            setEditing((current) => (current === key ? undefined : current));
-            // Só a série concluída agora começa o descanso; corrigir uma série feita não.
-            if (isNew && target.restSeconds) rest.start(target.restSeconds);
+            // Corrigir uma série feita não começa o descanso nem oferece o "Desfazer".
+            await save(target, set.setNumber ?? 0, draft, key, doneWith, set);
         } catch (failure) {
-            // Sem conexão: o valor digitado fica, e o reenvio usa o mesmo id.
             setError(messageOf(failure));
         } finally {
             setBusy(undefined);
@@ -238,10 +352,8 @@ export function WorkoutSessionScreen({
         }
     };
 
-    const goTo = (next: number) => {
-        setEditing(undefined);
-        setIndex(next);
-    };
+    // Com séries por fazer na tela, a ação principal é o "Feito"; o fim do treino fica secundário até lá.
+    const setsLeft = item ? pendingSets(item).length > 0 : false;
 
     return (
         <View style={styles.page}>
@@ -271,6 +383,9 @@ export function WorkoutSessionScreen({
                         drafts={drafts}
                         editing={editing}
                         busy={busy}
+                        mediaCollapsed={media.collapsed}
+                        onToggleMedia={media.toggle}
+                        loadInstructions={api.instructions}
                         openUrl={(url) =>
                             // Sem app para abrir o link, o aparelho recusa: a tela avisa em vez de ficar parada.
                             openUrl(url).catch(() => setError('Não deu para abrir o vídeo neste aparelho.'))
@@ -280,11 +395,10 @@ export function WorkoutSessionScreen({
                         }
                         onEdit={(key) => setEditing((current) => (current === key ? undefined : key))}
                         onDraft={(key, draft) => setDrafts((all) => ({ ...all, [key]: draft }))}
-                        onConfirm={(setNumber, draft, recorded, key, doneWith) => {
-                            newIds.current[key] ??= newId();
-                            const id = recorded?.id ?? newIds.current[key];
-                            void confirm(item, setNumber, draft, id, key, doneWith, !recorded);
-                        }}
+                        onRecord={(sets, doneWith) => void record(item, sets, doneWith)}
+                        onCorrect={(recorded, draft, key, doneWith) =>
+                            void correct(item, recorded, draft, key, doneWith)
+                        }
                         onRemove={(recorded, key) => void remove(item, recorded, key)}
                     />
                 ) : null}
@@ -324,7 +438,11 @@ export function WorkoutSessionScreen({
                                 setFeeling((currentValue) => (currentValue === value ? undefined : value))
                             }
                         />
-                        <Button variant="primary" disabled={busy === 'finish'} onPress={() => void finish()}>
+                        <Button
+                            variant={setsLeft ? 'secondary' : 'primary'}
+                            disabled={busy === 'finish'}
+                            onPress={() => void finish()}
+                        >
                             {busy === 'finish'
                                 ? 'Finalizando…'
                                 : session.finishedAt
@@ -335,6 +453,14 @@ export function WorkoutSessionScreen({
                 ) : null}
                 <BackButton onPress={onBack} />
             </Screen>
+            {undo ? (
+                <UndoBar
+                    message={undo.message}
+                    token={undo.token}
+                    onUndo={() => void undoLast()}
+                    onDismiss={() => setUndo(undefined)}
+                />
+            ) : null}
             {rest.running ? (
                 <RestBar
                     remainingSeconds={rest.remainingSeconds}
@@ -354,11 +480,15 @@ function ExerciseCard({
     drafts,
     editing,
     busy,
+    mediaCollapsed,
+    onToggleMedia,
+    loadInstructions,
     openUrl,
     onChoose,
     onEdit,
     onDraft,
-    onConfirm,
+    onRecord,
+    onCorrect,
     onRemove,
 }: {
     item: SessionItem;
@@ -368,17 +498,15 @@ function ExerciseCard({
     drafts: Record<string, SetDraft>;
     editing: string | undefined;
     busy: string | undefined;
+    mediaCollapsed: boolean;
+    onToggleMedia: () => void;
+    loadInstructions?: (exerciseId: string) => Promise<string | null>;
     openUrl: (url: string) => Promise<unknown>;
     onChoose: (exerciseId: string) => void;
     onEdit: (key: string) => void;
     onDraft: (key: string, draft: SetDraft) => void;
-    onConfirm: (
-        setNumber: number,
-        draft: SetDraft,
-        recorded: RecordedSet | undefined,
-        key: string,
-        doneWith: string | undefined,
-    ) => void;
+    onRecord: (sets: PendingSet[], doneWith: string | undefined) => void;
+    onCorrect: (recorded: RecordedSet, draft: SetDraft, key: string, doneWith: string | undefined) => void;
     onRemove: (recorded: RecordedSet, key: string) => void;
 }) {
     const styles = useStyles(makeStyles);
@@ -396,6 +524,22 @@ function ExerciseCard({
     ].filter(Boolean);
     // Mídia do exercício em tela: a da alternativa escolhida. O GIF aparece aqui; o link do personal abre fora.
     const video = videoUrl(current?.mediaUrl);
+    const pending = pendingSets(item);
+    const currentSet = pending[0];
+    const keyOf = (setNumber: number) => `${position}-${setNumber}`;
+    const recordedOf = (setNumber: number) => item.recorded?.find((each) => each.setNumber === setNumber);
+    const draftOf = (setNumber: number): SetDraft => {
+        const recorded = recordedOf(setNumber);
+        return (
+            drafts[keyOf(setNumber)] ??
+            (recorded
+                ? { load: loadText(recorded.loadKg), reps: String(recorded.reps ?? 0) }
+                : prefill(item, setNumber, exerciseId))
+        );
+    };
+    const labelOf = (setNumber: number, name: string | undefined) =>
+        `${name ?? current?.name ?? ''}, série ${setNumber}`;
+    const busyRecording = busy !== undefined;
 
     return (
         <View style={styles.exercise} accessibilityLabel={current?.name ?? 'Exercício'}>
@@ -405,11 +549,97 @@ function ExerciseCard({
             <Text variant="title" accessibilityRole="header">
                 {current?.name}
             </Text>
-            <View style={styles.media}>
-                <ExerciseMedia exercise={current} />
-            </View>
+            <SessionMedia
+                exercise={current}
+                collapsed={mediaCollapsed}
+                onToggle={onToggleMedia}
+                loadInstructions={loadInstructions}
+            />
             <Text color="textSecondary">Prescrito: {prescribed.join(' · ')}</Text>
             {item.note ? <Text color="textSecondary">{item.note}</Text> : null}
+            {correctable && currentSet !== undefined ? (
+                <Card style={styles.current}>
+                    <Text variant="subtitle" accessibilityRole="header">
+                        {`Série ${currentSet} de ${item.sets ?? 0}`}
+                    </Text>
+                    {lastTimeText(item, currentSet, exerciseId) ? (
+                        <Text color="textSecondary" tabular>
+                            {lastTimeText(item, currentSet, exerciseId)}
+                        </Text>
+                    ) : null}
+                    <ValueEditor
+                        label={labelOf(currentSet, current?.name)}
+                        draft={draftOf(currentSet)}
+                        onDraft={(change) =>
+                            onDraft(keyOf(currentSet), { ...draftOf(currentSet), ...change })
+                        }
+                    />
+                    <Button
+                        variant="primary"
+                        disabled={busyRecording}
+                        onPress={() =>
+                            onRecord(
+                                [
+                                    {
+                                        setNumber: currentSet,
+                                        key: keyOf(currentSet),
+                                        draft: draftOf(currentSet),
+                                    },
+                                ],
+                                exerciseId,
+                            )
+                        }
+                    >
+                        {busy === `record-${position}` ? 'Salvando…' : 'Feito'}
+                    </Button>
+                    {pending.length > 1 ? (
+                        <Button
+                            variant="quiet"
+                            disabled={busyRecording}
+                            onPress={() =>
+                                onRecord(
+                                    pending.map((setNumber) => ({
+                                        setNumber,
+                                        key: keyOf(setNumber),
+                                        draft: draftOf(setNumber),
+                                    })),
+                                    exerciseId,
+                                )
+                            }
+                        >
+                            Concluir todas como prescrito
+                        </Button>
+                    ) : null}
+                </Card>
+            ) : null}
+            <Card style={styles.sets}>
+                {Array.from({ length: item.sets ?? 0 }, (_, setIndex) => setIndex + 1).map((setNumber) => {
+                    const key = keyOf(setNumber);
+                    const recorded = recordedOf(setNumber);
+                    // A série registrada mostra e corrige o exercício que gravou, não o escolhido agora.
+                    const setExerciseId = recorded ? (recorded.exerciseId ?? item.exercise?.id) : exerciseId;
+                    const setName = exercises.find((each) => each.id === setExerciseId)?.name;
+                    const draft = draftOf(setNumber);
+                    return (
+                        <SetRow
+                            key={key}
+                            setNumber={setNumber}
+                            label={labelOf(setNumber, setName)}
+                            draft={draft}
+                            recorded={recorded}
+                            next={setNumber === currentSet}
+                            divider={setNumber > 1}
+                            open={editing === key}
+                            correctable={correctable}
+                            busy={busy === key}
+                            onToggle={() => onEdit(key)}
+                            onDraft={(change) => onDraft(key, { ...draft, ...change })}
+                            onCorrect={() => recorded && onCorrect(recorded, draft, key, setExerciseId)}
+                            onRemove={() => recorded && onRemove(recorded, key)}
+                        />
+                    );
+                })}
+            </Card>
             {video ? (
                 <Button variant="quiet" onPress={() => void openUrl(video)}>
                     Ver vídeo
@@ -424,45 +654,6 @@ function ExerciseCard({
                       </Button>
                   ))
                 : null}
-            <Card style={styles.sets}>
-                {Array.from({ length: item.sets ?? 0 }, (_, setIndex) => setIndex + 1).map((setNumber) => {
-                    const key = `${position}-${setNumber}`;
-                    const recorded = item.recorded?.find((each) => each.setNumber === setNumber);
-                    const draft =
-                        drafts[key] ??
-                        (recorded
-                            ? { load: loadText(recorded.loadKg), reps: String(recorded.reps ?? 0) }
-                            : prefill(item, setNumber, exerciseId));
-                    // A série registrada mostra e corrige o exercício que gravou, não o escolhido agora.
-                    const setExerciseId = recorded ? (recorded.exerciseId ?? item.exercise?.id) : exerciseId;
-                    const setName = exercises.find((each) => each.id === setExerciseId)?.name;
-                    const label = `${setName ?? current?.name ?? ''}, série ${setNumber}`;
-                    // A da vez é a primeira sem registro: o ✓ dela vai no destaque.
-                    const next =
-                        !recorded &&
-                        Array.from({ length: setNumber - 1 }, (_, earlier) => earlier + 1).every((earlier) =>
-                            item.recorded?.some((each) => each.setNumber === earlier),
-                        );
-                    return (
-                        <SetRow
-                            key={key}
-                            setNumber={setNumber}
-                            label={label}
-                            draft={draft}
-                            recorded={recorded}
-                            next={next}
-                            divider={setNumber > 1}
-                            open={editing === key}
-                            correctable={correctable}
-                            busy={busy === key}
-                            onToggle={() => onEdit(key)}
-                            onDraft={(change) => onDraft(key, { ...draft, ...change })}
-                            onConfirm={() => onConfirm(setNumber, draft, recorded, key, setExerciseId)}
-                            onRemove={() => recorded && onRemove(recorded, key)}
-                        />
-                    );
-                })}
-            </Card>
         </View>
     );
 }
@@ -564,6 +755,10 @@ function ExerciseOverview({
     );
 }
 
+/**
+ * Uma série na lista: a feita, com o ✓ e o toque que abre a correção; a por fazer, com o círculo, e a da vez em
+ * destaque. A série por fazer se registra no cartão da série da vez, em cima (DEV-0340).
+ */
 function SetRow({
     setNumber,
     label,
@@ -576,7 +771,7 @@ function SetRow({
     busy,
     onToggle,
     onDraft,
-    onConfirm,
+    onCorrect,
     onRemove,
 }: {
     setNumber: number;
@@ -590,7 +785,7 @@ function SetRow({
     busy: boolean;
     onToggle: () => void;
     onDraft: (change: Partial<SetDraft>) => void;
-    onConfirm: () => void;
+    onCorrect: () => void;
     onRemove: () => void;
 }) {
     const styles = useStyles(makeStyles);
@@ -602,104 +797,120 @@ function SetRow({
                 <Text variant="secondary" color="textSecondary" style={styles.setNumber}>
                     {setNumber}
                 </Text>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ajustar ${label}: ${draft.load} kg, ${draft.reps} repetições${
-                        recorded ? ', registrada' : ''
-                    }`}
-                    accessibilityState={{ expanded: open }}
-                    disabled={!correctable}
-                    onPress={onToggle}
-                    style={({ pressed }) => [styles.summary, pressed ? styles.pressed : null]}
-                >
-                    <Text
-                        variant={next ? 'bodyStrong' : 'body'}
-                        color={recorded || next ? 'text' : 'textSecondary'}
-                        tabular
-                    >
-                        {summary}
-                    </Text>
-                </Pressable>
                 {recorded ? (
-                    <View testID={`set-done-${setNumber}`} style={[styles.check, styles.checkDone]}>
-                        <Check size={iconSize.small} color={colors.onAccent} />
-                    </View>
-                ) : correctable ? (
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Confirmar ${label}`}
-                        accessibilityState={{ disabled: busy }}
-                        disabled={busy}
-                        onPress={onConfirm}
-                        style={({ pressed }) => [
-                            styles.check,
-                            next ? styles.checkNext : styles.checkLater,
-                            pressed ? styles.pressed : null,
-                        ]}
+                        accessibilityLabel={`Ajustar ${label}: ${draft.load} kg, ${draft.reps} repetições, registrada`}
+                        accessibilityState={{ expanded: open }}
+                        disabled={!correctable}
+                        onPress={onToggle}
+                        style={({ pressed }) => [styles.summary, pressed ? styles.pressed : null]}
                     >
-                        <Check size={iconSize.small} color={next ? colors.onAccent : colors.controlBorder} />
+                        <Text tabular>{summary}</Text>
                     </Pressable>
-                ) : null}
+                ) : (
+                    <View
+                        style={styles.summary}
+                        accessible
+                        accessibilityLabel={`${label}: ${draft.load} kg, ${draft.reps} repetições, ${
+                            next ? 'agora' : 'a fazer'
+                        }`}
+                    >
+                        <Text
+                            variant={next ? 'bodyStrong' : 'body'}
+                            color={next ? 'text' : 'textSecondary'}
+                            tabular
+                        >
+                            {summary}
+                        </Text>
+                    </View>
+                )}
+                <View
+                    testID={recorded ? `set-done-${setNumber}` : `set-todo-${setNumber}`}
+                    style={[
+                        styles.check,
+                        recorded ? styles.checkDone : next ? styles.markCurrent : styles.checkLater,
+                    ]}
+                    {...decorative}
+                >
+                    {recorded ? <Check size={iconSize.small} color={colors.onAccent} /> : null}
+                </View>
             </View>
-            {open && correctable ? (
+            {open && correctable && recorded ? (
                 <View style={styles.editor}>
+                    <ValueEditor label={label} draft={draft} onDraft={onDraft} />
                     <View style={styles.row}>
-                        <Stepper
-                            label={`Menos carga em ${label}`}
-                            text="−"
-                            onPress={() => onDraft({ load: nudgeLoad(draft.load, -1) })}
-                        />
                         <View style={styles.field}>
-                            <Field
-                                label={`Carga (kg) de ${label}`}
-                                value={draft.load}
-                                onChangeText={(load) => onDraft({ load })}
-                                keyboardType="decimal-pad"
-                            />
+                            <Button disabled={busy} onPress={onCorrect}>
+                                {`Corrigir ${label}`}
+                            </Button>
                         </View>
-                        <Stepper
-                            label={`Mais carga em ${label}`}
-                            text="+"
-                            onPress={() => onDraft({ load: nudgeLoad(draft.load, 1) })}
-                        />
-                    </View>
-                    <View style={styles.row}>
-                        <Stepper
-                            label={`Menos repetições em ${label}`}
-                            text="−"
-                            onPress={() => onDraft({ reps: nudgeReps(draft.reps, -1) })}
-                        />
                         <View style={styles.field}>
-                            <Field
-                                label={`Repetições de ${label}`}
-                                value={draft.reps}
-                                onChangeText={(reps) => onDraft({ reps })}
-                                keyboardType="number-pad"
-                            />
+                            <Button variant="quiet" disabled={busy} onPress={onRemove}>
+                                {`Apagar ${label}`}
+                            </Button>
                         </View>
-                        <Stepper
-                            label={`Mais repetições em ${label}`}
-                            text="+"
-                            onPress={() => onDraft({ reps: nudgeReps(draft.reps, 1) })}
-                        />
                     </View>
-                    {recorded ? (
-                        <View style={styles.row}>
-                            <View style={styles.field}>
-                                <Button disabled={busy} onPress={onConfirm}>
-                                    {`Corrigir ${label}`}
-                                </Button>
-                            </View>
-                            <View style={styles.field}>
-                                <Button variant="quiet" disabled={busy} onPress={onRemove}>
-                                    {`Apagar ${label}`}
-                                </Button>
-                            </View>
-                        </View>
-                    ) : null}
                 </View>
             ) : null}
         </View>
+    );
+}
+
+/** Carga e repetições com − e + dos lados; tocar no número ainda deixa digitar (DEV-0198, DEV-0340). */
+function ValueEditor({
+    label,
+    draft,
+    onDraft,
+}: {
+    label: string;
+    draft: SetDraft;
+    onDraft: (change: Partial<SetDraft>) => void;
+}) {
+    const styles = useStyles(makeStyles);
+    return (
+        <>
+            <View style={styles.row}>
+                <Stepper
+                    label={`Menos carga em ${label}`}
+                    text="−"
+                    onPress={() => onDraft({ load: nudgeLoad(draft.load, -1) })}
+                />
+                <View style={styles.field}>
+                    <Field
+                        label={`Carga (kg) de ${label}`}
+                        value={draft.load}
+                        onChangeText={(load) => onDraft({ load })}
+                        keyboardType="decimal-pad"
+                    />
+                </View>
+                <Stepper
+                    label={`Mais carga em ${label}`}
+                    text="+"
+                    onPress={() => onDraft({ load: nudgeLoad(draft.load, 1) })}
+                />
+            </View>
+            <View style={styles.row}>
+                <Stepper
+                    label={`Menos repetições em ${label}`}
+                    text="−"
+                    onPress={() => onDraft({ reps: nudgeReps(draft.reps, -1) })}
+                />
+                <View style={styles.field}>
+                    <Field
+                        label={`Repetições de ${label}`}
+                        value={draft.reps}
+                        onChangeText={(reps) => onDraft({ reps })}
+                        keyboardType="number-pad"
+                    />
+                </View>
+                <Stepper
+                    label={`Mais repetições em ${label}`}
+                    text="+"
+                    onPress={() => onDraft({ reps: nudgeReps(draft.reps, 1) })}
+                />
+            </View>
+        </>
     );
 }
 
@@ -725,7 +936,7 @@ const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         page: { flex: 1, backgroundColor: colors.background },
         exercise: { gap: space[2] },
-        media: { alignItems: 'center' },
+        current: { gap: space[3], borderWidth: borderWidth.focus, borderColor: colors.accent },
         sets: { gap: 0, paddingVertical: space[1] },
         set: { paddingVertical: space[2], gap: space[2] },
         setDivider: { borderTopWidth: borderWidth.control, borderTopColor: colors.divider },
@@ -738,11 +949,9 @@ const makeStyles = (colors: ColorRoles) =>
             borderRadius: radius.full,
             alignItems: 'center',
             justifyContent: 'center',
-            // A área de toque chega a 44 sem aumentar o desenho.
             margin: (minTouchTarget - CHECK) / 2,
         },
         checkDone: { backgroundColor: colors.success },
-        checkNext: { backgroundColor: colors.accent },
         checkLater: { borderWidth: borderWidth.focus, borderColor: colors.controlBorder },
         editor: { gap: space[2] },
         row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },

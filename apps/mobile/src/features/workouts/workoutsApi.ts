@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import {
     addManualRecord,
     fetchActivePlans,
+    fetchCatalogExercise,
     fetchMyRecords,
     fetchSessionHistory,
     searchCatalog,
@@ -49,6 +50,8 @@ export interface SessionApi {
     remove(sessionId: string, setId: string): Promise<void>;
     feedback(sessionId: string, body: SessionFeedback): Promise<SessionView>;
     finish(sessionId: string): Promise<WorkoutSession>;
+    /** As instruções do exercício do catálogo, para a tela cheia do GIF (DEV-0340); `null` se não houver. */
+    instructions?(exerciseId: string): Promise<string | null>;
 }
 
 export function sessionApiFrom(apiFetch: ApiFetch): SessionApi {
@@ -58,6 +61,8 @@ export function sessionApiFrom(apiFetch: ApiFetch): SessionApi {
         remove: (sessionId, setId) => removeWorkoutSet(apiFetch, sessionId, setId),
         feedback: (sessionId, body) => saveSessionFeedback(apiFetch, sessionId, body),
         finish: (sessionId) => finishWorkoutSession(apiFetch, sessionId),
+        instructions: async (exerciseId) =>
+            (await fetchCatalogExercise(apiFetch, exerciseId))?.instructions ?? null,
     };
 }
 
