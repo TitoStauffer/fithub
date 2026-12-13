@@ -358,6 +358,7 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 mine(free, period)
                         .andExpect(status().isForbidden())
                         .andExpect(jsonPath("$.title").value(FREE_PLAN))
+                        .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                         .andExpect(jsonPath("$.detail")
                                 .value("No plano grátis, o resumo de saúde mostra a última semana. O mês e as 12"
                                         + " semanas fazem parte do Plus."));
@@ -582,10 +583,12 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
 
         asPersonal(personal, client, "week")
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"));
+                .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"))
+                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"));
         asNutritionist(nutritionist, client, "week")
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"));
+                .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"))
+                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"));
         assertThat(audited(client)).isEmpty();
     }
 
@@ -602,6 +605,7 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
             asPersonal(personal, client, period)
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.title").value(FREE_PLAN))
+                    .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                     .andExpect(jsonPath("$.detail")
                             .value("O cliente está no plano grátis: o resumo de saúde dele mostra a última semana. O"
                                     + " mês e as 12 semanas fazem parte do Plus."));

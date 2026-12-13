@@ -1058,6 +1058,11 @@ export interface components {
         Problem: {
             detail?: string;
             instance?: string | null;
+            /**
+             * @description Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
+             * @enum {string|null}
+             */
+            reason?: "FREE_PLAN_LIMIT" | "SUBSCRIPTION_EXPIRED" | "ACTIVE_CLIENT_LIMIT" | "MEAL_PLAN_STATE_CONFLICT" | "MEAL_PLAN_EDIT_CONFLICT" | "MEAL_LOG_CONFLICT" | null;
             /** Format: int32 */
             status?: number;
             title?: string;

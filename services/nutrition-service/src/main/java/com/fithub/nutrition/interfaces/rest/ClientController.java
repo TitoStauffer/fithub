@@ -51,7 +51,14 @@ class ClientController {
             String title,
             int status,
             String detail,
-            @Schema(nullable = true) String instance) {}
+            @Schema(nullable = true) String instance,
+
+            @Schema(
+                    nullable = true,
+                    description = "Código estável do bloqueio de regra de negócio (403 e 409 de regra), em"
+                            + " inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir:"
+                            + " trate valor desconhecido como ausente.")
+            ProblemReason reason) {}
 
     @GetMapping(path = "/{clientId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(

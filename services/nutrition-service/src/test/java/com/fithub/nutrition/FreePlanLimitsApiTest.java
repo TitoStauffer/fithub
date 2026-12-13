@@ -85,7 +85,8 @@ class FreePlanLimitsApiTest extends ServiceIntegrationTest {
         progress(client, "").andExpect(status().isOk());
         progress(client, "?from=" + TODAY.minusDays(90))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Limite do plano grátis"));
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"));
         // Só com o fim, o início padrão (4 semanas antes dele) também passa pelo limite.
         progress(client, "?to=" + TODAY.minusDays(63)).andExpect(status().isForbidden());
     }

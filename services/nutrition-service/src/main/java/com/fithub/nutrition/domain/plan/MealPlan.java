@@ -180,7 +180,7 @@ public record MealPlan(
             throw new MealPlanStateException("Plano substituído não pode ser editado.");
         }
         if (baseVersion != null && baseVersion != current.number()) {
-            throw new MealPlanStateException(
+            throw MealPlanStateException.editConflict(
                     "Outra edição chegou antes: o plano já está na versão " + current.number() + ". Recarregue.");
         }
         if (status == Status.DRAFT) {

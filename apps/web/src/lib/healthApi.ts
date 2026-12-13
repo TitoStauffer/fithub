@@ -16,12 +16,25 @@ export type HealthPeriod = HealthSummary['period'] & string;
 /** Por que o health-service recusou o resumo com 403. */
 export type HealthProblemKind = 'NOT_SHARED' | 'FREE_PLAN_LIMIT';
 
+/** O código estável do bloqueio de regra no Problem Details do health-service (DEV-0341). */
+export type HealthProblemReason = NonNullable<Schemas['Problem']['reason']>;
+
+/** Os códigos que viram um motivo da tela; os outros (como o TERMS_OUTDATED do aceite) não são do painel. */
+const KIND_BY_REASON: ReadonlyMap<string, HealthProblemKind> = new Map<
+    HealthProblemReason,
+    HealthProblemKind
+>([
+    ['HEALTH_CONSENT_REQUIRED', 'NOT_SHARED'],
+    ['FREE_PLAN_LIMIT', 'FREE_PLAN_LIMIT'],
+]);
+
 /**
- * O motivo do 403 do resumo de saúde, lido do Problem Details. Hoje o health-service só distingue os dois casos pelo
- * `title` ("Dados de saúde não liberados" e "Limite do plano grátis"); a DEV-0341 troca isso por um campo `reason`, e
- * esta função é o único lugar que precisa mudar.
+ * O motivo do 403 do painel de saúde, lido do Problem Details. Decide pelo `reason` (DEV-0341); o `title` ("Dados de
+ * saúde não liberados" e "Limite do plano grátis") fica só para a resposta de um servidor de antes dele. O nutrition-service
+ * usa o mesmo `FREE_PLAN_LIMIT` no limite do grátis da proteína e da adesão.
  */
-export function healthProblemKind(body: { title?: unknown }): HealthProblemKind | null {
+export function healthProblemKind(body: { reason?: unknown; title?: unknown }): HealthProblemKind | null {
+    if (typeof body.reason === 'string') return KIND_BY_REASON.get(body.reason) ?? null;
     if (body.title === 'Dados de saúde não liberados') return 'NOT_SHARED';
     if (body.title === 'Limite do plano grátis') return 'FREE_PLAN_LIMIT';
     return null;
@@ -55,7 +68,7 @@ export function healthApi(apiFetch: ApiFetch, baseUrl: string) {
                 const body = (await response
                     .clone()
                     .json()
-                    .catch(() => ({}))) as { title?: unknown };
+                    .catch(() => ({}))) as { reason?: unknown; title?: unknown };
                 const kind = healthProblemKind(body);
                 if (kind) throw new HealthAccessError(kind, (await problem(response)).message);
             }

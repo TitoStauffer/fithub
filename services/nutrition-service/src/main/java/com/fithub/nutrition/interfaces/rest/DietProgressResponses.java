@@ -1,6 +1,7 @@
 package com.fithub.nutrition.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.nutrition.application.DietProgress;
 import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.progress.DailyNutrition;
@@ -177,9 +178,8 @@ final class DietProgressResponses {
 
     /** O bloqueio do grátis no padrão do E17 (DEV-0292): 403, com o motivo no detail. */
     static ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Limite do plano grátis");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, "Limite do plano grátis", exception.getMessage());
     }
 
     static ProblemDetail invalid(InvalidProgressException exception) {
