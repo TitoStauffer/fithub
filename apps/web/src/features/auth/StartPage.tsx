@@ -57,13 +57,9 @@ export function StartPage() {
                     </Button>
                     <p className="text-sm text-muted-foreground">
                         Ainda não tem conta?{' '}
-                        <button
-                            type="button"
-                            className="font-semibold text-accent-text underline"
-                            onClick={() => void register()}
-                        >
+                        <Button variant="link" size="inline" onClick={() => void register()}>
                             Criar conta de profissional
-                        </button>
+                        </Button>
                     </p>
                 </div>
             </section>

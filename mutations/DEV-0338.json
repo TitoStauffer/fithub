@@ -1,0 +1,158 @@
+{
+    "issue": "DEV-0338",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O retorno da web acumula os endereços antigos em vez de reescrever",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "redirectUris: unique([...resolveList(versioned.redirectUris), `${publicUrl}/*`]),",
+            "replace": "redirectUris: unique([...(current.redirectUris ?? []), ...resolveList(versioned.redirectUris), `${publicUrl}/*`]),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M2",
+            "description": "O retorno da web perde os endereços fixos do realm versionado (localhost)",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "redirectUris: unique([...resolveList(versioned.redirectUris), `${publicUrl}/*`]),",
+            "replace": "redirectUris: unique([`${publicUrl}/*`]),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M3",
+            "description": "As origens da web acumulam os endereços antigos",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "webOrigins: unique([...resolveList(versioned.webOrigins), publicUrl]),",
+            "replace": "webOrigins: unique([...(current.webOrigins ?? []), ...resolveList(versioned.webOrigins), publicUrl]),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M4",
+            "description": "O endereço raiz da web (Voltar para o aplicativo) fica com o IP antigo",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "rootUrl: publicUrl,",
+            "replace": "rootUrl: current.rootUrl,",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M5",
+            "description": "O retorno depois de sair da web acumula o IP antigo",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "'post.logout.redirect.uris': unique([...postLogout(versioned), `${publicUrl}/*`]).join('##'),",
+            "replace": "'post.logout.redirect.uris': unique([...splitUris(current.attributes?.['post.logout.redirect.uris']), ...postLogout(versioned), `${publicUrl}/*`]).join('##'),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M6",
+            "description": "O app perde o retorno do Expo Go no login",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "redirectUris: unique([...resolveList(versioned.redirectUris), EXPO_GO]),",
+            "replace": "redirectUris: unique([...resolveList(versioned.redirectUris)]),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M7",
+            "description": "O app perde o retorno do Expo Go depois de sair",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "'post.logout.redirect.uris': unique([...postLogout(versioned), EXPO_GO]).join('##'),",
+            "replace": "'post.logout.redirect.uris': unique([...postLogout(versioned)]).join('##'),",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M8",
+            "description": "O marcador do realm versionado vai cru para o Keycloak local",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "return value.replace(/\\$\\{[A-Z0-9_]+:([^}]*)\\}/g, '$1');",
+            "replace": "return value;",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M9",
+            "description": "O seed nunca regrava o client, mesmo com o IP antigo",
+            "area": "tools",
+            "file": "infra/dev-seed/clients.mjs",
+            "find": "return pick(current) !== pick(desired);",
+            "replace": "return false;",
+            "command": ["node", "--test", "infra/dev-seed/clients.test.mjs"]
+        },
+        {
+            "id": "M10",
+            "description": "O job de bancos do ambiente local não roda o script",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.dev.yml",
+            "find": "entrypoint: [\"sh\", \"/init/init-databases.sh\"]",
+            "replace": "entrypoint: [\"sh\", \"-c\", \"exit 0\"]",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M11",
+            "description": "O job de bancos do ambiente local esquece um banco",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.dev.yml",
+            "find": "FITHUB_DATABASES: *databases",
+            "replace": "FITHUB_DATABASES: account client training nutrition keycloak",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M12",
+            "description": "O Keycloak local sobe sem esperar o job de bancos",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.dev.yml",
+            "find": "condition: service_completed_successfully",
+            "replace": "condition: service_started",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M13",
+            "description": "Os serviços do sistema inteiro sobem sem esperar o job de bancos",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "condition: service_completed_successfully",
+            "replace": "condition: service_started",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M14",
+            "description": "A mídia do exercises-dataset fica ligada por padrão no ambiente local",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "${FITHUB_EXERCISES_MEDIA_ENABLED:-false}",
+            "replace": "${FITHUB_EXERCISES_MEDIA_ENABLED:-true}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M15",
+            "description": "A importação do exercises-dataset fica ligada por padrão no ambiente local",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "${FITHUB_EXERCISES_DATASET_ENABLED:-false}",
+            "replace": "${FITHUB_EXERCISES_DATASET_ENABLED:-true}",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M16",
+            "description": "O clone do exercises-dataset é montado com escrita",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "- ${FITHUB_EXERCISES_DATASET_PATH:-exercises-dataset-empty}:/dataset:ro",
+            "replace": "- ${FITHUB_EXERCISES_DATASET_PATH:-exercises-dataset-empty}:/dataset",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        },
+        {
+            "id": "M17",
+            "description": "O seed monta o realm versionado com escrita",
+            "area": "tools",
+            "file": "infra/compose/docker-compose.app.yml",
+            "find": "- ../keycloak/realm-fithub.json:/keycloak/realm-fithub.json:ro",
+            "replace": "- ../keycloak/realm-fithub.json:/keycloak/realm-fithub.json",
+            "command": ["node", "--test", "infra/compose/prod.test.mjs"]
+        }
+    ]
+}

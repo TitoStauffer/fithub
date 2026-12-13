@@ -1,0 +1,444 @@
+{
+    "issue": "DEV-0339",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Na web, o botão principal não escurece sob o ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "default: 'bg-primary text-primary-foreground hover:bg-primary-hover',",
+            "replace": "default: 'bg-primary text-primary-foreground',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Na web, o botão destrutivo não escurece sob o ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive-hover',",
+            "replace": "destructive: 'bg-destructive text-destructive-foreground',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Na web, o link não engrossa o sublinhado sob o ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "link: 'text-accent-text underline underline-offset-4 hover:decoration-2',",
+            "replace": "link: 'text-accent-text underline underline-offset-4',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Na web, o link dentro da frase fica com a altura e o espaço de botão",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "inline: 'h-auto p-0 align-baseline',",
+            "replace": "inline: 'align-baseline',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Na web, o botão perde o anel de foco pelo teclado",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "focus-visible:ring-2 focus-visible:ring-ring",
+            "replace": "focus-visible:ring-0 focus-visible:ring-transparent",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Na web, o botão desabilitado reage ao ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/components/ui/button.tsx",
+            "find": "disabled:pointer-events-none ",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/components/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Na web, o botão volta ao cursor padrão",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "        cursor: pointer;",
+            "replace": "        cursor: default;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Na web, o botão desabilitado também ganha o cursor de mão",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "button:not(:disabled),",
+            "replace": "button,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Na web, o link perde o sublinhado sob o ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "        text-decoration-line: underline;",
+            "replace": "        text-decoration-line: none;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Na web, o sublinhado do link não engrossa sob o ponteiro",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "text-decoration-thickness: 2px;",
+            "replace": "text-decoration-thickness: 1px;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Na web, o foco pelo teclado perde o anel",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "outline: 2px solid var(--ring);",
+            "replace": "outline: none;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Na web, o destaque sob o ponteiro sai do papel do pacote de tokens",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "--primary-hover: #9a4a17;",
+            "replace": "--primary-hover: #b85a1e;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Na web, o hover dos botões fica fora do tema do Tailwind",
+            "area": "apps",
+            "file": "apps/web/src/index.css",
+            "find": "--color-primary-hover: var(--primary-hover);",
+            "replace": "--color-primary-hovered: var(--primary-hover);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/theme.test.ts"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Na tela inicial, \"Criar conta de profissional\" sai do link base",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "variant=\"link\"",
+            "replace": "variant=\"ghost\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "No pacote de tokens, o destaque sob o ponteiro do escuro deixa o rótulo ilegível",
+            "area": "apps",
+            "file": "packages/design-tokens/src/index.ts",
+            "find": "accentHover: '#C7733D',",
+            "replace": "accentHover: '#5A3A20',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "@fithub/design-tokens",
+                "test"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "No app, a tela curta volta a quicar no iPhone",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "alwaysBounceVertical: false,",
+            "replace": "alwaysBounceVertical: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "No app, o conteúdo da tela da pilha estica até a altura e rola com o recuo do cabeçalho",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "contentContainerStyle={[styles.content, styles.inStack]}",
+            "replace": "contentContainerStyle={[styles.content, styles.grow, styles.inStack]}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "No app, fora da pilha o conteúdo deixa de ocupar a altura da tela",
+            "area": "apps",
+            "file": "apps/mobile/src/ui/Screen.tsx",
+            "find": "                    styles.grow,",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/ui/ui.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "No app, a lista do seletor de exercício volta a quicar curta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/progress/ExercisePicker.tsx",
+            "find": "alwaysBounceVertical={false}",
+            "replace": "alwaysBounceVertical={true}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/progress/myProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "No app, \"true\" não liga as áreas em construção no build do beta",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/previewFeatures.ts",
+            "find": "if (configured === 'true') return true;",
+            "replace": "if (configured === 'true') return dev;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/previewFeatures.test.ts"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "No app, \"false\" não desliga as áreas em construção no desenvolvimento",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/previewFeatures.ts",
+            "find": "if (configured === 'false') return false;",
+            "replace": "if (configured === 'false') return dev;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/previewFeatures.test.ts"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "No app, sem a variável, as áreas em construção aparecem no build de produção",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/previewFeatures.ts",
+            "find": "    return dev;",
+            "replace": "    return true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/previewFeatures.test.ts"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "No app, sem a variável, as áreas em construção somem no desenvolvimento",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/previewFeatures.ts",
+            "find": "const dev = typeof __DEV__ !== 'undefined' && __DEV__;",
+            "replace": "const dev = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/previewFeatures.test.ts"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "No app, a configuração lida não é a EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/previewFeatures.ts",
+            "find": "process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES);",
+            "replace": "process.env.EXPO_PUBLIC_FITHUB_PREVIEW);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/lib/previewFeatures.test.ts"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "No app, a área Saúde aparece no Perfil com a configuração desligada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "const preview = showPreviewFeatures();",
+            "replace": "const preview = true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "No app, a área Saúde some do Perfil com a configuração ligada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "const preview = showPreviewFeatures();",
+            "replace": "const preview = false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        }
+    ]
+}

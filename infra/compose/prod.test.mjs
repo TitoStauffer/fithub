@@ -426,6 +426,77 @@ test('a borda local publica do Keycloak só o realm fithub e os recursos', () =>
   assert.match(app, /"127\.0\.0\.1:\$\{FITHUB_KEYCLOAK_ADMIN_PORT:-8090\}:8080"/, 'o console abre só no PC');
 });
 
+// O compose local resolvido com os arquivos e o .env dados, sem as variáveis FITHUB_ do ambiente de quem roda.
+function localCompose(files, envText = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'fithub-local-'));
+  try {
+    const envFile = join(dir, '.env');
+    writeFileSync(envFile, envText);
+    const result = spawnSync(
+      'docker',
+      ['compose', ...files.flatMap((file) => ['-f', `infra/compose/${file}`]), '--env-file', envFile, 'config', '--format', 'json'],
+      { cwd: root, encoding: 'utf8', env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('FITHUB_'))) },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).services;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// DEV-0338: o init-databases.sh do postgres só roda com o volume vazio, e o health-service (DEV-0315) reiniciava em loop
+// num volume antigo, sem o banco. O compose local roda o mesmo script a cada subida, como o postgres-databases de
+// produção, também sem o sistema inteiro (quem roda os serviços pela IDE sobe só o docker-compose.dev.yml).
+test('o ambiente local cria o banco que falta num volume que já existe, antes do Keycloak e dos serviços', () => {
+  const dev = localCompose(['docker-compose.dev.yml']);
+  const job = dev['postgres-databases'];
+  assert.deepEqual(job.entrypoint, ['sh', '/init/init-databases.sh']);
+  assert.equal(job.restart, undefined, 'o job roda e termina');
+  assert.equal(job.environment.PGHOST, 'postgres');
+  assert.equal(job.environment.FITHUB_DATABASES, dev.postgres.environment.FITHUB_DATABASES);
+  assert.equal(job.environment.FITHUB_DB_PASSWORD, dev.postgres.environment.FITHUB_DB_PASSWORD);
+  assert.deepEqual(job.volumes.map((volume) => volume.target), ['/init/init-databases.sh']);
+  assert.match(job.volumes[0].source.replace(/\\/g, '/'), /infra\/compose\/postgres\/init-databases\.sh$/);
+  assert.equal(dev.keycloak.depends_on['postgres-databases'].condition, 'service_completed_successfully');
+
+  const app = localCompose(['docker-compose.dev.yml', 'docker-compose.app.yml']);
+  for (const name of Object.keys(SERVICES)) {
+    assert.equal(app[name].depends_on['postgres-databases']?.condition, 'service_completed_successfully', name);
+    assert.match(app['postgres-databases'].environment.FITHUB_DATABASES, new RegExp(`(^| )${name.replace('-service', '')}( |$)`), name);
+  }
+});
+
+// DEV-0338: o seed reescreve os endereços dos clients locais a partir do realm versionado (infra/dev-seed/clients.mjs),
+// que ele lê montado só para leitura.
+test('o seed lê o realm versionado, só para leitura', () => {
+  const seed = localCompose(['docker-compose.dev.yml', 'docker-compose.app.yml']).seed;
+  const realm = seed.volumes.find((volume) => volume.target === '/keycloak/realm-fithub.json');
+  assert.ok(realm, 'o realm versionado não está montado no seed');
+  assert.equal(realm.read_only, true);
+  assert.match(realm.source.replace(/\\/g, '/'), /infra\/keycloak\/realm-fithub\.json$/);
+});
+
+// DEV-0338, decisão do Tito em 12/12/2026: os GIFs da Gym visual entram só no ambiente local dele, para validar o produto.
+// O compose local repassa a importação ao training-service, desligada por padrão; a produção segue sem a mídia (o teste
+// da DEV-0207, acima).
+test('a importação local do exercises-dataset e dos GIFs fica desligada por padrão e liga pelo compose/.env', () => {
+  const padrao = localCompose(['docker-compose.dev.yml', 'docker-compose.app.yml'])['training-service'];
+  assert.equal(padrao.environment.FITHUB_EXERCISES_DATASET_ENABLED, 'false');
+  assert.equal(padrao.environment.FITHUB_EXERCISES_MEDIA_ENABLED, 'false');
+  assert.equal(padrao.environment.FITHUB_EXERCISES_DATASET_DIR, '/dataset');
+  const vazio = padrao.volumes.find((volume) => volume.target === '/dataset');
+  assert.deepEqual([vazio.type, vazio.source, vazio.read_only], ['volume', 'exercises-dataset-empty', true]);
+
+  const ligado = localCompose(
+    ['docker-compose.dev.yml', 'docker-compose.app.yml'],
+    'FITHUB_EXERCISES_DATASET_PATH=C:/Users/teste/exercises-dataset\nFITHUB_EXERCISES_DATASET_ENABLED=true\nFITHUB_EXERCISES_MEDIA_ENABLED=true\n',
+  )['training-service'];
+  assert.equal(ligado.environment.FITHUB_EXERCISES_DATASET_ENABLED, 'true');
+  assert.equal(ligado.environment.FITHUB_EXERCISES_MEDIA_ENABLED, 'true');
+  const clone = ligado.volumes.find((volume) => volume.target === '/dataset');
+  assert.deepEqual([clone.type, clone.source, clone.read_only], ['bind', 'C:/Users/teste/exercises-dataset', true]);
+});
+
 test('toda imagem tem versão fixa, nunca latest', () => {
   for (const [name, service] of Object.entries(resolved.config.services)) {
     assert.match(service.image, /:[^:/]+$/, `${name} sem versão`);

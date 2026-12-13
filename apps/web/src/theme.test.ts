@@ -22,12 +22,14 @@ const ROLES: Record<string, keyof ColorRoles> = {
     'card-foreground': 'text',
     primary: 'accent',
     'primary-foreground': 'onAccent',
+    'primary-hover': 'accentHover',
     'muted-foreground': 'textSecondary',
     accent: 'accentSoft',
     'accent-foreground': 'onAccentSoft',
     'accent-text': 'accentText',
     destructive: 'danger',
     'destructive-foreground': 'onDanger',
+    'destructive-hover': 'dangerHover',
     success: 'success',
     border: 'divider',
     input: 'controlBorder',
@@ -47,6 +49,9 @@ const PAIRS: [string, string, 'text' | 'nonText'][] = [
     ['destructive', 'background', 'text'],
     ['destructive', 'card', 'text'],
     ['destructive-foreground', 'destructive', 'text'],
+    // Hover dos botões (DEV-0339): o rótulo continua legível no destaque e no perigo escurecidos.
+    ['primary-foreground', 'primary-hover', 'text'],
+    ['destructive-foreground', 'destructive-hover', 'text'],
     ['success', 'card', 'text'],
     ['input', 'background', 'nonText'],
     ['input', 'card', 'nonText'],
@@ -152,5 +157,39 @@ describe('cores da web', () => {
 
         expect(files.length).toBeGreaterThan(20);
         expect(loose).toEqual([]);
+    });
+});
+
+/** O corpo da regra de um seletor da camada base, pelo seletor exato. */
+function rule(selector: string): string {
+    const start = css.indexOf(`${selector} {`);
+    if (start < 0) throw new Error(`regra "${selector}" ausente no index.css`);
+    const body = css.slice(start + selector.length + 2);
+    return body.slice(0, body.indexOf('}'));
+}
+
+// Hover e foco da web (DEV-0339): definidos uma vez na camada base, valem para todo botão e todo link das telas.
+describe('hover e foco da camada base (DEV-0339)', () => {
+    it('botão habilitado tem o cursor de mão, e o desabilitado não', () => {
+        expect(css).toContain("button:not(:disabled),\n    [role='button']:not([aria-disabled='true']) {");
+        expect(rule("[role='button']:not([aria-disabled='true'])")).toContain('cursor: pointer;');
+    });
+
+    it('o link é sublinhado com folga e, sob o ponteiro, o sublinhado engrossa', () => {
+        expect(rule('    a')).toContain('text-underline-offset: 4px;');
+        const hover = rule('a:hover');
+        expect(hover).toContain('text-decoration-line: underline;');
+        expect(hover).toContain('text-decoration-thickness: 2px;');
+    });
+
+    it('todo elemento focável pelo teclado tem o anel no destaque, afastado do elemento', () => {
+        const focus = rule(':focus-visible');
+        expect(focus).toContain('outline: 2px solid var(--ring);');
+        expect(focus).toContain('outline-offset: 2px;');
+    });
+
+    it('os papéis sob o ponteiro entram no tema do Tailwind, para as classes hover: dos botões', () => {
+        expect(css).toContain('--color-primary-hover: var(--primary-hover);');
+        expect(css).toContain('--color-destructive-hover: var(--destructive-hover);');
     });
 });
