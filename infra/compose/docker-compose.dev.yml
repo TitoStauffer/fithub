@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       # Um banco e um usuário por serviço, mais o do Keycloak (postgres/init-databases.sh).
-      FITHUB_DATABASES: account client training nutrition health keycloak
+      FITHUB_DATABASES: &databases account client training nutrition health keycloak
       FITHUB_DB_PASSWORD: ${FITHUB_DB_PASSWORD:-fithub}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -23,6 +23,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # O init-databases.sh do postgres só roda com o volume vazio. Este job roda o mesmo script a cada subida, como o
+  # postgres-databases de produção (DEV-0315, DEV-0338): um serviço novo ganha o banco e o usuário num volume que já tem
+  # dados, e o que já existe fica. Fica aqui, e não só no sistema inteiro, porque quem roda os serviços pela IDE sobe
+  # só este arquivo.
+  postgres-databases:
+    image: postgres:17.12
+    entrypoint: ["sh", "/init/init-databases.sh"]
+    environment:
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      FITHUB_DATABASES: *databases
+      FITHUB_DB_PASSWORD: ${FITHUB_DB_PASSWORD:-fithub}
+    volumes:
+      - ./postgres/init-databases.sh:/init/init-databases.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   rabbitmq:
     image: rabbitmq:4.3.8-management
@@ -61,8 +80,8 @@ services:
       # Tema das telas de login e dos e-mails (DEV-0026).
       - ../keycloak/themes/fithub:/opt/keycloak/themes/fithub:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-databases:
+        condition: service_completed_successfully
     healthcheck:
       # A imagem não traz curl: o health fica na porta de gestão (9000), lido via /dev/tcp.
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]

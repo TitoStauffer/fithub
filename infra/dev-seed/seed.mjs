@@ -5,6 +5,11 @@
 // da borda na web e as três contas de teste. Pelas APIs, como as pessoas fariam: o cadastro dos dois profissionais, o
 // perfil e os dois vínculos do cliente, a ficha de treino e o plano alimentar publicados.
 // Repetir não duplica nada: cada passo confere antes o que já existe.
+import { readFileSync } from 'node:fs';
+import { addressesChanged, localMobileClient, localWebClient, versionedClient } from './clients.mjs';
+
+// O realm versionado, só para ler os endereços fixos dos clients; no compose, montado só para leitura em /keycloak.
+const realmFile = new URL('../keycloak/realm-fithub.json', import.meta.url);
 const edge = (process.env.FITHUB_EDGE_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 const publicUrl = (process.env.FITHUB_PUBLIC_URL ?? edge).replace(/\/$/, '');
 // O admin do Keycloak, pela rede do compose: a borda só publica o realm fithub (Code Review do PR #361).
@@ -96,40 +101,30 @@ async function clientRepresentation(token, clientId) {
   return json?.[0];
 }
 
-/** Acrescenta valores a uma lista do client, sem repetir; devolve se mudou. */
-function addAll(list = [], values) {
-  const missing = values.filter((value) => !list.includes(value));
-  return [list.concat(missing), missing.length > 0];
+/** Grava o client só quando algum endereço mudou. */
+async function updateAddresses(token, current, desired, message) {
+  if (!addressesChanged(current, desired)) return;
+  await admin('PUT', `/admin/realms/fithub/clients/${current.id}`, token, [204], desired);
+  log(message);
 }
 
 async function configureClients(token) {
-  // Web servida pela borda: o endereço dela como retorno e origem, além dos do realm versionado.
+  // Reescreve os endereços a cada rodada (DEV-0338): o IP do PC muda, e o realm local não pode guardar o antigo.
+  const realm = JSON.parse(readFileSync(realmFile, 'utf8'));
   const web = await clientRepresentation(token, 'fithub-web');
-  const [webRedirects, webChanged] = addAll(web.redirectUris, [`${publicUrl}/*`]);
-  const [webOrigins, originsChanged] = addAll(web.webOrigins, [publicUrl]);
-  if (webChanged || originsChanged) {
-    await admin('PUT', `/admin/realms/fithub/clients/${web.id}`, token, [204], {
-      ...web,
-      redirectUris: webRedirects,
-      webOrigins,
-    });
-    log(`fithub-web aceita ${publicUrl}`);
-  }
-
-  // Expo Go: volta do login por exp://<IP do PC>:8081/--/... O curinga vale só neste realm local; o realm versionado
-  // continua só com fithub://auth (realm.test.mjs).
+  await updateAddresses(
+    token,
+    web,
+    localWebClient(web, versionedClient(realm, 'fithub-web'), publicUrl),
+    `fithub-web aceita só ${publicUrl} e os endereços do realm versionado`,
+  );
   const mobile = await clientRepresentation(token, 'fithub-mobile');
-  const [mobileRedirects, mobileChanged] = addAll(mobile.redirectUris, ['exp://*']);
-  if (mobileChanged) {
-    const logout = mobile.attributes?.['post.logout.redirect.uris'] ?? '';
-    const attributes = { ...mobile.attributes, 'post.logout.redirect.uris': logout.includes('exp://*') ? logout : `${logout}##exp://*` };
-    await admin('PUT', `/admin/realms/fithub/clients/${mobile.id}`, token, [204], {
-      ...mobile,
-      redirectUris: mobileRedirects,
-      attributes,
-    });
-    log('fithub-mobile aceita o retorno do Expo Go (exp://)');
-  }
+  await updateAddresses(
+    token,
+    mobile,
+    localMobileClient(mobile, versionedClient(realm, 'fithub-mobile')),
+    'fithub-mobile aceita o retorno do Expo Go (exp://) e o do realm versionado',
+  );
 
   // Client só deste realm local, para o seed pedir o token das contas de teste por senha.
   if (!(await clientRepresentation(token, SEED_CLIENT))) {
