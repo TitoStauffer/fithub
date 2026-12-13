@@ -2,7 +2,13 @@ import Check from 'lucide-react-native/icons/check';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import type { ClientExercise, RecordedSet, SessionItem, SessionView } from '../../lib/api';
+import {
+    ApiProblemError,
+    type ClientExercise,
+    type RecordedSet,
+    type SessionItem,
+    type SessionView,
+} from '../../lib/api';
 import { messageOf } from '../profile/profileApi';
 import {
     Alert,
@@ -235,6 +241,19 @@ export function WorkoutSessionScreen({
     };
 
     /**
+     * A série apagada ou corrigida sai do "Desfazer" (DEV-0342): desfazer não pode apagar a série que já não existe nem
+     * a correção, como se fosse um registro novo. Sem série que sobre, o aviso some; com sobra, a contagem segue a mesma.
+     */
+    const dropFromUndo = (setId: string | undefined) => {
+        setUndo((current) => {
+            if (!current) return current;
+            const sets = current.sets.filter((each) => each.set.id !== setId);
+            if (sets.length === 0) return undefined;
+            return { ...current, sets, message: recordMessage(sets) };
+        });
+    };
+
+    /**
      * "Feito" e "Concluir todas" (DEV-0340): grava as séries novas em ordem e para na primeira falha. O que gravou
      * começa o descanso e vira o "Desfazer"; com o exercício completo, a tela vai ao próximo com série por fazer.
      */
@@ -268,7 +287,8 @@ export function WorkoutSessionScreen({
 
     /**
      * Desfaz o último registro pela exclusão das séries no servidor, da última para a primeira, e volta ao exercício
-     * dele. Se uma exclusão falhar, o aviso continua com as séries que ainda não foram apagadas.
+     * dele. Se uma exclusão falhar, o aviso continua com as séries que ainda não foram apagadas; a série que já não
+     * existe (404) conta como apagada.
      */
     const undoLast = async () => {
         const target = undo;
@@ -278,7 +298,10 @@ export function WorkoutSessionScreen({
         const left = [...target.sets];
         try {
             for (const { key, set } of [...target.sets].reverse()) {
-                await api.remove(sessionId, set.id ?? '');
+                await api.remove(sessionId, set.id ?? '').catch((failure: unknown) => {
+                    // O 404 diz que a série já não existe: para o "Desfazer", ela já está desfeita (DEV-0342).
+                    if (!(failure instanceof ApiProblemError && failure.status === 404)) throw failure;
+                });
                 left.pop();
                 replaceSet(target.position, undefined, set.id);
                 // A série apagada nasce de novo com outro id, se for feita outra vez.
@@ -306,8 +329,9 @@ export function WorkoutSessionScreen({
         setBusy(key);
         setError(undefined);
         try {
-            // Corrigir uma série feita não começa o descanso nem oferece o "Desfazer".
-            await save(target, set.setNumber ?? 0, draft, key, doneWith, set);
+            // Corrigir uma série feita não começa o descanso nem oferece o "Desfazer"; corrigida, ela sai do aviso.
+            const saved = await save(target, set.setNumber ?? 0, draft, key, doneWith, set);
+            if (saved) dropFromUndo(set.id);
         } catch (failure) {
             setError(messageOf(failure));
         } finally {
@@ -321,6 +345,7 @@ export function WorkoutSessionScreen({
         try {
             await api.remove(sessionId, set.id ?? '');
             replaceSet(target.position ?? 0, undefined, set.id);
+            dropFromUndo(set.id);
             setEditing(undefined);
         } catch (failure) {
             setError(messageOf(failure));
