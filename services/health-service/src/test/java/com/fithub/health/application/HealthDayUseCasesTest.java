@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +38,16 @@ class HealthDayUseCasesTest {
 
         @Override
         public List<HealthDay> allOf(UUID clientId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<HealthDay> between(UUID clientId, LocalDate from, LocalDate to) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<Instant> lastSyncedAt(UUID clientId) {
             throw new UnsupportedOperationException();
         }
 

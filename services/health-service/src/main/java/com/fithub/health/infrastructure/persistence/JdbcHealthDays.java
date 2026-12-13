@@ -13,6 +13,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -83,14 +84,41 @@ class JdbcHealthDays implements HealthDays {
 
     @Override
     public List<HealthDay> allOf(UUID clientId) {
-        Map<LocalDate, Map<Metric, String>> byDay = new LinkedHashMap<>();
-        jdbc.sql("""
+        return days(jdbc.sql("""
                         select day, metric, value::text as value from health_day_metric
                          where client_id = :clientId
                          order by day, metric
+                        """).param("clientId", clientId));
+    }
+
+    @Override
+    public List<HealthDay> between(UUID clientId, LocalDate from, LocalDate to) {
+        // A janela só limita a leitura: o resumo ignora o dia fora dela (HealthSummary).
+        return days(jdbc.sql("""
+                        select day, metric, value::text as value from health_day_metric
+                         where client_id = :owner and day between :from and :to
+                         order by day, metric
                         """)
-                .param("clientId", clientId)
-                .query((row, index) -> byDay.computeIfAbsent(
+                .param("owner", clientId)
+                .param("from", Date.valueOf(from))
+                .param("to", Date.valueOf(to)));
+    }
+
+    @Override
+    public Optional<Instant> lastSyncedAt(UUID clientId) {
+        return jdbc.sql("""
+                        select synced_at from health_day_metric where client_id = :synced
+                         order by synced_at desc limit 1
+                        """)
+                .param("synced", clientId)
+                .query((row, index) -> row.getTimestamp("synced_at").toInstant())
+                .optional();
+    }
+
+    /** Junta as linhas (dia, métrica) da consulta em um {@link HealthDay} por dia, na ordem da consulta. */
+    private List<HealthDay> days(JdbcClient.StatementSpec query) {
+        Map<LocalDate, Map<Metric, String>> byDay = new LinkedHashMap<>();
+        query.query((row, index) -> byDay.computeIfAbsent(
                                 row.getDate("day").toLocalDate(), day -> new EnumMap<>(Metric.class))
                         .put(Metric.valueOf(row.getString("metric")), row.getString("value")))
                 .list();

@@ -74,6 +74,16 @@ class JdbcHealthConsents implements HealthConsents {
     }
 
     @Override
+    public Optional<LinkConsent> activeLink(UUID clientId, UUID professionalId) {
+        // Entre os vínculos ativos, cada par (cliente, profissional) tem um só; o limit 1 é só defesa.
+        return jdbc.sql(LINKS_WITH_CONSENT + ACTIVE_LINK + " and l.professional_id = :reader limit 1")
+                .param("clientId", clientId)
+                .param("reader", professionalId)
+                .query(JdbcHealthConsents::linkConsent)
+                .optional();
+    }
+
+    @Override
     public void record(Change change) {
         jdbc.sql("""
                         insert into health_consent (link_id, client_id, professional_id, granted, terms_version,

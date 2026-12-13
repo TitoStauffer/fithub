@@ -50,6 +50,11 @@ class ManageHealthConsentsTest {
         }
 
         @Override
+        public Optional<LinkConsent> activeLink(UUID clientId, UUID professionalId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void record(Change change) {
             LinkConsent current = active.get(List.of(change.clientId(), change.professionalId()));
             active.put(

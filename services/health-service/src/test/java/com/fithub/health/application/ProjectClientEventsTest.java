@@ -60,8 +60,17 @@ class ProjectClientEventsTest {
         }
     };
 
-    private final ClientEntitlementProjection entitlements =
-            (clientId, entitlement, occurredAt) -> projected.add("entitlement " + clientId);
+    private final ClientEntitlementProjection entitlements = new ClientEntitlementProjection() {
+        @Override
+        public void update(UUID clientId, ClientEntitlement entitlement, Instant occurredAt) {
+            projected.add("entitlement " + clientId);
+        }
+
+        @Override
+        public Optional<ClientEntitlement> find(UUID clientId) {
+            throw new UnsupportedOperationException();
+        }
+    };
 
     /** Lista de contas excluídas em memória, com a mesma comparação do instante da projeção no banco. */
     private final ClientErasure erasure = new ClientErasure() {
@@ -106,6 +115,11 @@ class ProjectClientEventsTest {
 
         @Override
         public Optional<LinkConsent> lockActiveLink(UUID clientId, UUID professionalId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<LinkConsent> activeLink(UUID clientId, UUID professionalId) {
             throw new UnsupportedOperationException();
         }
 

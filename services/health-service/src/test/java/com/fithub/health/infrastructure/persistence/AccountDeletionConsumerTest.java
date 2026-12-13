@@ -178,14 +178,16 @@ class AccountDeletionConsumerTest extends ServiceIntegrationTest {
 
     /**
      * A exclusão fica pronta para as tabelas das próximas issues (aceites, DEV-0317; totais diários, DEV-0318): toda
-     * tabela do serviço com {@code client_id}, menos a própria lista de contas excluídas, está na lista que a exclusão
-     * apaga. Uma tabela nova com dado do titular fora dela derruba este teste.
+     * tabela do serviço com {@code client_id}, menos a própria lista de contas excluídas e a auditoria das leituras
+     * (DEV-0319, que fica até o prazo de 6 meses, ADR-012, item 6), está na lista que a exclusão apaga. Uma tabela nova
+     * com dado do titular fora dela derruba este teste.
      */
     @Test
     void everyTableWithTheClientIdIsErasedWithTheAccount() {
         List<String> tables = jdbc.sql("""
                         select table_name from information_schema.columns
-                         where table_schema = 'public' and column_name = 'client_id' and table_name <> 'deleted_account'
+                         where table_schema = 'public' and column_name = 'client_id'
+                           and table_name not in ('deleted_account', 'professional_access_log')
                         """).query(String.class).list();
 
         assertThat(JdbcClientErasure.CLIENT_TABLES).containsExactlyInAnyOrderElementsOf(tables);
