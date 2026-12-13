@@ -28,8 +28,9 @@ function initialsOf(name: string): string {
 }
 
 /**
- * Tela de entrada (DEV-0028, visual aprovado na DEV-0248): quem não tem sessão cai aqui. "Entrar" abre o login do
- * Keycloak e "Criar conta" abre direto o cadastro, os dois no navegador do sistema; o formulário fica no Keycloak.
+ * Tela de entrada (DEV-0028; desde a DEV-0340, a opção A do Tito): o símbolo, o nome e a frase no centro da tela, e
+ * embaixo "Entrar" como a ação principal e "Criar conta" como link. "Entrar" abre o login do Keycloak e "Criar conta"
+ * abre direto o cadastro, os dois no navegador do sistema; a senha fica no Keycloak.
  *
  * Com o link de um convite (DEV-0229), a tela consulta o convite sem login e mostra quem convida; "Criar conta" abre o
  * cadastro com o e-mail do convite já preenchido. Convite vencido, usado ou cancelado vira um aviso, e convite não
@@ -77,99 +78,105 @@ export function SignInScreen({
     };
 
     const invited = invitation && invitation !== 'gone' ? invitation : undefined;
+    // Com o navegador aberto, os dois botões esperam.
+    const opening = busy !== undefined;
 
     return (
         <Screen>
-            <View style={styles.header}>
+            <View style={styles.center}>
                 <View style={styles.logo} accessible={false}>
-                    <Dumbbell size={28} color={colors.onAccent} />
+                    <Dumbbell size={36} color={colors.onAccent} />
                 </View>
-                <Text variant="title" accessibilityRole="header">
-                    {invited ? 'Você recebeu um convite' : 'Entrar no FitHub'}
-                </Text>
-                {!invited && (
-                    <Text color="textSecondary">
-                        Seu treino, sua dieta e sua evolução, junto com quem te acompanha.
+                {invited ? (
+                    <Text variant="title" accessibilityRole="header" style={styles.centered}>
+                        Você recebeu um convite
                     </Text>
+                ) : (
+                    <>
+                        <Text variant="display" accessibilityRole="header" style={styles.centered}>
+                            FitHub
+                        </Text>
+                        <Text color="textSecondary" style={styles.centered}>
+                            Seu treino, sua dieta e sua evolução, junto com quem te acompanha.
+                        </Text>
+                    </>
+                )}
+                {invitation === 'gone' && (
+                    <Alert>Este convite não vale mais. Peça um novo ao profissional.</Alert>
+                )}
+                {invited && (
+                    <>
+                        <Card style={styles.invitation}>
+                            <View style={styles.avatar} accessible={false}>
+                                <Text variant="bodyStrong" color="onAccentSoft">
+                                    {initialsOf(invited.professionalName ?? '')}
+                                </Text>
+                            </View>
+                            <View style={styles.who}>
+                                <Text variant="bodyStrong">{invited.professionalName}</Text>
+                                <Text variant="secondary" color="textSecondary">
+                                    {`${(invited.professionalType && PROFESSIONAL_LABELS[invited.professionalType]) || 'Profissional'} quer acompanhar você`}
+                                </Text>
+                                {invited.email && (
+                                    <View style={styles.email}>
+                                        <Mail size={iconSize.small} color={colors.textSecondary} />
+                                        <Text variant="secondary" color="textSecondary">
+                                            {`convite para ${invited.email}`}
+                                        </Text>
+                                    </View>
+                                )}
+                            </View>
+                        </Card>
+                        <Text color="textSecondary" style={styles.centered}>
+                            {invited.email
+                                ? 'Crie sua conta com esse e-mail para ver o convite e decidir se aceita. Nada é compartilhado antes do seu aceite.'
+                                : 'Crie sua conta para ver o convite e decidir se aceita. Nada é compartilhado antes do seu aceite.'}
+                        </Text>
+                    </>
                 )}
             </View>
-            {invitation === 'gone' && (
-                <Alert>Este convite não vale mais. Peça um novo ao profissional.</Alert>
-            )}
-            {invited && (
-                <>
-                    <Card style={styles.invitation}>
-                        <View style={styles.avatar} accessible={false}>
-                            <Text variant="bodyStrong" color="onAccentSoft">
-                                {initialsOf(invited.professionalName ?? '')}
-                            </Text>
-                        </View>
-                        <View style={styles.who}>
-                            <Text variant="bodyStrong">{invited.professionalName}</Text>
-                            <Text variant="secondary" color="textSecondary">
-                                {`${(invited.professionalType && PROFESSIONAL_LABELS[invited.professionalType]) || 'Profissional'} quer acompanhar você`}
-                            </Text>
-                            {invited.email && (
-                                <View style={styles.email}>
-                                    <Mail size={iconSize.small} color={colors.textSecondary} />
-                                    <Text variant="secondary" color="textSecondary">
-                                        {`convite para ${invited.email}`}
-                                    </Text>
-                                </View>
-                            )}
-                        </View>
-                    </Card>
-                    <Text color="textSecondary">
-                        {invited.email
-                            ? 'Crie sua conta com esse e-mail para ver o convite e decidir se aceita. Nada é compartilhado antes do seu aceite.'
-                            : 'Crie sua conta para ver o convite e decidir se aceita. Nada é compartilhado antes do seu aceite.'}
-                    </Text>
-                </>
-            )}
-            {failed && <Alert>{FAILURE[failed]}</Alert>}
-            {invited ? (
-                <>
-                    <Button variant="primary" disabled={busy !== undefined} onPress={() => start('signUp')}>
-                        {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
-                    </Button>
-                    <Button disabled={busy !== undefined} onPress={() => start('signIn')}>
-                        {busy === 'signIn' ? 'Abrindo o login…' : 'Já tenho conta · Entrar'}
-                    </Button>
-                </>
-            ) : (
-                <>
-                    <Button variant="primary" disabled={busy !== undefined} onPress={() => start('signIn')}>
-                        {busy === 'signIn' ? 'Abrindo o login…' : 'Entrar'}
-                    </Button>
-                    <View style={styles.divider}>
-                        <View style={styles.line} />
-                        <Text variant="secondary" color="textSecondary">
-                            ainda não tem conta?
-                        </Text>
-                        <View style={styles.line} />
-                    </View>
-                    <Button disabled={busy !== undefined} onPress={() => start('signUp')}>
-                        {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
-                    </Button>
-                </>
-            )}
+            <View style={styles.actions}>
+                {failed && <Alert>{FAILURE[failed]}</Alert>}
+                {/* Uma ação principal: "Entrar"; com convite, "Criar conta". A outra fica como link. */}
+                {invited ? (
+                    <>
+                        <Button variant="primary" disabled={opening} onPress={() => start('signUp')}>
+                            {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
+                        </Button>
+                        <Button variant="quiet" disabled={opening} onPress={() => start('signIn')}>
+                            {busy === 'signIn' ? 'Abrindo o login…' : 'Já tenho conta · Entrar'}
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        <Button variant="primary" disabled={opening} onPress={() => start('signIn')}>
+                            {busy === 'signIn' ? 'Abrindo o login…' : 'Entrar'}
+                        </Button>
+                        <Button variant="quiet" disabled={opening} onPress={() => start('signUp')}>
+                            {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
+                        </Button>
+                    </>
+                )}
+            </View>
         </Screen>
     );
 }
 
 const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
-        header: { gap: space[2], marginTop: space[8] },
+        // A marca no centro da altura e as ações embaixo (opção A, escolhida pelo Tito em 12/12/2026, DEV-0340).
+        center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[3] },
+        centered: { textAlign: 'center' },
         logo: {
-            width: 56,
-            height: 56,
+            width: 72,
+            height: 72,
             borderRadius: radius.lg,
             backgroundColor: colors.accent,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: space[2],
         },
-        invitation: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
+        invitation: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start', alignSelf: 'stretch' },
         avatar: {
             width: 44,
             height: 44,
@@ -180,6 +187,5 @@ const makeStyles = (colors: ColorRoles) =>
         },
         who: { flex: 1, gap: space[1] },
         email: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-        divider: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-        line: { flex: 1, height: 1, backgroundColor: colors.divider },
+        actions: { gap: space[2] },
     });
