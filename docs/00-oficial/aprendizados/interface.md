@@ -121,6 +121,18 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     busca e no item adicionado. Os mutantes M20 e M21 de `mutations/DEV-0209.json` trocam as duas constantes.
   - **Prevenção:** todo número que o PR afirma sobre a tela (tamanho, limite, quantidade) é conferido em cada lugar
     onde é usado, e cada constante tem o seu mutante, não só a regra geral que a limita.
+- **Revisão:** Code Review do PR #649, no commit `c81c05e5` (MEDIUM) — DEV-0340 · **PR:** #649
+  - **Impacto:** cinco guardas novas das telas do registro e da entrada tinham teste, mas nenhum mutante: o registro
+    que falhou sem "Desfazer" nem descanso, o cartão "Feito" escondido no treino de outro dia, o destaque do
+    "Finalizar treino", o "Concluir todas" só com mais de uma série e os dois botões do ramo com convite da entrada (o
+    M13 cobria só o ramo sem convite). Pela regra, sem mutante a guarda fica sem prova.
+  - **Correção:** mutantes M14 a M19 de `mutations/DEV-0340.json`, um por guarda e um por variante do ramo com convite.
+    Para cada `find` caber numa linha e ser único, os botões da entrada passaram a usar `disabled={opening}`. Na mesma
+    rodada, o "Desfazer" que falha no meio do lote e o que fica desabilitado durante outro registro ganharam teste e os
+    mutantes M20 a M24, e o 404 das instruções, o aviso de indisponível, com os mutantes M25 a M27.
+  - **Prevenção:** antes do PR, listar toda condição que o diff acrescentou na tela (`if`, ternário de `variant`, `&&`
+    de exibição, comparação de tamanho) e conferir que cada uma tem um mutante. Com dois ramos que repetem o mesmo
+    botão, um mutante por variante em cada ramo.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

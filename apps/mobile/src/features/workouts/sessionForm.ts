@@ -81,6 +81,28 @@ export function prefill(item: SessionItem, setNumber: number, exerciseId: string
     return { load: loadText(item.loadKg), reps: String(item.repsMin ?? 0) };
 }
 
+/**
+ * "Da última vez: 40 kg × 10" (DEV-0340): a mesma série do último treino do exercício, ou a última feita nele. Sem
+ * último treino, nada; o pré-preenchido então é o prescrito, e a tela não diz que é da última vez.
+ */
+export function lastTimeText(
+    item: SessionItem,
+    setNumber: number,
+    exerciseId: string | undefined,
+): string | undefined {
+    const last = lastSets(item, exerciseId);
+    const previous = last.find((each) => each.setNumber === setNumber) ?? last[last.length - 1];
+    if (!previous) return undefined;
+    return `Da última vez: ${loadText(previous.loadKg)} kg × ${previous.reps ?? 0}`;
+}
+
+/** As séries do item ainda sem registro, em ordem: a primeira é a da vez (DEV-0340). */
+export function pendingSets(item: SessionItem): number[] {
+    return Array.from({ length: item.sets ?? 0 }, (_, each) => each + 1).filter(
+        (setNumber) => !item.recorded?.some((each) => each.setNumber === setNumber),
+    );
+}
+
 export const FEELING_LABELS: Record<string, string> = {
     '1': 'Muito fácil',
     '2': 'Fácil',

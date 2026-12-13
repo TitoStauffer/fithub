@@ -520,9 +520,9 @@ export function publishOwnPlan(apiFetch: ApiFetch, planId: string, baseUrl = tra
     return post<WorkoutPlan>(apiFetch, `${baseUrl}/me/own-plans/${encodeURIComponent(planId)}/publish`);
 }
 
-/** Um exercício do catálogo, para mostrar o nome na ficha própria. */
+/** Um exercício do catálogo: o nome na ficha própria e as instruções na sessão (DEV-0340). */
 export function fetchCatalogExercise(apiFetch: ApiFetch, exerciseId: string, baseUrl = trainingApiUrl()) {
-    return read<{ id?: string; name?: string }>(
+    return read<{ id?: string; name?: string; instructions?: string | null }>(
         apiFetch,
         `${baseUrl}/exercises/${encodeURIComponent(exerciseId)}`,
     );
