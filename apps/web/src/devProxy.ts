@@ -1,7 +1,13 @@
 import type { ProxyOptions } from 'vite';
 
 /** Porta de cada serviço no ambiente local (infra/README.md). */
-export const DEV_API_PORTS = { account: 8081, client: 8082, training: 8083, nutrition: 8084 } as const;
+export const DEV_API_PORTS = {
+    account: 8081,
+    client: 8082,
+    training: 8083,
+    nutrition: 8084,
+    health: 8085,
+} as const;
 
 export type DevApiPorts = Record<keyof typeof DEV_API_PORTS, number>;
 

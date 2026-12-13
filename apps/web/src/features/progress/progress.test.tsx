@@ -18,6 +18,7 @@ const NOW = new Date(2026, 10, 25, 12);
 const PROGRESS = `http://localhost:8083/clients/${CLIENT}/progress/training`;
 const RECORDS = `http://localhost:8083/clients/${CLIENT}/records`;
 const SERIES = `http://localhost:8082/professionals/me/clients/${CLIENT}/assessments/series`;
+const HEALTH = `http://localhost:8085/clients/${CLIENT}/health/summary?period=week`;
 
 // `pending`: a resposta não volta, para ver a tela enquanto carrega.
 type Reply = { status: number; body?: unknown; pending?: boolean };
@@ -158,7 +159,7 @@ const card = (label: string) =>
 const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
 
 describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
-    it('resumo no topo e as abas Corpo, Treino e Recordes', async () => {
+    it('resumo no topo e as abas Corpo, Treino, Recordes e Saúde', async () => {
         withData();
         withMonth();
         renderSection();
@@ -182,6 +183,7 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
             'Corpo',
             'Treino',
             'Recordes',
+            'Saúde',
         ]);
         expect(screen.getByRole('tab', { name: 'Corpo' })).toHaveAttribute('aria-selected', 'true');
         const metric = await screen.findByLabelText('Medida');
@@ -266,11 +268,14 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         expect(screen.getByRole('tab', { name: 'Treino' })).toHaveFocus();
         expect(screen.getByRole('tab', { name: 'Treino' })).toHaveAttribute('aria-selected', 'true');
         await userEvent.keyboard('{End}');
+        expect(screen.getByRole('tab', { name: 'Saúde' })).toHaveFocus();
+        await userEvent.keyboard('{ArrowLeft}');
         expect(screen.getByRole('tab', { name: 'Recordes' })).toHaveFocus();
+        await userEvent.keyboard('{ArrowRight}');
         await userEvent.keyboard('{ArrowRight}');
         expect(corpo).toHaveFocus();
         await userEvent.keyboard('{ArrowLeft}');
-        expect(screen.getByRole('tab', { name: 'Recordes' })).toHaveFocus();
+        expect(screen.getByRole('tab', { name: 'Saúde' })).toHaveFocus();
         await userEvent.keyboard('{Home}');
         expect(corpo).toHaveFocus();
         expect(corpo).toHaveAttribute('tabindex', '0');
@@ -386,6 +391,7 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         replies.set(MONTH, ended);
         replies.set(RECORDS, ended);
         replies.set(SERIES, ended);
+        replies.set(HEALTH, ended);
         renderSection();
 
         const message = 'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.';
@@ -400,6 +406,12 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         expect(await screen.findByText(message)).toBeInTheDocument();
         await openTab('Recordes');
         expect(await screen.findByText(message)).toBeInTheDocument();
+        // O resumo de saúde só é pedido com a aba aberta: cada leitura do profissional vai para a auditoria (DEV-0326).
+        expect(requested).not.toContain(HEALTH);
+        await openTab('Saúde');
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(requested).toContain(HEALTH);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('Saúde');
     });
 
     it('os cartões calculam a variação só dentro do período e do mesmo método', () => {

@@ -23,7 +23,7 @@ describe('proxy do servidor de desenvolvimento (DEV-0156)', () => {
     let base: string;
 
     beforeAll(async () => {
-        for (const name of ['account', 'client', 'training', 'nutrition'])
+        for (const name of ['account', 'client', 'training', 'nutrition', 'health'])
             services[name] = await fakeService(name);
         vite = await createServer({
             configFile: false,
@@ -36,6 +36,7 @@ describe('proxy do servidor de desenvolvimento (DEV-0156)', () => {
                     client: port(services.client!),
                     training: port(services.training!),
                     nutrition: port(services.nutrition!),
+                    health: port(services.health!),
                 }),
             },
         });
@@ -48,7 +49,7 @@ describe('proxy do servidor de desenvolvimento (DEV-0156)', () => {
         for (const server of Object.values(services)) server.close();
     });
 
-    it.each(['account', 'client', 'training', 'nutrition'])(
+    it.each(['account', 'client', 'training', 'nutrition', 'health'])(
         'leva /api/%s ao serviço, sem o prefixo e com o Host da página',
         async (service) => {
             const response = await fetch(`${base}/api/${service}/professionals/me?x=1`);
@@ -75,7 +76,7 @@ describe('proxy do servidor de desenvolvimento (DEV-0156)', () => {
 });
 
 describe('configuração do pnpm dev (DEV-0156)', () => {
-    it('o vite.config usa o proxy das quatro APIs', async () => {
+    it('o vite.config usa o proxy das cinco APIs', async () => {
         const { default: config } = await import('../vite.config');
 
         expect(Object.keys(config.server?.proxy ?? {})).toEqual(Object.keys(devApiProxy()));
@@ -89,6 +90,7 @@ describe('configuração do pnpm dev (DEV-0156)', () => {
             VITE_CLIENT_API_URL: '/api/client',
             VITE_TRAINING_API_URL: '/api/training',
             VITE_NUTRITION_API_URL: '/api/nutrition',
+            VITE_HEALTH_API_URL: '/api/health',
         });
     });
 });

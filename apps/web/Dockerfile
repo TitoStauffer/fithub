@@ -17,7 +17,8 @@ ENV VITE_KEYCLOAK_URL=/auth \
     VITE_ACCOUNT_API_URL=/api/account \
     VITE_CLIENT_API_URL=/api/client \
     VITE_TRAINING_API_URL=/api/training \
-    VITE_NUTRITION_API_URL=/api/nutrition
+    VITE_NUTRITION_API_URL=/api/nutrition \
+    VITE_HEALTH_API_URL=/api/health
 RUN pnpm --filter web run build
 
 # Runtime: só os estáticos num nginx sem privilégio (porta 8080), sem Node. As duas imagens base ficam fixadas por

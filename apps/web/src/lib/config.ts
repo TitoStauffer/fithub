@@ -24,9 +24,16 @@ export const config = {
     clientApiUrl: setting(import.meta.env.VITE_CLIENT_API_URL, 'http://localhost:8082'),
     trainingApiUrl: setting(import.meta.env.VITE_TRAINING_API_URL, 'http://localhost:8083'),
     nutritionApiUrl: setting(import.meta.env.VITE_NUTRITION_API_URL, 'http://localhost:8084'),
+    healthApiUrl: setting(import.meta.env.VITE_HEALTH_API_URL, 'http://localhost:8085'),
 } as const;
 
 /** Endereços que podem receber o token de acesso: só os das APIs do FitHub, com o caminho (DEV-0176). */
 export function apiBases(): string[] {
-    return [config.accountApiUrl, config.clientApiUrl, config.trainingApiUrl, config.nutritionApiUrl];
+    return [
+        config.accountApiUrl,
+        config.clientApiUrl,
+        config.trainingApiUrl,
+        config.nutritionApiUrl,
+        config.healthApiUrl,
+    ];
 }
