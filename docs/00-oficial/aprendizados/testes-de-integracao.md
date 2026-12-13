@@ -238,6 +238,21 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     filtro) e M61 (a lista sem o filtro) de `mutations/DEV-0316.json`.
   - **Prevenção:** lista de bloqueio por id é consulta com dono: o `client_id` tem mutante próprio, e o caso que o
     prova grava a linha de outra pessoa no próprio teste.
+- **Revisão:** Code Review CHANGES_REQUESTED do PR #655, no SHA `51f5a3f3` (MEDIUM) — DEV-0325 (#619) · **PR:** #655
+  - **Impacto:** as guardas compostas de plano da proteína e da adesão por dia (`dailyMine` e `dailyOfClient`) tinham
+    só o mutante que trocava a guarda inteira por `if (false)`; tirar só o `clientPlan.isFree(...)` (o Plus preso à
+    semana), só o `!chosen.freePlan()` (a semana do cliente no grátis bloqueada para a nutricionista) ou só o
+    `clientId != null` não estava provado. No `left join meal_item_alternative`, nenhum mutante cobria
+    `a.item_position = i.position` nem a posição da alternativa escolhida, e o plano dos testes tinha um alimento com
+    uma alternativa só: sem o termo do alimento, a troca num alimento puxaria a alternativa de outro da mesma refeição.
+  - **Correção:** `onlyTheChosenAlternativeOfTheSwappedItemCounts` (dois alimentos com duas alternativas cada, um dia
+    com troca e um sem), `anAccountWithoutAClientIdGetsAnEmptyMonthInsteadOfThePlanLimit` e
+    `withoutALinkTheMonthOfAFreeClientIsNotFoundBeforeThePlanLimit` (a ordem 404 antes do 403 do grátis); a condição
+    da alternativa escolhida passou a `s.alternative = a.position`, para a linha ser única no arquivo; mutantes M29 a
+    M35 de `mutations/DEV-0325.json`.
+  - **Prevenção:** na tabela de termos, o `join` conta como o `where`: cada condição do `on` de um `left join` é um
+    termo com mutante. O caso que prova o termo do alimento ou da posição tem mais de uma linha candidata no próprio
+    teste (dois alimentos, duas alternativas); com uma só, o termo some sem mudar o resultado.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

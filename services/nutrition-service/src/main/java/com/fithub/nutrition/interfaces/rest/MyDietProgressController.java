@@ -4,13 +4,13 @@ import com.fithub.nutrition.application.DietProgress;
 import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.progress.InvalidProgressException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -63,6 +63,38 @@ class MyDietProgressController {
         return DietProgressResponses.ProgressResponse.of(progress.mine(jwt.getSubject(), from, to));
     }
 
+    @GetMapping(path = "/me/progress/nutrition/daily", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "getMyDailyNutrition",
+            summary = "A proteína estimada e a adesão à dieta por dia do paciente, em todos os planos dele",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Um item por dia ou por bloco de 7 dias."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Período fora de week, month e 12w, com o campo em errors[].",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é de cliente, ou o cliente está no grátis e o período não é week"
+                                + " (título \"Limite do plano grátis\").",
+                        content =
+                                @Content(
+                                        mediaType = PROBLEM,
+                                        schema = @Schema(implementation = ClientController.ApiProblem.class)))
+            })
+    DietProgressResponses.DailyResponse dailyMine(
+            @AuthenticationPrincipal Jwt jwt,
+            @Parameter(
+                            description = DietProgressController.DAILY_PERIOD,
+                            schema = @Schema(allowableValues = {"week", "month", "12w"}))
+                    @RequestParam
+                    String period) {
+        return DietProgressResponses.DailyResponse.of(progress.dailyMine(jwt.getSubject(), period));
+    }
+
     @ExceptionHandler(InvalidProgressException.class)
     ProblemDetail invalid(InvalidProgressException exception) {
         return DietProgressResponses.invalid(exception);
@@ -70,8 +102,6 @@ class MyDietProgressController {
 
     @ExceptionHandler(FreePlanLimitException.class)
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Limite do plano grátis");
-        return problem;
+        return DietProgressResponses.freePlanLimit(exception);
     }
 }

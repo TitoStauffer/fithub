@@ -21,6 +21,12 @@ public interface ProgressRepository {
     /** Os registros do paciente no intervalo de dias, nos planos do filtro. */
     List<LoggedMeal> logs(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to);
 
+    /**
+     * Os alimentos das refeições registradas no intervalo de dias, nos planos do filtro (DEV-0325): a quantidade e a
+     * proteína do principal e da alternativa escolhida, e quanto foi comido na parcial com quantidade informada.
+     */
+    List<DailyNutrition.LoggedItem> loggedItems(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to);
+
     /** As alternativas mais escolhidas no intervalo: o alimento e quantas vezes, da mais usada para a menos. */
     List<AlternativeUse> topAlternatives(UUID clientId, UUID nutritionistId, LocalDate from, LocalDate to, int limit);
 

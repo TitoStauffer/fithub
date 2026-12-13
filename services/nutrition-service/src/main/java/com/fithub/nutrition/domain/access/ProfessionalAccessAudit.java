@@ -16,7 +16,9 @@ public interface ProfessionalAccessAudit {
         /** Os desvios da evolução da dieta, com o texto e a foto do prato (DEV-0280). */
         MEAL_DEVIATIONS,
         /** Os registros de refeição com foto do prato ou desvio em texto (DEV-0280). */
-        MEAL_LOGS
+        MEAL_LOGS,
+        /** A proteína estimada e a adesão por dia do painel de saúde (DEV-0325). */
+        DAILY_NUTRITION
     }
 
     /** Uma leitura registrada, para a exportação dos dados do paciente. */
