@@ -416,7 +416,8 @@ class DailyNutritionApiTest extends ServiceIntegrationTest {
         mine(free, "week").andExpect(status().isOk());
         mine(free, "month")
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Limite do plano grátis"));
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"));
         mine(free, "12w")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano grátis"));
@@ -445,7 +446,8 @@ class DailyNutritionApiTest extends ServiceIntegrationTest {
         ofClient("nutri-" + nutritionist, client, "week").andExpect(status().isOk());
         ofClient("nutri-" + nutritionist, client, "month")
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.title").value("Limite do plano grátis"));
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"));
         assertThat(accessLog(client)).containsExactly("DAILY_NUTRITION");
 
         plus(client);

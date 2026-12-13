@@ -1,5 +1,6 @@
 package com.fithub.health.interfaces.rest;
 
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.health.application.ManageHealthConsents;
 import com.fithub.health.domain.access.ProfessionalType;
 import com.fithub.health.domain.consent.HealthConsents;
@@ -158,8 +159,7 @@ class HealthConsentController {
 
     @ExceptionHandler(ManageHealthConsents.TermsOutdatedException.class)
     ProblemDetail termsOutdated(ManageHealthConsents.TermsOutdatedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Termo desatualizado");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.TERMS_OUTDATED, "Termo desatualizado", exception.getMessage());
     }
 }

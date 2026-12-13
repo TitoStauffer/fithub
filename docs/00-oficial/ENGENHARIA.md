@@ -331,13 +331,65 @@ Mantém o que já existe no código atual:
 
 - Domínio sem dependência de Spring ou JPA (garantido por **ArchUnit**).
 - Spring MVC com **virtual threads** (sem WebFlux).
-- Erros no padrão **RFC 9457 (Problem Details)**.
+- Erros no padrão **RFC 9457 (Problem Details)**. Bloqueio de regra de negócio
+  traz também o `reason` (veja "Códigos de bloqueio" abaixo).
 - API REST documentada com springdoc-openapi. O OpenAPI gerado alimenta o
   pacote de tipos do front: o contrato de cada serviço fica versionado em
   `packages/api-types/openapi`, e os tipos TypeScript são gerados dele. O CI
   falha se o contrato ou os tipos ficarem desatualizados (DEV-0022,
   [packages/api-types](../../packages/api-types/README.md)).
 - Paginação, datas ISO-8601 em UTC, IDs UUID (v7).
+
+### Códigos de bloqueio (DEV-0341)
+
+Todo 403 e 409 de **regra de negócio** (e o 410 do convite vencido) traz, além de `title` e `detail`, a
+propriedade `reason`: um código estável em inglês e MAIÚSCULAS. A web e o app
+decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
+(400), não encontrado (404) e a recusa por papel ("Acesso negado", do
+`@PreAuthorize`) ficam sem `reason`.
+
+- Cada serviço declara os seus códigos no enum `ProblemReason` de
+  `interfaces/rest`, que vira o `enum` do campo `reason` do schema `Problem` no
+  OpenAPI, e monta a resposta com `RuleProblems.of` (`libs/java-commons`). Ele
+  registra no log `status` e `reason`, nunca o `detail` (que pode citar números
+  do cliente).
+- O contrato só cresce: código publicado não muda de nome nem de sentido, e
+  código novo é acréscimo compatível. Quem lê trata `reason` desconhecido como
+  ausente e, enquanto houver servidor de antes do `reason` em uso, cai no
+  `title` como fallback.
+- O mesmo código vale o mesmo em todos os serviços (`FREE_PLAN_LIMIT` é sempre o
+  limite do plano grátis do E17).
+
+| Código | Status | Serviços | Quando | Situação |
+|---|---|---|---|---|
+| `FREE_PLAN_LIMIT` | 403 | health, nutrition, training, client | O pedido fica fora do plano grátis (E17, PRD 9.2) | health e nutrition; training e client na fatia seguinte |
+| `HEALTH_CONSENT_REQUIRED` | 403 | health | O cliente não liberou os dados de saúde ao profissional | implementado |
+| `TERMS_OUTDATED` | 409 | health, client | O termo aceito mudou depois que a tela o mostrou | health; client na fatia seguinte |
+| `SUBSCRIPTION_EXPIRED` | 403 | nutrition, training | A assinatura do profissional venceu (BR-14) | nutrition; training na fatia seguinte |
+| `ACTIVE_CLIENT_LIMIT` | 403 | nutrition, training | Mais clientes ativos que o plano permite (DEV-0246) | nutrition; training na fatia seguinte |
+| `MEAL_PLAN_STATE_CONFLICT` | 409 | nutrition | Operação fora do estado do plano alimentar (já publicado, substituído) | implementado |
+| `MEAL_PLAN_EDIT_CONFLICT` | 409 | nutrition | Outra edição ou publicação do plano alimentar chegou antes | implementado |
+| `MEAL_LOG_CONFLICT` | 409 | nutrition | Registro de refeição repetido, de outra refeição ou fora do dia | implementado |
+| `PLAN_EDIT_CONFLICT` | 409 | training | Outra edição da ficha chegou antes | fatia seguinte |
+| `PLAN_STATE_CONFLICT` | 409 | training | Operação fora do estado da ficha | fatia seguinte |
+| `OWN_PLAN_LOCKED` | 403 | training | Ficha própria só para consulta, com personal ativo | fatia seguinte |
+| `EXERCISE_ARCHIVED` | 409 | training | Exercício arquivado | fatia seguinte |
+| `SESSION_CLOSED` | 409 | training | Série registrada fora do prazo do treino | fatia seguinte |
+| `SESSION_CONFLICT` | 409 | training | Treino em andamento ou id repetido de treino ou série | fatia seguinte |
+| `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado | fatia seguinte |
+| `INVITATION_ALREADY_ACCEPTED` | 409 | client | Cancelar convite já aceito | fatia seguinte |
+| `PROFESSIONAL_NOT_READY` | 409 | client | Cadastro do profissional ainda em processamento | fatia seguinte |
+| `LINK_RENEWAL_CLOSED` | 409 | client | Renovar vínculo sem renovação | fatia seguinte |
+| `LINK_ENDED` | 409 | client | Operação em vínculo encerrado | fatia seguinte |
+| `CURRENT_LINK_EXISTS` | 409 | client | Já há vínculo ativo do mesmo tipo (traz `currentProfessionalName`) | fatia seguinte |
+| `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo ou repetido | fatia seguinte |
+| `INVITATION_EXPIRED` | 410 | client | Convite sem validade | fatia seguinte |
+| `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | fatia seguinte |
+| `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | fatia seguinte |
+| `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | fatia seguinte |
+| `SUBSCRIPTION_IN_PROGRESS` | 409 | account | Já há assinatura viva no Asaas (profissional ou Plus) | fatia seguinte |
+| `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | fatia seguinte |
+| `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | fatia seguinte |
 
 ### Bibliotecas compartilhadas
 Somente **técnicas**, nunca de domínio:

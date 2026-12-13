@@ -1,0 +1,446 @@
+{
+    "issue": "DEV-0341",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O bloqueio sai sem o reason",
+            "area": "java",
+            "file": "libs/java-commons/src/main/java/com/fithub/commons/web/RuleProblems.java",
+            "find": "problem.setProperty(REASON, reason.name());",
+            "replace": "problem.setProperty(REASON, null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-commons",
+                "-am",
+                "test",
+                "-Dtest=RuleProblemsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O log do bloqueio perde o reason",
+            "area": "java",
+            "file": "libs/java-commons/src/main/java/com/fithub/commons/web/RuleProblems.java",
+            "find": "log.info(\"Bloqueio de regra de negócio: status={}, reason={}\", status.value(), reason.name());",
+            "replace": "log.info(\"Bloqueio de regra de negócio: status={}\", status.value());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-commons",
+                "-am",
+                "test",
+                "-Dtest=RuleProblemsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O limite do grátis do resumo de saúde sai com o código do aceite",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "ProblemReason.FREE_PLAN_LIMIT,",
+            "replace": "ProblemReason.HEALTH_CONSENT_REQUIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os dados de saúde não liberados saem com o código do limite do grátis",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "ProblemReason.HEALTH_CONSENT_REQUIRED,",
+            "replace": "ProblemReason.FREE_PLAN_LIMIT,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O termo desatualizado do aceite sai com outro código",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthConsentController.java",
+            "find": "HttpStatus.CONFLICT, ProblemReason.TERMS_OUTDATED, \"Termo desatualizado\", exception.getMessage());",
+            "replace": "HttpStatus.CONFLICT, ProblemReason.HEALTH_CONSENT_REQUIRED, \"Termo desatualizado\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O limite de clientes ativos sai como assinatura vencida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MealPlanController.java",
+            "find": "exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "replace": "ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A assinatura vencida sai como limite de clientes ativos",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MealPlanController.java",
+            "find": "exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "replace": "ProblemReason.ACTIVE_CLIENT_LIMIT;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A assinatura vencida se diz limite de clientes",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionRequiredException.java",
+            "find": "\"Assinatura vencida\", \"Sua assinatura venceu. Renove para criar ou editar prescrições.\", false);",
+            "replace": "\"Assinatura vencida\", \"Sua assinatura venceu. Renove para criar ou editar prescrições.\", true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O limite de clientes se diz assinatura vencida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionRequiredException.java",
+            "find": "return new SubscriptionRequiredException(\"Limite do plano\", message, true);",
+            "replace": "return new SubscriptionRequiredException(\"Limite do plano\", message, false);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O limite do grátis da dieta sai com outro código",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/DietProgressResponses.java",
+            "find": "ProblemReason.FREE_PLAN_LIMIT,",
+            "replace": "ProblemReason.SUBSCRIPTION_EXPIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=FreePlanLimitsApiTest,DailyNutritionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A edição concorrente do plano alimentar sai como estado do plano",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MealPlanController.java",
+            "find": "? ProblemReason.MEAL_PLAN_EDIT_CONFLICT",
+            "replace": "? ProblemReason.MEAL_PLAN_STATE_CONFLICT",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealPlanApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O estado do plano alimentar sai como edição concorrente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MealPlanController.java",
+            "find": ": ProblemReason.MEAL_PLAN_STATE_CONFLICT;",
+            "replace": ": ProblemReason.MEAL_PLAN_EDIT_CONFLICT;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealPlanApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A versão base desatualizada deixa de ser edição concorrente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/plan/MealPlan.java",
+            "find": "throw MealPlanStateException.editConflict(",
+            "replace": "throw new MealPlanStateException(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealPlanApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A corrida no banco deixa de ser edição concorrente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcMealPlanRepository.java",
+            "find": "return MealPlanStateException.editConflict(\"O plano mudou desde que foi aberto. Recarregue e tente de novo.\");",
+            "replace": "return new MealPlanStateException(\"O plano mudou desde que foi aberto. Recarregue e tente de novo.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealPlanApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O conflito do registro de refeição sai com o código do plano",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/MyMealLogController.java",
+            "find": "HttpStatus.CONFLICT, ProblemReason.MEAL_LOG_CONFLICT, \"Conflito\", exception.getMessage());",
+            "replace": "HttpStatus.CONFLICT, ProblemReason.MEAL_PLAN_STATE_CONFLICT, \"Conflito\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A web ignora o reason e volta a decidir pelo título",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (typeof body.reason === 'string') return KIND_BY_REASON.get(body.reason) ?? null;",
+            "replace": "if (typeof body.reason === 'symbol') return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Com reason de outro bloqueio, a web cai no título",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (typeof body.reason === 'string') return KIND_BY_REASON.get(body.reason) ?? null;",
+            "replace": "if (typeof body.reason === 'string' && KIND_BY_REASON.has(body.reason)) return KIND_BY_REASON.get(body.reason) ?? null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "HEALTH_CONSENT_REQUIRED vira limite do grátis",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "['HEALTH_CONSENT_REQUIRED', 'NOT_SHARED'],",
+            "replace": "['HEALTH_CONSENT_REQUIRED', 'FREE_PLAN_LIMIT'],",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "FREE_PLAN_LIMIT vira dados não compartilhados",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "['FREE_PLAN_LIMIT', 'FREE_PLAN_LIMIT'],",
+            "replace": "['FREE_PLAN_LIMIT', 'NOT_SHARED'],",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "Servidor antigo: o título do limite do grátis deixa de valer",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (body.title === 'Limite do plano grátis') return 'FREE_PLAN_LIMIT';",
+            "replace": "if (body.title === 'Limite do grátis (antigo)') return 'FREE_PLAN_LIMIT';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Servidor antigo: o título dos dados não liberados deixa de valer",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (body.title === 'Dados de saúde não liberados') return 'NOT_SHARED';",
+            "replace": "if (body.title === 'Dados não liberados (antigo)') return 'NOT_SHARED';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A proteína e a adesão voltam a decidir o limite do grátis pelo título",
+            "area": "apps",
+            "file": "apps/web/src/lib/nutritionApi.ts",
+            "find": "if (healthProblemKind(body) === 'FREE_PLAN_LIMIT')",
+            "replace": "if (body.title === 'Limite do plano grátis')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/health/nutritionistHealthPanel.test.tsx"
+            ]
+        }
+    ]
+}

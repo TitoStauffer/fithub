@@ -181,7 +181,7 @@ class JdbcMealPlanRepository implements MealPlanRepository {
     }
 
     private static MealPlanStateException changedMeanwhile() {
-        return new MealPlanStateException("O plano mudou desde que foi aberto. Recarregue e tente de novo.");
+        return MealPlanStateException.editConflict("O plano mudou desde que foi aberto. Recarregue e tente de novo.");
     }
 
     private static Timestamp timestamp(Instant instant) {

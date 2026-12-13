@@ -1,6 +1,7 @@
 package com.fithub.nutrition.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.nutrition.application.ManageMealPlans;
 import com.fithub.nutrition.domain.access.ClientNotFoundException;
 import com.fithub.nutrition.domain.access.SubscriptionRequiredException;
@@ -633,9 +634,9 @@ class MealPlanController {
 
     @ExceptionHandler(SubscriptionRequiredException.class)
     ProblemDetail subscriptionRequired(SubscriptionRequiredException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle(exception.title());
-        return problem;
+        ProblemReason reason =
+                exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;
+        return RuleProblems.of(HttpStatus.FORBIDDEN, reason, exception.title(), exception.getMessage());
     }
 
     @ExceptionHandler({ClientNotFoundException.class, MealPlanNotFoundException.class})
@@ -647,8 +648,9 @@ class MealPlanController {
 
     @ExceptionHandler(MealPlanStateException.class)
     ProblemDetail conflict(MealPlanStateException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Conflito");
-        return problem;
+        ProblemReason reason = exception.editConflict()
+                ? ProblemReason.MEAL_PLAN_EDIT_CONFLICT
+                : ProblemReason.MEAL_PLAN_STATE_CONFLICT;
+        return RuleProblems.of(HttpStatus.CONFLICT, reason, "Conflito", exception.getMessage());
     }
 }
