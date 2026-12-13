@@ -4,12 +4,18 @@
         "slug": "fithub",
         "version": "0.1.0",
         "orientation": "portrait",
+        "icon": "./assets/icon.png",
         "userInterfaceStyle": "automatic",
         "newArchEnabled": true,
         "ios": {
             "supportsTablet": false
         },
         "android": {
+            "adaptiveIcon": {
+                "foregroundImage": "./assets/adaptive-icon-foreground.png",
+                "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+                "backgroundColor": "#B85A1E"
+            },
             "permissions": [
                 "android.permission.health.READ_STEPS",
                 "android.permission.health.READ_DISTANCE",
