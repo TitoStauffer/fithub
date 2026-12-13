@@ -114,7 +114,8 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
         <section aria-label="Evolução" className="space-y-4 rounded-lg border border-border bg-card p-6">
             <div className="flex items-center gap-3">
                 <h4 className="font-medium">Evolução</h4>
-                <PeriodSelect weeks={weeks} onChange={setWeeks} />
+                {/* A aba Saúde tem o período próprio; o de 4/8/12 semanas sai para não confundir (DEV-0343). */}
+                {tab !== 'saude' ? <PeriodSelect weeks={weeks} onChange={setWeeks} /> : null}
             </div>
 
             <ul aria-label="Resumo" className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">

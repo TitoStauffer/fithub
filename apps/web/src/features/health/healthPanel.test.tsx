@@ -7,7 +7,14 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 import { healthProblemKind, type HealthAlert, type HealthSummary } from '@/lib/healthApi';
 
-import { alertText, chartSummary, HEALTH_METRICS, syncText } from './healthFormat';
+import {
+    activityName,
+    alertText,
+    chartSummary,
+    HEALTH_METRICS,
+    heartRateRange,
+    syncText,
+} from './healthFormat';
 import { HealthPanel } from './HealthPanel';
 
 const CLIENT = '0193a1b2-0000-7000-8000-00000000000c';
@@ -67,68 +74,75 @@ const WEEK: HealthSummary = {
         {
             from: '2026-12-07',
             to: '2026-12-07',
+            distanceMeters: 5600,
             steps: 8000,
             sleep: { totalMinutes: 420 },
             activeCalories: 400,
             activities: [{ type: 'running', minutes: 30, sessions: 1 }],
-            heartRate: { resting: 57 },
+            heartRate: { average: 70, minimum: 52, maximum: 150, resting: 57 },
         },
         {
             from: '2026-12-08',
             to: '2026-12-08',
+            distanceMeters: 8400,
             steps: 12000,
             sleep: { totalMinutes: 480 },
             activeCalories: 500,
             activities: [{ type: 'running', minutes: 45, sessions: 1 }],
-            heartRate: { resting: 59 },
+            heartRate: { average: 76, minimum: 55, maximum: 165, resting: 59 },
         },
         { from: '2026-12-09', to: '2026-12-09', sleep: { totalMinutes: 450 }, activeCalories: 380 },
         {
             from: '2026-12-10',
             to: '2026-12-10',
+            distanceMeters: 4900,
             steps: 7000,
             sleep: { totalMinutes: 450 },
             activeCalories: 410,
             activities: [],
-            heartRate: { resting: 58 },
+            heartRate: { average: 71, minimum: 48, maximum: 140, resting: 58 },
         },
         {
             from: '2026-12-11',
             to: '2026-12-11',
+            distanceMeters: 6200,
             steps: 9000,
             sleep: { totalMinutes: 460 },
             activeCalories: 430,
             activities: [{ type: 'strength_training', minutes: 50, sessions: 1 }],
-            heartRate: { resting: 58 },
+            heartRate: { average: 74, minimum: 50, maximum: 160, resting: 58 },
         },
         {
             from: '2026-12-12',
             to: '2026-12-12',
+            distanceMeters: 4300,
             steps: 6000,
             sleep: { totalMinutes: 440 },
             activeCalories: 420,
             activities: [{ type: 'running', minutes: 40, sessions: 1 }],
-            heartRate: { resting: 58 },
+            heartRate: { average: 69, minimum: 49, maximum: 138, resting: 58 },
         },
         {
             from: '2026-12-13',
             to: '2026-12-13',
+            distanceMeters: 5100,
             steps: 7200,
             sleep: { totalMinutes: 450 },
             activeCalories: 400,
             activities: [{ type: 'running', minutes: 45, sessions: 1 }],
-            heartRate: { resting: 58 },
+            heartRate: { average: 72, minimum: 51, maximum: 145, resting: 58 },
         },
     ],
     averages: {
         steps: 8200,
+        distanceMeters: 5750,
         sleep: { totalMinutes: 450 },
         activeCalories: 420,
         activities: [
             { type: 'running', minutes: 20 },
             { type: 'strength_training', minutes: 15 },
         ],
-        heartRate: { resting: 58 },
+        heartRate: { average: 72, minimum: 48, maximum: 165, resting: 58 },
     },
     alerts: [],
 };
@@ -188,6 +202,21 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         expect(metricCard('Calorias ativas')).toHaveTextContent('Calorias ativas420 kcalmédia por dia');
         expect(metricCard('Atividades')).toHaveTextContent('Atividades35 minmédia por dia');
         expect(metricCard('FC de repouso')).toHaveTextContent('FC de repouso58 bpmmédia no período');
+        expect(metricCard('FC de repouso')).not.toHaveTextContent('Mínima');
+        // Distância e frequência cardíaca com média, mínima e máxima (DEV-0343).
+        expect(metricCard('Distância')).toHaveTextContent('Distância5,8 kmmédia por dia');
+        expect(metricCard('Frequência cardíaca')).toHaveTextContent(
+            'Frequência cardíaca72 bpmmédia no períodoMínima 48 bpm · máxima 165 bpm',
+        );
+        // As atividades por tipo, com o nome em português, só no cartão de atividades.
+        const types = within(metricCard('Atividades')).getByRole('list', { name: 'Atividades por tipo' });
+        expect(
+            within(types)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Corrida 20 min', 'Musculação 15 min']);
+        expect(screen.getAllByRole('list', { name: 'Atividades por tipo' })).toHaveLength(1);
+        expect(metrics()).not.toHaveTextContent(/running|strength_training/);
         // Cada métrica num cartão interno, sobre o fundo (E14).
         expect(metricCard('Passos')).toHaveClass('rounded-lg', 'bg-background');
 
@@ -203,6 +232,25 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         expect(screen.getByRole('img', { name: 'FC de repouso por dia' })).toHaveAccessibleDescription(
             'Média de 58 bpm no período; maior dia: 59 bpm em 08/12. Dias sem dado: 1.',
         );
+        // Distância e frequência cardíaca no mesmo padrão: imagem com nome, resumo em texto, dia sem dado tracejado.
+        const distance = screen.getByRole('img', { name: 'Distância por dia' });
+        expect(distance).toHaveAccessibleDescription(
+            'Média de 5,8 km por dia; maior dia: 8,4 km em 08/12. Dias sem dado: 1.',
+        );
+        expect(within(distance).getAllByTestId('health-bar-empty')[0]).toHaveAttribute(
+            'title',
+            'em 09/12: sem dado',
+        );
+        expect(within(distance).getAllByTestId('health-bar')[0]).toHaveAttribute('title', 'em 07/12: 5,6 km');
+        const heartRate = screen.getByRole('img', { name: 'Frequência cardíaca por dia' });
+        expect(heartRate).toHaveAccessibleDescription(
+            'Média de 72 bpm no período; maior dia: 76 bpm em 08/12. Dias sem dado: 1.',
+        );
+        expect(within(heartRate).getAllByTestId('health-bar-empty')[0]).toHaveAttribute(
+            'title',
+            'em 09/12: sem dado',
+        );
+        expect(within(heartRate).getAllByTestId('health-bar')).toHaveLength(6);
 
         // O dia sem passos fica tracejado e diz "sem dado", nunca uma barra zero.
         const empty = within(steps).getAllByTestId('health-bar-empty');
@@ -258,6 +306,8 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         for (const bar of within(activities).getAllByTestId('health-bar'))
             expect(bar).toHaveStyle({ height: '2%' });
         expect(metricCard('Atividades')).toHaveTextContent('Atividades0 minmédia por dia');
+        // Sem atividade no período, nenhuma lista por tipo vazia.
+        expect(screen.queryByRole('list', { name: 'Atividades por tipo' })).not.toBeInTheDocument();
         expect(requested).toEqual([url('week'), url('month'), url('12w')]);
     });
 
@@ -342,6 +392,15 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         expect(screen.queryByText(/Atualizado/)).not.toBeInTheDocument();
         expect(metricCard('Passos')).toHaveTextContent('Passos—Sem dado no período.');
         expect(metricCard('FC de repouso')).toHaveTextContent('FC de repouso—Sem dado no período.');
+        expect(metricCard('Distância')).toHaveTextContent('Distância—Sem dado no período.');
+        expect(metricCard('Frequência cardíaca')).toHaveTextContent(
+            'Frequência cardíaca—Sem dado no período.',
+        );
+        expect(metricCard('Frequência cardíaca')).not.toHaveTextContent('Mínima');
+        expect(
+            within(screen.getByRole('img', { name: 'Distância por dia' })).queryAllByTestId('health-bar'),
+        ).toHaveLength(0);
+        expect(screen.queryByRole('list', { name: 'Atividades por tipo' })).not.toBeInTheDocument();
         const steps = screen.getByRole('img', { name: 'Passos por dia' });
         expect(steps).toHaveAccessibleDescription('Sem dado no período.');
         expect(within(steps).getAllByTestId('health-bar-empty')).toHaveLength(7);
@@ -383,6 +442,36 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         expect(screen.getByText('Atualizado há 4 dias.')).toBeInTheDocument();
     });
 
+    it('atividades por tipo: em português, da maior para a menor, e o tipo sem tradução vira "Outra atividade" (DEV-0343)', async () => {
+        replies.set(url('week'), {
+            status: 200,
+            body: {
+                ...WEEK,
+                averages: {
+                    ...WEEK.averages,
+                    activities: [
+                        { type: 'walking', minutes: 10 },
+                        { type: 'paddle_board', minutes: 5 },
+                        { type: 'cycling', minutes: 25 },
+                        { type: 'underwater_hockey', minutes: 8 },
+                        { type: 'strength_training', minutes: 12 },
+                        { type: 'weightlifting', minutes: 6 },
+                    ],
+                },
+            } satisfies HealthSummary,
+        });
+        renderPanel();
+
+        const types = await screen.findByRole('list', { name: 'Atividades por tipo' });
+        // Os sem tradução somam numa linha só, e os que dão o mesmo nome também.
+        expect(
+            within(types)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Ciclismo 25 min', 'Musculação 18 min', 'Outra atividade 13 min', 'Caminhada 10 min']);
+        expect(types).not.toHaveTextContent(/paddle|hockey|walking|cycling|_/);
+    });
+
     it('não mostra nada de nutrição (BR-03) nem chama o nutrition-service', async () => {
         replies.set(url('week'), { status: 200, body: WEEK });
         const { container } = renderPanel();
@@ -422,6 +511,23 @@ describe('textos do painel de saúde (DEV-0326)', () => {
             averages: {},
         };
         expect(chartSummary(HEALTH_METRICS[0]!, summary, 'dia')).toBe('Sem dado no período.');
+    });
+
+    it('o nome do tipo de atividade nunca é o código, nem com nome de propriedade de objeto (DEV-0343)', () => {
+        expect(activityName('running')).toBe('Corrida');
+        expect(activityName('strength_training')).toBe('Musculação');
+        expect(activityName('kitesurfing')).toBe('Outra atividade');
+        expect(activityName('constructor')).toBe('Outra atividade');
+        expect(activityName(undefined)).toBe('Outra atividade');
+    });
+
+    it('a faixa da frequência cardíaca aparece com só um dos valores, com traço no outro (DEV-0343)', () => {
+        expect(heartRateRange({ averages: { heartRate: { minimum: 50 } } })).toBe('Mínima 50 bpm · máxima —');
+        expect(heartRateRange({ averages: { heartRate: { maximum: 170 } } })).toBe(
+            'Mínima — · máxima 170 bpm',
+        );
+        expect(heartRateRange({ averages: { heartRate: { resting: 58 } } })).toBeUndefined();
+        expect(heartRateRange({})).toBeUndefined();
     });
 
     it('o motivo do 403 sai do título, num lugar só (até a DEV-0341)', () => {
