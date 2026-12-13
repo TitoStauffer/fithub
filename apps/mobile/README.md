@@ -3,19 +3,22 @@
 App mobile do cliente (DEV-0021): Expo + React Native + TypeScript. Esqueleto: as telas (registro de
 série, refeições, avaliações) chegam com as histórias do E1 em diante.
 
-| Peça                                               | Versão             | Observação                                                                                             |
-| -------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
-| Expo SDK                                           | 58.0               | React Native 0.88 e React 19.3, nas versões que o SDK fixa                                             |
-| TypeScript                                         | 6.0                | Mesma linha do app web                                                                                 |
-| ESLint + eslint-config-expo                        | 9.39 / 58.0        | A configuração do Expo ainda usa plugins sem suporte ao ESLint 10; volta para a 10 quando ela suportar |
-| Jest + jest-expo + React Native Testing Library    | 30.5 / 58.0 / 14.1 | Testes de comportamento; JUnit em `reports/junit.xml` (jest-junit) para a guarda do CI                 |
-| expo-auth-session + expo-web-browser + expo-crypto | 58.0 / 58.1 / 58.0 | Login no navegador do sistema, com Authorization Code + PKCE                                           |
-| expo-secure-store                                  | 58.0               | Refresh token no cofre do sistema (Keychain / Keystore)                                                |
-| expo-font + @expo-google-fonts/plus-jakarta-sans   | 58.0 / 0.4         | A fonte do guia, carregada antes da primeira tela (DEV-0195)                                           |
-| react-native-safe-area-context                     | 5.11               | Área segura do aparelho (entalhe, ilha e barra de início)                                              |
-| lucide-react-native + react-native-svg             | 1.72 / 15.16       | Ícones de traço do guia, escolhidos pelo Tito (DEV-0195)                                               |
-| expo-haptics                                       | 58.0               | Vibração leve no fim do descanso da sessão, aprovada pelo Tito (DEV-0198)                              |
-| expo-image                                         | 58.0               | GIF animado do exercício no iPhone e no Android, aprovado pelo Tito (DEV-0208)                         |
+| Peça                                                            | Versão             | Observação                                                                                                          |
+| --------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Expo SDK                                                        | 58.0               | React Native 0.88 e React 19.3, nas versões que o SDK fixa                                                          |
+| TypeScript                                                      | 6.0                | Mesma linha do app web                                                                                              |
+| ESLint + eslint-config-expo                                     | 9.39 / 58.0        | A configuração do Expo ainda usa plugins sem suporte ao ESLint 10; volta para a 10 quando ela suportar              |
+| Jest + jest-expo + React Native Testing Library                 | 30.5 / 58.0 / 14.1 | Testes de comportamento; JUnit em `reports/junit.xml` (jest-junit) para a guarda do CI                              |
+| expo-auth-session + expo-web-browser + expo-crypto              | 58.0 / 58.1 / 58.0 | Login no navegador do sistema, com Authorization Code + PKCE                                                        |
+| expo-secure-store                                               | 58.0               | Refresh token no cofre do sistema (Keychain / Keystore)                                                             |
+| expo-font + @expo-google-fonts/plus-jakarta-sans                | 58.0 / 0.4         | A fonte do guia, carregada antes da primeira tela (DEV-0195)                                                        |
+| react-native-safe-area-context                                  | 5.11               | Área segura do aparelho (entalhe, ilha e barra de início)                                                           |
+| lucide-react-native + react-native-svg                          | 1.72 / 15.16       | Ícones de traço do guia, escolhidos pelo Tito (DEV-0195)                                                            |
+| expo-haptics                                                    | 58.0               | Vibração leve no fim do descanso da sessão, aprovada pelo Tito (DEV-0198)                                           |
+| expo-image                                                      | 58.0               | GIF animado do exercício no iPhone e no Android, aprovado pelo Tito (DEV-0208)                                      |
+| expo-dev-client                                                 | 58.0               | Development build, que carrega os módulos de saúde (DEV-0321)                                                       |
+| @kingstinct/react-native-healthkit + react-native-nitro-modules | 16.2 / 0.37        | Leitura do Apple Saúde (HealthKit), aprovada pelo Tito em 08/12/2026 (DEV-0321)                                     |
+| react-native-health-connect                                     | 5.2                | Leitura do Health Connect, com o plugin que põe a tela de justificativa; a 6.0 exige o React Native 0.89 (DEV-0321) |
 
 ## Comandos
 
@@ -118,7 +121,8 @@ está no ADR-007.
 - **Testes:** `createSession` recebe um `AuthGateway` e um `TokenStore`; os testes usam os falsos de
   `features/auth/fakes.ts`. Nenhum teste fala com o Keycloak nem com o cofre real.
 - **Rodar no aparelho:** o esquema `fithub://` e o cofre exigem um build de desenvolvimento
-  (`expo run:android` ou `expo run:ios`); o Expo Go não registra o esquema do app.
+  (`expo run:android` ou `expo run:ios`; roteiro em "Development build e app de saúde"); o Expo Go não registra o
+  esquema do app.
 
 ## Navegação por abas (DEV-0196)
 
@@ -343,6 +347,8 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - **Quem vê seus dados de saúde** (DEV-0337), também no Perfil e no "Escolher quem vê" da área Saúde (o caminho que o
   bloco "Quem vê" do painel da DEV-0324 vai usar, pela rota `HealthConsents`). Fica atrás da variável enquanto o app não
   lê nada do aparelho (DEV-0321 e DEV-0322) e o termo é o rascunho v1, ainda sem a revisão jurídica.
+- **Conectar app de saúde** (DEV-0321), também no Perfil: pede a leitura ao Apple Saúde ou ao Health Connect. Fica atrás
+  da variável até a sincronização (DEV-0322) e o termo revisado.
 
 ## Quem vê seus dados de saúde (DEV-0337)
 
@@ -357,3 +363,84 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - O 409 de termo desatualizado mostra o aviso da API e relê a tela, com o texto novo no lugar do antigo e a caixa
   desmarcada de novo.
 - O health-service passa a receber o token junto com os outros serviços.
+
+## Development build e app de saúde (DEV-0321)
+
+O Expo Go não carrega os módulos nativos de saúde. Para ler o Apple Saúde ou o Health Connect, o app roda num
+development build (`expo-dev-client`), que é o próprio FitHub com o menu de desenvolvimento e o Metro. O resto do app
+continua abrindo no Expo Go: ali, a tela "Conectar app de saúde" mostra "Indisponível no aparelho".
+
+### O que foi configurado
+
+- **`eas.json`**, com três perfis. `development` é o build com o `expo-dev-client` (APK no Android). `preview` é o beta
+  interno, e `production` é o das lojas. Os dois primeiros ligam as áreas em construção, e `production` as desliga.
+  O identificador do app (`bundleIdentifier` e `package`), a URL de produção e o número de build são da DEV-0112.
+- **iOS:** o plugin do `@kingstinct/react-native-healthkit` põe a permissão do HealthKit e o
+  `NSHealthShareUsageDescription` em português. Ele não põe o texto de escrita (`NSHealthUpdateUsageDescription: false`),
+  porque o FitHub só lê, nem a entrega em segundo plano (`background: false`), que o ADR-019 recusou.
+- **Android:** `android.permissions` traz só as leituras do Health Connect (`READ_STEPS`, `READ_DISTANCE`,
+  `READ_ACTIVE_CALORIES_BURNED`, `READ_SLEEP`, `READ_EXERCISE`, `READ_HEART_RATE` e `READ_RESTING_HEART_RATE`). O plugin
+  do `react-native-health-connect` põe a justificativa que o Health Connect exige: o filtro
+  `ACTION_SHOW_PERMISSIONS_RATIONALE` até o Android 13 e o `ViewPermissionUsageActivity` a partir do 14.
+- **Android 8.0:** o Health Connect exige a API 26, e o React Native parte da 24. O plugin próprio
+  `plugins/withHealthConnectMinSdk.js` sobe o `android.minSdkVersion` para 26, sem descer um valor maior.
+- **`expo-health-connect` fora:** o pacote foi incorporado ao `react-native-health-connect` desde a v4. Os dois juntos
+  quebram o build Android com a mesma classe nativa duas vezes.
+
+Para conferir a configuração nativa sem gerar `ios/` nem `android/`:
+
+```sh
+cd apps/mobile
+npx expo config --type introspect
+```
+
+### Gerar e instalar no emulador Android
+
+Pré-requisitos: Android Studio com um emulador da API 34 ou mais nova e o Health Connect instalado nele. Ele já vem no
+Android 14; no 13 ou antes, instale pela Play Store do emulador.
+
+```sh
+cd apps/mobile
+npx expo run:android      # gera android/ (fora do git), compila, instala no emulador e abre o Metro
+```
+
+Sem o Android Studio na máquina, use o build na nuvem, pelo plano grátis do EAS. O primeiro `eas build` liga o app
+a um projeto do EAS (grava o `extra.eas.projectId` no `app.json`) e, enquanto a DEV-0112 não fixar o identificador do
+app, pergunta o `package` e o `bundleIdentifier`:
+
+```sh
+npx eas-cli login
+npx eas-cli build --profile development --platform android
+# instale o APK pelo link ou pelo QR code do fim do build, e depois:
+pnpm --filter mobile start --dev-client
+```
+
+No app, abra Perfil > Conectar app de saúde > Conectar ao Health Connect, escolha o que liberar e volte. Para testar o
+estado negado, recuse duas vezes: o Android para de mostrar o pedido, e a tela leva aos ajustes do Health Connect.
+
+### Gerar e instalar no iPhone (quando houver a conta Apple)
+
+O build instalado no iPhone precisa da conta Apple Developer (DEV-0112). Com a conta:
+
+```sh
+cd apps/mobile
+npx eas-cli login
+npx eas-cli device:create        # registra o iPhone pelo link aberto nele
+npx eas-cli build --profile development --platform ios
+# instale pelo link do fim do build, e depois:
+pnpm --filter mobile start --dev-client
+```
+
+Num Mac com o Xcode, `npx expo run:ios --device` gera `ios/` (fora do git) e instala direto no iPhone ligado por cabo.
+
+### A tela "Conectar app de saúde"
+
+- Explica o que é lido (passos, distância, calorias ativas, sono, atividades e frequência cardíaca, com a de repouso),
+  que é só leitura, e quem vê, com o "Escolher quem vê" para os aceites da DEV-0337.
+- Mostra o estado: conectado, não conectado (com o pedido), permissão negada (com "Abrir ajustes") ou indisponível no
+  aparelho. Ao voltar dos ajustes, relê o estado. Um pedido por vez.
+- **iPhone:** o HealthKit não conta se a leitura foi negada (privacidade da Apple). Depois do pedido, a tela mostra
+  conectado e oferece os ajustes para mudar. O estado "negado" só aparece no Android.
+- O acesso ao módulo nativo fica em `features/health/healthPlatform.ts`, numa interface pequena (`HealthPlatform`): o
+  módulo é carregado só na hora do uso, e qualquer falha vira "indisponível". Os testes injetam uma plataforma falsa
+  (`healthPlatform` da `ClientArea`).

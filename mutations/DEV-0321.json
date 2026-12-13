@@ -1,0 +1,357 @@
+{
+    "issue": "DEV-0321",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A releitura sem permissão apaga o \"negado\" da resposta ao pedido",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "    return shown === 'denied' && read === 'notConnected' ? 'denied' : read;",
+            "replace": "    return read;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A volta ao app com o pedido aberto relê o estado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "        if (requesting.current) return;",
+            "replace": "        if (false) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A leitura que começou antes do pedido vence a resposta dele",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "if (ticket === latest.current) setState((shown) => merge(shown, read));",
+            "replace": "if (true) setState((shown) => merge(shown, read));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A volta dos ajustes não relê o estado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "if (next === 'active') void refresh();",
+            "replace": "if (false) void refresh();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O botão de conectar continua habilitado com o pedido aberto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "disabled={busy} onPress={onConnect}",
+            "replace": "disabled={false} onPress={onConnect}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A falha do pedido não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "setError('Não deu para pedir a permissão agora. Tente de novo.');",
+            "replace": "setError(undefined);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O estado negado não leva aos ajustes",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "<Button variant=\"primary\" onPress={onOpenSettings}>",
+            "replace": "<Button variant=\"primary\" onPress={() => undefined}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "No iPhone, o aparelho sem HealthKit não fica indisponível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "        if (!healthKit.isHealthDataAvailable()) return 'unavailable';",
+            "replace": "        if (false) return 'unavailable';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "No iPhone, o pedido ainda não feito aparece como conectado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "return request === healthKit.AuthorizationRequestStatus.unnecessary ? 'connected' : 'notConnected';",
+            "replace": "return 'connected';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "No iPhone, a falha do módulo rejeita em vez de ficar indisponível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "status: () => current().catch(() => 'unavailable' as const),",
+            "replace": "status: () => current(),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "No iPhone, o pedido sai sem o HealthKit no aparelho",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "if ((await current()) === 'unavailable') return 'unavailable';",
+            "replace": "if (false) return 'unavailable';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "No iPhone, o pedido não respondido aparece como conectado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "return (await current()) === 'connected' ? 'connected' : 'denied';",
+            "replace": "return 'connected';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "No iPhone, o pedido também pede escrita",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "const read = { toRead: HEALTHKIT_READ_TYPES };",
+            "replace": "const read = { toRead: HEALTHKIT_READ_TYPES, toShare: HEALTHKIT_READ_TYPES };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "No Android, o pedido pede escrita em vez de leitura",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "        accessType: 'read' as const,",
+            "replace": "        accessType: 'write' as const,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "No Android, uma permissão de escrita conta como conectado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "permission.accessType === 'read' &&",
+            "replace": "true &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "No Android, o Health Connect ausente ou desatualizado não fica indisponível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "if (sdk !== healthConnect.SdkAvailabilityStatus.SDK_AVAILABLE) return undefined;",
+            "replace": "if (false) return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "No Android, o Health Connect que não inicia é usado assim mesmo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "return (await healthConnect.initialize()) ? healthConnect : undefined;",
+            "replace": "return healthConnect;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "No Android, a falha do módulo na leitura do estado rejeita",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                return 'unavailable';",
+            "replace": "                throw new Error('mutante');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "No Android, o pedido sai sem o Health Connect pronto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "if (healthConnect === undefined) return 'unavailable';",
+            "replace": "if (false) return 'unavailable';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "No Android, a resposta sem leitura aparece como conectado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "anyReadGranted(await healthConnect.requestPermission(permissions))",
+            "replace": "true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O plugin desce um mínimo do Android maior que 26",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectMinSdk.js",
+            "find": "} else if (Number(current.value) < HEALTH_CONNECT_MIN_SDK) {",
+            "replace": "} else if (true) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Sem o mínimo no gradle.properties, o plugin não sobe para 26",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectMinSdk.js",
+            "find": "        if (!current) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        }
+    ]
+}
