@@ -18,6 +18,62 @@
         },
         "type" : "object"
       },
+      "DailyNutrition" : {
+        "description" : "A proteína estimada e a adesão à dieta por dia do período (DEV-0325, FR-69, FR-70), para o painel de saúde.",
+        "properties" : {
+          "days" : {
+            "description" : "Um item por dia ou por bloco, do mais antigo para o mais novo, inclusive os sem dado. A proteína é uma estimativa pelas refeições marcadas e pelos valores do plano: a parcial conta meia porção (ou a quantidade informada) e a alternativa vale a proteína dela; sem refeição marcada, ausente. A adesão é a mesma da evolução da dieta (feitas sobre prescritas, a parcial pela proporção comida ou meia); sem plano em vigor, ausente. Em 12w, a proteína é a média dos dias com refeição marcada e a adesão soma o bloco.",
+            "items" : {
+              "$ref" : "#/components/schemas/DailyNutritionEntry"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "description" : "O primeiro dia da janela.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "grouping" : {
+            "description" : "DAY em week e month; WEEK (blocos de 7 dias) em 12w.",
+            "enum" : [ "DAY", "WEEK" ],
+            "type" : "string"
+          },
+          "period" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "O último dia da janela: hoje, em São Paulo.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DailyNutritionEntry" : {
+        "description" : "Um dia do período (week e month) ou um bloco de 7 dias (12w), com a proteína estimada e a adesão à dieta.",
+        "properties" : {
+          "adherence" : {
+            "description" : "Adesão em %, ausente sem plano no dia.",
+            "type" : "number"
+          },
+          "from" : {
+            "description" : "O primeiro dia do item.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "proteinG" : {
+            "description" : "Proteína estimada em gramas (uma casa).",
+            "type" : "number"
+          },
+          "to" : {
+            "description" : "O último dia do item; igual ao from em week e month.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DietAdherence" : {
         "description" : "Refeições feitas contra prescritas no período.",
         "properties" : {
@@ -1020,7 +1076,7 @@
             "type" : "string"
           },
           "resource" : {
-            "enum" : [ "FOOD_RESTRICTIONS", "MEAL_DEVIATIONS", "MEAL_LOGS" ],
+            "enum" : [ "FOOD_RESTRICTIONS", "MEAL_DEVIATIONS", "MEAL_LOGS", "DAILY_NUTRITION" ],
             "type" : "string"
           }
         },
@@ -1711,6 +1767,74 @@
           }
         },
         "summary" : "A evolução da dieta do paciente vinculado no período (padrão: últimas 4 semanas)",
+        "tags" : [ "Evolução da dieta" ]
+      }
+    },
+    "/clients/{clientId}/progress/nutrition/daily" : {
+      "get" : {
+        "description" : "Exige o vínculo ativo. O personal não tem acesso (BR-03). Cada leitura entra na auditoria, sem os valores.",
+        "operationId" : "getClientDailyNutrition",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "clientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "week: os últimos 7 dias; month: os últimos 30; 12w: 12 blocos de 7 dias, o último terminando hoje (São Paulo). No grátis, só week.",
+          "in" : "query",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailyNutrition"
+                }
+              }
+            },
+            "description" : "Um item por dia ou por bloco de 7 dias."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Período fora de week, month e 12w, com o campo em errors[]."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é nutricionista (o personal também recebe 403), ou o cliente está no grátis e o período não é week (título \"Limite do plano grátis\")."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem vínculo ativo com o paciente."
+          }
+        },
+        "summary" : "A proteína estimada e a adesão à dieta por dia do paciente vinculado, nos planos da nutricionista",
         "tags" : [ "Evolução da dieta" ]
       }
     },
@@ -2705,6 +2829,55 @@
           }
         },
         "summary" : "A evolução da dieta do paciente no período (padrão: últimas 4 semanas)",
+        "tags" : [ "Minha evolução da dieta" ]
+      }
+    },
+    "/me/progress/nutrition/daily" : {
+      "get" : {
+        "operationId" : "getMyDailyNutrition",
+        "parameters" : [ {
+          "description" : "week: os últimos 7 dias; month: os últimos 30; 12w: 12 blocos de 7 dias, o último terminando hoje (São Paulo). No grátis, só week.",
+          "in" : "query",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "week", "month", "12w" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailyNutrition"
+                }
+              }
+            },
+            "description" : "Um item por dia ou por bloco de 7 dias."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Período fora de week, month e 12w, com o campo em errors[]."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é de cliente, ou o cliente está no grátis e o período não é week (título \"Limite do plano grátis\")."
+          }
+        },
+        "summary" : "A proteína estimada e a adesão à dieta por dia do paciente, em todos os planos dele",
         "tags" : [ "Minha evolução da dieta" ]
       }
     },

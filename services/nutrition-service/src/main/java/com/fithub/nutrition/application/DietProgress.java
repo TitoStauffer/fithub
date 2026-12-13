@@ -5,6 +5,8 @@ import com.fithub.nutrition.domain.access.LinkProjection;
 import com.fithub.nutrition.domain.access.ProfessionalAccessAudit;
 import com.fithub.nutrition.domain.log.MealLogRepository;
 import com.fithub.nutrition.domain.log.MealPhotoStorage;
+import com.fithub.nutrition.domain.progress.DailyNutrition;
+import com.fithub.nutrition.domain.progress.DailyPeriod;
 import com.fithub.nutrition.domain.progress.DietAdherence;
 import com.fithub.nutrition.domain.progress.InvalidProgressException;
 import com.fithub.nutrition.domain.progress.ProgressPeriod;
@@ -143,6 +145,51 @@ public class DietProgress {
             throw FreePlanLimitException.progressPeriod();
         }
         return view(clientId, null, from, to);
+    }
+
+    /**
+     * A proteína estimada e a adesão por dia do próprio cliente, em todos os planos dele (DEV-0325, FR-70). No grátis,
+     * só a semana (FR-72); o mês e as 12 semanas respondem 403.
+     */
+    public DailyNutrition.Result dailyMine(String clientAccount, String period) {
+        DailyPeriod chosen = dailyPeriod(period);
+        UUID clientId = ViewFood.accountId(clientAccount);
+        boolean beyondTheFreeWeek = !chosen.freePlan();
+        if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.dailyPeriod();
+        }
+        return daily(clientId, null, chosen);
+    }
+
+    /**
+     * A proteína estimada e a adesão por dia do paciente vinculado, nos planos da nutricionista (DEV-0325, FR-69, BR-02).
+     * Sem vínculo ativo, 404; cliente no grátis fora da semana, 403 (FR-72). Toda leitura que devolve os números fica
+     * registrada, sem os valores (NFR-03).
+     */
+    public DailyNutrition.Result dailyOfClient(String nutritionistAccount, UUID clientId, String period) {
+        DailyPeriod chosen = dailyPeriod(period);
+        clientAccess.requireActiveLink(nutritionistAccount, clientId); // sem vínculo ativo, 404 antes do plano
+        if (!chosen.freePlan() && clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.clientDailyPeriod();
+        }
+        DailyNutrition.Result result = daily(clientId, ViewFood.accountId(nutritionistAccount), chosen);
+        recordAccess(nutritionistAccount, clientId, ProfessionalAccessAudit.Resource.DAILY_NUTRITION);
+        return result;
+    }
+
+    private static DailyPeriod dailyPeriod(String period) {
+        return DailyPeriod.fromContract(period)
+                .orElseThrow(() -> new InvalidProgressException("period", "Escolha o período: week, month ou 12w."));
+    }
+
+    private DailyNutrition.Result daily(UUID clientId, UUID nutritionistId, DailyPeriod period) {
+        LocalDate today = LocalDate.now(clock.withZone(ZONE));
+        ProgressPeriod window = new ProgressPeriod(period.firstDay(today), today);
+        return DailyNutrition.of(
+                period,
+                today,
+                adherence(clientId, nutritionistId, window).days(),
+                progress.loggedItems(clientId, nutritionistId, window.from(), window.to()));
     }
 
     /** A última atividade de cada paciente com vínculo ativo, nos planos da nutricionista (base da lista de inativos). */

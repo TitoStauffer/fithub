@@ -107,6 +107,23 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
 
    Nenhum serviço chama outro de forma síncrona (ADR-001), e a falha de um não derruba o painel dos outros (NFR-06).
 
+   Como ficou a parte do nutrition na DEV-0325:
+   - **rotas:** `GET /me/progress/nutrition/daily?period=` (cliente, todos os planos dele) e
+     `GET /clients/{clientId}/progress/nutrition/daily?period=` (nutricionista com vínculo ativo, só os planos dela),
+     com as janelas e o limite do grátis do item 8. Basta o vínculo ativo: a adesão e o plano já são da nutricionista
+     vinculada no nutrition (BR-02), e o aceite dos dados de saúde fica no health-service, que o nutrition não
+     consulta;
+   - **personal:** 403, porque as rotas são do papel `nutritionist`, como as outras da evolução da dieta (BR-03);
+   - **proteína estimada:** pelas refeições marcadas e pela quantidade da versão do plano em que foram registradas. A
+     parcial conta meia porção, ou a quantidade informada (DEV-0255); a alternativa escolhida vale a quantidade e a
+     proteína dela; a não feita conta zero; a sem marcação e a refeição livre (só o desvio, sem alimento) não entram.
+     Dia sem refeição marcada fica sem o número. Como a proteína do alimento é obrigatória (na TACO, "Tr" e "NA" valem
+     0), não há estimativa parcial por alimento sem valor;
+   - **adesão:** a mesma da evolução da dieta (DEV-0092), feitas sobre prescritas no dia; dia sem plano em vigor fica
+     sem ela. Nas 12 semanas, a proteína do bloco é a média dos dias com refeição marcada e a adesão soma o bloco;
+   - **auditoria:** cada leitura da nutricionista grava `DAILY_NUTRITION` em `professional_access_log` (V24), sem os
+     valores.
+
 8. **Plano e avisos calculados na leitura** (DEV-0319, DEV-0320):
    - no grátis, o resumo libera só a última semana. O mês e as 12 semanas respondem com o motivo do bloqueio, no
      padrão do E17 (403, título "Limite do plano grátis" e a explicação no `detail`), também para o profissional que
