@@ -1,0 +1,545 @@
+{
+    "issue": "DEV-0327",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O limite do grátis do nutrition vira erro, e não a explicação em nota",
+            "area": "apps",
+            "file": "apps/web/src/lib/nutritionApi.ts",
+            "find": "if (body.title === 'Limite do plano grátis')",
+            "replace": "if (body.title !== 'Limite do plano grátis')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Sem vínculo, a adesão e a proteína não dizem que o acesso acabou",
+            "area": "apps",
+            "file": "apps/web/src/lib/nutritionApi.ts",
+            "find": "if (response.status === 404) throw new AccessEndedError(); // sem vínculo ativo com o paciente",
+            "replace": "if (response.status === 4040) throw new AccessEndedError(); // sem vínculo ativo com o paciente",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A nutricionista vê distância, atividades e frequência cardíaca",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "NUTRITIONIST_METRIC_KEYS.has(metric.key),",
+            "replace": "true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "As calorias ativas somem do painel da nutricionista",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "const NUTRITIONIST_METRIC_KEYS = new Set(['steps', 'sleep', 'activeCalories']);",
+            "replace": "const NUTRITIONIST_METRIC_KEYS = new Set(['steps', 'sleep']);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O aviso de frequência cardíaca de repouso aparece para a nutricionista",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return alert.type !== 'RESTING_HEART_RATE_HIGH';",
+            "replace": "return true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O painel ignora o filtro de avisos de quem vê",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": ".filter(showAlert)",
+            "replace": ".filter(() => true)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O personal perde os avisos",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "const showEveryAlert = () => true;",
+            "replace": "const showEveryAlert = () => false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Dia sem dado entra como zero na média da adesão e da proteína",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": ".filter((value): value is number => value !== undefined);",
+            "replace": ".map((value) => value ?? 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Sem nenhum dia com dado, a média vira um número",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return values.length > 0 ?",
+            "replace": "return values.length >= 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Dia sem plano vira barra zero de adesão",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "value: (entry) => entry.adherence,",
+            "replace": "value: (entry) => entry.adherence ?? 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Dia sem refeição marcada vira barra zero de proteína",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "value: (entry) => entry.proteinG,",
+            "replace": "value: (entry) => entry.proteinG ?? 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A adesão sai sem o %",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "format: (value) => `${PERCENT.format(value)}%`,",
+            "replace": "format: (value) => `${PERCENT.format(value)}`,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A proteína sai sem o g",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "format: (value) => `${GRAMS.format(value)} g`,",
+            "replace": "format: (value) => `${GRAMS.format(value)}`,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Nas 12 semanas, a adesão e a proteína se descrevem por dia",
+            "area": "apps",
+            "file": "apps/web/src/features/health/NutritionistHealthPanel.tsx",
+            "find": "const block = healthBlock(daily);",
+            "replace": "const block = 'dia';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Enquanto a adesão e a proteína carregam, nada diz isso",
+            "area": "apps",
+            "file": "apps/web/src/features/health/NutritionistHealthPanel.tsx",
+            "find": "{daily.isPending ? <p role=\"status\">",
+            "replace": "{false ? <p role=\"status\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O limite do grátis do nutrition some da tela",
+            "area": "apps",
+            "file": "apps/web/src/features/health/NutritionistHealthPanel.tsx",
+            "find": "{dailyRefusal ? <Notice>{dailyRefusal.message}</Notice> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O limite do grátis do nutrition aparece também como erro",
+            "area": "apps",
+            "file": "apps/web/src/features/health/NutritionistHealthPanel.tsx",
+            "find": "{daily.isError && !dailyRefusal ? <Alert>",
+            "replace": "{daily.isError ? <Alert>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Outro erro do nutrition some da tela",
+            "area": "apps",
+            "file": "apps/web/src/features/health/NutritionistHealthPanel.tsx",
+            "find": "{daily.isError && !dailyRefusal ? <Alert>{messageOf(daily.error)}</Alert> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Sem o aceite, a nutricionista não lê que o cliente não compartilhou",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{refusal?.kind === 'NOT_SHARED' ? <Notice>{NOT_SHARED_TEXT}</Notice> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O peso some do painel da nutricionista",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "                {extraCards}",
+            "replace": "                {null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O peso afirma ausência enquanto a série carrega",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "isPending: body.isPending,",
+            "replace": "isPending: false,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O peso afirma ausência quando a série falha",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "isError: body.isError,",
+            "replace": "isError: false,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O peso não vem da série corporal",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "card: body.data ? lastWeightCard(body.data.weightKg ?? []) : undefined,",
+            "replace": "card: undefined,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O peso é a primeira medida, não a última",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/progressSummary.ts",
+            "find": "const last = measured(points).at(-1);",
+            "replace": "const last = measured(points).at(0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A nutricionista não tem a aba Saúde",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "{ id: 'saude', label: 'Saúde' },",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A aba Saúde da nutricionista abre vazia",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "{tab === 'saude' ? (",
+            "replace": "{tab === 'saude-fora' ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Com a aba Saúde aberta, o período de 4/8/12 semanas continua",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/PatientProgressSection.tsx",
+            "find": "{tab !== 'saude' ? <PeriodSelect",
+            "replace": "{tab !== 'saude-fora' ? <PeriodSelect",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/nutritionistHealthPanel.test.tsx",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx",
+                "src/features/progress/patientProgress.test.tsx"
+            ]
+        }
+    ]
+}

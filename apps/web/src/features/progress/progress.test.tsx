@@ -434,6 +434,8 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         expect(await screen.findByText(message)).toBeInTheDocument();
         expect(requested).toContain(HEALTH);
         expect(screen.getByRole('tabpanel')).toHaveTextContent('Saúde');
+        // O personal nunca pede a adesão nem a proteína do nutrition (BR-03, DEV-0327).
+        expect(requested.some((target) => target.includes('/progress/nutrition/daily'))).toBe(false);
     });
 
     it('os cartões calculam a variação só dentro do período e do mesmo método', () => {
