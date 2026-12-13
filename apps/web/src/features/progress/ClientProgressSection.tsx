@@ -12,14 +12,8 @@ import { BodyEvolution } from './BodyEvolution';
 import { LineChart } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
 import { formatDay, periodStart, type PeriodWeeks } from './progressPeriod';
-import {
-    bodyFatCard,
-    bodySeriesKey,
-    matchesExercise,
-    monthStart,
-    weightCard,
-    type SummaryCard,
-} from './progressSummary';
+import { bodyFatCard, bodySeriesKey, matchesExercise, monthStart, weightCard } from './progressSummary';
+import { SummaryItem } from './SummaryItem';
 
 const PERCENT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
@@ -34,35 +28,6 @@ const TABS = [
 /** O recorde lançado à mão pelo aluno vem marcado, como no app dele (FR-54, DEV-0158). */
 function ManualMark({ source }: { source?: string }) {
     return source === 'MANUAL' ? <span className="ml-1 text-xs text-muted-foreground"> (manual)</span> : null;
-}
-
-/**
- * Um cartão do resumo; sem dado, o traço e o que falta. Enquanto a leitura não volta, ou quando ela falha, o cartão não
- * afirma ausência: diz que está carregando ou que não carregou (a aba aberta mostra o motivo do erro).
- */
-function Summary({
-    label,
-    card,
-    empty,
-    read,
-}: {
-    label: string;
-    card: SummaryCard | undefined;
-    empty: string;
-    read: { isPending: boolean; isError: boolean };
-}) {
-    const detail = read.isPending
-        ? 'Carregando…'
-        : read.isError
-          ? 'Não foi possível carregar.'
-          : (card?.detail ?? empty);
-    return (
-        <li className="flex flex-col gap-1 rounded-lg bg-background p-4">
-            <span className="text-sm text-muted-foreground">{label}</span>
-            <span className="text-[22px] font-bold">{card?.value ?? '—'}</span>
-            <span className="text-sm text-muted-foreground">{detail}</span>
-        </li>
-    );
 }
 
 /**
@@ -119,19 +84,19 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
             </div>
 
             <ul aria-label="Resumo" className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
-                <Summary
+                <SummaryItem
                     label="Peso"
                     card={body.data ? weightCard(body.data.weightKg ?? [], from, weeks) : undefined}
                     empty="Nenhuma avaliação com peso."
                     read={body}
                 />
-                <Summary
+                <SummaryItem
                     label="% de gordura"
                     card={body.data ? bodyFatCard(body.data.bodyFat, from) : undefined}
                     empty="Nenhuma avaliação com % de gordura."
                     read={body}
                 />
-                <Summary
+                <SummaryItem
                     label="Treinos no mês"
                     card={
                         monthAdherence &&
@@ -151,7 +116,7 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                     }
                     read={monthProgress}
                 />
-                <Summary
+                <SummaryItem
                     label="Aderência à ficha"
                     card={
                         adherence && adherence.percent !== undefined && (adherence.expected ?? 0) >= 1

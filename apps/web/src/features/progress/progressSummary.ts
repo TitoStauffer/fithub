@@ -46,6 +46,14 @@ export function weightCard(points: BodySeriesPoint[], from: string, weeks: numbe
     return { value: `${measureText(last.value)} kg`, detail };
 }
 
+/** O peso no painel de saúde da nutricionista (DEV-0327): só a última medida e a data dela. Sem medida, nada. */
+export function lastWeightCard(points: BodySeriesPoint[]): SummaryCard | undefined {
+    const last = measured(points).at(-1);
+    return last
+        ? { value: `${measureText(last.value)} kg`, detail: `Medido em ${formatDay(last.date)}` }
+        : undefined;
+}
+
 /**
  * Cartão do % de gordura (DEV-0265): a medida mais recente entre os métodos e, como o % não mistura métodos (BR-12), a
  * variação só dentro da série desse método, no período.

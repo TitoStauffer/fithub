@@ -38,8 +38,9 @@ import org.springframework.test.web.servlet.ResultActions;
  * para o cliente e para o profissional, o vínculo ativo e o aceite exigidos, o corte da nutricionista, o dado de outro
  * cliente fora do resumo, a auditoria gravada só na leitura do profissional (na exportação, depois da exclusão da conta
  * e com o expurgo de 6 meses) e as restrições da V8 por escrita direta. As datas partem do dia de São Paulo do relógio
- * do serviço, nunca de uma data fixa. Os avisos (DEV-0320) saem para o cliente, no grátis e em qualquer período, para
- * o personal e para a nutricionista, sem o de frequência cardíaca.
+ * do serviço, nunca de uma data fixa. Os avisos (DEV-0320) são do Plus (DEV-0344): saem para o cliente em qualquer
+ * período, para o personal e para a nutricionista, sem o de frequência cardíaca; no grátis, a lista vem vazia nas duas
+ * leituras.
  */
 class HealthSummaryApiTest extends ServiceIntegrationTest {
 
@@ -200,6 +201,14 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 .update();
     }
 
+    /** O direito do cliente com o vínculo ativo até o dia dado, sem o Plus assinado. */
+    private void linkedUntil(UUID client, LocalDate until) {
+        jdbc.sql("insert into client_entitlement (client_id, linked_until, occurred_at) values (:c, :until, now())")
+                .param("c", client)
+                .param("until", until)
+                .update();
+    }
+
     private ResultActions mine(UUID client, String period) throws Exception {
         return mvc.perform(
                 get("/me/health/summary").param("period", period).header("Authorization", "Bearer conta-" + client));
@@ -282,11 +291,13 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
     }
 
     @Test
-    void theFreeClientWeekBringsTheFourAlertsFromItsOwnData() throws Exception {
+    void thePlusClientWeekBringsTheFourAlertsFromItsOwnData() throws Exception {
         UUID client = UUID.randomUUID();
+        plusUntil(client, Instant.now().plus(30, ChronoUnit.DAYS));
         weekWithAllAlerts(client);
-        // Outro cliente, com a semana normal e sincronizado agora, não muda os avisos deste.
+        // Outro cliente do Plus, com a semana normal e sincronizado agora, não muda os avisos deste.
         UUID other = UUID.randomUUID();
+        plusUntil(other, Instant.now().plus(30, ChronoUnit.DAYS));
         for (int ago = 0; ago <= 35; ago++) {
             alertDay(other, ago, 20000, 600, 40, Instant.now());
         }
@@ -295,6 +306,33 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
         mine(other, "week")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.alerts.length()").value(0));
+    }
+
+    @Test
+    void theFreeClientWeekComesWithoutAlertsAndTheActiveLinkCountsAsPlus() throws Exception {
+        // Grátis: sem direito nenhum, com o Plus vencido e com o vínculo que terminou ontem.
+        UUID never = UUID.randomUUID();
+        UUID expiredPlus = UUID.randomUUID();
+        plusUntil(expiredPlus, Instant.now().minusSeconds(60));
+        UUID endedLink = UUID.randomUUID();
+        linkedUntil(endedLink, today().minusDays(1));
+        // Plus pelo vínculo ativo, no último dia dele.
+        UUID linked = UUID.randomUUID();
+        linkedUntil(linked, today());
+        for (UUID client : List.of(never, expiredPlus, endedLink, linked)) {
+            weekWithAllAlerts(client);
+        }
+
+        for (UUID free : List.of(never, expiredPlus, endedLink)) {
+            mine(free, "week")
+                    .andExpect(status().isOk())
+                    // O resumo da semana continua; só os avisos saem.
+                    .andExpect(jsonPath("$.totals.length()").value(7))
+                    .andExpect(jsonPath("$.averages.steps").value(5000))
+                    .andExpect(jsonPath("$", hasKey("alerts")))
+                    .andExpect(jsonPath("$.alerts.length()").value(0));
+        }
+        expectAllFourAlerts(mine(linked, "week").andExpect(status().isOk()));
     }
 
     @Test
@@ -438,6 +476,7 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
         UUID client = UUID.randomUUID();
         UUID personal = UUID.randomUUID();
         linkedWithConsent(client, personal, "PERSONAL_TRAINER");
+        linkedUntil(client, today());
         weekWithAllAlerts(client);
 
         expectAllFourAlerts(asPersonal(personal, client, "week").andExpect(status().isOk()));
@@ -450,6 +489,7 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
         UUID client = UUID.randomUUID();
         UUID nutritionist = UUID.randomUUID();
         linkedWithConsent(client, nutritionist, "NUTRITIONIST");
+        linkedUntil(client, today());
         weekWithAllAlerts(client);
 
         asNutritionist(nutritionist, client, "week")
@@ -463,6 +503,30 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.alerts[1].current").value(5000))
                 .andExpect(jsonPath("$.alerts[2].type").value("DATA_STALE"));
         assertThat(audited(client)).containsExactly(nutritionist + " HEALTH_SUMMARY WEEK");
+    }
+
+    @Test
+    void theProfessionalReadsAFreeClientWithoutAlerts() throws Exception {
+        // O vínculo e o aceite na projeção, mas o direito do cliente no grátis (o Plus venceu).
+        UUID client = UUID.randomUUID();
+        UUID personal = UUID.randomUUID();
+        UUID nutritionist = UUID.randomUUID();
+        linkedWithConsent(client, personal, "PERSONAL_TRAINER");
+        linkedWithConsent(client, nutritionist, "NUTRITIONIST");
+        plusUntil(client, Instant.now().minusSeconds(60));
+        weekWithAllAlerts(client);
+
+        asPersonal(personal, client, "week")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averages.steps").value(5000))
+                .andExpect(jsonPath("$", hasKey("alerts")))
+                .andExpect(jsonPath("$.alerts.length()").value(0));
+        asNutritionist(nutritionist, client, "week")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averages.steps").value(5000))
+                .andExpect(jsonPath("$.alerts.length()").value(0));
+        assertThat(audited(client))
+                .containsExactlyInAnyOrder(personal + " HEALTH_SUMMARY WEEK", nutritionist + " HEALTH_SUMMARY WEEK");
     }
 
     @Test

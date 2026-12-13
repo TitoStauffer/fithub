@@ -515,7 +515,8 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
 - **FR-72** — No plano grátis, o cliente vê só a última semana. O Plus e o acompanhado veem a semana, o mês e as 12
   semanas. No app, o que é do Plus aparece como "Disponível no Plus", sem preço nem link (seção 9.2). A leitura do
   profissional segue o plano do cliente; como o cliente com vínculo ativo é acompanhado (FR-61), na prática o
-  profissional vê os três períodos.
+  profissional vê os três períodos. Os avisos do FR-71 são do Plus (decisão do Tito em 13/12/2026, DEV-0344): no
+  grátis, a lista de avisos vem vazia, para o cliente e para o profissional; o acompanhado os recebe.
 - **FR-73** — Telas: no app, o cartão "Seu dia" no Hoje (passos, sono, calorias ativas, FC de repouso, o aviso e a
   última sincronização) e o painel "Saúde" na Evolução (gráficos, atividades, FC de repouso, o bloco "Cruzando com o
   FitHub" com treinos feitos, dieta seguida, proteína estimada e peso, e o bloco "Quem vê", que leva aos aceites). Na

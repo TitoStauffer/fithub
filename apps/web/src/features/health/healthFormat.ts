@@ -1,5 +1,6 @@
 import { formatDay } from '@/features/progress/progressPeriod';
 import type { HealthAlert, HealthSummary, HealthSummaryTotals } from '@/lib/healthApi';
+import type { DailyNutritionEntry } from '@/lib/nutritionApi';
 
 const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const KILOMETERS = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -97,15 +98,25 @@ export function heartRateRange(summary: HealthSummary): string | undefined {
     return `Mínima ${amount(minimum, formatBpm)} · máxima ${amount(maximum, formatBpm)}`;
 }
 
-/** Uma métrica do painel: de onde vem a média do período e o valor de cada dia (ou bloco), e como escrever. */
-export interface HealthMetric {
+/** Um dia (week e month) ou um bloco de 7 dias (12w) de uma série do painel, do health ou do nutrition. */
+export interface HealthBucket {
+    from?: string;
+    to?: string;
+}
+
+/** Uma série do painel: o valor de cada dia (ou bloco) e como escrever. */
+export interface ChartSeries<T extends HealthBucket> {
     key: string;
     label: string;
     /** Como a média se lê depois do valor: "por dia", "por noite" ou "no período". */
     per: string;
-    average: (summary: HealthSummary) => number | undefined;
-    value: (total: HealthSummaryTotals) => number | undefined;
+    value: (entry: T) => number | undefined;
     format: (value: number) => string;
+}
+
+/** Uma métrica do health-service: a série por dia e de onde vem a média do período. */
+export interface HealthMetric extends ChartSeries<HealthSummaryTotals> {
+    average: (summary: HealthSummary) => number | undefined;
     /** Uma linha a mais no cartão, como a mínima e a máxima da frequência cardíaca. */
     extra?: (summary: HealthSummary) => string | undefined;
 }
@@ -174,37 +185,94 @@ export const HEALTH_METRICS: HealthMetric[] = [
     },
 ];
 
+/**
+ * O que a nutricionista vê do health-service (ADR-019, item 6): passos, calorias ativas e sono. A API já corta o resto;
+ * a tela também não desenha distância, atividades nem frequência cardíaca, mesmo que venham.
+ */
+const NUTRITIONIST_METRIC_KEYS = new Set(['steps', 'sleep', 'activeCalories']);
+
+export const NUTRITIONIST_METRICS: HealthMetric[] = HEALTH_METRICS.filter((metric) =>
+    NUTRITIONIST_METRIC_KEYS.has(metric.key),
+);
+
+/** Os avisos que a nutricionista vê: o de frequência cardíaca de repouso é só do personal (ADR-019, item 6). */
+export function nutritionistAlert(alert: HealthAlert): boolean {
+    return alert.type !== 'RESTING_HEART_RATE_HIGH';
+}
+
+const PERCENT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const GRAMS = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+/**
+ * As séries do nutrition-service no painel da nutricionista (DEV-0325): a adesão à dieta em % e a proteína estimada em
+ * g. Dia sem plano não tem adesão, e dia sem refeição marcada não tem proteína: os dois ficam sem dado, nunca zero.
+ */
+export const NUTRITION_SERIES: ChartSeries<DailyNutritionEntry>[] = [
+    {
+        key: 'adherence',
+        label: 'Adesão à dieta',
+        per: 'no período',
+        value: (entry) => entry.adherence,
+        format: (value) => `${PERCENT.format(value)}%`,
+    },
+    {
+        key: 'protein',
+        label: 'Proteína estimada',
+        per: 'por dia',
+        value: (entry) => entry.proteinG,
+        format: (value) => `${GRAMS.format(value)} g`,
+    },
+];
+
+/** A média dos dias (ou blocos) com dado; sem nenhum, nada. Dia sem dado não entra como zero. */
+export function seriesAverage<T extends HealthBucket>(
+    series: ChartSeries<T>,
+    entries: T[],
+): number | undefined {
+    const values = entries.map(series.value).filter((value): value is number => value !== undefined);
+    return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
+}
+
 /** O bloco do gráfico: um dia na semana e no mês, 7 dias corridos nas 12 semanas. */
 export type HealthBlock = 'dia' | 'semana';
 
-export function healthBlock(summary: HealthSummary): HealthBlock {
+export function healthBlock(summary: { grouping?: 'DAY' | 'WEEK' }): HealthBlock {
     return summary.grouping === 'WEEK' ? 'semana' : 'dia';
 }
 
 /** Quando foi o dia ou o bloco: "em 03/12" ou "de 01/12 a 07/12". */
-export function blockWhen(total: HealthSummaryTotals, block: HealthBlock): string {
+export function blockWhen(total: HealthBucket, block: HealthBlock): string {
     const from = formatDay(total.from).slice(0, 5);
     return block === 'semana' ? `de ${from} a ${formatDay(total.to).slice(0, 5)}` : `em ${from}`;
 }
 
 /**
  * O resumo em texto de um gráfico, para quem não vê as barras: a média do período, o maior dia (ou semana) e quantos
- * ficaram sem dado. Dia sem a métrica não conta como zero.
+ * ficaram sem dado. Dia sem o valor não conta como zero.
  */
-export function chartSummary(metric: HealthMetric, summary: HealthSummary, block: HealthBlock): string {
-    const average = metric.average(summary);
-    const withData = (summary.totals ?? []).filter((total) => metric.value(total) !== undefined);
-    const missing = (summary.totals ?? []).length - withData.length;
-    const top = withData.reduce<HealthSummaryTotals | undefined>(
-        (best, total) => (best && (metric.value(best) ?? 0) >= (metric.value(total) ?? 0) ? best : total),
+export function seriesSummary<T extends HealthBucket>(
+    series: ChartSeries<T>,
+    entries: T[],
+    average: number | undefined,
+    block: HealthBlock,
+): string {
+    const withData = entries.filter((entry) => series.value(entry) !== undefined);
+    const missing = entries.length - withData.length;
+    const top = withData.reduce<T | undefined>(
+        (best, entry) => (best && (series.value(best) ?? 0) >= (series.value(entry) ?? 0) ? best : entry),
         undefined,
     );
     if (average === undefined || !top) return 'Sem dado no período.';
     const gaps = missing > 0 ? ` ${block === 'semana' ? 'Semanas' : 'Dias'} sem dado: ${missing}.` : '';
     return (
-        `Média de ${metric.format(average)} ${metric.per}; ` +
-        `maior ${block}: ${metric.format(metric.value(top) ?? 0)} ${blockWhen(top, block)}.${gaps}`
+        `Média de ${series.format(average)} ${series.per}; ` +
+        `maior ${block}: ${series.format(series.value(top) ?? 0)} ${blockWhen(top, block)}.${gaps}`
     );
+}
+
+/** O resumo em texto do gráfico de uma métrica do health-service, com a média que a API calculou. */
+export function chartSummary(metric: HealthMetric, summary: HealthSummary, block: HealthBlock): string {
+    return seriesSummary(metric, summary.totals ?? [], metric.average(summary), block);
 }
 
 /** "Atualizado há …" a partir do último envio do app, ou que o cliente ainda não sincronizou. */
