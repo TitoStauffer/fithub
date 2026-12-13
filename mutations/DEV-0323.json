@@ -1,0 +1,651 @@
+{
+    "issue": "DEV-0323",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O resumo recusado pela API (até o 404) passa como se fosse um resumo",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "    if (!response.ok) throw await problem(response);\n    return (await response.json()) as HealthSummary;",
+            "replace": "    return (await response.json()) as HealthSummary;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com a área em construção desligada, o cartão consulta o app de saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        if (!enabled) return;\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Sem a conexão com o app de saúde, o cartão lê o resumo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        if (!connected || syncing) return;",
+            "replace": "        if (syncing) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O cartão lê o resumo no meio da sincronização",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        if (!connected || syncing) return;",
+            "replace": "        if (!connected) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O fim da sincronização não relê o resumo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "    }, [loadWeek, connected, syncing, attempt]);",
+            "replace": "    }, [loadWeek, connected, attempt]);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O \"Tentar de novo\" não relê o resumo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "    }, [loadWeek, connected, syncing, attempt]);",
+            "replace": "    }, [loadWeek, connected, syncing]);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A leitura velha, de antes da sincronização, sobrescreve a nova",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "            if (active) apply();",
+            "replace": "            apply();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Sem conexão (não conectado), o cartão não convida a conectar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "    if (connection === 'notConnected' || connection === 'denied') {",
+            "replace": "    if (false || connection === 'denied') {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Com a permissão negada, o cartão não convida a conectar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "    if (connection === 'notConnected' || connection === 'denied') {",
+            "replace": "    if (connection === 'notConnected' || false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "No aparelho sem app de saúde, o cartão aparece",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "    if (connection !== 'connected' || !sync) return null;",
+            "replace": "    if (!sync) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O aviso de tipo desconhecido aparece vazio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        return text ? [text] : [];",
+            "replace": "        return [text];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A falha da leitura do resumo não aparece",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "            {error ? (",
+            "replace": "            {false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem o resumo lido, o cartão não mostra o esqueleto",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "            ) : day === undefined ? (",
+            "replace": "            ) : false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Sem nenhum dado hoje, o cartão não diz que ainda não há dados",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                    {tiles.length > 0 ? (",
+            "replace": "                    {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Só com o celular, o cartão não diz que sono e coração aparecem com dados",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                    {onlyPhone(day) ? (",
+            "replace": "                    {false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O número de hoje perde o nome para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                                    accessibilityLabel={tile.spoken}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O rótulo e o valor deixam de ser um elemento só no leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                                    accessible\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O título \"Seu dia\" deixa de ser cabeçalho",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "<Text variant=\"subtitle\" accessibilityRole=\"header\" style={styles.title}>",
+            "replace": "<Text variant=\"subtitle\" style={styles.title}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O cartão perde o último envio e o \"Atualizar\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                <SyncHeader {...sync.state} onRefresh={() => void sync.refresh()} />\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O aviso perde o destaque suave",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        alert: { backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: space[3] },",
+            "replace": "        alert: { borderRadius: radius.sm, padding: space[3] },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O aviso usa a cor fixa do tema claro, sem o modo escuro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "        alert: { backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: space[3] },",
+            "replace": "        alert: { backgroundColor: '#F9E4D2', borderRadius: radius.sm, padding: space[3] },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A métrica sem dado aparece no cartão",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "        if (value === undefined) return [];\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Com sono e sem coração, o cartão diz que falta relógio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return day.sleep === undefined && day.heartRate?.resting === undefined;",
+            "replace": "    return true && day.heartRate?.resting === undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Com coração e sem sono, o cartão diz que falta relógio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return day.sleep === undefined && day.heartRate?.resting === undefined;",
+            "replace": "    return day.sleep === undefined && true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O cartão mostra o primeiro dia da semana, não hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return totals[totals.length - 1] ?? {};",
+            "replace": "    return totals[0] ?? {};",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "Uma hora de sono vira \"1 horas\" no leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "${hours === 1 ? 'hora' : 'horas'}",
+            "replace": "${false ? 'hora' : 'horas'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Um minuto de sono vira \"1 minutos\" no leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "${rest === 1 ? 'minuto' : 'minutos'}",
+            "replace": "${false ? 'minuto' : 'minutos'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O valor ausente do aviso aparece como NaN em vez do traço",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return value === undefined ? '—' : format(value);",
+            "replace": "    return format(value as number);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O Hoje deixa de mostrar o cartão \"Seu dia\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "            {healthCard}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx",
+                "-t",
+                "Hoje"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A aba Hoje não passa o cartão \"Seu dia\" para a tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "                                healthCard={\n",
+            "replace": "                                unusedHealthCard={\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx",
+                "-t",
+                "Hoje"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O convite do cartão não leva a \"Conectar app de saúde\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "                                                screen: 'ConnectHealth',",
+            "replace": "                                                screen: 'ProfileMenu',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx",
+                "-t",
+                "Hoje"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O \"Atualizar\" do cabeçalho perde o nome para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                accessibilityLabel=\"Atualizar\"\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O \"Atualizar\" do cabeçalho fica habilitado durante a sincronização",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                disabled={syncing}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "O \"Atualizar\" desabilitado não fica esmaecido",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                    syncing ? styles.disabled : null,",
+            "replace": "                    null,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Durante a sincronização, o cabeçalho não diz que está atualizando",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                {syncing\n                    ? 'atualizando…'",
+            "replace": "                {false\n                    ? 'atualizando…'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "Com envio feito, o cabeçalho diz que não sincronizou",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                    : lastSyncedAt\n",
+            "replace": "                    : false\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O erro da sincronização não aparece no cartão",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "            {sync.state.error ? <Alert>{sync.state.error}</Alert> : null}",
+            "replace": "            {null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "Com relógio, a grade vira a do celular (passos e distância)",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    const grid = onlyPhone(day) ? PHONE_GRID : WATCH_GRID;",
+            "replace": "    const grid = PHONE_GRID;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "Só com o celular, a grade é a do relógio, sem a distância",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    const grid = onlyPhone(day) ? PHONE_GRID : WATCH_GRID;",
+            "replace": "    const grid = WATCH_GRID;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O cartão \"Seu dia\" vai para depois das refeições",
+            "area": "apps",
+            "file": "apps/mobile/src/features/home/TodayScreen.tsx",
+            "find": "            {healthCard}\n\n            {mealPlan !== undefined ? (\n                <View style={styles.section}>\n                    <Text variant=\"subtitle\" accessibilityRole=\"header\">\n                        Refeições de hoje\n                    </Text>\n                    {mealPlan?.plan ? (\n                        <MealTimeline\n                            meals={mealTimeline(mealPlan)}\n                            onPress={(position) => onLogMeal(mealPlan, position)}\n                        />\n                    ) : (\n                        <Card>\n                            <Text color=\"textSecondary\">\n                                Sem plano alimentar ainda. Quando sua nutricionista publicar, ele aparece\n                                aqui.\n                            </Text>\n                        </Card>\n                    )}\n                </View>\n            ) : null}\n\n",
+            "replace": "            {mealPlan !== undefined ? (\n                <View style={styles.section}>\n                    <Text variant=\"subtitle\" accessibilityRole=\"header\">\n                        Refeições de hoje\n                    </Text>\n                    {mealPlan?.plan ? (\n                        <MealTimeline\n                            meals={mealTimeline(mealPlan)}\n                            onPress={(position) => onLogMeal(mealPlan, position)}\n                        />\n                    ) : (\n                        <Card>\n                            <Text color=\"textSecondary\">\n                                Sem plano alimentar ainda. Quando sua nutricionista publicar, ele aparece\n                                aqui.\n                            </Text>\n                        </Card>\n                    )}\n                </View>\n            ) : null}\n\n            {healthCard}\n\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/home/today.test.tsx"
+            ]
+        }
+    ]
+}

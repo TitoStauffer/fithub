@@ -640,6 +640,25 @@ export async function syncMyHealthDays(
     if (!response.ok) throw await problem(response);
 }
 
+/** O resumo de saúde do próprio cliente (DEV-0319): os totais por dia da semana, os avisos e o último envio do app. */
+export type HealthSummary = HealthSchemas['HealthSummary'];
+export type HealthSummaryTotals = HealthSchemas['HealthSummaryTotals'];
+export type HealthAlert = HealthSchemas['HealthAlert'];
+
+/**
+ * Os últimos 7 dias, o último sendo hoje em São Paulo (DEV-0319), para o cartão "Seu dia" (DEV-0323). A semana vale em
+ * qualquer plano; os avisos só vêm no Plus (no grátis, `alerts` vem vazio).
+ */
+export async function fetchMyHealthWeek(
+    apiFetch: ApiFetch,
+    baseUrl = healthApiUrl(),
+): Promise<HealthSummary> {
+    const response = await send(apiFetch, `${baseUrl}/me/health/summary?period=week`);
+    // Até o 404 (token sem conta) é falha: o resumo sempre existe, mesmo sem nenhum dia sincronizado.
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as HealthSummary;
+}
+
 /** A exportação sempre existe: um 404 é falha, não ausência de dados. */
 function required<T>(value: T | null): T {
     if (value === null) throw new ApiProblemError(404, 'A exportação não foi encontrada.', {});

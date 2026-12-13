@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 
-import { syncMyHealthDays, type ClientProfile } from '../../lib/api';
+import { fetchMyHealthWeek, syncMyHealthDays, type ClientProfile, type HealthSummary } from '../../lib/api';
 import { showPreviewFeatures } from '../../lib/previewFeatures';
 import { Alert, Button, Screen, ScreenFooter, Text } from '../../ui';
 import { accountApiFrom, type AccountApi } from '../account/accountApi';
@@ -61,6 +61,7 @@ export function ClientArea({
     healthConsentsApi: injectedHealthConsents,
     healthPlatform: injectedHealthPlatform,
     healthSync: injectedHealthSync,
+    healthWeek: injectedHealthWeek,
     shareText,
     onSignOut,
     statusBanner,
@@ -91,6 +92,8 @@ export function ClientArea({
     healthPlatform?: HealthPlatform;
     /** A sincronização dos dados de saúde (DEV-0322); por padrão, a do app de saúde acima com o marco no cofre. */
     healthSync?: HealthSync;
+    /** O resumo de saúde da semana, para o cartão "Seu dia" (DEV-0323); por padrão, o do health-service. */
+    healthWeek?: () => Promise<HealthSummary>;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -117,6 +120,7 @@ export function ClientArea({
             dataExport: injectedExport ?? dataExportApiFrom(apiFetch),
             healthConsents: injectedHealthConsents ?? healthConsentsApiFrom(apiFetch),
             healthPlatform: injectedHealthPlatform ?? nativeHealthPlatform(),
+            healthWeek: injectedHealthWeek ?? (() => fetchMyHealthWeek(apiFetch)),
             shareText,
         }),
         [
@@ -137,6 +141,7 @@ export function ClientArea({
             injectedExport,
             injectedHealthConsents,
             injectedHealthPlatform,
+            injectedHealthWeek,
             shareText,
         ],
     );

@@ -687,6 +687,61 @@ describe('abas (DEV-0196)', () => {
             expect(sync.load).not.toHaveBeenCalled();
         });
 
+        // DEV-0323: o cartão "Seu dia" entra no Hoje atrás da mesma configuração; sem conexão, o convite leva à tela dela.
+        it('com a configuração ligada, o Hoje convida a conectar o app de saúde e leva à tela de conexão', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthPlatform={healthPlatform()}
+                    healthSync={healthSync()}
+                />,
+            );
+
+            await user.press(
+                await screen.findByRole('button', { name: /^Conectar app de saúde, Veja aqui/ }),
+            );
+
+            expect(await screen.findByRole('button', { name: 'Conectar ao Apple Saúde' })).toBeOnTheScreen();
+            await waitFor(() => expect(headerTitles()).toContain('Conectar app de saúde'));
+        });
+
+        it('com a configuração ligada e o app conectado, o Hoje mostra "Seu dia" com o resumo do health-service', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const healthWeek = jest.fn(async () => ({
+                totals: [{ from: '2026-12-13', to: '2026-12-13', steps: 4321 }],
+                alerts: [],
+            }));
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthPlatform={{
+                        ...healthPlatform(),
+                        status: jest.fn(async () => 'connected' as const),
+                    }}
+                    healthSync={healthSync()}
+                    healthWeek={healthWeek}
+                />,
+            );
+
+            expect(await screen.findByRole('header', { name: 'Seu dia' })).toBeOnTheScreen();
+            expect(await screen.findByLabelText('Passos, 4.321')).toBeOnTheScreen();
+        });
+
+        it('com a configuração desligada, o Hoje não mostra "Seu dia" nem consulta o app de saúde', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
+            const platform = healthPlatform();
+            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} healthPlatform={platform} />);
+
+            expect(await screen.findByText(GREETING)).toBeOnTheScreen();
+            expect(platform.status).not.toHaveBeenCalled();
+            expect(screen.queryByRole('button', { name: /^Conectar app de saúde/ })).not.toBeOnTheScreen();
+            expect(screen.queryByRole('header', { name: 'Seu dia' })).not.toBeOnTheScreen();
+        });
+
         it('com a configuração desligada, o Perfil não mostra "Conectar app de saúde"', async () => {
             process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
             const user = userEvent.setup();

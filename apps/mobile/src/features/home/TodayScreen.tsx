@@ -68,6 +68,7 @@ export function TodayScreen({
     history,
     progress,
     statusBanner,
+    healthCard,
     onOpenSession,
     onOpenWorkout,
     onLogMeal,
@@ -83,6 +84,8 @@ export function TodayScreen({
     progress: ProgressApi;
     /** Aviso de serviço fora do ar; só aparece quando o app não alcança o FitHub. */
     statusBanner?: ReactNode;
+    /** O cartão "Seu dia" (DEV-0323), logo depois do treino e antes das refeições; fora com a área em construção desligada. */
+    healthCard?: ReactNode;
     onOpenSession: (sessionId: string) => void;
     /** O treino de hoje completo, com os exercícios. */
     onOpenWorkout: () => void;
@@ -216,6 +219,8 @@ export function TodayScreen({
                     action={{ label: 'Montar minha ficha', onPress: onBuildOwnPlan }}
                 />
             ) : null}
+
+            {healthCard}
 
             {mealPlan !== undefined ? (
                 <View style={styles.section}>
