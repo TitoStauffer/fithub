@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * O resumo de saúde por período (DEV-0319, ADR-019, itens 6 e 8), do próprio cliente e do cliente vinculado ao
- * profissional. Hoje é o dia de São Paulo, o mesmo da sincronização. No grátis, só a semana; o plano vem da projeção
- * do direito do cliente (DEV-0316) e vale também para o que o profissional vê.
+ * profissional. Hoje é o dia de São Paulo, o mesmo da sincronização. No grátis, só a semana e sem os avisos (DEV-0344);
+ * o plano vem da projeção do direito do cliente (DEV-0316) e vale também para o que o profissional vê.
  *
  * <p>A leitura do profissional confere, nesta ordem: o vínculo ativo dentro da data (sem ele, 404, sem revelar se o
  * cliente existe), o aceite ligado para esse vínculo (sem ele, 403: o vínculo o profissional já conhece), o plano do
@@ -78,10 +78,11 @@ public class ReadHealthSummary {
         if (clientId == null) {
             throw new SyncHealthDays.AccountNotFoundException();
         }
-        if (blockedByFreePlan(clientId, chosen)) {
+        boolean plus = plusNow(clientId);
+        if (blockedByFreePlan(chosen, plus)) {
             throw FreePlanLimitException.summaryPeriod();
         }
-        return summary(clientId, chosen);
+        return summary(clientId, chosen, plus);
     }
 
     @Transactional
@@ -96,10 +97,11 @@ public class ReadHealthSummary {
         if (!link.granted()) {
             throw new ConsentNotGrantedException();
         }
-        if (blockedByFreePlan(clientId, chosen)) {
+        boolean plus = plusNow(clientId);
+        if (blockedByFreePlan(chosen, plus)) {
             throw FreePlanLimitException.clientSummaryPeriod();
         }
-        HealthSummary summary = summary(clientId, chosen);
+        HealthSummary summary = summary(clientId, chosen, plus);
         recordRead(professionalId, clientId, chosen);
         // Só o personal vê tudo; qualquer outro tipo recebe o corte da nutricionista (ADR-019, item 6).
         return link.professionalType() == ProfessionalType.PERSONAL_TRAINER ? summary : summary.forNutritionist();
@@ -115,21 +117,29 @@ public class ReadHealthSummary {
         return SummaryPeriod.fromContract(value).orElseThrow(InvalidPeriodException::new);
     }
 
-    private boolean blockedByFreePlan(UUID clientId, SummaryPeriod period) {
-        if (period.freePlan()) {
-            return false;
-        }
+    /** O mês e as 12 semanas são do Plus; a semana fica aberta no grátis. */
+    private static boolean blockedByFreePlan(SummaryPeriod period, boolean plus) {
+        return !period.freePlan() && !plus;
+    }
+
+    /** Se o cliente está no Plus agora: o vínculo ativo conta como Plus (ADR-019, item 8). */
+    private boolean plusNow(UUID clientId) {
         ClientEntitlement entitlement = entitlements.find(clientId).orElse(ClientEntitlement.FREE);
-        return !entitlement.plusAt(SyncHealthDays.today(clock), clock.instant());
+        return entitlement.plusAt(SyncHealthDays.today(clock), clock.instant());
     }
 
     /**
      * Lê de uma vez o que o período e os avisos pedem: os avisos olham os 35 dias antes de hoje (DEV-0320), mais que a
-     * semana, e valem em qualquer período e também no grátis. O resumo ignora o dia fora da janela dele.
+     * semana, e valem em qualquer período. São do Plus (DEV-0344): no grátis, a leitura fica na semana e os avisos nem
+     * são calculados. O resumo ignora o dia fora da janela dele.
      */
-    private HealthSummary summary(UUID clientId, SummaryPeriod period) {
+    private HealthSummary summary(UUID clientId, SummaryPeriod period, boolean plus) {
         LocalDate today = SyncHealthDays.today(clock);
         Instant lastSyncedAt = days.lastSyncedAt(clientId).orElse(null);
+        if (!plus) {
+            List<HealthDay> inPeriod = days.between(clientId, period.firstDay(today), today);
+            return HealthSummary.of(period, today, inPeriod, lastSyncedAt);
+        }
         LocalDate from = earliest(period.firstDay(today), HealthAlert.firstDay(today));
         List<HealthDay> stored = days.between(clientId, from, today);
         return HealthSummary.of(period, today, stored, lastSyncedAt)
