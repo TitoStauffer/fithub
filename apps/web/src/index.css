@@ -14,12 +14,14 @@
     --card-foreground: #2b2420; /* texto */
     --primary: #b85a1e; /* destaque (laranja pêssego) */
     --primary-foreground: #ffffff; /* sobre o destaque */
+    --primary-hover: #9a4a17; /* destaque sob o ponteiro: o botão principal escurece (DEV-0339) */
     --muted-foreground: #6e625a; /* apoio */
     --accent: #f9e4d2; /* destaque suave: fundo do que está escolhido ou sob o ponteiro */
     --accent-foreground: #7c3a10; /* sobre o destaque suave */
     --accent-text: #a04e17; /* destaque como texto: link e aviso que pede atenção */
     --destructive: #b3261e; /* perigo */
     --destructive-foreground: #ffffff; /* sobre o perigo */
+    --destructive-hover: #962019; /* perigo sob o ponteiro */
     --success: #2a7148; /* sucesso */
     --border: #e8ded2; /* divisor */
     --input: #8f7f72; /* borda de controle */
@@ -43,12 +45,14 @@
         --card-foreground: #f4eee6; /* texto */
         --primary: #e08a4f; /* destaque (pêssego mais claro) */
         --primary-foreground: #1c1714; /* sobre o destaque: o próprio fundo, porque o branco dá 2,7:1 */
+        --primary-hover: #c7733d; /* destaque sob o ponteiro */
         --muted-foreground: #b8aa9e; /* apoio */
         --accent: #4a2e1c; /* destaque suave */
         --accent-foreground: #f9e4d2; /* sobre o destaque suave */
         --accent-text: #f0a97a; /* destaque como texto */
         --destructive: #f2857b; /* perigo */
         --destructive-foreground: #1c1714; /* sobre o perigo */
+        --destructive-hover: #d96f66; /* perigo sob o ponteiro */
         --success: #6cc08f; /* sucesso */
         --border: #3a312b; /* divisor */
         --input: #8c7b6e; /* borda de controle */
@@ -64,12 +68,14 @@
     --card-foreground: #f4eee6; /* texto */
     --primary: #e08a4f; /* destaque (pêssego mais claro) */
     --primary-foreground: #1c1714; /* sobre o destaque: o próprio fundo, porque o branco dá 2,7:1 */
+    --primary-hover: #c7733d; /* destaque sob o ponteiro */
     --muted-foreground: #b8aa9e; /* apoio */
     --accent: #4a2e1c; /* destaque suave */
     --accent-foreground: #f9e4d2; /* sobre o destaque suave */
     --accent-text: #f0a97a; /* destaque como texto */
     --destructive: #f2857b; /* perigo */
     --destructive-foreground: #1c1714; /* sobre o perigo */
+    --destructive-hover: #d96f66; /* perigo sob o ponteiro */
     --success: #6cc08f; /* sucesso */
     --border: #3a312b; /* divisor */
     --input: #8c7b6e; /* borda de controle */
@@ -84,12 +90,14 @@
     --color-card-foreground: var(--card-foreground);
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
     --color-muted-foreground: var(--muted-foreground);
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent-text: var(--accent-text);
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-hover: var(--destructive-hover);
     --color-success: var(--success);
     --color-border: var(--border);
     --color-input: var(--input);
@@ -126,10 +134,25 @@
         accent-color: var(--primary);
     }
 
+    /* Link e botão mostram que são clicáveis (DEV-0339): o link já vem sublinhado e, sob o ponteiro, o sublinhado
+       engrossa; o `no-underline` das telas (menu, cartão inteiro clicável) vence, por estar na camada das utilidades. */
     a {
         color: var(--accent-text);
+        text-underline-offset: 4px;
     }
 
+    a:hover {
+        text-decoration-line: underline;
+        text-decoration-thickness: 2px;
+    }
+
+    /* O Tailwind 4 deixa o botão com o cursor padrão; aqui volta a mão, menos no desabilitado. */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    /* Anel de foco pelo teclado no destaque, para todo elemento focável (DEV-0144). */
     :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;

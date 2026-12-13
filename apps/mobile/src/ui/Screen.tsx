@@ -25,6 +25,12 @@ export const ScreenTop = createContext<ReactNode>(null);
  * que encolhe ao rolar, e a rolagem é a primeira filha da tela, como o cabeçalho nativo pede para acompanhar. Fora
  * dele (entrada, carregamento, cadastro e os testes de cada tela), a própria tela desenha o título.
  */
+/**
+ * Rolagem só quando precisa (DEV-0339): no iPhone, o `ScrollView` quica mesmo com o conteúdo menor que a tela, a menos
+ * que `alwaysBounceVertical` seja falso. Com ele falso, a tela curta fica parada e a longa continua rolando e quicando.
+ */
+const scrollOnlyWhenNeeded = { alwaysBounceVertical: false, keyboardShouldPersistTaps: 'handled' } as const;
+
 export function Screen({ title, children }: { title?: string; children: ReactNode }) {
     const styles = useStyles(makeStyles);
     const navigation = useContext(NavigationContext);
@@ -40,9 +46,9 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
         return (
             <ScrollView
                 testID="screen-in-stack"
+                {...scrollOnlyWhenNeeded}
                 style={styles.screen}
                 contentInsetAdjustmentBehavior="automatic"
-                keyboardShouldPersistTaps="handled"
                 contentContainerStyle={[styles.content, styles.inStack]}
             >
                 {top}
@@ -55,9 +61,11 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
     return (
         <View style={[styles.screen, { paddingTop: insets.top }]}>
             <ScrollView
-                keyboardShouldPersistTaps="handled"
+                testID="screen"
+                {...scrollOnlyWhenNeeded}
                 contentContainerStyle={[
                     styles.content,
+                    styles.grow,
                     {
                         paddingTop: space[4],
                         paddingLeft: screenMargin.mobile + insets.left,
@@ -81,7 +89,12 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
 const makeStyles = (colors: ColorRoles) =>
     StyleSheet.create({
         screen: { flex: 1, backgroundColor: colors.background },
-        content: { flexGrow: 1, gap: space[4] },
+        content: { gap: space[4] },
+        /*
+         * Fora da pilha, o conteúdo ocupa a altura da tela. Dentro dela não (DEV-0339): o iPhone soma ao conteúdo o recuo
+         * automático do cabeçalho grande, e o conteúdo da altura exata da tela passaria dela e rolaria sem precisar.
+         */
+        grow: { flexGrow: 1 },
         // A barra de abas fica embaixo e o cabeçalho em cima: a tela só cuida das margens.
         inStack: { paddingTop: space[2], paddingHorizontal: screenMargin.mobile, paddingBottom: space[8] },
     });

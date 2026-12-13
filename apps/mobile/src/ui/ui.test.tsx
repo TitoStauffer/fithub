@@ -2,7 +2,7 @@ import { colors, fontFamily, textStyles } from '@fithub/design-tokens';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
     Alert,
@@ -281,6 +281,38 @@ describe('Screen e BackButton dentro das abas (DEV-0196)', () => {
 
         await userEvent.press(screen.getByRole('button', { name: 'Voltar ao histórico' }));
         expect(onPress).toHaveBeenCalledTimes(1);
+    });
+});
+
+// DEV-0339: no iPhone, a tela curta quicava ao arrastar. A rolagem só acontece quando o conteúdo passa da altura.
+describe('Screen: rolagem só quando precisa (DEV-0339)', () => {
+    it('fora da pilha, a tela curta não quica e o conteúdo ocupa a altura da tela', async () => {
+        await render(
+            <Screen title="Entrar">
+                <Text>Pouco conteúdo</Text>
+            </Screen>,
+        );
+
+        const scroll = screen.getByTestId('screen');
+        expect(scroll.props.alwaysBounceVertical).toBe(false);
+        expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+        expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
+    });
+
+    it('na pilha, a tela curta não quica e o conteúdo não estica até a altura, por causa do recuo do cabeçalho', async () => {
+        await render(
+            inStack(
+                <Screen>
+                    <Text>Pouco conteúdo</Text>
+                </Screen>,
+            ),
+        );
+
+        const scroll = await screen.findByTestId('screen-in-stack');
+        expect(scroll.props.alwaysBounceVertical).toBe(false);
+        expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+        expect(scroll.props.contentInsetAdjustmentBehavior).toBe('automatic');
+        expect(StyleSheet.flatten(scroll.props.contentContainerStyle).flexGrow).toBeUndefined();
     });
 });
 

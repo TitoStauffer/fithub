@@ -65,7 +65,10 @@ laranja, use `accentText` (o `accent` dá 4,0:1 sobre a areia).
   da variante, porque o React Native não escolhe a face pelo `fontWeight` numa fonte própria.
 - **Componentes** (`src/ui`, importe de `../../ui`; o `BackButton`, de `../../ui/Button`):
     - `Screen`: fundo areia, área segura, título e rolagem. Dentro de uma pilha das abas, o título vai para o
-      cabeçalho do navegador. O rodapé de `ScreenFooter` aparece no fim da tela (o "Sair" antes das abas);
+      cabeçalho do navegador. O rodapé de `ScreenFooter` aparece no fim da tela (o "Sair" antes das abas). A tela só
+      rola quando o conteúdo passa da altura (DEV-0339): `alwaysBounceVertical={false}` tira o quique da tela curta no
+      iPhone, e na pilha o conteúdo não estica até a altura, porque o recuo automático do cabeçalho grande faria a
+      tela da altura exata rolar. Lista nova (`FlatList`) segue a mesma regra;
     - `BackButton`: o "Voltar" do fim da tela, que some dentro das abas, onde valem a seta e o gesto do sistema;
     - `Text`, com as variantes da escala (`display`, `title`, `subtitle`, `body`, `bodyStrong`, `secondary`,
       `caption`), a cor pelo papel e `tabular` para número que muda, e `Alert` para erro anunciado;
@@ -317,3 +320,22 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - A tela avisa que as fotos vêm por link de 5 minutos.
 - A confirmação "Pronto" só aparece quando a pessoa de fato compartilha; fechar a folha sem escolher nada (iOS) não
   conta como entrega.
+
+## Áreas em construção (DEV-0339)
+
+Área que ainda não está pronta só aparece no desenvolvimento e no beta, atrás de
+`EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES` (`src/lib/previewFeatures.ts`):
+
+| Valor          | Resultado                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| sem a variável | segue o modo: ligada no `pnpm --filter mobile start` (desenvolvimento), desligada no build |
+| `true`         | ligada: use no build do beta                                                               |
+| `false`        | desligada: para ver no desenvolvimento o app como ele vai para a loja                      |
+
+- **Nunca vai para a revisão das lojas.** O build enviado à App Store ou à Google Play (e ao TestFlight externo, que
+  também passa pela revisão da Apple) é feito sem a variável ou com `false`. A Apple recusa app com função incompleta
+  ou "em construção" (regra 2.1 das diretrizes da App Store).
+- Hoje a única área é a **Saúde**, no Perfil (`features/health/HealthPreviewScreen.tsx`): um item "Saúde" com o
+  apoio "Em construção", que abre o aviso do que vem aí (passos, sono e frequência cardíaca do Apple Saúde ou do
+  Health Connect, compartilhados com o profissional só com aceite). Fica no Perfil para não mexer nas cinco abas.
+  Quando a DEV-0324 entrar, a tela vira o painel de saúde e sai de trás da variável.

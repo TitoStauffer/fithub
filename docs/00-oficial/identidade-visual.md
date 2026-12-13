@@ -33,6 +33,7 @@ papel é o que o código usa.
 | Apoio | `#6E625A` | Texto secundário, legendas, datas |
 | Destaque | `#B85A1E` | Botão principal, marca de concluído, aba ativa, anel de foco |
 | Sobre o destaque | `#FFFFFF` | Texto e ícone em cima do destaque |
+| Destaque sob o ponteiro | `#9A4A17` | Botão principal com o ponteiro em cima, na web (DEV-0339) |
 | Destaque como texto | `#A04E17` | Link e texto em laranja sobre fundo ou cartão |
 | Destaque suave | `#F9E4D2` | Fundo de etiqueta e de item selecionado |
 | Sobre o destaque suave | `#7C3A10` | Texto em cima do destaque suave |
@@ -40,6 +41,7 @@ papel é o que o código usa.
 | Divisor | `#E8DED2` | Linha entre itens de lista (decorativo) |
 | Perigo | `#B3261E` | Erro, ação destrutiva |
 | Sobre o perigo | `#FFFFFF` | Texto e ícone em cima do perigo (botão destrutivo) |
+| Perigo sob o ponteiro | `#962019` | Botão destrutivo com o ponteiro em cima, na web (DEV-0339) |
 | Sucesso | `#2A7148` | Confirmação, meta batida |
 
 O laranja pêssego `#B85A1E` não é usado como cor de texto sobre a areia: lá ele dá 4,0:1, abaixo do mínimo. Para
@@ -65,6 +67,8 @@ confere estes pares em teste.
 | Cartão e destaque suave sobre o texto (barra do descanso) | 14,9:1 / 12,4:1 |
 | Ícone branco sobre o sucesso (✓ da série feita, 3:1) | 5,9:1 |
 | Destaque sobre o divisor (barra de macro, 3:1) | 3,5:1 |
+| Sobre o destaque, no destaque sob o ponteiro (hover da web) | 6,2:1 |
+| Sobre o perigo, no perigo sob o ponteiro (hover da web) | 8,3:1 |
 
 ### Modo escuro
 
@@ -82,6 +86,7 @@ com o aparelho, que é o padrão (DEV-0219 no app e DEV-0220 na web). No app, a 
 | Apoio | `#B8AA9E` |
 | Destaque | `#E08A4F` |
 | Sobre o destaque | `#1C1714` |
+| Destaque sob o ponteiro | `#C7733D` |
 | Destaque como texto | `#F0A97A` |
 | Destaque suave | `#4A2E1C` |
 | Sobre o destaque suave | `#F9E4D2` |
@@ -89,6 +94,7 @@ com o aparelho, que é o padrão (DEV-0219 no app e DEV-0220 na web). No app, a 
 | Divisor | `#3A312B` |
 | Perigo | `#F2857B` |
 | Sobre o perigo | `#1C1714` |
+| Perigo sob o ponteiro | `#D96F66` |
 | Sucesso | `#6CC08F` |
 
 No escuro, o texto sobre o destaque é o próprio fundo (6,7:1), e não o branco: sobre o pêssego claro, o branco dá
@@ -237,6 +243,17 @@ campo, à direita, no texto secundário. A unidade vem da regra `[data-unit]::af
 alternativo vazio (`content: attr(data-unit) / ''`), para o leitor de tela não repetir a unidade que o rótulo já diz; o
 navegador sem essa forma fica com a declaração anterior e só mostra a unidade. O horário usa o campo de hora do
 navegador, só com horas e minutos. Todo campo de número ou de horário da web usa um dos dois.
+
+Na DEV-0339, todo botão e todo link da web mostram que são clicáveis, a partir da camada base e não tela por tela:
+
+- **Ponteiro:** botão e link habilitados têm o cursor de mão (regra da camada base do `index.css`; o Tailwind 4 deixa
+  o botão com o cursor padrão). Desabilitado não reage ao ponteiro.
+- **Hover:** o botão principal escurece para o **destaque sob o ponteiro** e o destrutivo para o **perigo sob o
+  ponteiro**; o contorno e o discreto ganham o fundo no destaque suave. O link já vem sublinhado (a cor sozinha não
+  basta para dizer que é link) e, sob o ponteiro, o sublinhado engrossa. Nada de gradiente nem sombra.
+- **Foco pelo teclado:** anel de 2 no destaque, afastado 2 do elemento (`:focus-visible`), igual no claro e no escuro.
+- Texto que age como link mas é botão (abre o Keycloak, como "Criar conta de profissional") usa o `Button` na
+  variante `link`, com o tamanho `inline`.
 
 Na DEV-0213, a área do profissional ganhou o **menu lateral**, escolhido pelo Tito em desenho lado a lado: o nome do
 FitHub no alto, os itens conforme o papel (o ativo no destaque suave, os outros no apoio) e, no fim, o nome do

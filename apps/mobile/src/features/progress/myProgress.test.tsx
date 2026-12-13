@@ -140,6 +140,8 @@ describe('Minha evolução (DEV-0096)', () => {
         expect(screen.queryByText('Agachamento')).toBeNull();
         await user.press(screen.getByRole('button', { name: 'Exercício: Supino reto' }));
         expect(screen.getByText('Mais treinados')).toBeOnTheScreen();
+        // DEV-0339: a lista curta do seletor não quica no iPhone; rola só quando passa da altura.
+        expect(screen.getByTestId('exercise-options').props.alwaysBounceVertical).toBe(false);
         expect(
             screen
                 .getAllByRole('button', { name: / · último em / })

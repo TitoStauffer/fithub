@@ -94,6 +94,80 @@ describe('componentes base no visual do guia (DEV-0201)', () => {
     });
 });
 
+// DEV-0339: o hover e o foco vêm do botão base, e não de cada tela. O jsdom não aplica o CSS do Tailwind, então o teste
+// confere as classes; o cursor de mão e o sublinhado do link vêm da camada base, conferida no theme.test.ts.
+describe('hover e foco do botão base (DEV-0339)', () => {
+    it('o principal e o destrutivo escurecem sob o ponteiro; o contorno e o discreto ganham o destaque suave', () => {
+        render(
+            <>
+                <Button>Salvar</Button>
+                <Button variant="destructive">Excluir</Button>
+                <Button variant="outline">Cancelar</Button>
+                <Button variant="ghost">Voltar</Button>
+            </>,
+        );
+
+        expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass('hover:bg-primary-hover');
+        expect(screen.getByRole('button', { name: 'Excluir' })).toHaveClass('hover:bg-destructive-hover');
+        for (const name of ['Cancelar', 'Voltar']) {
+            expect(screen.getByRole('button', { name })).toHaveClass(
+                'hover:bg-accent',
+                'hover:text-accent-foreground',
+            );
+        }
+    });
+
+    it('o link é sublinhado no destaque como texto e engrossa o sublinhado sob o ponteiro, dentro da frase', () => {
+        render(
+            <p>
+                Ainda não tem conta?{' '}
+                <Button variant="link" size="inline">
+                    Criar conta
+                </Button>
+            </p>,
+        );
+
+        const link = screen.getByRole('button', { name: 'Criar conta' });
+        expect(link).toHaveClass('text-accent-text', 'underline', 'underline-offset-4', 'hover:decoration-2');
+        expect(link).toHaveClass('h-auto', 'p-0');
+        expect(link).not.toHaveClass('h-10', 'px-5', 'bg-primary');
+    });
+
+    it.each([
+        ['default', 'Salvar'],
+        ['destructive', 'Excluir'],
+        ['outline', 'Cancelar'],
+        ['ghost', 'Voltar'],
+        ['link', 'Criar conta'],
+    ] as const)('o %s recebe o foco pelo teclado, com o anel no destaque', async (variant, name) => {
+        const user = userEvent.setup();
+        render(<Button variant={variant}>{name}</Button>);
+
+        await user.tab();
+
+        const button = screen.getByRole('button', { name });
+        expect(button).toHaveFocus();
+        expect(button).toHaveClass(
+            'focus-visible:ring-2',
+            'focus-visible:ring-ring',
+            'focus-visible:ring-offset-2',
+            'focus-visible:ring-offset-background',
+        );
+    });
+
+    it('o desabilitado não reage ao ponteiro nem recebe o foco', async () => {
+        const user = userEvent.setup();
+        render(<Button disabled>Salvar</Button>);
+
+        await user.tab();
+
+        const button = screen.getByRole('button', { name: 'Salvar' });
+        expect(button).toBeDisabled();
+        expect(button).not.toHaveFocus();
+        expect(button).toHaveClass('disabled:pointer-events-none', 'disabled:opacity-50');
+    });
+});
+
 describe('campos de número e de horário (DEV-0260)', () => {
     function Controlled({ decimal, unit }: { decimal?: boolean; unit?: string }) {
         const [value, setValue] = useState('');
