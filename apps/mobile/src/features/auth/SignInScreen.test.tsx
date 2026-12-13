@@ -1,6 +1,10 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 
+import { colors, paletteFor } from '@fithub/design-tokens';
+
 import { ApiProblemError } from '../../lib/api';
+import { ThemeProvider } from '../../ui';
+import type { ThemeStore } from '../../ui/ThemeProvider';
 import { SignInScreen } from './SignInScreen';
 
 // A tela só chama a sessão; o Keycloak e o navegador ficam de fora.
@@ -12,15 +16,33 @@ beforeEach(() => {
     mockSession.signUp.mockReset().mockResolvedValue(undefined);
 });
 
-it('abre direto com o título, "Entrar" e "Criar conta" na mesma tela (DEV-0248)', async () => {
+it('abre com o nome e a frase no centro, "Entrar" como ação principal e "Criar conta" como link (DEV-0340)', async () => {
     await render(<SignInScreen />);
 
-    expect(screen.getByRole('header', { name: 'Entrar no FitHub' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'FitHub' })).toBeOnTheScreen();
     expect(
         screen.getByText('Seu treino, sua dieta e sua evolução, junto com quem te acompanha.'),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeOnTheScreen();
+    // Uma ação principal por tela: só o "Entrar" vai no destaque; "Criar conta" é o link discreto.
+    expect(screen.getByRole('button', { name: 'Entrar' })).toHaveStyle({ backgroundColor: colors.accent });
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toHaveStyle({
+        backgroundColor: 'transparent',
+    });
+});
+
+it('no modo escuro, a ação principal usa o destaque do escuro (DEV-0340)', async () => {
+    const dark: ThemeStore = { read: async () => 'dark', write: async () => undefined };
+    await render(
+        <ThemeProvider store={dark}>
+            <SignInScreen />
+        </ThemeProvider>,
+    );
+
+    await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Entrar' })).toHaveStyle({
+            backgroundColor: paletteFor('dark').accent,
+        }),
+    );
 });
 
 it('"Entrar" abre o login e não o cadastro', async () => {
@@ -85,6 +107,13 @@ describe('com o link de um convite (DEV-0229)', () => {
         expect(screen.getByText('Paula Souza')).toBeOnTheScreen();
         expect(screen.getByText('Personal trainer quer acompanhar você')).toBeOnTheScreen();
         expect(screen.getByText('convite para convidada@example.com')).toBeOnTheScreen();
+        // Com convite, a ação principal é criar a conta, e entrar vira o link.
+        expect(screen.getByRole('button', { name: 'Criar conta' })).toHaveStyle({
+            backgroundColor: colors.accent,
+        });
+        expect(screen.getByRole('button', { name: 'Já tenho conta · Entrar' })).toHaveStyle({
+            backgroundColor: 'transparent',
+        });
 
         await user.press(screen.getByRole('button', { name: 'Criar conta' }));
 
@@ -130,7 +159,7 @@ describe('com o link de um convite (DEV-0229)', () => {
         expect(
             await screen.findByText('Este convite não vale mais. Peça um novo ao profissional.'),
         ).toBeOnTheScreen();
-        expect(screen.getByRole('header', { name: 'Entrar no FitHub' })).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'FitHub' })).toBeOnTheScreen();
 
         await user.press(screen.getByRole('button', { name: 'Criar conta' }));
 
@@ -142,7 +171,7 @@ describe('com o link de um convite (DEV-0229)', () => {
         await render(<SignInScreen invitationToken="token-do-link-1234567890" lookup={lookup} />);
 
         await waitFor(() => expect(lookup).toHaveBeenCalled());
-        expect(screen.getByRole('header', { name: 'Entrar no FitHub' })).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'FitHub' })).toBeOnTheScreen();
         expect(screen.queryByText(/não vale mais/)).not.toBeOnTheScreen();
     });
 });
