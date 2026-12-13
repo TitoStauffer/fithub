@@ -78,6 +78,8 @@ export function SignInScreen({
     };
 
     const invited = invitation && invitation !== 'gone' ? invitation : undefined;
+    // Com o navegador aberto, os dois botões esperam.
+    const opening = busy !== undefined;
 
     return (
         <Screen>
@@ -138,27 +140,19 @@ export function SignInScreen({
                 {/* Uma ação principal: "Entrar"; com convite, "Criar conta". A outra fica como link. */}
                 {invited ? (
                     <>
-                        <Button
-                            variant="primary"
-                            disabled={busy !== undefined}
-                            onPress={() => start('signUp')}
-                        >
+                        <Button variant="primary" disabled={opening} onPress={() => start('signUp')}>
                             {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
                         </Button>
-                        <Button variant="quiet" disabled={busy !== undefined} onPress={() => start('signIn')}>
+                        <Button variant="quiet" disabled={opening} onPress={() => start('signIn')}>
                             {busy === 'signIn' ? 'Abrindo o login…' : 'Já tenho conta · Entrar'}
                         </Button>
                     </>
                 ) : (
                     <>
-                        <Button
-                            variant="primary"
-                            disabled={busy !== undefined}
-                            onPress={() => start('signIn')}
-                        >
+                        <Button variant="primary" disabled={opening} onPress={() => start('signIn')}>
                             {busy === 'signIn' ? 'Abrindo o login…' : 'Entrar'}
                         </Button>
-                        <Button variant="quiet" disabled={busy !== undefined} onPress={() => start('signUp')}>
+                        <Button variant="quiet" disabled={opening} onPress={() => start('signUp')}>
                             {busy === 'signUp' ? 'Abrindo o cadastro…' : 'Criar conta'}
                         </Button>
                     </>

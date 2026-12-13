@@ -14,12 +14,15 @@ export const UNDO_MS = 5_000;
 export function UndoBar({
     message,
     token,
+    disabled,
     onUndo,
     onDismiss,
 }: {
     message: string;
     /** Muda a cada registro, para a contagem recomeçar mesmo com o mesmo texto. */
     token: number;
+    /** Com outro registro ou exclusão em andamento, o "Desfazer" espera. */
+    disabled: boolean;
     onUndo: () => void;
     onDismiss: () => void;
 }) {
@@ -43,6 +46,7 @@ export function UndoBar({
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Desfazer"
+                disabled={disabled}
                 onPress={onUndo}
                 style={({ pressed }) => [styles.button, pressed ? styles.pressed : null]}
             >

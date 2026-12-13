@@ -15,7 +15,7 @@ import {
     pendingSets,
     prefill,
 } from './sessionForm';
-import type { SessionApi, WorkoutsApi } from './workoutsApi';
+import { sessionApiFrom, type ExerciseInstructions, type SessionApi, type WorkoutsApi } from './workoutsApi';
 import { WorkoutSessionScreen } from './WorkoutSessionScreen';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id-do-aparelho' }));
@@ -920,6 +920,50 @@ describe('registro com menos toques (DEV-0340)', () => {
         expect(screen.getByTestId('set-done-1', { includeHiddenElements: true })).toBeOnTheScreen();
     });
 
+    it('falha no meio do "Desfazer" do lote: o aviso fica com as séries que sobraram (revisão do PR #649)', async () => {
+        const user = userEvent.setup();
+        const remove = jest
+            .fn<Promise<void>, [string, string]>()
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(new OfflineError())
+            .mockResolvedValue(undefined);
+        await renderScreen(api({ remove }, fourExercises()));
+
+        await user.press(await screen.findByRole('button', { name: 'Concluir todas como prescrito' }));
+        expect(await screen.findByText('3 séries registradas')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+        // A série 3 saiu; a 2 falhou e, com a 1, continua no aviso.
+        expect(await screen.findByRole('alert')).toHaveTextContent(/Sem conexão com o FitHub/);
+        expect(await screen.findByText('2 séries registradas')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+        await waitFor(() => expect(remove).toHaveBeenCalledTimes(4));
+        expect(remove.mock.calls.map((call) => call[1])).toEqual(['set-3', 'set-2', 'set-2', 'set-1']);
+        expect(await screen.findByText('Exercício 1 de 4')).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Série 1 de 3' })).toBeOnTheScreen();
+        expect(screen.queryByTestId('undo-bar')).toBeNull();
+    });
+
+    it('com outro registro em andamento, o "Desfazer" fica desabilitado (revisão do PR #649)', async () => {
+        const user = userEvent.setup();
+        const sessions = api();
+        const record = sessions.record as jest.Mock;
+        await renderScreen(sessions);
+
+        await user.press(await screen.findByRole('button', { name: 'Feito' }));
+        expect(await screen.findByText('Série 1 registrada')).toBeOnTheScreen();
+        // O registro da série 2 fica pendurado: a tela segue ocupada.
+        record.mockImplementationOnce(() => new Promise(() => undefined));
+        await user.press(screen.getByRole('button', { name: 'Feito' }));
+
+        expect(await screen.findByRole('button', { name: 'Salvando…' })).toBeDisabled();
+        const undoButton = screen.getByRole('button', { name: 'Desfazer' });
+        expect(undoButton).toBeDisabled();
+        await user.press(undoButton);
+        expect(sessions.remove).not.toHaveBeenCalled();
+    });
+
     describe('com o relógio parado', () => {
         beforeEach(() => jest.useFakeTimers());
         afterEach(() => jest.useRealTimers());
@@ -980,7 +1024,10 @@ describe('GIF compacto no topo do exercício (DEV-0340)', () => {
 
     it('um toque abre a tela cheia com o GIF no tamanho dele e as instruções', async () => {
         const user = userEvent.setup();
-        const instructions = jest.fn(async () => 'Segure a barra na largura dos ombros.');
+        const instructions = jest.fn(async (): Promise<ExerciseInstructions> => ({
+            available: true,
+            text: 'Segure a barra na largura dos ombros.',
+        }));
         await renderScreen(api({ instructions }, withGif()), { mediaStore: memoryStore() });
 
         await user.press(
@@ -999,9 +1046,9 @@ describe('GIF compacto no topo do exercício (DEV-0340)', () => {
     it('sem instruções no catálogo, diz isso; com a leitura falhando, não afirma que não há', async () => {
         const user = userEvent.setup();
         const instructions = jest
-            .fn<Promise<string | null>, [string]>()
+            .fn<Promise<ExerciseInstructions>, [string]>()
             .mockRejectedValueOnce(new OfflineError())
-            .mockResolvedValueOnce(null);
+            .mockResolvedValueOnce({ available: true, text: null });
         await renderScreen(api({ instructions }, withGif()), { mediaStore: memoryStore() });
         const open = () =>
             user.press(
@@ -1014,6 +1061,41 @@ describe('GIF compacto no topo do exercício (DEV-0340)', () => {
         await user.press(screen.getByRole('button', { name: 'Fechar' }));
         await open();
         expect(await screen.findByText('Este exercício não tem instruções escritas.')).toBeOnTheScreen();
+    });
+
+    it('o exercício que a API não mostra ao aluno não afirma que faltam instruções (revisão do PR #649)', async () => {
+        const user = userEvent.setup();
+        const instructions = jest.fn(async (): Promise<ExerciseInstructions> => ({ available: false }));
+        await renderScreen(api({ instructions }, withGif()), { mediaStore: memoryStore() });
+
+        await user.press(
+            await screen.findByRole('button', { name: 'Ampliar Rosca direta com barra e ver as instruções' }),
+        );
+
+        expect(
+            await screen.findByText('As instruções deste exercício não estão disponíveis aqui.'),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText('Este exercício não tem instruções escritas.')).toBeNull();
+    });
+
+    it('a leitura separa o 404 (exercício próprio do personal, BR-13) do exercício sem instruções', async () => {
+        const answer = (response: () => Response) => sessionApiFrom(async () => response()).instructions!;
+        const json = (body: unknown) =>
+            new Response(JSON.stringify(body), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            });
+
+        await expect(answer(() => new Response(null, { status: 404 }))('e-own')).resolves.toEqual({
+            available: false,
+        });
+        await expect(answer(() => json({ id: 'e-curl', instructions: null }))('e-curl')).resolves.toEqual({
+            available: true,
+            text: null,
+        });
+        await expect(
+            answer(() => json({ id: 'e-curl', instructions: 'Cotovelos fixos.' }))('e-curl'),
+        ).resolves.toEqual({ available: true, text: 'Cotovelos fixos.' });
     });
 
     it('"Recolher imagem" esconde o GIF e guarda a escolha no aparelho', async () => {

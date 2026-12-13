@@ -258,15 +258,7 @@ export function WorkoutSessionScreen({
         }
         if (saved.length === 0) return;
         if (target.restSeconds) rest.start(target.restSeconds);
-        offerUndo({
-            itemIndex,
-            position,
-            sets: saved,
-            message:
-                saved.length === 1
-                    ? `Série ${saved[0]?.set.setNumber ?? ''} registrada`
-                    : `${saved.length} séries registradas`,
-        });
+        offerUndo({ itemIndex, position, sets: saved, message: recordMessage(saved) });
         const savedNumbers = saved.map((each) => each.set.setNumber);
         const remaining = pendingSets(target).filter((setNumber) => !savedNumbers.includes(setNumber));
         if (remaining.length > 0) return;
@@ -274,24 +266,31 @@ export function WorkoutSessionScreen({
         if (next >= 0) goTo(next);
     };
 
-    /** Desfaz o último registro pela exclusão da série no servidor e volta ao exercício dele. */
+    /**
+     * Desfaz o último registro pela exclusão das séries no servidor, da última para a primeira, e volta ao exercício
+     * dele. Se uma exclusão falhar, o aviso continua com as séries que ainda não foram apagadas.
+     */
     const undoLast = async () => {
         const target = undo;
         if (!target) return;
-        setUndo(undefined);
         setBusy('undo');
         setError(undefined);
+        const left = [...target.sets];
         try {
             for (const { key, set } of [...target.sets].reverse()) {
                 await api.remove(sessionId, set.id ?? '');
+                left.pop();
                 replaceSet(target.position, undefined, set.id);
                 // A série apagada nasce de novo com outro id, se for feita outra vez.
                 delete newIds.current[key];
             }
+            setUndo(undefined);
             rest.skip();
             goTo(target.itemIndex);
         } catch (failure) {
             setError(messageOf(failure));
+            // O que sobrou volta ao aviso, com a contagem de novo: o "Desfazer" ainda apaga o resto.
+            offerUndo({ ...target, sets: left, message: recordMessage(left) });
         } finally {
             setBusy(undefined);
         }
@@ -457,6 +456,7 @@ export function WorkoutSessionScreen({
                 <UndoBar
                     message={undo.message}
                     token={undo.token}
+                    disabled={busy !== undefined}
                     onUndo={() => void undoLast()}
                     onDismiss={() => setUndo(undefined)}
                 />
@@ -470,6 +470,13 @@ export function WorkoutSessionScreen({
             ) : null}
         </View>
     );
+}
+
+/** O texto do aviso com "Desfazer": a série, quando é uma, ou quantas foram. */
+function recordMessage(sets: LastRecord['sets']): string {
+    return sets.length === 1
+        ? `Série ${sets[0]?.set.setNumber ?? ''} registrada`
+        : `${sets.length} séries registradas`;
 }
 
 function ExerciseCard({
@@ -500,7 +507,7 @@ function ExerciseCard({
     busy: string | undefined;
     mediaCollapsed: boolean;
     onToggleMedia: () => void;
-    loadInstructions?: (exerciseId: string) => Promise<string | null>;
+    loadInstructions?: SessionApi['instructions'];
     openUrl: (url: string) => Promise<unknown>;
     onChoose: (exerciseId: string) => void;
     onEdit: (key: string) => void;

@@ -7,6 +7,7 @@ import type { ClientExercise } from '../../lib/api';
 import { Button, type ColorRoles, space, Text, useStyles } from '../../ui';
 import { pressedOpacity, screenMargin } from '../../ui/theme';
 import { ExerciseMedia, GIF_SIZE } from './ExerciseMedia';
+import type { ExerciseInstructions } from './workoutsApi';
 
 /** O tamanho do GIF no topo do exercício: compacto, para a série da vez caber na tela (DEV-0340). */
 export const COMPACT_MEDIA_SIZE = 120;
@@ -57,7 +58,11 @@ export function useMediaCollapsed(store: MediaPreferenceStore = secureMediaPrefe
     return { collapsed, toggle };
 }
 
-type Instructions = { state: 'loading' } | { state: 'loaded'; text: string | null } | { state: 'failed' };
+type Instructions =
+    | { state: 'loading' }
+    | { state: 'loaded'; text: string | null }
+    | { state: 'unavailable' }
+    | { state: 'failed' };
 
 /**
  * A mídia do exercício na sessão (DEV-0340): o GIF compacto (ou o ícone do grupo) no topo, com o crédito; um toque abre
@@ -73,7 +78,7 @@ export function SessionMedia({
     exercise?: ClientExercise;
     collapsed: boolean;
     onToggle: () => void;
-    loadInstructions?: (exerciseId: string) => Promise<string | null>;
+    loadInstructions?: (exerciseId: string) => Promise<ExerciseInstructions>;
 }) {
     const styles = useStyles(makeStyles);
     const [open, setOpen] = useState(false);
@@ -86,7 +91,11 @@ export function SessionMedia({
         if (!id || !loadInstructions || instructions[id]?.state === 'loaded') return;
         setInstructions((all) => ({ ...all, [id]: { state: 'loading' } }));
         loadInstructions(id).then(
-            (text) => setInstructions((all) => ({ ...all, [id]: { state: 'loaded', text } })),
+            (found) =>
+                setInstructions((all) => ({
+                    ...all,
+                    [id]: found.available ? { state: 'loaded', text: found.text } : { state: 'unavailable' },
+                })),
             () => setInstructions((all) => ({ ...all, [id]: { state: 'failed' } })),
         );
     };
@@ -165,6 +174,10 @@ function InstructionsText({ instructions }: { instructions: Instructions | undef
     }
     if (instructions.state === 'failed') {
         return <Text color="textSecondary">Não deu para carregar as instruções agora.</Text>;
+    }
+    // Sem acesso ao exercício (o próprio do personal, BR-13), a tela não afirma que faltam instruções.
+    if (instructions.state === 'unavailable') {
+        return <Text color="textSecondary">As instruções deste exercício não estão disponíveis aqui.</Text>;
     }
     return instructions.text ? (
         <Text>{instructions.text}</Text>
