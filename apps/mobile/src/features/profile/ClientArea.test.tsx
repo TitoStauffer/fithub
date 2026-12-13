@@ -510,6 +510,44 @@ describe('abas (DEV-0196)', () => {
         expect(headerTitles()).not.toContain('Minha evolução');
     });
 
+    // DEV-0339: a área "Saúde" em construção fica no Perfil, só com as áreas em construção ligadas.
+    describe('área "Saúde" em construção (DEV-0339)', () => {
+        const original = process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES;
+        afterEach(() => {
+            if (original === undefined) delete process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES;
+            else process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = original;
+        });
+
+        it('com a configuração ligada, o Perfil abre a área com o aviso de "Em construção" e o que vem aí', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Saúde, Em construção' }));
+
+            expect(await screen.findByText('Em construção')).toBeOnTheScreen();
+            expect(screen.getByRole('header', { name: 'O que vem aí' })).toBeOnTheScreen();
+            expect(screen.getByText(/passos, seu sono e sua frequência cardíaca/)).toBeOnTheScreen();
+            expect(screen.getByText(/Apple Saúde ou do Health Connect/)).toBeOnTheScreen();
+            expect(screen.getByText(/só vê esses dados se você aceitar/)).toBeOnTheScreen();
+            expect(screen.getByText(/ainda está em construção/)).toBeOnTheScreen();
+            await waitFor(() => expect(headerTitles()).toContain('Saúde'));
+        });
+
+        it('com a configuração desligada, o Perfil não mostra a área', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
+            const user = userEvent.setup();
+            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+
+            await openTab(user, 'Perfil', 5);
+
+            expect(await screen.findByRole('button', { name: 'Perfil de saúde' })).toBeOnTheScreen();
+            expect(screen.queryByRole('button', { name: 'Saúde, Em construção' })).not.toBeOnTheScreen();
+            expect(screen.queryByText('Em construção')).not.toBeOnTheScreen();
+        });
+    });
+
     it('nas pilhas, a tela não tem "Voltar" no fim: vale o voltar do sistema', async () => {
         const user = userEvent.setup();
         await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);

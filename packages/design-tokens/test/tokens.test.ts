@@ -27,6 +27,7 @@ const guideNames: Record<string, keyof ColorRoles> = {
     Apoio: 'textSecondary',
     Destaque: 'accent',
     'Sobre o destaque': 'onAccent',
+    'Destaque sob o ponteiro': 'accentHover',
     'Destaque como texto': 'accentText',
     'Destaque suave': 'accentSoft',
     'Sobre o destaque suave': 'onAccentSoft',
@@ -34,6 +35,7 @@ const guideNames: Record<string, keyof ColorRoles> = {
     Divisor: 'divider',
     Perigo: 'danger',
     'Sobre o perigo': 'onDanger',
+    'Perigo sob o ponteiro': 'dangerHover',
     Sucesso: 'success',
 };
 

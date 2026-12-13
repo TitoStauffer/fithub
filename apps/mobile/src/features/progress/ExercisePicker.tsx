@@ -107,6 +107,9 @@ export function ExercisePicker({
                         <Text accessibilityLiveRegion="polite">Nenhum exercício com esse nome.</Text>
                     ) : null}
                     <FlatList
+                        // Rolagem só quando a lista passa da altura (DEV-0339), sem o quique da lista curta no iPhone.
+                        alwaysBounceVertical={false}
+                        testID="exercise-options"
                         data={shown}
                         keyExtractor={(item) => item.exerciseId ?? item.name ?? ''}
                         keyboardShouldPersistTaps="handled"

@@ -163,6 +163,23 @@ describe('rota protegida', () => {
         expect(cameBackFromLogin()).toBe(true);
     });
 
+    // DEV-0339: o Tito não via que os dois eram clicáveis. Os dois usam o botão base, com o hover e o foco dele.
+    it('"Entrar" e "Criar conta de profissional" usam o botão base, com hover e foco visível', async () => {
+        const client = fakeAuthClient();
+        renderApp(client, '/');
+
+        const enter = await screen.findByRole('button', { name: 'Entrar' });
+        expect(enter).toHaveClass('bg-primary', 'hover:bg-primary-hover', 'focus-visible:ring-ring');
+        const register = screen.getByRole('button', { name: 'Criar conta de profissional' });
+        expect(register).toHaveClass(
+            'text-accent-text',
+            'underline',
+            'hover:decoration-2',
+            'focus-visible:ring-ring',
+        );
+        expect(register).toHaveClass('h-auto', 'p-0');
+    });
+
     it('"Criar conta de profissional" leva ao cadastro do Keycloak, no mesmo fluxo', async () => {
         const client = fakeAuthClient();
         renderApp(client, '/');

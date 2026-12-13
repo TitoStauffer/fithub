@@ -19,6 +19,8 @@ export interface ColorRoles {
     accent: string;
     /** Texto e ícone em cima do destaque. */
     onAccent: string;
+    /** O destaque sob o ponteiro (DEV-0339): o botão principal escurece no hover da web. */
+    accentHover: string;
     /** Link e texto em laranja sobre o fundo ou o cartão. */
     accentText: string;
     /** Fundo de etiqueta e de item selecionado. */
@@ -33,6 +35,8 @@ export interface ColorRoles {
     danger: string;
     /** Texto em cima do perigo. */
     onDanger: string;
+    /** O perigo sob o ponteiro (DEV-0339): o botão destrutivo escurece no hover da web. */
+    dangerHover: string;
     /** Confirmação e meta batida. */
     success: string;
 }
@@ -44,6 +48,7 @@ export const colors: ColorRoles = {
     textSecondary: '#6E625A',
     accent: '#B85A1E',
     onAccent: '#FFFFFF',
+    accentHover: '#9A4A17',
     accentText: '#A04E17',
     accentSoft: '#F9E4D2',
     onAccentSoft: '#7C3A10',
@@ -51,6 +56,7 @@ export const colors: ColorRoles = {
     divider: '#E8DED2',
     danger: '#B3261E',
     onDanger: '#FFFFFF',
+    dangerHover: '#962019',
     success: '#2A7148',
 };
 
@@ -65,6 +71,7 @@ export const darkColors: ColorRoles = {
     textSecondary: '#B8AA9E',
     accent: '#E08A4F',
     onAccent: '#1C1714',
+    accentHover: '#C7733D',
     accentText: '#F0A97A',
     accentSoft: '#4A2E1C',
     onAccentSoft: '#F9E4D2',
@@ -72,6 +79,7 @@ export const darkColors: ColorRoles = {
     divider: '#3A312B',
     danger: '#F2857B',
     onDanger: '#1C1714',
+    dangerHover: '#D96F66',
     success: '#6CC08F',
 };
 
@@ -156,6 +164,9 @@ export const contrastPairs: readonly {
     { foreground: 'onAccent', background: 'success', kind: 'nonText' },
     // A barra de macro da dieta (DEV-0199): o preenchimento no destaque sobre o trilho no divisor.
     { foreground: 'accent', background: 'divider', kind: 'nonText' },
+    // O hover dos botões da web (DEV-0339): o rótulo continua legível no destaque e no perigo escurecidos.
+    { foreground: 'onAccent', background: 'accentHover', kind: 'text' },
+    { foreground: 'onDanger', background: 'dangerHover', kind: 'text' },
 ];
 
 /** Contraste mínimo de cada tipo de par, pela WCAG 2.2 AA. */

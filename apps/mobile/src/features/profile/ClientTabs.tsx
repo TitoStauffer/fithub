@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Reac
 import { StyleSheet } from 'react-native';
 
 import type { ClientProfile, MealPlanToday } from '../../lib/api';
+import { showPreviewFeatures } from '../../lib/previewFeatures';
 import {
     Button,
     Card,
@@ -35,6 +36,7 @@ import { TodayScreen } from '../home/TodayScreen';
 import type { DataExportApi } from '../account/dataExport';
 import { DeleteAccountScreen } from '../account/DeleteAccountScreen';
 import { DownloadDataScreen, type ShareText } from '../account/DownloadDataScreen';
+import { HealthPreviewScreen } from '../health/HealthPreviewScreen';
 import type { AssessmentApi, PhotoSource } from '../assessments/assessmentApi';
 import { OnlineAssessmentScreen } from '../assessments/OnlineAssessmentScreen';
 import { PhotoComparisonScreen } from '../assessments/PhotoComparisonScreen';
@@ -104,6 +106,7 @@ type ProfileStack = {
     ProfileMenu: undefined;
     EditProfile: undefined;
     Health: undefined;
+    HealthPreview: undefined;
     Links: undefined;
     Accept: { token?: string } | undefined;
     DownloadData: undefined;
@@ -559,6 +562,9 @@ function ProfileTab({
     onAccountDeleted: () => void;
 }) {
     const stackOptions = useStackOptions();
+    // A área "Saúde" em construção (DEV-0339) entra no Perfil, sem mexer nas cinco abas, e só com a configuração ligada.
+    // Quando a DEV-0324 entrar, ela vira o painel de saúde.
+    const preview = showPreviewFeatures();
     return (
         <Profile.Navigator screenOptions={stackOptions}>
             <Profile.Screen name="ProfileMenu" options={{ title: 'Perfil' }}>
@@ -584,6 +590,15 @@ function ProfileTab({
                                 />
                             ))}
                         </Card>
+                        {preview ? (
+                            <Card style={styles.list}>
+                                <ListItem
+                                    title="Saúde"
+                                    subtitle="Em construção"
+                                    onPress={() => stack.navigate('HealthPreview')}
+                                />
+                            </Card>
+                        ) : null}
                         {/* O que é raro ou perigoso fica no fim do Perfil (guia de identidade visual). */}
                         <Card style={styles.list}>
                             <ListItem
@@ -621,6 +636,11 @@ function ProfileTab({
                     <HealthFormScreen api={apis.profile} onDone={() => stack.goBack()} />
                 )}
             </Profile.Screen>
+            {preview ? (
+                <Profile.Screen name="HealthPreview" options={{ title: 'Saúde' }}>
+                    {() => <HealthPreviewScreen />}
+                </Profile.Screen>
+            ) : null}
             <Profile.Screen name="Links" options={{ title: 'Meus vínculos' }}>
                 {({ navigation: stack }) => <LinksScreen api={apis.links} onDone={() => stack.goBack()} />}
             </Profile.Screen>
