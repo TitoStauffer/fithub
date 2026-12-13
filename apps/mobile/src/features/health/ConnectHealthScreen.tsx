@@ -189,7 +189,8 @@ function SyncStatus({
                       ? syncedAgo(lastSyncedAt, now)
                       : 'Ainda não sincronizado.'}
             </Text>
-            {error && !syncing ? <Alert>{error}</Alert> : null}
+            {/* Uma sincronização que começa limpa o erro: com ela em andamento, não há erro a mostrar. */}
+            {error ? <Alert>{error}</Alert> : null}
             <Button variant="quiet" disabled={syncing} onPress={onRefresh}>
                 Atualizar
             </Button>

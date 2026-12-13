@@ -156,6 +156,28 @@ describe('createHealthSync', () => {
         expect(sync.state()).toEqual({ syncing: false, lastSyncedAt: clock.now, error: undefined });
     });
 
+    it('no iPhone, a leitura sem nenhum dia não move o marco: a próxima ainda lê os 30 dias', async () => {
+        // O HealthKit não conta a recusa: sem permissão, a leitura vem vazia, sem erro.
+        const platform = fakePlatform({
+            read: jest
+                .fn<Promise<HealthReading>, [{ from: Date; to: Date }]>()
+                .mockResolvedValueOnce({ daily: [], sleep: [], workouts: [] })
+                .mockResolvedValue(everyDay()),
+        });
+        const { sync, send, store, clock, advance } = setup({ platform });
+
+        await sync.syncNow();
+
+        expect(send).not.toHaveBeenCalled();
+        expect(store.saved).toEqual([]);
+
+        advance(15);
+        await sync.syncIfDue();
+
+        expect(sentDates(send)).toHaveLength(30);
+        expect(store.saved).toEqual([clock.now]);
+    });
+
     it('ao abrir o app, sincroniza no máximo uma vez a cada 15 minutos, mesmo depois de uma falha', async () => {
         const platform = fakePlatform({
             read: jest
@@ -244,6 +266,20 @@ describe('createHealthSync', () => {
         expect(sync.state().lastSyncedAt).toEqual(clock.now);
     });
 
+    it('um marco mais novo no cofre (gravado por outra abertura do app) atualiza o "há N min"', async () => {
+        const older = new Date(2026, 11, 13, 8, 0);
+        const newer = new Date(2026, 11, 13, 9, 0);
+        const { sync, store } = setup({ marker: older });
+
+        await sync.load();
+        expect(sync.state().lastSyncedAt).toEqual(older);
+
+        await store.write(newer);
+        await sync.load();
+
+        expect(sync.state().lastSyncedAt).toEqual(newer);
+    });
+
     it('avisa quem acompanha o estado', async () => {
         const { sync } = setup();
         const listener = jest.fn();
@@ -272,6 +308,11 @@ describe('createHealthSync', () => {
             'sessão encerrada',
             new InvalidSessionError(),
             'Sua sessão terminou. Entre de novo para enviar os dados.',
+        ],
+        [
+            'erro de fora da API do FitHub, mesmo com status 400',
+            Object.assign(new Error('outra biblioteca'), { status: 400 }),
+            'O FitHub não respondeu agora. Os dados vão no próximo envio.',
         ],
     ])('o erro do envio vira texto simples: %s', async (_case, failure, message) => {
         const send = jest.fn<Promise<undefined>, [HealthDayInput[]]>().mockRejectedValue(failure);
@@ -309,6 +350,7 @@ describe('marco no cofre', () => {
     it('o id da conta sai do access token', () => {
         expect(tokenSubject(token({ sub: 'conta-1', name: 'Ana' }))).toBe('conta-1');
         expect(() => tokenSubject(token({ name: 'Ana' }))).toThrow();
+        expect(() => tokenSubject(token({ sub: '' }))).toThrow();
     });
 
     it('cada conta tem o seu marco: outra conta no aparelho começa pela primeira conexão', async () => {
@@ -323,6 +365,12 @@ describe('marco no cofre', () => {
             'fithub.health.synced-at.conta-1',
             '2026-12-13T14:00:00.000Z',
         );
+    });
+
+    it('sem marco guardado, a leitura do cofre devolve nenhum marco', async () => {
+        (SecureStore.getItemAsync as jest.Mock).mockResolvedValue(null);
+
+        await expect(secureSyncMarkerStore(async () => 'conta-1').read()).resolves.toBeUndefined();
     });
 
     it('um marco ilegível é como nenhum marco', async () => {

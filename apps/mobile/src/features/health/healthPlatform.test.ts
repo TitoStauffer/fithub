@@ -213,6 +213,12 @@ describe('Health Connect: leitura', () => {
         aggregates.Steps = [
             group('2026-12-12', { COUNT_TOTAL: 8000 }),
             group('2026-12-13', { COUNT_TOTAL: 0 }, []),
+            // Sem a lista de origens: também fica sem o valor, e não derruba os outros dias.
+            {
+                startTime: '2026-12-11T00:00',
+                endTime: '2026-12-11T23:59:59.999',
+                result: { COUNT_TOTAL: 10 },
+            },
         ];
         aggregates.Distance = [group('2026-12-12', { DISTANCE: { inMeters: 5200 } })];
         aggregates.ActiveCaloriesBurned = [
@@ -241,7 +247,7 @@ describe('Health Connect: leitura', () => {
         });
     });
 
-    it('traduz os estágios do sono, sem o "fora da cama", e a sessão sem estágios é sono inteiro', async () => {
+    it('traduz os estágios do sono, sem o "fora da cama", e a sessão sem estágios (ou com a lista vazia) é sono inteiro', async () => {
         mockHealthConnect.readRecords.mockImplementation(async (recordType: string) =>
             recordType === 'SleepSession'
                 ? {
@@ -278,6 +284,7 @@ describe('Health Connect: leitura', () => {
                               ],
                           },
                           { startTime: '2026-12-12T17:00:00Z', endTime: '2026-12-12T17:30:00Z' },
+                          { startTime: '2026-12-12T20:00:00Z', endTime: '2026-12-12T20:20:00Z', stages: [] },
                       ],
                   }
                 : { records: [] },
@@ -285,10 +292,22 @@ describe('Health Connect: leitura', () => {
 
         const { sleep } = await healthConnectPlatform().read({ from: FROM, to: TO });
 
-        expect(sleep.map((segment) => segment.stage)).toEqual(['light', 'deep', 'rem', 'awake', 'asleep']);
+        expect(sleep.map((segment) => segment.stage)).toEqual([
+            'light',
+            'deep',
+            'rem',
+            'awake',
+            'asleep',
+            'asleep',
+        ]);
         expect(sleep[4]).toEqual({
             start: new Date('2026-12-12T17:00:00Z'),
             end: new Date('2026-12-12T17:30:00Z'),
+            stage: 'asleep',
+        });
+        expect(sleep[5]).toEqual({
+            start: new Date('2026-12-12T20:00:00Z'),
+            end: new Date('2026-12-12T20:20:00Z'),
             stage: 'asleep',
         });
     });
@@ -381,6 +400,8 @@ describe('Apple Saúde: leitura', () => {
         statistics.HKQuantityTypeIdentifierStepCount = [
             { startDate: day, sumQuantity: quantity(8000, 'count') },
             { startDate: new Date(2026, 11, 13) },
+            // Sem o dia: fica de fora, e não derruba os outros dias.
+            { sumQuantity: quantity(300, 'count') },
         ];
         statistics.HKQuantityTypeIdentifierDistanceWalkingRunning = [
             { startDate: day, sumQuantity: quantity(4200, 'm') },

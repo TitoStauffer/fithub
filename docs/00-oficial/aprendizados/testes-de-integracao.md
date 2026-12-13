@@ -263,6 +263,21 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Prevenção:** guarda composta em código de tela ou de adaptador (um `&&`, um contador que invalida leitura) lista
     os termos como a consulta lista as condições: um mutante por termo, e por cada lado de um par (o incremento e a
     comparação).
+- **Revisão:** Code Review do PR #668 (MEDIUM) — DEV-0322 (#616) · **PR:** #668
+  - **Impacto:** guardas compostas do app tinham só o mutante da guarda inteira: a faixa de FC (`>= 20` e `<= 250`),
+    o total aceito (finito e não negativo), o `showMarker`, o intervalo de 15 minutos e o `total > 0` da leitura
+    tolerante. A varredura achou mais do mesmo: o `!force`, o status 400 da API, o `sub` do token, o marco ausente no
+    cofre, o dia e a lista de estágios ou de origens da leitura nativa, e o erro na tela. Três termos eram
+    equivalentes (o `at !== undefined` do intervalo, o `total > 0` e o `!syncing` do erro): tirá-los não mudava nada,
+    porque `NaN < x` já é falso, toda leitura embrulha todas as métricas e a sincronização que começa limpa o erro.
+  - **Correção:** o intervalo virou `due` (`at === undefined || ...`), em que tirar o termo trava a sincronização; o
+    `total > 0`, o `!syncing` e o `isFinite` da FC (a faixa já recusa NaN e infinito) saíram, com o motivo no código;
+    casos novos para o status 400 de fora da API, o `sub` vazio, o cofre sem marco, o total sem dia, a sessão com
+    estágios vazios, o total sem origens e o marco mais novo; mutantes M57 a M81 de `mutations/DEV-0322.json`.
+  - **Prevenção:** na tabela de termos, um termo cujo mutante não muda o resultado (comparação com NaN, contador que
+    nunca é zero, estado que outro passo já limpa) é sinal de código morto: ou sai, ou a expressão muda de forma
+    para o termo decidir algo. O termo que só estreita o tipo para o TypeScript (`current &&`, `start === undefined`)
+    fica, e o relatório diz por quê.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

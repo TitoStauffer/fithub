@@ -467,9 +467,12 @@ O app lê o Apple Saúde ou o Health Connect, soma por dia e envia ao health-ser
   na véspera do primeiro dia, para a noite que termina nele, e só os dias da janela vão.
 - **Falha não perde nada:** o marco do último envio bem-sucedido só anda com todos os lotes aceitos, e a próxima
   leitura volta até ele. O intervalo de 15 minutos vale também depois de uma falha (contado da tentativa).
-- **Marco:** só o instante do último envio, no `expo-secure-store`, numa chave por conta (`fithub.health.synced-at.<sub
-do token>`): outra conta no mesmo aparelho começa pelos 30 dias. Nenhum dado de saúde fica no aparelho fora do app
-  de saúde.
+- **Leitura vazia não anda o marco:** se a leitura não traz nenhum dia, nada é enviado e o marco fica onde estava. No
+  iPhone, o HealthKit não conta a recusa e a leitura sem permissão vem vazia, sem erro: assim, a próxima leitura ainda
+  volta aos 30 dias (ou ao último envio) quando a pessoa liberar o acesso.
+- **Marco:** só o instante do último envio, no `expo-secure-store`, numa chave por conta
+  (`fithub.health.synced-at.<sub do token>`): outra conta no mesmo aparelho começa pelos 30 dias. Nenhum dado de
+  saúde fica no aparelho fora do app de saúde.
 - **Estado:** `useHealthSync()` dá o último envio, o erro e o "Atualizar" para a tela "Conectar app de saúde" e, depois,
   para o cartão "Seu dia" (DEV-0323).
 

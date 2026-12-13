@@ -202,16 +202,20 @@ function minutes(value: number): number {
     return Math.min(MINUTES_IN_DAY, Math.round(value));
 }
 
-/** Um valor de FC fora de 20 a 250 é erro de leitura do sensor: fica de fora, e o resto do dia vai. */
+/**
+ * Um valor de FC fora de 20 a 250 é erro de leitura do sensor: fica de fora, e o resto do dia vai. Sem valor, NaN ou
+ * infinito também caem fora da faixa.
+ */
 function beats(value: number | undefined): number | undefined {
-    if (value === undefined || !Number.isFinite(value)) return undefined;
-    const rounded = Math.round(value);
+    const rounded = Math.round(value ?? Number.NaN);
     return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : undefined;
 }
 
+/** Soma um total do app de saúde; sem valor (vira NaN), NaN, infinito ou negativo fica de fora. */
 function add(current: number | undefined, value: number | undefined): number | undefined {
-    if (value === undefined || !Number.isFinite(value) || value < 0) return current;
-    return (current ?? 0) + value;
+    const amount = value ?? Number.NaN;
+    if (!Number.isFinite(amount) || amount < 0) return current;
+    return (current ?? 0) + amount;
 }
 
 type HeartRate = NonNullable<HealthDayInput['heartRate']>;

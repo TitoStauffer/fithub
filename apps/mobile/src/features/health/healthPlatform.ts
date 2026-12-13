@@ -91,8 +91,9 @@ function tolerantReads() {
                 return [];
             });
         },
+        // Toda leitura embrulha todas as métricas: `total` nunca é zero na checagem.
         check: () => {
-            if (total > 0 && errors.length === total) throw errors[0];
+            if (errors.length === total) throw errors[0];
         },
     };
 }

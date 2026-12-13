@@ -90,17 +90,18 @@ export function createHealthSync({
         }
     };
 
-    const recent = (at: number | undefined, current: number) =>
-        at !== undefined && current - at < SYNC_INTERVAL_MS;
+    // Sem tentativa (ou sem marco), sincroniza; com uma, só depois de 15 minutos.
+    const due = (at: number | undefined, current: number) =>
+        at === undefined || current - at >= SYNC_INTERVAL_MS;
 
     const run = async (force: boolean) => {
         const startedAt = now();
-        if (!force && recent(lastAttemptAt, startedAt.getTime())) return;
+        if (!force && !due(lastAttemptAt, startedAt.getTime())) return;
         // Sem a conexão feita, não há o que ler, e não conta como tentativa: conectar sincroniza na hora.
         if ((await platform.status()) !== 'connected') return;
         const marker = await store.read().catch(() => undefined);
         showMarker(marker);
-        if (!force && recent(marker?.getTime(), startedAt.getTime())) return;
+        if (!force && !due(marker?.getTime(), startedAt.getTime())) return;
 
         lastAttemptAt = startedAt.getTime();
         update({ syncing: true, error: undefined });
@@ -113,9 +114,12 @@ export function createHealthSync({
         try {
             const reading = await platform.read({ from, to: startedAt });
             phase = 'send';
-            for (const batch of batches(buildHealthDays(reading, dates))) await send(batch);
-            // O marco só anda com todos os lotes aceitos; se a gravação dele falhar, a próxima leitura só volta mais.
-            await store.write(startedAt).catch(() => undefined);
+            const days = buildHealthDays(reading, dates);
+            for (const batch of batches(days)) await send(batch);
+            // O marco só anda com todos os lotes aceitos; se a gravação dele falhar, a próxima leitura só volta mais. Sem
+            // nenhum dia lido, não anda: no iPhone, a leitura recusada vem vazia, sem erro, e o marco levaria a próxima
+            // leitura aos 7 dias, sem o histórico dos 30.
+            if (days.length > 0) await store.write(startedAt).catch(() => undefined);
             update({ syncing: false, lastSyncedAt: startedAt });
         } catch (error) {
             update({ syncing: false, error: syncErrorMessage(error, platform.name, phase) });
