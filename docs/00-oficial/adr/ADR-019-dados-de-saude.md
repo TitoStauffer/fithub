@@ -85,6 +85,19 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
    - **nutricionista:** só os totais do dia (passos, calorias ativas e sono). Ela não recebe as atividades, a
      frequência cardíaca nem o aviso de coração.
 
+   Como ficou na DEV-0319:
+   - **tipo:** vem do vínculo na projeção (`professional_type`), não do token. Só o `PERSONAL_TRAINER` recebe tudo;
+     qualquer outro tipo recebe o corte da nutricionista, que também tira a distância. O token só precisa do papel
+     `personal` ou `nutritionist`;
+   - **ordem das respostas:** sem vínculo ativo dentro da data, 404, igual para o cliente que não existe; com o
+     vínculo e o aceite desligado (ou nunca ligado), 403 "Dados de saúde não liberados", porque o profissional já sabe
+     do vínculo; depois, o limite do grátis (403 "Limite do plano grátis");
+   - **auditoria:** só a leitura que devolve o resumo grava uma linha em `professional_access_log` (V8), no padrão do
+     training e do nutrition: profissional, cliente, recurso (`HEALTH_SUMMARY`), período e quando, nunca o valor. A
+     leitura negada e a do próprio cliente não entram. O registro vai para o `/me/export` (`accessLog`), fica 6 meses
+     e continua depois da exclusão da conta até o prazo (ADR-012, item 6), por isso fica fora da lista de exclusão do
+     titular.
+
 7. **Painéis compostos por quem mostra.** O app e a web montam o bloco "Cruzando com o FitHub" chamando cada serviço
    pelo próprio endpoint:
    - os treinos feitos vêm do training-service;
@@ -96,7 +109,20 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
 
 8. **Plano e avisos calculados na leitura** (DEV-0319, DEV-0320):
    - no grátis, o resumo libera só a última semana. O mês e as 12 semanas respondem com o motivo do bloqueio, no
-     padrão do E17;
+     padrão do E17 (403, título "Limite do plano grátis" e a explicação no `detail`), também para o profissional que
+     lê um cliente do grátis. O plano é o da projeção do direito: Plus até o último dia do vínculo ou antes do fim do
+     Plus, como no training e no nutrition;
+   - **janelas** (DEV-0319), terminando hoje no calendário de São Paulo, o mesmo "hoje" da sincronização: `week` são
+     os últimos 7 dias e `month` os últimos 30, um total por dia; `12w` são 12 blocos de 7 dias corridos, o último
+     terminando hoje. Não é a semana ISO: assim todo bloco tem 7 dias e o da semana atual não fica pela metade. O dia
+     do aparelho que já é amanhã em São Paulo (fusos a leste) só entra no dia seguinte;
+   - **agregação** (DEV-0319): no bloco, passos, distância, calorias ativas e atividades (minutos e sessões por tipo)
+     são somados; o sono é a média por dia com sono, cada estágio contando só os dias em que veio; a frequência
+     cardíaca é a média das médias e das de repouso, com a menor mínima e a maior máxima. As médias do período são
+     por dia e contam só os dias com a métrica; nas atividades, os minutos de cada tipo divididos pelos dias com as
+     atividades sincronizadas (o dia sincronizado sem atividade conta como zero). As médias são arredondadas para o
+     inteiro mais próximo. Dia sem dado fica sem a métrica, nunca com zero. A resposta traz também o último envio do
+     app (`lastSyncedAt`), de qualquer dia;
    - os quatro avisos são regras fixas, sem IA (`NON-GOAL-03`). Eles comparam o cliente com a média das 4 semanas
      anteriores dele mesmo, e os limiares ficam no README do serviço;
    - nada disso é gravado: muda a regra, muda a resposta.

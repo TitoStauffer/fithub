@@ -1,6 +1,26 @@
 // Gerado por scripts/generate.mjs a partir de openapi/health-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/clients/{clientId}/health/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O resumo de saúde de um cliente vinculado, para o profissional
+         * @description Exige o vínculo ativo e o aceite dos dados de saúde ligado para este profissional. O personal recebe tudo; a nutricionista, só passos, calorias ativas e sono. Cada leitura entra na auditoria, sem o conteúdo.
+         */
+        get: operations["getClientHealthSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/export": {
         parameters: {
             query?: never;
@@ -10,7 +30,7 @@ export interface paths {
         };
         /**
          * Exporta todos os dados que o health tem do cliente
-         * @description Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças e os totais diários. O app junta com a exportação dos outros serviços.
+         * @description Os aceites dos dados de saúde de cada vínculo, o histórico das mudanças, os totais diários e as leituras pelos profissionais (accessLog), sem o conteúdo. O app junta com a exportação dos outros serviços.
          */
         get: operations["exportMyHealthData"];
         put?: never;
@@ -78,6 +98,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/health/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O resumo de saúde do cliente no período */
+        get: operations["getMyHealthSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -90,6 +127,20 @@ export interface components {
             sessions: number;
             /** @example running */
             type: string;
+        };
+        /** @description Os minutos de um tipo de atividade por dia com atividades sincronizadas. */
+        HealthActivityAverage: {
+            /** Format: int32 */
+            minutes?: number;
+            type?: string;
+        };
+        /** @description Um tipo de atividade no dia ou no bloco: os minutos e as sessões somados. */
+        HealthActivityTotal: {
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: int32 */
+            sessions?: number;
+            type?: string;
         };
         /** @description O aceite dos dados de saúde de um vínculo. */
         HealthConsent: {
@@ -172,6 +223,8 @@ export interface components {
         };
         /** @description Todos os dados que o health tem do cliente. */
         HealthExport: {
+            /** @description As leituras dos dados de saúde pelos profissionais, da mais nova para a mais antiga. */
+            accessLog?: components["schemas"]["HealthExportAccess"][];
             /** @description Cada mudança dos aceites, da mais antiga para a mais nova. */
             consentHistory?: components["schemas"]["HealthConsentHistoryEntry"][];
             /** @description O aceite dos dados de saúde de cada vínculo, ativo ou não. */
@@ -180,6 +233,20 @@ export interface components {
             days?: components["schemas"]["HealthDay"][];
             /** Format: date-time */
             exportedAt?: string;
+        };
+        /** @description Uma leitura dos dados de saúde por um profissional, sem o conteúdo lido. */
+        HealthExportAccess: {
+            /** Format: date-time */
+            accessedAt?: string;
+            /**
+             * @description O período lido: WEEK, MONTH ou TWELVE_WEEKS.
+             * @enum {string}
+             */
+            period?: "WEEK" | "MONTH" | "TWELVE_WEEKS";
+            /** Format: uuid */
+            professionalId?: string;
+            /** @enum {string} */
+            resource?: "HEALTH_SUMMARY";
         };
         /** @description A frequência cardíaca do dia, em bpm, de 20 a 250. Ao menos um valor; mínima ≤ média ≤ máxima. */
         HealthHeartRate: {
@@ -204,6 +271,74 @@ export interface components {
             remMinutes?: number;
             /** Format: int32 */
             totalMinutes: number;
+        };
+        /** @description Os totais e as médias de saúde do período. */
+        HealthSummary: {
+            averages?: components["schemas"]["HealthSummaryAverages"];
+            /**
+             * Format: date
+             * @description O primeiro dia da janela.
+             */
+            from?: string;
+            /**
+             * @description DAY em week e month; WEEK (blocos de 7 dias) em 12w.
+             * @enum {string}
+             */
+            grouping?: "DAY" | "WEEK";
+            /**
+             * Format: date-time
+             * @description O último envio do app, de qualquer dia; ausente se o cliente nunca sincronizou.
+             */
+            lastSyncedAt?: string;
+            /** @enum {string} */
+            period?: "week" | "month" | "12w";
+            /**
+             * Format: date
+             * @description O último dia da janela: hoje, em São Paulo.
+             */
+            to?: string;
+            /** @description Um item por dia ou por bloco, do mais antigo para o mais novo, inclusive os sem dado. */
+            totals?: components["schemas"]["HealthSummaryTotals"][];
+        };
+        /** @description As médias por dia do período, cada métrica contando só os dias em que veio. Na frequência cardíaca, a mínima e a máxima são as do período. A métrica sem dado fica fora. Para a nutricionista, só passos, calorias ativas e sono. */
+        HealthSummaryAverages: {
+            /**
+             * Format: int32
+             * @description Em kcal.
+             */
+            activeCalories?: number;
+            activities?: components["schemas"]["HealthActivityAverage"][];
+            /**
+             * Format: int32
+             * @description Em metros.
+             */
+            distanceMeters?: number;
+            heartRate?: components["schemas"]["HealthHeartRate"];
+            sleep?: components["schemas"]["HealthSleep"];
+            /** Format: int32 */
+            steps?: number;
+        };
+        /** @description Os totais de um dia (week e month) ou de um bloco de 7 dias (12w), de from a to. Passos, distância, calorias e atividades são somados; o sono é a média por dia com sono; a frequência cardíaca traz a média das médias e das de repouso, a menor mínima e a maior máxima. A métrica sem dado fica fora. Para a nutricionista, só passos, calorias ativas e sono. */
+        HealthSummaryTotals: {
+            /**
+             * Format: int32
+             * @description Em kcal.
+             */
+            activeCalories?: number;
+            activities?: components["schemas"]["HealthActivityTotal"][];
+            /**
+             * Format: int32
+             * @description Em metros.
+             */
+            distanceMeters?: number;
+            /** Format: date */
+            from?: string;
+            heartRate?: components["schemas"]["HealthHeartRate"];
+            sleep?: components["schemas"]["HealthSleep"];
+            /** Format: int32 */
+            steps?: number;
+            /** Format: date */
+            to?: string;
         };
         /** @description Erro no formato Problem Details (RFC 9457). */
         Problem: {
@@ -234,6 +369,67 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getClientHealthSummary: {
+        parameters: {
+            query: {
+                /** @description week: os últimos 7 dias, um total por dia; month: os últimos 30 dias, um total por dia; 12w: as últimas 12 semanas, em blocos de 7 dias corridos terminando hoje. Hoje é o dia de São Paulo. No grátis, só week. */
+                period: "week" | "month" | "12w";
+            };
+            header?: never;
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os totais e as médias do período. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthSummary"];
+                };
+            };
+            /** @description Período fora de week, month e 12w, com o campo em errors[]. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é de profissional; o cliente não ligou o aceite para ele (título "Dados de saúde não liberados"); ou o cliente está no grátis e o período não é week (título "Limite do plano grátis"). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Não há vínculo ativo com o cliente (a resposta não diz se ele existe). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     exportMyHealthData: {
         parameters: {
             query?: never;
@@ -420,6 +616,65 @@ export interface operations {
                 };
             };
             /** @description A conta não tem o papel de cliente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O token não traz o id de uma conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyHealthSummary: {
+        parameters: {
+            query: {
+                /** @description week: os últimos 7 dias, um total por dia; month: os últimos 30 dias, um total por dia; 12w: as últimas 12 semanas, em blocos de 7 dias corridos terminando hoje. Hoje é o dia de São Paulo. No grátis, só week. */
+                period: "week" | "month" | "12w";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os totais e as médias do período. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthSummary"];
+                };
+            };
+            /** @description Período fora de week, month e 12w, com o campo em errors[]. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o papel de cliente, ou o período está fora do plano grátis (título "Limite do plano grátis"). */
             403: {
                 headers: {
                     [name: string]: unknown;

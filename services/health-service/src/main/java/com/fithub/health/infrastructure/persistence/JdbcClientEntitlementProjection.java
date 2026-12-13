@@ -5,6 +5,7 @@ import com.fithub.health.domain.access.ClientEntitlementProjection;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -37,5 +38,19 @@ class JdbcClientEntitlementProjection implements ClientEntitlementProjection {
                 .param("plusUntil", entitlement.plusUntil() == null ? null : Timestamp.from(entitlement.plusUntil()))
                 .param("occurredAt", Timestamp.from(occurredAt))
                 .update();
+    }
+
+    @Override
+    public Optional<ClientEntitlement> find(UUID clientId) {
+        return jdbc.sql("select linked_until, plus_until from client_entitlement where client_id = :id")
+                .param("id", clientId)
+                .query((row, index) -> {
+                    Date linkedUntil = row.getDate("linked_until");
+                    Timestamp plusUntil = row.getTimestamp("plus_until");
+                    return new ClientEntitlement(
+                            linkedUntil == null ? null : linkedUntil.toLocalDate(),
+                            plusUntil == null ? null : plusUntil.toInstant());
+                })
+                .optional();
     }
 }
