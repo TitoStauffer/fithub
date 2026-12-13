@@ -391,6 +391,28 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | fatia seguinte |
 | `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | fatia seguinte |
 
+Inventário da fatia health + nutrition (conferido em 13/12/2026 com
+`grep "@ExceptionHandler"` em `services/{health,nutrition}-service/src/main`):
+
+- Os únicos handlers de 403 e 409 de regra são estes, e todos montam a resposta
+  com `RuleProblems.of`:
+  - health: `HealthSummaryController` (`FREE_PLAN_LIMIT`,
+    `HEALTH_CONSENT_REQUIRED`) e `HealthConsentController` (`TERMS_OUTDATED`);
+  - nutrition: `MealPlanController` (`SUBSCRIPTION_EXPIRED`,
+    `ACTIVE_CLIENT_LIMIT`, `MEAL_PLAN_STATE_CONFLICT`,
+    `MEAL_PLAN_EDIT_CONFLICT`), `MyMealLogController` (`MEAL_LOG_CONFLICT`) e
+    `DietProgressController` e `MyDietProgressController` (`FREE_PLAN_LIMIT`,
+    pelo `DietProgressResponses.freePlanLimit`).
+- Os demais handlers desses serviços são 400 de validação ou 404 de não
+  encontrado, sem `reason`: `HealthDayController`, `ClientController`,
+  `FoodController`, `FoodRestrictionController`, `MyMealPlanController` e os
+  400/404 dos controllers acima.
+- O app não decide pelo `title`: os pontos que tratam 403/409/410 comparam só o
+  `status` (`HealthConsentsScreen`, `HealthFormScreen`, `MealLogScreen`,
+  `AcceptInvitationScreen`, `SignInScreen`) ou mostram o `detail` da API
+  (`OwnPlanScreen`). Passar o app a ler o `reason` fica para quando ele precisar
+  distinguir dois bloqueios de mesmo status.
+
 ### Bibliotecas compartilhadas
 Somente **técnicas**, nunca de domínio:
 - `libs/java-commons`: configuração de segurança (resource server),
