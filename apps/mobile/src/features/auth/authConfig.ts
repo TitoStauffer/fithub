@@ -4,6 +4,7 @@ const DEFAULT_KEYCLOAK_URL = 'http://localhost:8080';
 const DEFAULT_CLIENT_API_URL = 'http://localhost:8082';
 const DEFAULT_TRAINING_API_URL = 'http://localhost:8083';
 const DEFAULT_NUTRITION_API_URL = 'http://localhost:8084';
+const DEFAULT_HEALTH_API_URL = 'http://localhost:8085';
 
 /** A única redirect URI que o realm versionado aceita para o app (ADR-007). */
 export const PRODUCTION_REDIRECT_URI = 'fithub://auth';
@@ -74,10 +75,15 @@ export function nutritionApiUrl(): string {
     return serviceUrl(process.env.EXPO_PUBLIC_NUTRITION_API_URL, '/api/nutrition', DEFAULT_NUTRITION_API_URL);
 }
 
+/** Endereço do health-service (DEV-0337): o aceite dos dados de saúde e a exportação. */
+export function healthApiUrl(): string {
+    return serviceUrl(process.env.EXPO_PUBLIC_HEALTH_API_URL, '/api/health', DEFAULT_HEALTH_API_URL);
+}
+
 /**
  * Endereços que podem receber o access token: só as APIs do FitHub, com o caminho (DEV-0178). Em produção, elas dividem a
  * origem com o Keycloak e os buckets das fotos (ADR-014), então a origem sozinha não basta.
  */
 export function apiBases(): string[] {
-    return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl()];
+    return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];
 }

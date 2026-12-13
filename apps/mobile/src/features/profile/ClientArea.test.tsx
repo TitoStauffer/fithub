@@ -545,6 +545,70 @@ describe('abas (DEV-0196)', () => {
             expect(await screen.findByRole('button', { name: 'Perfil de saúde' })).toBeOnTheScreen();
             expect(screen.queryByRole('button', { name: 'Saúde, Em construção' })).not.toBeOnTheScreen();
             expect(screen.queryByText('Em construção')).not.toBeOnTheScreen();
+            expect(
+                screen.queryByRole('button', { name: 'Quem vê seus dados de saúde' }),
+            ).not.toBeOnTheScreen();
+        });
+
+        // DEV-0337: os aceites dos dados de saúde abrem pelo Perfil e pela área "Saúde" (o bloco "Quem vê" da DEV-0324).
+        const healthConsentsApi = () => ({
+            consents: jest.fn(async () => ({
+                termsVersion: 'v1',
+                termsText: 'Termo dos dados de saúde.',
+                consents: [
+                    {
+                        linkId: 'link-1',
+                        professionalId: 'prof-1',
+                        professionalType: 'PERSONAL_TRAINER' as const,
+                        granted: false,
+                    },
+                ],
+            })),
+            links: jest.fn(async () => [
+                {
+                    id: 'link-1',
+                    professionalName: 'Paula Personal',
+                    professionalType: 'PERSONAL_TRAINER' as const,
+                },
+            ]),
+            change: jest.fn(),
+        });
+
+        it('com a configuração ligada, o Perfil abre "Quem vê seus dados de saúde"', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthConsentsApi={healthConsentsApi()}
+                />,
+            );
+
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Quem vê seus dados de saúde' }));
+
+            expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
+            expect(screen.getByRole('button', { name: 'Compartilhar com Paula Personal' })).toBeOnTheScreen();
+            await waitFor(() => expect(headerTitles()).toContain('Quem vê seus dados de saúde'));
+        });
+
+        it('a área "Saúde" leva aos aceites pelo "Escolher quem vê"', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthConsentsApi={healthConsentsApi()}
+                />,
+            );
+
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Saúde, Em construção' }));
+            await user.press(await screen.findByRole('button', { name: 'Escolher quem vê' }));
+
+            expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
         });
     });
 

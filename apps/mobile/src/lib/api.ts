@@ -1,17 +1,19 @@
 import type {
     ClientServiceComponents,
+    HealthServiceComponents,
     NutritionServiceComponents,
     NutritionServicePaths,
     TrainingServiceComponents,
 } from '@fithub/api-types';
 
-import { clientApiUrl, nutritionApiUrl, trainingApiUrl } from '../features/auth/authConfig';
+import { clientApiUrl, healthApiUrl, nutritionApiUrl, trainingApiUrl } from '../features/auth/authConfig';
 import { InvalidSessionError } from '../features/auth/session';
 import type { ApiFetch } from './apiFetch';
 
 type Schemas = ClientServiceComponents['schemas'];
 type TrainingSchemas = TrainingServiceComponents['schemas'];
 type NutritionSchemas = NutritionServiceComponents['schemas'];
+type HealthSchemas = HealthServiceComponents['schemas'];
 
 /** As refeições de hoje: o plano publicado com os macros e os registros do dia (DEV-0087). */
 export type MealPlanToday = NutritionSchemas['MealPlanToday'];
@@ -583,6 +585,42 @@ export async function fetchMyNutritionExport(
     baseUrl = nutritionApiUrl(),
 ): Promise<NutritionExport> {
     return required(await read<NutritionExport>(apiFetch, nutritionUrl(baseUrl, 'get', '/me/export')));
+}
+
+export type HealthExport = HealthSchemas['HealthExport'];
+
+/** Tudo o que o health tem do próprio cliente: aceites, histórico, totais diários e leituras (DEV-0337). */
+export async function fetchMyHealthExport(
+    apiFetch: ApiFetch,
+    baseUrl = healthApiUrl(),
+): Promise<HealthExport> {
+    return required(await read<HealthExport>(apiFetch, `${baseUrl}/me/export`));
+}
+
+/** O termo vigente dos dados de saúde e o aceite de cada vínculo ativo (DEV-0317). */
+export type HealthConsents = HealthSchemas['HealthConsents'];
+export type HealthConsent = HealthSchemas['HealthConsent'];
+export type HealthConsentRequest = HealthSchemas['HealthConsentRequest'];
+
+export async function fetchMyHealthConsents(
+    apiFetch: ApiFetch,
+    baseUrl = healthApiUrl(),
+): Promise<HealthConsents> {
+    return required(await read<HealthConsents>(apiFetch, `${baseUrl}/me/health/consents`));
+}
+
+/** Liga (com a versão do termo mostrada) ou desliga o aceite de um profissional; 409 se o termo mudou (DEV-0317). */
+export function changeMyHealthConsent(
+    apiFetch: ApiFetch,
+    professionalId: string,
+    body: HealthConsentRequest,
+    baseUrl = healthApiUrl(),
+) {
+    return write<HealthConsent>(
+        apiFetch,
+        `${baseUrl}/me/health/consents/${encodeURIComponent(professionalId)}`,
+        body,
+    );
 }
 
 /** A exportação sempre existe: um 404 é falha, não ausência de dados. */

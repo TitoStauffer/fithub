@@ -15,8 +15,9 @@ const systemShare: ShareText = async (title, message) =>
     (await Share.share({ title, message })).action === Share.sharedAction;
 
 /**
- * Baixar meus dados (DEV-0168, NFR-01, LGPD art. 18, II e V): junta a exportação do client-service, do training e do
- * nutrition num JSON e entrega pelo compartilhamento do sistema. Se uma parte falhar, diz qual e não entrega nada.
+ * Baixar meus dados (DEV-0168, NFR-01, LGPD art. 18, II e V): junta a exportação do client-service, do training, do
+ * nutrition e do health (DEV-0337) num JSON e entrega pelo compartilhamento do sistema. Se uma parte falhar, diz qual e
+ * não entrega nada.
  */
 export function DownloadDataScreen({
     api,
@@ -57,8 +58,8 @@ export function DownloadDataScreen({
     return (
         <Screen title="Baixar meus dados">
             <Text>
-                Junta tudo o que o FitHub tem de você (perfil, saúde, avaliações, vínculos, treinos e
-                alimentação) num arquivo de texto, para você guardar ou enviar.
+                Junta tudo o que o FitHub tem de você (perfil, saúde, avaliações, vínculos, treinos,
+                alimentação e quem vê seus dados de saúde) num arquivo de texto, para você guardar ou enviar.
             </Text>
             <Text color="textSecondary">
                 As fotos vêm por um link que vale 5 minutos: abra ou salve logo depois de baixar.

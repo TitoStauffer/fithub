@@ -9,6 +9,7 @@ import type { ShareText } from '../account/DownloadDataScreen';
 import { assessmentApiFrom, type AssessmentApi, type PhotoSource } from '../assessments/assessmentApi';
 import { expoPhotoSource } from '../assessments/expoPhotoSource';
 import { useSession } from '../auth/SessionProvider';
+import { healthConsentsApiFrom, type HealthConsentsApi } from '../health/healthConsentsApi';
 import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
@@ -53,6 +54,7 @@ export function ClientArea({
     accountApi: injectedAccount,
     onAccountDeleted,
     dataExportApi: injectedExport,
+    healthConsentsApi: injectedHealthConsents,
     shareText,
     onSignOut,
     statusBanner,
@@ -77,6 +79,8 @@ export function ClientArea({
     /** Depois da exclusão da conta (DEV-0164); por padrão, encerra a sessão. */
     onAccountDeleted?: () => void;
     dataExportApi?: DataExportApi;
+    /** Quem vê os dados de saúde (DEV-0337). */
+    healthConsentsApi?: HealthConsentsApi;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -101,6 +105,7 @@ export function ClientArea({
             plan: injectedPlan ?? planApiFrom(apiFetch),
             account: injectedAccount ?? accountApiFrom(apiFetch),
             dataExport: injectedExport ?? dataExportApiFrom(apiFetch),
+            healthConsents: injectedHealthConsents ?? healthConsentsApiFrom(apiFetch),
             shareText,
         }),
         [
@@ -119,6 +124,7 @@ export function ClientArea({
             injectedPlan,
             injectedAccount,
             injectedExport,
+            injectedHealthConsents,
             shareText,
         ],
     );
