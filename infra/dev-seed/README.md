@@ -10,7 +10,11 @@ de produção não tem o seed (`infra/compose/prod.test.mjs`).
 Pelo admin do Keycloak:
 
 - um client só local, `fithub-dev-seed`, para pedir o token das contas de teste por senha;
-- o retorno do Expo Go (`exp://*`) no client `fithub-mobile` e o endereço da borda no client `fithub-web`;
+- os endereços dos clients, reescritos a cada rodada (DEV-0338, `clients.mjs`): no `fithub-web`, o endereço atual da
+  borda (`FITHUB_PUBLIC_URL`, do `FITHUB_HOST`) como endereço raiz, retorno do login, retorno depois de sair e origem;
+  no `fithub-mobile`, o retorno do Expo Go (`exp://*`). Os dois mantêm os endereços do realm versionado, lido só para
+  leitura (`fithub://auth`, `http://localhost:5173`), e nenhum IP antigo fica: quando o IP do PC muda, basta trocar o
+  `FITHUB_HOST` e subir de novo. Guardas em `clients.test.mjs`;
 - o SMTP do realm, o Mailpit ou o SMTP real do `compose/.env` (`FITHUB_DEV_SMTP_*`, DEV-0267), porque o import do
   realm só vale na primeira subida;
 - quatro contas de teste, com e-mail verificado e a senha de `FITHUB_SEED_PASSWORD` (`compose/.env.example`):
