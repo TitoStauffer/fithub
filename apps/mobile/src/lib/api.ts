@@ -623,6 +623,23 @@ export function changeMyHealthConsent(
     );
 }
 
+/** Os totais de um dia de saúde, no fuso do aparelho (DEV-0318); a métrica ausente não muda a guardada. */
+export type HealthDayInput = HealthSchemas['HealthDay'];
+
+/** Grava um lote de 1 a 31 dias (DEV-0318, DEV-0322). Reenviar não duplica: cada métrica presente substitui a guardada. */
+export async function syncMyHealthDays(
+    apiFetch: ApiFetch,
+    days: HealthDayInput[],
+    baseUrl = healthApiUrl(),
+): Promise<void> {
+    const response = await send(apiFetch, `${baseUrl}/me/health/days`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days } satisfies HealthSchemas['HealthDaysRequest']),
+    });
+    if (!response.ok) throw await problem(response);
+}
+
 /** A exportação sempre existe: um 404 é falha, não ausência de dados. */
 function required<T>(value: T | null): T {
     if (value === null) throw new ApiProblemError(404, 'A exportação não foi encontrada.', {});

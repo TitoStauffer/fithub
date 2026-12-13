@@ -577,8 +577,8 @@ function ProfileTab({
     // A área "Saúde" em construção (DEV-0339) entra no Perfil, sem mexer nas cinco abas, e só com a configuração ligada.
     // Quando a DEV-0324 entrar, ela vira o painel de saúde. Os aceites dos dados de saúde (DEV-0337) ficam atrás da
     // mesma configuração enquanto não há o que compartilhar (a leitura do aparelho é da DEV-0321 e da DEV-0322) e o
-    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321) também, até a
-    // sincronização (DEV-0322).
+    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321), com a sincronização
+    // (DEV-0322), também, até o painel de saúde (DEV-0324) e o termo revisado.
     const preview = showPreviewFeatures();
     return (
         <Profile.Navigator screenOptions={stackOptions}>

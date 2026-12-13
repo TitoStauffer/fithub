@@ -611,13 +611,14 @@ describe('abas (DEV-0196)', () => {
             expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
         });
 
-        // DEV-0321: "Conectar app de saúde" fica no Perfil, atrás da mesma configuração, até a sincronização (DEV-0322).
+        // DEV-0321: "Conectar app de saúde" fica no Perfil, atrás da mesma configuração, com a sincronização (DEV-0322).
         const healthPlatform = () => ({
             name: 'Apple Saúde',
             reportsDenial: false,
             status: jest.fn(async () => 'notConnected' as const),
             requestPermission: jest.fn(async () => 'connected' as const),
             openSettings: jest.fn(async () => undefined),
+            read: jest.fn(async () => ({ daily: [], sleep: [], workouts: [] })),
         });
 
         it('com a configuração ligada, o Perfil abre "Conectar app de saúde", que leva a "Quem vê"', async () => {
@@ -639,6 +640,51 @@ describe('abas (DEV-0196)', () => {
             await waitFor(() => expect(headerTitles()).toContain('Conectar app de saúde'));
             await user.press(screen.getByRole('button', { name: 'Escolher quem vê' }));
             expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
+        });
+
+        // DEV-0322: a sincronização roda ao abrir a área do cliente, atrás da mesma configuração.
+        const healthSync = () => {
+            const state = { syncing: false };
+            return {
+                state: () => state,
+                subscribe: () => () => undefined,
+                load: jest.fn(async () => undefined),
+                syncIfDue: jest.fn(async () => undefined),
+                syncNow: jest.fn(async () => undefined),
+            };
+        };
+
+        it('com a configuração ligada, a área do cliente sincroniza os dados de saúde ao abrir', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const sync = healthSync();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthPlatform={healthPlatform()}
+                    healthSync={sync}
+                />,
+            );
+
+            expect(await screen.findByText(GREETING)).toBeOnTheScreen();
+            expect(sync.syncIfDue).toHaveBeenCalledTimes(1);
+        });
+
+        it('com a configuração desligada, a área do cliente não sincroniza', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
+            const sync = healthSync();
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthPlatform={healthPlatform()}
+                    healthSync={sync}
+                />,
+            );
+
+            expect(await screen.findByText(GREETING)).toBeOnTheScreen();
+            expect(sync.syncIfDue).not.toHaveBeenCalled();
+            expect(sync.load).not.toHaveBeenCalled();
         });
 
         it('com a configuração desligada, o Perfil não mostra "Conectar app de saúde"', async () => {

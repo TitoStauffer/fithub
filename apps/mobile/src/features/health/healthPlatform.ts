@@ -1,4 +1,16 @@
+import type { QueryStatisticsResponse } from '@kingstinct/react-native-healthkit';
 import { Linking, Platform } from 'react-native';
+import type { AggregateResult, RecordResult } from 'react-native-health-connect';
+
+import {
+    localDateKey,
+    startOfLocalDay,
+    type DailyEntry,
+    type HealthReading,
+    type SleepSegment,
+    type SleepStage,
+    type WorkoutSample,
+} from './healthDays';
 
 /**
  * Estado da conexão com o app de saúde do aparelho (DEV-0321):
@@ -27,6 +39,12 @@ export interface HealthPlatform {
     requestPermission(): Promise<Exclude<HealthConnection, 'notConnected'>>;
     /** Abre os ajustes onde a pessoa libera ou tira a permissão. */
     openSettings(): Promise<void>;
+    /**
+     * Lê do app de saúde o intervalo de `from` até `to` (DEV-0322): os totais por dia já agregados por ele (sem a
+     * duplicidade entre o celular e o relógio), os trechos de sono e as atividades. Uma métrica sem permissão vem vazia;
+     * a leitura só rejeita quando nenhuma métrica pôde ser lida.
+     */
+    read(range: { from: Date; to: Date }): Promise<HealthReading>;
 }
 
 /**
@@ -43,16 +61,41 @@ export const HEALTH_CONNECT_READ_RECORDS = [
     'RestingHeartRate',
 ] as const;
 
-/** Os mesmos tipos no HealthKit, só em leitura (`toRead`), sem `toShare`. */
+/**
+ * Os mesmos tipos no HealthKit, só em leitura (`toRead`), sem `toShare`. A distância no iPhone vem em dois tipos, a pé e
+ * de bicicleta, que a sincronização soma (DEV-0322): a `Distance` do Health Connect já traz as duas.
+ */
 export const HEALTHKIT_READ_TYPES = [
     'HKQuantityTypeIdentifierStepCount',
     'HKQuantityTypeIdentifierDistanceWalkingRunning',
+    'HKQuantityTypeIdentifierDistanceCycling',
     'HKQuantityTypeIdentifierActiveEnergyBurned',
     'HKCategoryTypeIdentifierSleepAnalysis',
     'HKWorkoutTypeIdentifier',
     'HKQuantityTypeIdentifierHeartRate',
     'HKQuantityTypeIdentifierRestingHeartRate',
 ] as const;
+
+/**
+ * Leitura tolerante por métrica: a métrica sem permissão (o Health Connect recusa com erro; o HealthKit devolve vazio)
+ * não derruba as outras. Se nenhuma pôde ser lida, o módulo falhou e a leitura rejeita com o primeiro erro.
+ */
+function tolerantReads() {
+    const errors: unknown[] = [];
+    let total = 0;
+    return {
+        wrap: <T>(task: Promise<T[]>): Promise<T[]> => {
+            total += 1;
+            return task.catch((error: unknown) => {
+                errors.push(error);
+                return [];
+            });
+        },
+        check: () => {
+            if (total > 0 && errors.length === total) throw errors[0];
+        },
+    };
+}
 
 // Os módulos nativos são carregados só na hora do uso, por `require` dentro de uma função assíncrona: no Expo Go e no Jest
 // eles não existem, o carregamento falha como promessa rejeitada, e a tela mostra "indisponível no aparelho" em vez de
@@ -84,8 +127,142 @@ export function appleHealthPlatform(
             return (await current()) === 'connected' ? 'connected' : 'denied';
         },
         openSettings: openAppSettings,
+        read: async ({ from, to }) => {
+            const healthKit = await load();
+            const reads = tolerantReads();
+            const filter = { date: { startDate: from, endDate: to } };
+            // Um total por dia, com o dia começando à meia-noite do aparelho; dia sem amostra vem sem o valor.
+            const daily = (
+                query: Promise<readonly QueryStatisticsResponse[]>,
+                pick: (statistics: QueryStatisticsResponse) => Omit<DailyEntry, 'date'> | undefined,
+            ): Promise<DailyEntry[]> =>
+                reads.wrap(
+                    query.then((buckets) =>
+                        buckets.flatMap((bucket) => {
+                            const values = pick(bucket);
+                            return values && bucket.startDate
+                                ? [{ date: localDateKey(bucket.startDate), ...values }]
+                                : [];
+                        }),
+                    ),
+                );
+            const anchor = startOfLocalDay(localDateKey(from));
+            const sum = (
+                identifier:
+                    | 'HKQuantityTypeIdentifierStepCount'
+                    | 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+                    | 'HKQuantityTypeIdentifierDistanceCycling'
+                    | 'HKQuantityTypeIdentifierActiveEnergyBurned',
+                unit: 'count' | 'm' | 'kcal',
+                key: 'steps' | 'distanceMeters' | 'activeCalories',
+            ) =>
+                daily(
+                    healthKit.queryStatisticsCollectionForQuantity(
+                        identifier,
+                        ['cumulativeSum'],
+                        anchor,
+                        { day: 1 },
+                        { filter, unit },
+                    ),
+                    (statistics) =>
+                        statistics.sumQuantity ? { [key]: statistics.sumQuantity.quantity } : undefined,
+                );
+            const [steps, walking, cycling, calories, heartRate, resting, sleep, workouts] =
+                await Promise.all([
+                    sum('HKQuantityTypeIdentifierStepCount', 'count', 'steps'),
+                    sum('HKQuantityTypeIdentifierDistanceWalkingRunning', 'm', 'distanceMeters'),
+                    sum('HKQuantityTypeIdentifierDistanceCycling', 'm', 'distanceMeters'),
+                    sum('HKQuantityTypeIdentifierActiveEnergyBurned', 'kcal', 'activeCalories'),
+                    daily(
+                        healthKit.queryStatisticsCollectionForQuantity(
+                            'HKQuantityTypeIdentifierHeartRate',
+                            ['discreteAverage', 'discreteMin', 'discreteMax'],
+                            anchor,
+                            { day: 1 },
+                            { filter, unit: 'count/min' },
+                        ),
+                        (statistics) =>
+                            statistics.averageQuantity
+                                ? {
+                                      heartRate: {
+                                          average: statistics.averageQuantity.quantity,
+                                          minimum: statistics.minimumQuantity?.quantity,
+                                          maximum: statistics.maximumQuantity?.quantity,
+                                      },
+                                  }
+                                : undefined,
+                    ),
+                    daily(
+                        healthKit.queryStatisticsCollectionForQuantity(
+                            'HKQuantityTypeIdentifierRestingHeartRate',
+                            ['discreteAverage'],
+                            anchor,
+                            { day: 1 },
+                            { filter, unit: 'count/min' },
+                        ),
+                        (statistics) =>
+                            statistics.averageQuantity
+                                ? { restingHeartRate: statistics.averageQuantity.quantity }
+                                : undefined,
+                    ),
+                    reads.wrap(
+                        healthKit
+                            .queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', {
+                                limit: 0,
+                                filter,
+                            })
+                            .then((samples) =>
+                                samples.flatMap((sample): SleepSegment[] => {
+                                    const stage = HEALTHKIT_SLEEP_STAGES[sample.value as number];
+                                    return stage
+                                        ? [{ start: sample.startDate, end: sample.endDate, stage }]
+                                        : [];
+                                }),
+                            ),
+                    ),
+                    reads.wrap(
+                        healthKit.queryWorkoutSamples({ limit: 0, filter }).then((list) =>
+                            list.map((workout): WorkoutSample => ({
+                                start: workout.startDate,
+                                end: workout.endDate,
+                                type: healthKit.WorkoutActivityType[workout.workoutActivityType] ?? 'other',
+                                seconds:
+                                    workout.duration?.unit === 's' ? workout.duration.quantity : undefined,
+                            })),
+                        ),
+                    ),
+                ]);
+            reads.check();
+            return {
+                daily: [...steps, ...walking, ...cycling, ...calories, ...heartRate, ...resting],
+                sleep,
+                workouts,
+            };
+        },
     };
 }
+
+/**
+ * Os valores do sono no HealthKit (`CategoryValueSleepAnalysis`): "na cama" (0) não é sono e fica de fora; o "dormindo"
+ * sem estágio (1) conta no total; "núcleo" (3) é o sono leve.
+ */
+const HEALTHKIT_SLEEP_STAGES: Record<number, SleepStage | undefined> = {
+    1: 'asleep',
+    2: 'awake',
+    3: 'light',
+    4: 'deep',
+    5: 'rem',
+};
+
+/** Os estágios do Health Connect (`SleepStageType`): "fora da cama" (3) fica de fora; o desconhecido conta como sono. */
+const HEALTH_CONNECT_SLEEP_STAGES: Record<number, SleepStage | undefined> = {
+    0: 'asleep',
+    1: 'awake',
+    2: 'asleep',
+    4: 'light',
+    5: 'deep',
+    6: 'rem',
+};
 
 /** Health Connect, pelo `react-native-health-connect`. */
 export function healthConnectPlatform(): HealthPlatform {
@@ -132,6 +309,102 @@ export function healthConnectPlatform(): HealthPlatform {
                 : 'denied';
         },
         openSettings: async () => (await load()).openHealthConnectSettings(),
+        read: async ({ from, to }) => {
+            const healthConnect = await ready();
+            if (healthConnect === undefined) throw new Error('O Health Connect não está disponível.');
+            const reads = tolerantReads();
+            const timeRangeFilter = {
+                operator: 'between' as const,
+                startTime: from.toISOString(),
+                endTime: to.toISOString(),
+            };
+            // Um total por dia do calendário do aparelho (o Health Connect agrupa pela hora local); o dia sem nenhuma
+            // origem de dado não tem o valor, mesmo que o total venha zero.
+            const daily = <
+                T extends 'Steps' | 'Distance' | 'ActiveCaloriesBurned' | 'HeartRate' | 'RestingHeartRate',
+            >(
+                recordType: T,
+                pick: (result: AggregateResult<T>) => Omit<DailyEntry, 'date'>,
+            ): Promise<DailyEntry[]> =>
+                reads.wrap(
+                    healthConnect
+                        .aggregateGroupByPeriod({
+                            recordType,
+                            timeRangeFilter,
+                            timeRangeSlicer: { period: 'DAYS', length: 1 },
+                        })
+                        .then((groups) =>
+                            groups.flatMap((group) =>
+                                (group.result.dataOrigins ?? []).length > 0
+                                    ? [{ date: group.startTime.slice(0, 10), ...pick(group.result) }]
+                                    : [],
+                            ),
+                        ),
+                );
+            // As leituras de registros vêm em páginas.
+            const all = async <T extends 'SleepSession' | 'ExerciseSession'>(recordType: T) => {
+                const records: RecordResult<T>[] = [];
+                let pageToken: string | undefined;
+                do {
+                    const page = await healthConnect.readRecords(recordType, { timeRangeFilter, pageToken });
+                    records.push(...page.records);
+                    pageToken = page.pageToken || undefined;
+                } while (pageToken);
+                return records;
+            };
+            const exerciseName = (code: number) =>
+                Object.entries(healthConnect.ExerciseType).find(([, value]) => value === code)?.[0] ??
+                'other';
+            const [steps, distance, calories, heartRate, resting, sleep, workouts] = await Promise.all([
+                daily('Steps', (result) => ({ steps: result.COUNT_TOTAL })),
+                daily('Distance', (result) => ({ distanceMeters: result.DISTANCE?.inMeters })),
+                daily('ActiveCaloriesBurned', (result) => ({
+                    activeCalories: result.ACTIVE_CALORIES_TOTAL?.inKilocalories,
+                })),
+                daily('HeartRate', (result) => ({
+                    heartRate: { average: result.BPM_AVG, minimum: result.BPM_MIN, maximum: result.BPM_MAX },
+                })),
+                daily('RestingHeartRate', (result) => ({ restingHeartRate: result.BPM_AVG })),
+                reads.wrap(
+                    all('SleepSession').then((sessions) =>
+                        sessions.flatMap((session): SleepSegment[] =>
+                            session.stages && session.stages.length > 0
+                                ? session.stages.flatMap((stage): SleepSegment[] => {
+                                      const kind = HEALTH_CONNECT_SLEEP_STAGES[stage.stage];
+                                      return kind
+                                          ? [
+                                                {
+                                                    start: new Date(stage.startTime),
+                                                    end: new Date(stage.endTime),
+                                                    stage: kind,
+                                                },
+                                            ]
+                                          : [];
+                                  })
+                                : // Sessão sem estágios: o aparelho só registrou o sono inteiro.
+                                  [
+                                      {
+                                          start: new Date(session.startTime),
+                                          end: new Date(session.endTime),
+                                          stage: 'asleep',
+                                      },
+                                  ],
+                        ),
+                    ),
+                ),
+                reads.wrap(
+                    all('ExerciseSession').then((sessions) =>
+                        sessions.map((session): WorkoutSample => ({
+                            start: new Date(session.startTime),
+                            end: new Date(session.endTime),
+                            type: exerciseName(session.exerciseType),
+                        })),
+                    ),
+                ),
+            ]);
+            reads.check();
+            return { daily: [...steps, ...distance, ...calories, ...heartRate, ...resting], sleep, workouts };
+        },
     };
 }
 
@@ -142,6 +415,9 @@ const unavailablePlatform: HealthPlatform = {
     status: async () => 'unavailable',
     requestPermission: async () => 'unavailable',
     openSettings: () => Linking.openSettings(),
+    read: async () => {
+        throw new Error('Este aparelho não tem app de saúde.');
+    },
 };
 
 /** O app de saúde do aparelho em que o app roda. */
