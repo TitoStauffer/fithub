@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.health.application.ReadHealthSummary;
 import com.fithub.health.application.SyncHealthDays;
 import com.fithub.health.domain.access.FreePlanLimitException;
+import com.fithub.health.domain.day.HealthAlert;
 import com.fithub.health.domain.day.HealthDay;
 import com.fithub.health.domain.day.HealthSummary;
 import io.swagger.v3.oas.annotations.Operation;
@@ -122,6 +123,38 @@ class HealthSummaryController {
         }
     }
 
+    @Schema(
+            name = "HealthAlert",
+            description =
+                    "Um aviso por regra fixa, sem IA: a última semana do cliente comparada com a base, a média por"
+                            + " dia das 4 semanas anteriores dele. As janelas terminam ontem (São Paulo) e o limiar exato já dá o"
+                            + " aviso. SLEEP_BELOW_NORMAL: sono total dos últimos 3 dias 15% ou mais abaixo da base, em minutos"
+                            + " por dia. ACTIVITY_BELOW_NORMAL: passos da semana 30% ou mais abaixo da base, por dia."
+                            + " RESTING_HEART_RATE_HIGH: frequência cardíaca de repouso dos últimos 3 dias 10% ou mais acima da"
+                            + " base, em bpm. DATA_STALE: nenhuma sincronização há 3 dias ou mais, sem current nem baseline."
+                            + " Sem 14 dias com a métrica na base, o aviso daquela métrica não sai.")
+    @JsonInclude(JsonInclude.Include.NON_NULL) // DATA_STALE não traz valores
+    record AlertResponse(
+            @Schema(
+                    allowableValues = {
+                        "SLEEP_BELOW_NORMAL",
+                        "ACTIVITY_BELOW_NORMAL",
+                        "RESTING_HEART_RATE_HIGH",
+                        "DATA_STALE"
+                    })
+            String type,
+
+            @Schema(description = "A média por dia da janela recente, arredondada; ausente em DATA_STALE.")
+            Integer current,
+
+            @Schema(description = "A média por dia da base, arredondada; ausente em DATA_STALE.")
+            Integer baseline) {
+
+        static AlertResponse of(HealthAlert alert) {
+            return new AlertResponse(alert.type().name(), alert.current(), alert.baseline());
+        }
+    }
+
     @Schema(name = "HealthSummary", description = "Os totais e as médias de saúde do período.")
     @JsonInclude(JsonInclude.Include.NON_NULL) // sem sincronização, sem lastSyncedAt
     record SummaryResponse(
@@ -147,7 +180,13 @@ class HealthSummaryController {
                             "Um item por dia ou por bloco, do mais antigo para o mais novo, inclusive os sem dado.")
             List<TotalsResponse> totals,
 
-            AveragesResponse averages) {
+            AveragesResponse averages,
+
+            @Schema(
+                    description =
+                            "Os avisos, sempre sobre a última semana, em qualquer período; lista vazia sem nenhum."
+                                    + " A nutricionista não recebe o de frequência cardíaca.")
+            List<AlertResponse> alerts) {
 
         static SummaryResponse of(HealthSummary summary) {
             return new SummaryResponse(
@@ -157,7 +196,8 @@ class HealthSummaryController {
                     summary.to(),
                     summary.lastSyncedAt(),
                     summary.totals().stream().map(TotalsResponse::of).toList(),
-                    AveragesResponse.of(summary.averages()));
+                    AveragesResponse.of(summary.averages()),
+                    summary.alerts().stream().map(AlertResponse::of).toList());
         }
     }
 
@@ -218,8 +258,8 @@ class HealthSummaryController {
             operationId = "getClientHealthSummary",
             summary = "O resumo de saúde de um cliente vinculado, para o profissional",
             description = "Exige o vínculo ativo e o aceite dos dados de saúde ligado para este profissional. O"
-                    + " personal recebe tudo; a nutricionista, só passos, calorias ativas e sono. Cada leitura entra na"
-                    + " auditoria, sem o conteúdo.",
+                    + " personal recebe tudo; a nutricionista, só passos, calorias ativas e sono, sem o aviso de"
+                    + " frequência cardíaca. Cada leitura entra na auditoria, sem o conteúdo.",
             responses = {
                 @ApiResponse(responseCode = "200", description = "Os totais e as médias do período."),
                 @ApiResponse(

@@ -124,7 +124,20 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
      inteiro mais próximo. Dia sem dado fica sem a métrica, nunca com zero. A resposta traz também o último envio do
      app (`lastSyncedAt`), de qualquer dia;
    - os quatro avisos são regras fixas, sem IA (`NON-GOAL-03`). Eles comparam o cliente com a média das 4 semanas
-     anteriores dele mesmo, e os limiares ficam no README do serviço;
+     anteriores dele mesmo, e os limiares ficam no README do serviço. Como ficou na DEV-0320:
+     - **limiares:** sono (`SLEEP_BELOW_NORMAL`), média dos últimos 3 dias 15% abaixo da base; atividade
+       (`ACTIVITY_BELOW_NORMAL`), média diária de passos da semana 30% abaixo da base; frequência cardíaca de repouso
+       (`RESTING_HEART_RATE_HIGH`), média dos últimos 3 dias 10% acima da base; dados parados (`DATA_STALE`), nenhuma
+       sincronização há 3 dias, pelo `lastSyncedAt`. O limiar exato já dá o aviso (limite inclusivo);
+     - **janelas:** terminam ontem em São Paulo, porque hoje ainda está em andamento e distorceria os passos. Os 3
+       dias e a semana (7 dias) terminam ontem, e a base são os 28 dias antes da semana. A leitura alcança, por isso,
+       os 35 dias antes de hoje, em qualquer período e também no grátis;
+     - **médias e base:** por dia, só dos dias com a métrica. Com menos de 14 dias com a métrica na base, o aviso
+       dela não sai, e sem dia com a métrica na janela também não; base com média zero não dá aviso de queda. Os
+       dados parados não dependem da base, e o cliente que nunca sincronizou não os recebe;
+     - **contrato:** `alerts` sempre presente, vazio sem aviso, com `type`, `current` e `baseline` (médias por dia,
+       arredondadas; ausentes nos dados parados). A nutricionista recebe os de sono, passos e dados parados, com os
+       valores, e nunca o de frequência cardíaca. A auditoria da leitura continua com uma linha, sem os valores;
    - nada disso é gravado: muda a regra, muda a resposta.
 
 9. **Guarda por 13 meses** (decisão do Agent, para revisão do Tito):

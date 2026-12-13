@@ -1,0 +1,605 @@
+{
+    "issue": "DEV-0320",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O sono passa a avisar a 16% abaixo da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int SLEEP_DROP_PERCENT = 15;",
+            "replace": "static final int SLEEP_DROP_PERCENT = 16;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O sono passa a avisar a 14% abaixo da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int SLEEP_DROP_PERCENT = 15;",
+            "replace": "static final int SLEEP_DROP_PERCENT = 14;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Os passos passam a avisar a 31% abaixo da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int STEPS_DROP_PERCENT = 30;",
+            "replace": "static final int STEPS_DROP_PERCENT = 31;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os passos passam a avisar a 29% abaixo da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int STEPS_DROP_PERCENT = 30;",
+            "replace": "static final int STEPS_DROP_PERCENT = 29;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O repouso passa a avisar a 11% acima da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int RESTING_RISE_PERCENT = 10;",
+            "replace": "static final int RESTING_RISE_PERCENT = 11;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O repouso passa a avisar a 9% acima da base",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int RESTING_RISE_PERCENT = 10;",
+            "replace": "static final int RESTING_RISE_PERCENT = 9;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Os últimos 3 dias passam a ser 2",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int RECENT_DAYS = 3;",
+            "replace": "static final int RECENT_DAYS = 2;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Os últimos 3 dias passam a ser 4",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int RECENT_DAYS = 3;",
+            "replace": "static final int RECENT_DAYS = 4;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A semana passa a ter 6 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int WEEK_DAYS = 7;",
+            "replace": "static final int WEEK_DAYS = 6;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A semana passa a ter 8 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int WEEK_DAYS = 7;",
+            "replace": "static final int WEEK_DAYS = 8;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A base passa a ter 27 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int BASELINE_DAYS = 28;",
+            "replace": "static final int BASELINE_DAYS = 27;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A base passa a ter 29 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int BASELINE_DAYS = 28;",
+            "replace": "static final int BASELINE_DAYS = 29;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A base passa a valer com 13 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int MIN_BASELINE_DAYS = 14;",
+            "replace": "static final int MIN_BASELINE_DAYS = 13;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A base passa a exigir 15 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final int MIN_BASELINE_DAYS = 14;",
+            "replace": "static final int MIN_BASELINE_DAYS = 15;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Dados parados passam a valer com 2 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final Duration STALE_AFTER = Duration.ofDays(3);",
+            "replace": "static final Duration STALE_AFTER = Duration.ofDays(2);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Dados parados passam a valer com 4 dias",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "static final Duration STALE_AFTER = Duration.ofDays(3);",
+            "replace": "static final Duration STALE_AFTER = Duration.ofDays(4);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A queda no limite exato deixa de avisar (<= vira <)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "recent.sum() * baseline.count() * 100 <= baseline.sum()",
+            "replace": "recent.sum() * baseline.count() * 100 < baseline.sum()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A alta no limite exato deixa de avisar (>= vira >)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "recent.sum() * baseline.count() * 100 >= baseline.sum()",
+            "replace": "recent.sum() * baseline.count() * 100 > baseline.sum()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A base com 14 dias deixa de bastar (>= vira >)",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "baseline.count() >= MIN_BASELINE_DAYS;",
+            "replace": "baseline.count() > MIN_BASELINE_DAYS;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "Dados parados há 3 dias exatos deixam de avisar",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "!lastSyncedAt.isAfter(now.minus(STALE_AFTER))",
+            "replace": "lastSyncedAt.isBefore(now.minus(STALE_AFTER))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Quem nunca sincronizou deixa de ser poupado",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "if (lastSyncedAt != null && !lastSyncedAt",
+            "replace": "if (!lastSyncedAt",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A janela sem dado passa a ser comparada",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "return recent.count() > 0 && baseline",
+            "replace": "return recent.count() >= 0 && baseline",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A base zerada passa a dar aviso de queda",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "if (!comparable(recent, baseline) || baseline.sum() == 0) {",
+            "replace": "if (!comparable(recent, baseline)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "As janelas passam a terminar hoje",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "return today.minusDays(1);",
+            "replace": "return today;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A leitura dos avisos começa um dia depois",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthAlert.java",
+            "find": "return lastDay(today).minusDays(WEEK_DAYS + BASELINE_DAYS - 1L);",
+            "replace": "return lastDay(today).minusDays(WEEK_DAYS + BASELINE_DAYS - 2L);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthAlertTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A nutricionista passa a receber o aviso de frequência cardíaca",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/domain/day/HealthSummary.java",
+            "find": ".filter(alert -> alert.type() != HealthAlert.Type.RESTING_HEART_RATE_HIGH)",
+            "replace": ".filter(alert -> true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "DATA_STALE passa a trazer current e baseline nulos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL) // DATA_STALE não traz valores",
+            "replace": "// sem NON_NULL no aviso",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A resposta perde a lista de avisos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/interfaces/rest/HealthSummaryController.java",
+            "find": "summary.alerts().stream().map(AlertResponse::of).toList());",
+            "replace": "List.of());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "A leitura volta a ler só a janela do período",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "LocalDate from = earliest(period.firstDay(today), HealthAlert.firstDay(today));",
+            "replace": "LocalDate from = period.firstDay(today);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A leitura passa a começar sempre nos 35 dias dos avisos",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return first.isBefore(second) ? first : second;",
+            "replace": "return second;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

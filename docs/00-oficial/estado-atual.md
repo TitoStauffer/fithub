@@ -189,7 +189,11 @@
   cliente do grátis). O profissional precisa do vínculo ativo (404 sem ele) e do aceite ligado (403); a nutricionista
   recebe só passos, calorias ativas e sono. Cada leitura do profissional vai para a auditoria `professional_access_log`
   (sem o valor, com o período), que entra no `/me/export`, fica 6 meses e sobrevive à exclusão até o prazo
-  (ADR-012, item 6). Os avisos e as telas vêm nas DEV-0320 a DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
+  (ADR-012, item 6). Desde a DEV-0320, o resumo traz `alerts`, os quatro avisos por regra fixa (sono, passos,
+  frequência cardíaca de repouso e dados parados), sempre sobre a última semana até ontem contra a base dos 28 dias
+  anteriores, com os limiares e as janelas do README do serviço e do ADR-019, item 8; a lista vem vazia sem aviso, vale
+  no grátis e em qualquer período, e a nutricionista não recebe o de frequência cardíaca. As telas vêm nas DEV-0321 a
+  DEV-0328. O compose de produção ganhou o `postgres-databases`, que cria a cada deploy o banco e o
   usuário que faltam num volume que já tem dados.
 - Planos e vínculo (E17, decididos pelo Tito em 30/11/2026, PRD seção 9.2): o vínculo com data de renovação, a troca de
   profissional em um passo, os planos do profissional por faixa de clientes ativos e os planos do cliente (grátis, Plus
