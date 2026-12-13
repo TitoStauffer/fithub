@@ -118,8 +118,42 @@ cliente, conta do token, sem aceite; ADR-019, itens 3, 4 e 9). Resposta 204; 400
   (`accessLog`), sai depois de 6 meses (`AccessLogPurgeScheduler`, `fithub.access-log.purge-interval`, padrão 6 h) e
   fica depois da exclusão da conta até o prazo (ADR-012, item 6), por isso não está em `CLIENT_TABLES`.
 
+## Avisos (DEV-0320)
+
+O resumo traz `alerts`, os avisos por regra fixa, sem IA (`NON-GOAL-03`, ADR-019, item 8): a última semana do
+cliente comparada com a base, a média por dia das 4 semanas anteriores dele mesmo (`HealthAlert`, calculado na
+leitura, nunca gravado).
+
+| Tipo | Quando sai | `current` e `baseline` |
+|---|---|---|
+| `SLEEP_BELOW_NORMAL` | média do sono total dos últimos 3 dias 15% ou mais abaixo da base | minutos por dia |
+| `ACTIVITY_BELOW_NORMAL` | média diária de passos da semana 30% ou mais abaixo da base | passos por dia |
+| `RESTING_HEART_RATE_HIGH` | média da frequência cardíaca de repouso dos últimos 3 dias 10% ou mais acima da base | bpm |
+| `DATA_STALE` | nenhuma sincronização há 3 dias ou mais (`lastSyncedAt`) | ausentes |
+
+- **Janelas:** terminam **ontem** no calendário de São Paulo, porque hoje ainda está em andamento (os passos de hoje,
+  pela manhã, dariam o aviso todo dia). Os "últimos 3 dias" são os 3 dias até ontem; a semana, os 7 dias até ontem;
+  a base, os 28 dias antes da semana (do 8º ao 35º dia antes de hoje). A leitura do resumo alcança, então, os 35
+  dias antes de hoje, em qualquer período, sempre filtrada pelo cliente; o resumo ignora o dia fora da janela dele.
+- **Médias:** por dia, contando só os dias com a métrica, na janela e na base. Os passos comparam média diária com
+  média diária, então o dia da semana sem passos não pesa como zero.
+- **Limite inclusivo:** a média exatamente no limiar já dá o aviso (com base de 400 min de sono, 340 min avisa e
+  341 não). A comparação é em inteiros, sem arredondar; `current` e `baseline` saem arredondados para o inteiro mais
+  próximo.
+- **Base insuficiente:** com menos de 14 dias com a métrica na base de 28 dias, o aviso daquela métrica não sai; a
+  contagem é por métrica. Sem nenhum dia com a métrica na janela recente, também não. Base com média zero não dá
+  aviso de queda. Os dados parados não dependem da base.
+- **Dados parados:** o último envio do app, de qualquer dia, a 3 dias (72 h) ou mais do instante da leitura. O
+  cliente que nunca sincronizou não recebe esse aviso: não há o que parar.
+- **Contrato:** `alerts` vem sempre, na ordem da tabela; sem aviso, a lista vem vazia (`[]`), nunca ausente. No
+  `DATA_STALE`, `current` e `baseline` ficam fora do JSON, não nulos.
+- **Visibilidade:** as mesmas regras do resumo, inclusive no grátis (os avisos são sobre a semana) e em qualquer
+  período. A nutricionista recebe os avisos de sono, de passos e de dados parados, com os valores, que ela vê; o de
+  frequência cardíaca nunca chega a ela. A leitura do profissional continua com uma linha de auditoria, sem os
+  valores dos avisos.
+
 ## Próximas entregas
 
-- **DEV-0320 em diante:** os avisos e os painéis do app e da web.
+- **DEV-0321 a DEV-0328:** a leitura no app e os painéis do app e da web.
 
 Como nos outros serviços, toda leitura de profissional confere o vínculo ativo, e o dado de saúde nunca vai para log.

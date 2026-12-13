@@ -10,7 +10,7 @@ export interface paths {
         };
         /**
          * O resumo de saúde de um cliente vinculado, para o profissional
-         * @description Exige o vínculo ativo e o aceite dos dados de saúde ligado para este profissional. O personal recebe tudo; a nutricionista, só passos, calorias ativas e sono. Cada leitura entra na auditoria, sem o conteúdo.
+         * @description Exige o vínculo ativo e o aceite dos dados de saúde ligado para este profissional. O personal recebe tudo; a nutricionista, só passos, calorias ativas e sono, sem o aviso de frequência cardíaca. Cada leitura entra na auditoria, sem o conteúdo.
          */
         get: operations["getClientHealthSummary"];
         put?: never;
@@ -141,6 +141,21 @@ export interface components {
             /** Format: int32 */
             sessions?: number;
             type?: string;
+        };
+        /** @description Um aviso por regra fixa, sem IA: a última semana do cliente comparada com a base, a média por dia das 4 semanas anteriores dele. As janelas terminam ontem (São Paulo) e o limiar exato já dá o aviso. SLEEP_BELOW_NORMAL: sono total dos últimos 3 dias 15% ou mais abaixo da base, em minutos por dia. ACTIVITY_BELOW_NORMAL: passos da semana 30% ou mais abaixo da base, por dia. RESTING_HEART_RATE_HIGH: frequência cardíaca de repouso dos últimos 3 dias 10% ou mais acima da base, em bpm. DATA_STALE: nenhuma sincronização há 3 dias ou mais, sem current nem baseline. Sem 14 dias com a métrica na base, o aviso daquela métrica não sai. */
+        HealthAlert: {
+            /**
+             * Format: int32
+             * @description A média por dia da base, arredondada; ausente em DATA_STALE.
+             */
+            baseline?: number;
+            /**
+             * Format: int32
+             * @description A média por dia da janela recente, arredondada; ausente em DATA_STALE.
+             */
+            current?: number;
+            /** @enum {string} */
+            type?: "SLEEP_BELOW_NORMAL" | "ACTIVITY_BELOW_NORMAL" | "RESTING_HEART_RATE_HIGH" | "DATA_STALE";
         };
         /** @description O aceite dos dados de saúde de um vínculo. */
         HealthConsent: {
@@ -274,6 +289,8 @@ export interface components {
         };
         /** @description Os totais e as médias de saúde do período. */
         HealthSummary: {
+            /** @description Os avisos, sempre sobre a última semana, em qualquer período; lista vazia sem nenhum. A nutricionista não recebe o de frequência cardíaca. */
+            alerts?: components["schemas"]["HealthAlert"][];
             averages?: components["schemas"]["HealthSummaryAverages"];
             /**
              * Format: date

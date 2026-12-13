@@ -237,6 +237,19 @@ class HealthSummaryTest {
     }
 
     @Test
+    void theNutritionistLosesOnlyTheHeartRateAlertAndKeepsTheOthersWithTheirValues() {
+        HealthAlert sleep = new HealthAlert(HealthAlert.Type.SLEEP_BELOW_NORMAL, 300, 400);
+        HealthAlert activity = new HealthAlert(HealthAlert.Type.ACTIVITY_BELOW_NORMAL, 5000, 10000);
+        HealthAlert heart = new HealthAlert(HealthAlert.Type.RESTING_HEART_RATE_HIGH, 70, 60);
+        HealthAlert stale = new HealthAlert(HealthAlert.Type.DATA_STALE, null, null);
+        HealthSummary summary = HealthSummary.of(SummaryPeriod.WEEK, TODAY, List.of(), SYNCED)
+                .withAlerts(List.of(sleep, activity, heart, stale));
+
+        assertThat(summary.alerts()).containsExactly(sleep, activity, heart, stale);
+        assertThat(summary.forNutritionist().alerts()).containsExactly(sleep, activity, stale);
+    }
+
+    @Test
     void onlyTheWeekIsFreeAndThePeriodComesFromTheContractValue() {
         assertThat(SummaryPeriod.WEEK.freePlan()).isTrue();
         assertThat(SummaryPeriod.MONTH.freePlan()).isFalse();
