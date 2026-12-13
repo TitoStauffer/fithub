@@ -1,0 +1,239 @@
+{
+    "issue": "DEV-0343",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Outro erro da API vira resumo, e não erro (LOW do PR #654)",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (!response.ok) throw await problem(response);",
+            "replace": "if (response.status >= 500) throw await problem(response);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Com a aba Saúde aberta, o período de 4/8/12 semanas continua",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab !== 'saude' ? <PeriodSelect",
+            "replace": "{tab !== 'saude-fora' ? <PeriodSelect",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O período de 4/8/12 semanas some também nas abas Treino e Recordes",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab !== 'saude' ? <PeriodSelect weeks={weeks} onChange={setWeeks} /> : null}",
+            "replace": "{tab === 'corpo' ? <PeriodSelect weeks={weeks} onChange={setWeeks} /> : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Tipo sem tradução aparece com o código em inglês",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "?? 'Outra atividade';",
+            "replace": "?? type ?? 'Outra atividade';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Tipos com o mesmo nome não somam numa linha só",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "byName.set(name, (byName.get(name) ?? 0) + (activity.minutes ?? 0));",
+            "replace": "byName.set(name, activity.minutes ?? 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "As atividades por tipo saem da menor para a maior",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": ".sort((a, b) => b.minutes - a.minutes)",
+            "replace": ".sort((a, b) => a.minutes - b.minutes)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Sem atividade no período, aparece uma lista por tipo vazia",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "return activities.length > 0 ? (",
+            "replace": "return activities.length >= 0 ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "As atividades por tipo saem do cartão de atividades",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{metric.key === 'activities' ? <ActivityTypes",
+            "replace": "{metric.key === 'steps' ? <ActivityTypes",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O cartão da frequência cardíaca perde a mínima e a máxima",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{extra ? <span className=\"text-sm text-muted-foreground\">{extra}</span> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Com só a mínima ou só a máxima, a faixa da frequência cardíaca some",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (minimum === undefined && maximum === undefined) return undefined;",
+            "replace": "if (minimum === undefined || maximum === undefined) return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Sem mínima nem máxima, a faixa aparece com dois traços",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (minimum === undefined && maximum === undefined) return undefined;",
+            "replace": "if (minimum === null) return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Dia sem distância vira barra zero",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "value: (total) => total.distanceMeters,",
+            "replace": "value: (total) => total.distanceMeters ?? 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Dia sem frequência cardíaca vira barra zero",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "value: (total) => total.heartRate?.average,",
+            "replace": "value: (total) => total.heartRate?.average ?? 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        }
+    ]
+}
