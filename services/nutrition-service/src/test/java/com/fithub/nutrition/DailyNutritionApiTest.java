@@ -143,10 +143,19 @@ class DailyNutritionApiTest extends ServiceIntegrationTest {
      * ovo de alternativa (30 g ou 6,5 g de proteína); o almoço, 200 g de arroz (5 g).
      */
     private UUID publishedPlan(UUID patient, UUID author, int daysAgo) throws Exception {
-        String body = "{\"name\": \"Plano\", \"startsOn\": \"" + TODAY + "\", \"meals\": ["
-                + "{\"name\": \"Café\", \"items\": [{\"foodId\": \"" + chicken.id()
-                + "\", \"amount\": 100, \"alternatives\": [{\"foodId\": \"" + egg.id() + "\", \"amount\": 50}]}]},"
-                + " {\"name\": \"Almoço\", \"items\": [{\"foodId\": \"" + rice.id() + "\", \"amount\": 200}]}]}";
+        return publishedPlan(
+                patient,
+                author,
+                daysAgo,
+                "{\"name\": \"Café\", \"items\": [{\"foodId\": \"" + chicken.id()
+                        + "\", \"amount\": 100, \"alternatives\": [{\"foodId\": \"" + egg.id()
+                        + "\", \"amount\": 50}]}]},"
+                        + " {\"name\": \"Almoço\", \"items\": [{\"foodId\": \"" + rice.id() + "\", \"amount\": 200}]}");
+    }
+
+    /** O plano com as refeições informadas em JSON, publicado há {@code daysAgo} dias. */
+    private UUID publishedPlan(UUID patient, UUID author, int daysAgo, String meals) throws Exception {
+        String body = "{\"name\": \"Plano\", \"startsOn\": \"" + TODAY + "\", \"meals\": [" + meals + "]}";
         String location = mvc.perform(post("/clients/" + patient + "/meal-plans")
                         .header("Authorization", "Bearer nutri-" + author)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -331,6 +340,51 @@ class DailyNutritionApiTest extends ServiceIntegrationTest {
         // Vinculada a um cliente, mas não a outro.
         ofClient("nutri-" + nutritionist, UUID.randomUUID(), "week").andExpect(status().isNotFound());
         assertThat(accessLog(client)).isEmpty();
+    }
+
+    @Test
+    void onlyTheChosenAlternativeOfTheSwappedItemCounts() throws Exception {
+        // Um café com dois alimentos, cada um com duas alternativas: frango 100 g (30 g de proteína), com ovo 50 g (6,5
+        // g)
+        // ou arroz 100 g (2,5 g); ovo 100 g (13 g), com arroz 200 g (5 g) ou frango 50 g (15 g).
+        String meals = "{\"name\": \"Café\", \"items\": ["
+                + "{\"foodId\": \"" + chicken.id() + "\", \"amount\": 100, \"alternatives\": ["
+                + "{\"foodId\": \"" + egg.id() + "\", \"amount\": 50}, {\"foodId\": \"" + rice.id()
+                + "\", \"amount\": 100}]},"
+                + " {\"foodId\": \"" + egg.id() + "\", \"amount\": 100, \"alternatives\": ["
+                + "{\"foodId\": \"" + rice.id() + "\", \"amount\": 200}, {\"foodId\": \"" + chicken.id()
+                + "\", \"amount\": 50}]}]}";
+        UUID plan = publishedPlan(client, nutritionist, 3, meals);
+        // Hoje, o frango trocado pela segunda alternativa (arroz, 2,5 g); o ovo fica como está (13 g).
+        logged(client, plan, 0, 0, "DONE", 1);
+        // Ontem, sem troca: valem os dois principais (30 g + 13 g), mesmo com alternativas cadastradas.
+        logged(client, plan, 1, 0, "DONE", null);
+
+        mine(client, "week")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[6].proteinG").value(15.5))
+                .andExpect(jsonPath("$.days[5].proteinG").value(43.0));
+    }
+
+    @Test
+    void withoutALinkTheMonthOfAFreeClientIsNotFoundBeforeThePlanLimit() throws Exception {
+        // O cliente está no grátis: sem vínculo, a resposta não pode contar isso com o 403 do limite.
+        UUID stranger = UUID.randomUUID();
+
+        ofClient("nutri-" + stranger, client, "month")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Não encontrado"));
+        ofClient("nutri-" + stranger, client, "12w").andExpect(status().isNotFound());
+        assertThat(accessLog(client)).isEmpty();
+    }
+
+    @Test
+    void anAccountWithoutAClientIdGetsAnEmptyMonthInsteadOfThePlanLimit() throws Exception {
+        // Sem id de cliente não há plano a consultar nem dado a mostrar: o período vem vazio.
+        mvc.perform(get("/me/progress/nutrition/daily?period=month").header("Authorization", "Bearer conta-nao-e-uuid"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days.length()").value(30))
+                .andExpect(jsonPath("$.days[29]", not(hasKey("proteinG"))));
     }
 
     @Test

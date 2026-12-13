@@ -560,6 +560,146 @@
                 "-Dtest=DailyNutritionApiTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M29",
+            "description": "O cliente no Plus fica preso à semana, como no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "replace": "if (clientId != null && beyondTheFreeWeek) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#aPlusClientSeesTheMonthAndTwelveWeeks",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A conta sem id de cliente é tratada como grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (clientId != null && beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "replace": "if (beyondTheFreeWeek && clientPlan.isFree(clientId)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#anAccountWithoutAClientIdGetsAnEmptyMonthInsteadOfThePlanLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "A nutricionista não vê nem a semana do cliente no grátis",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) {",
+            "replace": "if (clientPlan.isFree(clientId)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#theNutritionistFollowsThePlanOfTheClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "A nutricionista do cliente no Plus fica presa à semana",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) {",
+            "replace": "if (!chosen.freePlan()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#theNutritionistFollowsThePlanOfTheClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O limite do grátis responde antes do vínculo e revela o plano do cliente a quem não é vinculada",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/DietProgress.java",
+            "find": "clientAccess.requireActiveLink(nutritionistAccount, clientId); // sem vínculo ativo, 404 antes do plano",
+            "replace": "if (!chosen.freePlan() && clientPlan.isFree(clientId)) { throw FreePlanLimitException.clientDailyPeriod(); } clientAccess.requireActiveLink(nutritionistAccount, clientId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#withoutALinkTheMonthOfAFreeClientIsNotFoundBeforeThePlanLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A troca num alimento puxa a alternativa de outro alimento da refeição",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "and a.meal_position = l.meal_position and a.item_position = i.position",
+            "replace": "and a.meal_position = l.meal_position",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#onlyTheChosenAlternativeOfTheSwappedItemCounts",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Toda alternativa cadastrada conta, mesmo sem troca ou não escolhida",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/infrastructure/persistence/JdbcProgressRepository.java",
+            "find": "and s.alternative = a.position",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#onlyTheChosenAlternativeOfTheSwappedItemCounts",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

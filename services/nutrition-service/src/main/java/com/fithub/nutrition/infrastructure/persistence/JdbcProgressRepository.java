@@ -96,7 +96,7 @@ class JdbcProgressRepository implements ProgressRepository {
                             left join meal_log_substitution s on s.log_id = l.id and s.item_position = i.position
                             left join meal_item_alternative a on a.version_id = l.version_id
                                 and a.meal_position = l.meal_position and a.item_position = i.position
-                                and a.position = s.alternative
+                                and s.alternative = a.position
                             left join food af on af.id = a.food_id
                             left join meal_log_portion po on po.log_id = l.id and po.item_position = i.position
                         where l.logged_on between :from and :to and l.client_id = :clientId

@@ -503,8 +503,9 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
   deixa de estar ativo; se ele renovar dentro dos 30 dias, o acesso volta com o aceite como o cliente o deixou, porque
   é o mesmo vínculo. Vínculo novo, por convite, começa desligado. Ligado, o aceite cobre todos os totais guardados.
 - **FR-69** — O cliente vê todos os seus dados de saúde. O personal com aceite vê os dados de saúde e nada de
-  nutrição (BR-03). A nutricionista com aceite vê os totais do dia (passos, calorias ativas e sono), o peso, a adesão à
-  dieta e a proteína estimada; ela não vê as sessões de atividade nem a frequência cardíaca (BR-17).
+  nutrição (BR-03). A nutricionista com aceite vê os totais do dia (passos, calorias ativas e sono) e o peso; ela não vê
+  as sessões de atividade nem a frequência cardíaca (BR-17). A adesão à dieta e a proteína estimada são dados do
+  nutrition e pedem só o vínculo ativo, sem o aceite (decisão do Tito em 13/12/2026, DEV-0325, ADR-019 item 7).
 - **FR-70** — A proteína do dia é estimada pelas refeições que o cliente marca como feitas, com os valores do plano
   alimentar: a parcial conta meia porção, e a alternativa escolhida vale a proteína dela. Refeição sem marcação ou
   livre, fora do plano, não conta. A tela mostra o número como estimativa.
