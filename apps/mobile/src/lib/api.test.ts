@@ -1,10 +1,13 @@
 import {
     ApiProblemError,
     OfflineError,
+    changeMyHealthConsent,
     confirmMealPhoto,
     fetchMealPlanToday,
     fetchMyBodySeries,
     fetchMyDietProgress,
+    fetchMyHealthConsents,
+    fetchMyHealthExport,
     fetchMyTrainingProgress,
     fetchMyProfile,
     fetchSessionHistory,
@@ -166,6 +169,48 @@ describe('api do nutrition-service', () => {
         nutritionUrl(BASE, 'put', '/me/meal-log/{logId}', { logId: 'x' });
         // @ts-expect-error a rota existe, mas não aceita POST
         nutritionUrl(BASE, 'post', '/me/meal-logs/{logId}', { logId: 'x' });
+    });
+});
+
+describe('api do health-service (DEV-0337)', () => {
+    it('lê os aceites e a exportação e liga o aceite com a versão, com o id codificado', async () => {
+        const calls: { method: string; url: string; body?: unknown }[] = [];
+        const apiFetch = async (url: string, init?: RequestInit) => {
+            calls.push({
+                method: init?.method ?? 'GET',
+                url,
+                body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
+            });
+            return json(200, {});
+        };
+
+        await fetchMyHealthConsents(apiFetch, BASE);
+        await changeMyHealthConsent(apiFetch, 'prof 1', { granted: true, termsVersion: 'v1' }, BASE);
+        await fetchMyHealthExport(apiFetch, BASE);
+
+        expect(calls.map(({ method, url }) => `${method} ${url}`)).toEqual([
+            'GET http://api.test/me/health/consents',
+            'PUT http://api.test/me/health/consents/prof%201',
+            'GET http://api.test/me/export',
+        ]);
+        expect(calls[1]?.body).toEqual({ granted: true, termsVersion: 'v1' });
+    });
+
+    it('o 409 do termo desatualizado chega como erro da API, com o status', async () => {
+        const outdated = async () =>
+            json(409, {
+                detail: 'O termo dos dados de saúde mudou. Leia a versão nova antes de ligar o aceite.',
+            });
+
+        const error = await changeMyHealthConsent(
+            outdated,
+            'p',
+            { granted: true, termsVersion: 'v0' },
+            BASE,
+        ).catch((failure: unknown) => failure);
+
+        expect(error).toBeInstanceOf(ApiProblemError);
+        expect((error as ApiProblemError).status).toBe(409);
     });
 });
 

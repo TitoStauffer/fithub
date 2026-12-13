@@ -313,7 +313,8 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 ## Baixar meus dados (DEV-0168)
 
 - No fim do Perfil, **Baixar meus dados** chama, ao mesmo tempo, a exportação do client-service (`/clients/me/export`),
-  do training e do nutrition (`/me/export`) e junta as três num JSON legível, com a data em que foi gerado.
+  do training, do nutrition e do health (`/me/export`; o health desde a DEV-0337) e junta as quatro num JSON legível,
+  com a data em que foi gerado.
 - O arquivo sai pelo compartilhamento do sistema (`Share` do React Native, sem dependência nova).
 - Se uma parte falhar, a tela diz qual faltou e não entrega nada: nunca um arquivo incompleto como se estivesse
   completo.
@@ -339,3 +340,20 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
   apoio "Em construção", que abre o aviso do que vem aí (passos, sono e frequência cardíaca do Apple Saúde ou do
   Health Connect, compartilhados com o profissional só com aceite). Fica no Perfil para não mexer nas cinco abas.
   Quando a DEV-0324 entrar, a tela vira o painel de saúde e sai de trás da variável.
+- **Quem vê seus dados de saúde** (DEV-0337), também no Perfil e no "Escolher quem vê" da área Saúde (o caminho que o
+  bloco "Quem vê" do painel da DEV-0324 vai usar, pela rota `HealthConsents`). Fica atrás da variável enquanto o app não
+  lê nada do aparelho (DEV-0321 e DEV-0322) e o termo é o rascunho v1, ainda sem a revisão jurídica.
+
+## Quem vê seus dados de saúde (DEV-0337)
+
+- Um cartão por profissional com vínculo ativo, com o estado do aceite do health-service
+  (`GET /me/health/consents`, em `EXPO_PUBLIC_HEALTH_API_URL`, padrão `http://localhost:8085`, ou `/api/health` na
+  borda) e o nome e o tipo do `GET /links` do client-service, juntados pelo `linkId`. Sem a lista de vínculos, a tela
+  abre assim mesmo, com o tipo no lugar do nome.
+- **Compartilhar** abre o termo vigente (texto e versão, do próprio GET) com a caixa "Li e aceito o termo de
+  compartilhamento dos dados de saúde com X" desmarcada, e só envia `granted: true` com a versão mostrada pelo
+  "Aceitar e compartilhar", que fica desabilitado sem a caixa marcada. **Parar de compartilhar** envia `granted: false` direto, sem termo, e
+  não encerra o vínculo.
+- O 409 de termo desatualizado mostra o aviso da API e relê a tela, com o texto novo no lugar do antigo e a caixa
+  desmarcada de novo.
+- O health-service passa a receber o token junto com os outros serviços.

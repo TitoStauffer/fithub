@@ -135,17 +135,20 @@ describe('apiBases', () => {
             'EXPO_PUBLIC_CLIENT_API_URL',
             'EXPO_PUBLIC_TRAINING_API_URL',
             'EXPO_PUBLIC_NUTRITION_API_URL',
+            'EXPO_PUBLIC_HEALTH_API_URL',
         ];
         // Guarda o valor anterior de cada variável para devolvê-lo no fim, sem mudar os testes seguintes.
         const previous = keys.map((key) => process.env[key]);
         process.env.EXPO_PUBLIC_CLIENT_API_URL = 'https://fithub.example/api/client';
         process.env.EXPO_PUBLIC_TRAINING_API_URL = 'https://fithub.example/api/training';
         process.env.EXPO_PUBLIC_NUTRITION_API_URL = 'https://fithub.example/api/nutrition';
+        process.env.EXPO_PUBLIC_HEALTH_API_URL = 'https://fithub.example/api/health';
         try {
             expect(apiBases()).toEqual([
                 'https://fithub.example/api/client',
                 'https://fithub.example/api/training',
                 'https://fithub.example/api/nutrition',
+                'https://fithub.example/api/health',
             ]);
         } finally {
             keys.forEach((key, i) => {
@@ -155,11 +158,12 @@ describe('apiBases', () => {
         }
     });
 
-    it('o token vai só para o client-service, o training-service e o nutrition-service', () => {
+    it('o token vai só para o client-service, o training-service, o nutrition-service e o health-service', () => {
         expect(apiBases()).toEqual([
             'http://localhost:8082',
             'http://localhost:8083',
             'http://localhost:8084',
+            'http://localhost:8085',
         ]);
     });
 });

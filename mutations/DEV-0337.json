@@ -1,0 +1,389 @@
+{
+    "issue": "DEV-0337",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O arquivo sai completo sem a exportação do health",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "        health.status === 'rejected'",
+            "replace": "        false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O health fora do ar não aparece entre as partes que faltaram",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "if (health.status === 'rejected') missing.push('health');",
+            "replace": "if (health.status === 'rejected') missing.push();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O arquivo de dados sai sem a exportação do health",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "        health: health.value,",
+            "replace": "        health: undefined,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O token não vai para o health-service",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/authConfig.ts",
+            "find": "return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];",
+            "replace": "return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl()];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/apiFetch.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O aceite é ligado ao vínculo errado (pela posição, não pelo linkId)",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthConsentsApi.ts",
+            "find": "const link = consent.linkId ? byId.get(consent.linkId) : undefined;",
+            "replace": "const link = links?.[0];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Sem a lista de vínculos, a tela dos aceites não abre",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "api.links().catch(() => undefined)",
+            "replace": "api.links()",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O 409 de termo desatualizado não relê a tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "if (failure instanceof ApiProblemError && failure.status === 409) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Desligar envia a versão do termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "const body = granted ? { granted, termsVersion: data.termsVersion } : { granted };",
+            "replace": "const body = { granted, termsVersion: data.termsVersion };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Ligar não envia a versão do termo mostrada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "const body = granted ? { granted, termsVersion: data.termsVersion } : { granted };",
+            "replace": "const body = { granted };",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Ligar envia o aceite sem mostrar o termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "<Button disabled={busy} onPress={() => open(professionalId)}>",
+            "replace": "<Button disabled={busy} onPress={() => void change(row, professionalId, true)}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Desligar pede o termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "<Button disabled={busy} onPress={() => void change(row, professionalId, false)}>",
+            "replace": "<Button disabled={busy} onPress={() => open(professionalId)}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Depois de mudar, o cartão continua com o estado antigo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "each.linkId === row.linkId ? { ...each, granted: now } : each,",
+            "replace": "each,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem os nomes, a tela não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{data.namesMissing ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Sem profissional vinculado, a tela não diz que a lista está vazia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{data.rows.length === 0 ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Sem conexão ao abrir, a tela não avisa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{loadError ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A releitura depois do 409 falha sem aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{loadError ? <Alert>{loadError}</Alert> : null}",
+            "replace": "{false ? <Alert>{loadError}</Alert> : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Sem o id do profissional, a tela oferece desligar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{professionalId && row.granted ? (",
+            "replace": "{row.granted ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Sem o id do profissional, a tela abre o termo para ligar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "{professionalId && !row.granted && confirming === professionalId ? (",
+            "replace": "{!row.granted && confirming === professionalId ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O aceite ligado aparece no tom neutro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "<Badge tone={row.granted ? 'accent' : 'neutral'}>",
+            "replace": "<Badge tone=\"neutral\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O \"Escolher quem vê\" da área Saúde não abre os aceites",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPreviewScreen.tsx",
+            "find": "<Button onPress={onOpenConsents}>Escolher quem vê</Button>",
+            "replace": "<Button onPress={() => undefined}>Escolher quem vê</Button>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O Perfil não abre os aceites",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "onPress={() => stack.navigate('HealthConsents')}",
+            "replace": "onPress={() => undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O aceite é enviado sem a caixa marcada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "disabled={!agreed || busy}",
+            "replace": "disabled={busy}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Reabrir o termo traz a caixa marcada da vez anterior",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "setAgreed(false);",
+            "replace": "setAgreed((current) => current);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Depois do 409, a caixa continua marcada para o texto novo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthConsentsScreen.tsx",
+            "find": "open(professionalId);",
+            "replace": "setConfirming(professionalId);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthConsents.test.tsx"
+            ]
+        }
+    ]
+}

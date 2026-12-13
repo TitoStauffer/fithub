@@ -1,6 +1,12 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 
-import type { ClientExport, ClientProfile, NutritionExport, TrainingExport } from '../../lib/api';
+import type {
+    ClientExport,
+    ClientProfile,
+    HealthExport,
+    NutritionExport,
+    TrainingExport,
+} from '../../lib/api';
 import { ClientArea, type LinkSource } from '../profile/ClientArea';
 import type { ProfileApi } from '../profile/profileApi';
 import { collectExport, type DataExportApi } from './dataExport';
@@ -22,12 +28,20 @@ const TRAINING_EXPORT = {
     restrictions: [],
 };
 const NUTRITION_EXPORT = { exportedAt: '2026-11-26T10:00:00Z', planVersions: [], logs: [], restrictions: [] };
+const HEALTH_EXPORT = {
+    exportedAt: '2026-11-26T10:00:00Z',
+    consents: [{ linkId: 'link-1', professionalId: 'prof-1', granted: true, termsVersion: 'v1' }],
+    consentHistory: [],
+    days: [],
+    accessLog: [],
+};
 
 function exportApi(overrides: Partial<DataExportApi> = {}): DataExportApi {
     return {
         profile: jest.fn(async () => PROFILE_EXPORT as ClientExport),
         training: jest.fn(async () => TRAINING_EXPORT as TrainingExport),
         nutrition: jest.fn(async () => NUTRITION_EXPORT as NutritionExport),
+        health: jest.fn(async () => HEALTH_EXPORT as HealthExport),
         ...overrides,
     };
 }
@@ -35,7 +49,7 @@ function exportApi(overrides: Partial<DataExportApi> = {}): DataExportApi {
 const failing = () => Promise.reject(new Error('fora do ar'));
 
 describe('collectExport', () => {
-    it('junta as três exportações com a data em que o arquivo foi gerado', async () => {
+    it('junta as quatro exportações, com a do health, e a data em que o arquivo foi gerado', async () => {
         const result = await collectExport(exportApi(), () => new Date('2026-11-26T12:00:00Z'));
 
         expect(result.complete).toBe(true);
@@ -45,6 +59,14 @@ describe('collectExport', () => {
             profile: PROFILE_EXPORT,
             training: TRAINING_EXPORT,
             nutrition: NUTRITION_EXPORT,
+            health: HEALTH_EXPORT,
+        });
+    });
+
+    it('com o health fora do ar, não entrega o arquivo e diz que faltou o health (DEV-0337)', async () => {
+        expect(await collectExport(exportApi({ health: failing }))).toEqual({
+            complete: false,
+            missing: ['health'],
         });
     });
 
@@ -72,7 +94,11 @@ describe('DownloadDataScreen', () => {
         expect(share).toHaveBeenCalledTimes(1);
         const [title, message] = share.mock.calls[0] as unknown as [string, string];
         expect(title).toBe('Meus dados no FitHub');
-        expect(JSON.parse(message)).toMatchObject({ profile: PROFILE_EXPORT, nutrition: NUTRITION_EXPORT });
+        expect(JSON.parse(message)).toMatchObject({
+            profile: PROFILE_EXPORT,
+            nutrition: NUTRITION_EXPORT,
+            health: HEALTH_EXPORT,
+        });
         expect(await screen.findByText('Pronto: seus dados foram entregues.')).toBeOnTheScreen();
     });
 
@@ -90,6 +116,21 @@ describe('DownloadDataScreen', () => {
         );
         expect(share).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: 'Baixar meus dados' })).toBeEnabled();
+    });
+
+    it('com o health fora do ar, diz qual parte faltou e não abre o compartilhamento', async () => {
+        const user = userEvent.setup();
+        const share = jest.fn(async () => true);
+        await render(
+            <DownloadDataScreen api={exportApi({ health: failing })} share={share} onDone={jest.fn()} />,
+        );
+
+        await user.press(screen.getByRole('button', { name: 'Baixar meus dados' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Não foi possível baixar: aceites e dados de saúde do aparelho. Nada foi entregue; tente de novo.',
+        );
+        expect(share).not.toHaveBeenCalled();
     });
 });
 
