@@ -1,0 +1,851 @@
+{
+    "issue": "DEV-0326",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Sem aceite, o 403 \"Dados de saúde não liberados\" não vira o aviso de não compartilhado",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (body.title === 'Dados de saúde não liberados') return 'NOT_SHARED';",
+            "replace": "if (body.title === 'Dados não liberados') return 'NOT_SHARED';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O 403 \"Limite do plano grátis\" não vira o cartão do grátis",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (body.title === 'Limite do plano grátis') return 'FREE_PLAN_LIMIT';",
+            "replace": "if (body.title === 'Limite do grátis') return 'FREE_PLAN_LIMIT';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O 403 com motivo conhecido cai no erro genérico",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (kind) throw new HealthAccessError(kind, (await problem(response)).message);",
+            "replace": "if (kind === null) throw new HealthAccessError('NOT_SHARED', (await problem(response)).message);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Sem vínculo (404), a aba Saúde não diz que o acesso acabou",
+            "area": "apps",
+            "file": "apps/web/src/lib/healthApi.ts",
+            "find": "if (response.status === 404) throw new AccessEndedError();",
+            "replace": "if (response.status === 410) throw new AccessEndedError();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O health-service fica fora das APIs que recebem o token",
+            "area": "apps",
+            "file": "apps/web/src/lib/config.ts",
+            "find": "        config.healthApiUrl,",
+            "replace": "        config.nutritionApiUrl,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A evolução do cliente perde a aba Saúde",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{ id: 'saude', label: 'Saúde' },",
+            "replace": "{ id: 'saude-fora', label: 'Saúde' },",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A aba Saúde abre sem o painel",
+            "area": "apps",
+            "file": "apps/web/src/features/progress/ClientProgressSection.tsx",
+            "find": "{tab === 'saude' ? <HealthPanel clientId={clientId} now={now} /> : null}",
+            "replace": "{tab === 'saude' ? null : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O painel abre no mês, e não na semana",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "useState<HealthPeriod>('week');",
+            "replace": "useState<HealthPeriod>('month');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O período escolhido não fica cheio no destaque",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "? 'bg-primary text-primary-foreground'",
+            "replace": "? 'text-muted-foreground'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O seletor não diz ao leitor de tela qual período está escolhido",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "aria-pressed={chosen}",
+            "replace": "aria-pressed={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Sem aceite, o painel não diz que o cliente não compartilhou",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{refusal?.kind === 'NOT_SHARED' ? (",
+            "replace": "{refusal?.kind === 'OTHER' ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Enquanto carrega, o painel não diz que está carregando",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{summary.isPending ? <p role=\"status\">Carregando os dados de saúde…</p> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "No grátis, o mês bloqueado não mostra a explicação da API",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{refusal?.kind === 'FREE_PLAN_LIMIT' ? <Notice>{refusal.message}</Notice> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O 403 conhecido também aparece como erro",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{summary.isError && !refusal ? <Alert>",
+            "replace": "{summary.isError ? <Alert>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Outro erro da API não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{summary.isError && !refusal ? <Alert>{messageOf(summary.error)}</Alert> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O resumo que chega não aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{summary.data ? <HealthSummaryView summary={summary.data} now={now} /> : null}",
+            "replace": "{null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Os avisos por regra não aparecem",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{alerts.length > 0 ? (",
+            "replace": "{alerts.length > 9 ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Aviso de tipo desconhecido entra vazio na lista",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": ".filter((text): text is string => text !== null);",
+            "replace": ".filter((text): text is string => text !== undefined);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O aviso sai em tom de erro, e não de nota",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "<Alert tone=\"attention\">{text}</Alert>",
+            "replace": "<Alert>{text}</Alert>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O cartão da métrica não mostra a média",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{average !== undefined ? metric.format(average) : '—'}",
+            "replace": "{'—'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A métrica sem dado diz \"média\" em vez de sem dado",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "{average !== undefined ? `média ${metric.per}` : 'Sem dado no período.'}",
+            "replace": "{`média ${metric.per}`}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "A métrica sai do cartão interno",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "className=\"flex flex-col gap-1 rounded-lg bg-background p-4\"",
+            "replace": "className=\"flex flex-col gap-1 p-4\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O aviso do grátis e o de não compartilhado saem do cartão interno",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "<p role=\"note\" className=\"rounded-lg bg-background p-4 text-sm\">",
+            "replace": "<p role=\"note\" className=\"p-4 text-sm\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Dia sem dado vira barra, como se fosse zero",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "return value === undefined ? (",
+            "replace": "return value === null ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "Dia sem dado deixa de ficar tracejado",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "className=\"h-1 flex-1 rounded-sm border border-dashed border-input\"",
+            "replace": "className=\"h-1 flex-1 rounded-sm border border-input\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "A barra sai do destaque",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "className=\"flex-1 rounded-t-sm bg-primary\"",
+            "replace": "className=\"flex-1 rounded-t-sm bg-muted-foreground\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Só zeros dividem por zero e a barra perde a altura",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "style={{ height: `${max > 0 ? Math.max(2, (value / max) * 100) : 2}%` }}",
+            "replace": "style={{ height: `${Math.max(2, (value / max) * 100)}%` }}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O gráfico deixa de ser uma imagem com nome",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "                role=\"img\"",
+            "replace": "                role=\"presentation\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O gráfico perde o nome com a métrica e o bloco",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "aria-label={`${metric.label} por ${block}`}",
+            "replace": "aria-label={metric.label}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O gráfico perde a ligação com o resumo em texto",
+            "area": "apps",
+            "file": "apps/web/src/features/health/HealthPanel.tsx",
+            "find": "aria-describedby={descriptionId}",
+            "replace": "aria-describedby={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "As 12 semanas são descritas como dias",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return summary.grouping === 'WEEK' ? 'semana' : 'dia';",
+            "replace": "return 'dia';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O bloco de 7 dias é escrito como um dia só",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return block === 'semana' ? `de ${from} a",
+            "replace": "return block === 'semanas' ? `de ${from} a",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O resumo do gráfico conta os dias sem dado mesmo sem nenhum",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "const gaps = missing > 0 ?",
+            "replace": "const gaps = missing >= 0 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "Nas 12 semanas, os blocos sem dado são chamados de dias",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "${block === 'semana' ? 'Semanas' : 'Dias'} sem dado",
+            "replace": "${'Dias'} sem dado",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Sem dado no período, o resumo do gráfico inventa uma média",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (average === undefined || !top) return 'Sem dado no período.';",
+            "replace": "if (!top) return 'Sem dado no período.';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O maior dia do gráfico vira o menor",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "(metric.value(best) ?? 0) >= (metric.value(total) ?? 0) ? best : total",
+            "replace": "(metric.value(best) ?? 0) <= (metric.value(total) ?? 0) ? best : total",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "Na lista de atividades ausente, o dia sem dado vira zero",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return list?.reduce(",
+            "replace": "return (list ?? []).reduce(",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "Sem sincronização, o painel não diz que o cliente ainda não sincronizou",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (!lastSyncedAt) return 'O cliente ainda não sincronizou.';",
+            "replace": "if (lastSyncedAt === '') return 'O cliente ainda não sincronizou.';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "A sincronização recente sai em horas, e não em minutos",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (minutes < 60) return",
+            "replace": "if (minutes < 1) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "A sincronização de ontem sai em dias cedo demais",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "if (hours < 24) return",
+            "replace": "if (hours < 12) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A sincronização de agora sai como há 0 minuto",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "const minutes = Math.max(1, Math.floor(",
+            "replace": "const minutes = Math.max(0, Math.floor(",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O aviso de sono mostra os minutos crus",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "`Sono abaixo do normal: ${amount(alert.current, formatSleep)} por noite",
+            "replace": "`Sono abaixo do normal: ${amount(alert.current, formatNumber)} por noite",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O aviso de passos mostra a base no lugar da semana",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "`Menos passos que o normal: ${amount(alert.current, formatNumber)} por dia",
+            "replace": "`Menos passos que o normal: ${amount(alert.baseline, formatNumber)} por dia",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O aviso de frequência cardíaca mostra a base no lugar dos últimos 3 dias",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "`Frequência cardíaca de repouso acima do normal: ${amount(alert.current, formatNumber)} bpm nos `",
+            "replace": "`Frequência cardíaca de repouso acima do normal: ${amount(alert.baseline, formatNumber)} bpm nos `",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O aviso de dados parados não conta os dias desde a última sincronização",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "/ DAY_MS)} dias. ` +",
+            "replace": "/ DAY_MS) + 1} dias. ` +",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "Dados parados sem a data inventam os dias",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return lastSyncedAt",
+            "replace": "return true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "Aviso sem o valor mostra zero, e não um traço",
+            "area": "apps",
+            "file": "apps/web/src/features/health/healthFormat.ts",
+            "find": "return value === undefined ? '—' : format(value);",
+            "replace": "return format(value ?? 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/health/healthPanel.test.tsx",
+                "src/features/progress/progress.test.tsx"
+            ]
+        }
+    ]
+}

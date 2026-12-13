@@ -6,6 +6,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { messageOf } from '@/features/clients/messages';
 import { useClientApi } from '@/features/clients/useClientApi';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
+import { HealthPanel } from '@/features/health/HealthPanel';
 
 import { BodyEvolution } from './BodyEvolution';
 import { LineChart } from './LineChart';
@@ -26,6 +27,8 @@ const TABS = [
     { id: 'corpo', label: 'Corpo' },
     { id: 'treino', label: 'Treino' },
     { id: 'recordes', label: 'Recordes' },
+    // O resumo de saúde só é pedido com a aba aberta: cada leitura do profissional entra na auditoria (DEV-0326).
+    { id: 'saude', label: 'Saúde' },
 ];
 
 /** O recorde lançado à mão pelo aluno vem marcado, como no app dele (FR-54, DEV-0158). */
@@ -65,7 +68,8 @@ function Summary({
 /**
  * Evolução do aluno vinculado para o personal, em painel (DEV-0094, FR-56; DEV-0265): cartões de resumo no topo (peso,
  * % de gordura, treinos no mês e aderência) e as abas Corpo, Treino e Recordes. Cada bloco diz o que falta quando não
- * há dado. O % de gordura vem por método e nunca mistura métodos (BR-12).
+ * há dado. O % de gordura vem por método e nunca mistura métodos (BR-12). A aba Saúde traz o painel do health-service
+ * (DEV-0326), com o período próprio dele.
  */
 export function ClientProgressSection({ clientId, now = new Date() }: { clientId: string; now?: Date }) {
     const training = useTrainingApi();
@@ -309,6 +313,8 @@ export function ClientProgressSection({ clientId, now = new Date() }: { clientId
                         ) : null}
                     </div>
                 ) : null}
+
+                {tab === 'saude' ? <HealthPanel clientId={clientId} now={now} /> : null}
             </Tabs>
         </section>
     );

@@ -91,7 +91,8 @@
       "paths": [
         "services/health-service/**",
         "apps/mobile/src/features/health/**",
-        "apps/web/src/features/health/**"
+        "apps/web/src/features/health/**",
+        "apps/web/src/lib/healthApi.ts"
       ],
       "documents": [
         "docs/00-oficial/adr/ADR-019-dados-de-saude.md",

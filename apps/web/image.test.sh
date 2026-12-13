@@ -35,7 +35,7 @@ asset=$(grep -o '/assets/[^"]*\.js' /tmp/web-body | head -1)
 curl -sf -D - -o /tmp/web-asset "http://127.0.0.1:$port$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable' \
   || fail "o asset $asset veio sem o cache longo"
 # Os endereços das APIs e do Keycloak foram embutidos como caminhos (src/lib/config.ts resolve na origem da página).
-for path in /api/account /api/client /api/training /api/nutrition /auth; do
+for path in /api/account /api/client /api/training /api/nutrition /api/health /auth; do
   # O minificador escolhe as aspas (", ' ou crase).
   grep -Eq "[\"'\`]$path[\"'\`]" /tmp/web-asset || fail "o bundle não aponta para $path"
 done

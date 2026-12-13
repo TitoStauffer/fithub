@@ -32,7 +32,7 @@ pnpm --filter web build       # typecheck e build em dist/
 
 **APIs no `pnpm dev` (DEV-0156):** o servidor do Vite repassa `/api/<serviço>` ao serviço local sem o prefixo
 (`src/devProxy.ts`), como o Traefik em produção: `/api/account` vai à porta 8081, `/api/client` à 8082,
-`/api/training` à 8083 e `/api/nutrition` à 8084. O `.env.development` aponta as APIs para esses caminhos. Com a web e
+`/api/training` à 8083, `/api/nutrition` à 8084 e `/api/health` à 8085. O `.env.development` aponta as APIs para esses caminhos. Com a web e
 as APIs na mesma origem, nenhum serviço precisa de CORS. O Keycloak continua em `http://localhost:8080`, que aceita a
 origem da web pelo client `fithub-web`.
 
@@ -220,6 +220,21 @@ suba o Keycloak pelo compose de `infra/`). A decisão dos papéis e dos clients 
       métodos numa linha (BR-12).
 - Os gráficos são uma linha em SVG próprio, sem biblioteca, e a tabela logo abaixo traz os mesmos valores para o
   leitor de tela. Sem dados, cada bloco diz o que falta; sem vínculo, avisa que o acesso acabou.
+
+## Painel de saúde do cliente (DEV-0326)
+
+- A aba **Saúde** da evolução do aluno (só para o papel `personal`) lê
+  `GET /clients/{clientId}/health/summary?period=week|month|12w` do health-service (`src/lib/healthApi.ts`,
+  `VITE_HEALTH_API_URL`, padrão `http://localhost:8085`). O resumo só é pedido com a aba aberta, porque cada leitura do
+  profissional entra na auditoria.
+- Período num seletor segmentado (semana, o padrão; mês; 12 semanas), a última sincronização ("Atualizado há …" ou
+  "O cliente ainda não sincronizou."), os avisos por regra em texto (nota no destaque suave, nunca o código) e um
+  cartão por métrica: passos, sono, calorias ativas, atividades e FC de repouso, com a média do período e as barras
+  por dia (ou por bloco de 7 dias nas 12 semanas). Cada gráfico é `role="img"` com nome, descrito pelo resumo em texto
+  logo abaixo; o dia sem dado fica tracejado e conta como "sem dado", nunca como zero.
+- 403 "Dados de saúde não liberados": diz que o cliente não compartilhou, sem botão para pedir. 403 "Limite do plano
+  grátis": mostra o `detail` da API num cartão. Os dois se distinguem pelo `title` só em `healthProblemKind`, que a
+  DEV-0341 troca pelo campo `reason`. 404: o acesso acabou. Nada de nutrição no painel (BR-03).
 
 ## Evolução do paciente (DEV-0095)
 
