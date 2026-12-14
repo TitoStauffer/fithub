@@ -93,7 +93,7 @@ export function HealthPanelScreen({
         () => Promise.all([consents.consents(), consents.links().catch(() => undefined)]),
         `who:${attempt}`,
     );
-    const failed = Boolean(summary.error ?? nutrition.error ?? training.error ?? body.error);
+    const failed = Boolean(summary.error ?? nutrition.error ?? training.error ?? body.error ?? who.error);
 
     return (
         <Screen title="Saúde">
@@ -138,6 +138,12 @@ export function HealthPanelScreen({
                 <Text variant="subtitle" accessibilityRole="header">
                     Quem vê
                 </Text>
+                {who.error ? <Alert>{who.error}</Alert> : null}
+                {!who.data && !who.error ? (
+                    <Text accessibilityLiveRegion="polite" color="textSecondary">
+                        Carregando quem vê seus dados…
+                    </Text>
+                ) : null}
                 {who.data
                     ? consentRows(who.data[0].consents ?? [], who.data[1]).map((row) => (
                           <View key={row.linkId} style={styles.row}>

@@ -477,6 +477,9 @@ describe('painel "Saúde" sem dados e só com o celular (DEV-0324)', () => {
         expect(
             screen.getByLabelText('Frequência cardíaca de repouso, 60 batimentos por minuto'),
         ).toBeOnTheScreen();
+        // Só a FC que veio: a média, a mínima e a máxima que não vieram não aparecem, nem como "NaN bpm".
+        expect(screen.queryByLabelText(/^Frequência cardíaca (média|mínima|máxima)/)).not.toBeOnTheScreen();
+        expect(screen.queryByText(/NaN/)).not.toBeOnTheScreen();
         expect(screen.queryByText(/^Sem relógio\?/)).not.toBeOnTheScreen();
     });
 });
@@ -493,6 +496,7 @@ describe('painel "Saúde": leituras, falhas e "Quem vê" (DEV-0324)', () => {
         await render(withPlan(PLUS, <Panel apis={apis} />));
 
         expect(await screen.findByText('Carregando os dados de saúde…')).toBeOnTheScreen();
+        expect(screen.getByText('Carregando quem vê seus dados…')).toBeOnTheScreen();
         for (const label of ['Treinos feitos', 'Dieta seguida', 'Proteína (estimada)', 'Peso']) {
             expect(screen.getByLabelText(`${label}, carregando`)).toBeOnTheScreen();
         }
@@ -561,9 +565,39 @@ describe('painel "Saúde": leituras, falhas e "Quem vê" (DEV-0324)', () => {
         expect(screen.getByText('ligado')).toBeOnTheScreen();
         expect(screen.getByText('Caio Nutri')).toBeOnTheScreen();
         expect(screen.getByText('desligado')).toBeOnTheScreen();
+        // Cada aceite ao lado do seu profissional: a Ana aceitou, o Caio não.
+        expect(
+            screen
+                .getAllByText(/^(Ana Personal|Caio Nutri|ligado|desligado)$/)
+                .map((node) => node.props.children),
+        ).toEqual(['Ana Personal', 'ligado', 'Caio Nutri', 'desligado']);
         expect(screen.queryByText('Nenhum profissional vinculado.')).not.toBeOnTheScreen();
+        expect(screen.queryByText('Carregando quem vê seus dados…')).not.toBeOnTheScreen();
         await user.press(screen.getByRole('button', { name: 'Escolher quem vê' }));
         expect(onOpenConsents).toHaveBeenCalledTimes(1);
+    });
+
+    it('"Quem vê" que falha diz o erro no bloco, e o "Tentar de novo" relê os aceites', async () => {
+        const user = userEvent.setup();
+        let fail = true;
+        const apis = fakeApis({
+            consents: async () => {
+                if (fail) throw new OfflineError();
+                return { termsVersion: 'v1', termsText: 'Termo.', consents: [] };
+            },
+        });
+        await render(withPlan(PLUS, <Panel apis={apis} />));
+
+        expect(await screen.findByText(/Sem conexão com o FitHub/)).toBeOnTheScreen();
+        expect(screen.queryByText('Carregando quem vê seus dados…')).not.toBeOnTheScreen();
+        // Os outros blocos leram: o erro e o "Tentar de novo" vêm só dos aceites.
+        expect(await screen.findByRole('header', { name: 'Passos por dia' })).toBeOnTheScreen();
+
+        fail = false;
+        await user.press(screen.getByRole('button', { name: 'Tentar de novo' }));
+        expect(await screen.findByText('Nenhum profissional vinculado.')).toBeOnTheScreen();
+        expect(screen.queryByText(/Sem conexão com o FitHub/)).not.toBeOnTheScreen();
+        expect(apis.who.consents).toHaveBeenCalledTimes(2);
     });
 
     it('"Quem vê" sem os nomes dos vínculos mostra o tipo, e sem vínculo diz que não há profissional', async () => {

@@ -592,6 +592,182 @@
                 "jest",
                 "src/lib/api.test.ts"
             ]
+        },
+        {
+            "id": "M38",
+            "description": "O gráfico perde o papel de imagem para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                accessibilityRole=\"image\"\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O gráfico perde o nome acessível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                accessibilityLabel={`Gráfico de ${series.title.toLowerCase()}`}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O gráfico de sono usa a cor de destaque em vez da do tom forte (modo escuro)",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "const fill = tone === 'accent' ? colors.accent : colors.onAccentSoft;",
+            "replace": "const fill = colors.accent;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A frequência cardíaca mostra também as métricas que não vieram",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "        value === undefined\n            ? []",
+            "replace": "        false\n            ? []",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "As atividades ficam na ordem em que chegaram, não pelos minutos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "[...byName.values()].sort((a, b) => b.minutes - a.minutes)",
+            "replace": "[...byName.values()]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O resumo do gráfico escolhe o menor dia em vez do maior",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "(read(best) ?? 0) >= value ? best : total",
+            "replace": "(read(best) ?? 0) <= value ? best : total",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O \"Quem vê\" troca ligado e desligado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{row.granted ? 'ligado' : 'desligado'}",
+            "replace": "{row.granted ? 'desligado' : 'ligado'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "A seção Saúde da Evolução mostra a evolução comum em vez do painel",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "{section === 'health' ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "A falha do \"Quem vê\" não mostra o \"Tentar de novo\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "?? body.error ?? who.error);",
+            "replace": "?? body.error);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A falha do \"Quem vê\" não aparece no bloco",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{who.error ? <Alert>{who.error}</Alert> : null}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "O \"Quem vê\" carregando não diz que carrega",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{!who.data && !who.error ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
         }
     ]
 }
