@@ -383,7 +383,12 @@ describe('HealthDayCard', () => {
         expect(screen.getByRole('button', { name: 'Atualizar' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Atualizar' })).toHaveStyle({ opacity: disabledOpacity });
 
-        await act(async () => reading.resolve({ daily: [], sleep: [], workouts: [] }));
+        // Com um dia lido e enviado, o marco avança para agora (a leitura vazia não avança: DEV-0322).
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        await act(async () =>
+            reading.resolve({ daily: [{ date: today, steps: 9000 }], sleep: [], workouts: [] }),
+        );
 
         expect(await screen.findByLabelText('Passos, 9.000')).toBeOnTheScreen();
         expect(loadWeek).toHaveBeenCalledTimes(2);
