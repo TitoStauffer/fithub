@@ -48,7 +48,30 @@
                 }
             ],
             "react-native-health-connect",
-            "./plugins/withHealthConnectMinSdk"
+            "./plugins/withHealthConnectMinSdk",
+            [
+                "expo-alternate-app-icons",
+                [
+                    {
+                        "name": "Dark",
+                        "ios": "./assets/icon-dark.png",
+                        "android": {
+                            "foregroundImage": "./assets/adaptive-icon-foreground-dark.png",
+                            "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+                            "backgroundColor": "#1C1714"
+                        }
+                    },
+                    {
+                        "name": "Mono",
+                        "ios": "./assets/icon-mono.png",
+                        "android": {
+                            "foregroundImage": "./assets/adaptive-icon-foreground-mono.png",
+                            "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+                            "backgroundColor": "#FFFFFF"
+                        }
+                    }
+                ]
+            ]
         ],
         "scheme": "fithub"
     }
