@@ -71,11 +71,15 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function renderAt(path: string, role: 'personal' | 'nutritionist' = 'personal') {
+function renderAt(path: string, role: 'personal' | 'nutritionist' | 'both' = 'personal') {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={queryClient}>
-            <AuthProvider client={fakeAuthClient({ user: userWith(role) })}>
+            <AuthProvider
+                client={fakeAuthClient({
+                    user: role === 'both' ? userWith('personal', 'nutritionist') : userWith(role),
+                })}
+            >
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
                         <Route path="/app/clientes" element={<ClientsPage />} />
@@ -122,7 +126,7 @@ describe('convites', () => {
         });
         renderAt('/app/convites');
 
-        await user.type(await screen.findByLabelText('E-mail do cliente'), 'ana@exemplo.com');
+        await user.type(await screen.findByLabelText('E-mail do aluno'), 'ana@exemplo.com');
         await user.click(screen.getByRole('button', { name: 'Convidar por e-mail' }));
 
         expect(await screen.findByText('Convite enviado para ana@exemplo.com.')).toBeInTheDocument();
@@ -144,7 +148,7 @@ describe('convites', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Gerar link e código' }));
 
-        expect(await screen.findByText('Compartilhe o link ou o código com o cliente.')).toBeInTheDocument();
+        expect(await screen.findByText('Compartilhe o link ou o código com o aluno.')).toBeInTheDocument();
         expect(screen.getByText('fithub://convite/t2')).toBeInTheDocument();
         expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ followUpMonths: 3 });
     });
@@ -173,11 +177,25 @@ describe('convites', () => {
         expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ followUpMonths: 6 });
     });
 
+    // DEV-0356: o termo da profissão entra no meio da frase sem colar na palavra seguinte.
+    it.each([
+        { role: 'personal' as const, one: 'aluno' },
+        { role: 'nutritionist' as const, one: 'paciente' },
+    ])('a duração do convite de $role explica o prazo com o termo da profissão', async ({ role, one }) => {
+        renderAt('/app/convites', role);
+
+        expect(
+            await screen.findByText(
+                `Conta a partir do aceite. Depois da data, você deixa de ver os dados do ${one} até renovar.`,
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('e-mail inválido não é enviado', async () => {
         const user = userEvent.setup();
         renderAt('/app/convites');
 
-        await user.type(await screen.findByLabelText('E-mail do cliente'), 'sem-arroba');
+        await user.type(await screen.findByLabelText('E-mail do aluno'), 'sem-arroba');
         await user.click(screen.getByRole('button', { name: 'Convidar por e-mail' }));
 
         expect(await screen.findByText('Informe um e-mail válido.')).toBeInTheDocument();
@@ -239,12 +257,39 @@ describe('clientes', () => {
             `/app/clientes/${CLIENT}`,
         );
         // Em tabela, com o cabeçalho no apoio (DEV-0214).
-        const table = screen.getByRole('table', { name: 'Clientes vinculados' });
+        const table = screen.getByRole('table', { name: 'Alunos vinculados' });
         expect(
             within(table)
                 .getAllByRole('columnheader')
                 .map((cell) => cell.textContent),
-        ).toEqual(['Cliente', 'Vinculado desde', 'Última atividade', 'Acompanhamento até', 'Ações']);
+        ).toEqual(['Aluno', 'Vinculado desde', 'Última atividade', 'Acompanhamento até', 'Ações']);
+    });
+
+    // DEV-0356: a lista fala com o termo da profissão; com as duas, o texto comum.
+    it.each([
+        {
+            role: 'nutritionist' as const,
+            title: 'Pacientes',
+            one: 'Paciente',
+            empty: 'Nenhum paciente vinculado ainda',
+        },
+        {
+            role: 'both' as const,
+            title: 'Alunos e pacientes',
+            one: 'Aluno ou paciente',
+            empty: 'Nenhum aluno ou paciente vinculado ainda',
+        },
+    ])('a lista de $role fala em $title', async ({ role, title, one, empty }) => {
+        reply('GET', '/professionals/me/clients', { status: 200, body: CLIENTS }, { status: 200, body: [] });
+        const first = renderAt('/app/clientes', role);
+
+        expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+        const table = await screen.findByRole('table', { name: `${title} vinculados` });
+        expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(one);
+        first.unmount();
+
+        renderAt('/app/clientes', role);
+        expect(await screen.findByText(empty)).toBeInTheDocument();
     });
 
     it('mostra até quando vai o acompanhamento, quem vence em 7 dias e quem está vencido (DEV-0225)', async () => {
@@ -275,7 +320,7 @@ describe('clientes', () => {
         });
         renderAt('/app/clientes');
 
-        const table = await screen.findByRole('table', { name: 'Clientes vinculados' });
+        const table = await screen.findByRole('table', { name: 'Alunos vinculados' });
         const [ana, bia, caio, duda] = within(table).getAllByRole('row').slice(1);
         expect(ana).toHaveTextContent(formatDay(plusMonths(today, 2)));
         expect(ana).not.toHaveTextContent(/Vence|Vencido/);
@@ -383,7 +428,7 @@ describe('clientes', () => {
         expect(screen.getByRole('button', { name: 'Confirmar encerramento' })).toHaveClass('bg-destructive');
         await user.click(screen.getByRole('button', { name: 'Confirmar encerramento' }));
 
-        expect(await screen.findByText('Nenhum cliente vinculado ainda')).toBeInTheDocument();
+        expect(await screen.findByText('Nenhum aluno vinculado ainda')).toBeInTheDocument();
         expect(calls.some((call) => call.method === 'POST' && call.path === `/links/${LINK}/end`)).toBe(true);
     });
 
@@ -391,8 +436,9 @@ describe('clientes', () => {
         reply('GET', '/professionals/me/clients', { status: 200, body: [] });
         renderAt('/app/clientes');
 
-        expect(await screen.findByText('Nenhum cliente vinculado ainda')).toBeInTheDocument();
-        expect(screen.queryByRole('table', { name: 'Clientes vinculados' })).not.toBeInTheDocument();
+        expect(await screen.findByText('Nenhum aluno vinculado ainda')).toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: 'Alunos vinculados' })).not.toBeInTheDocument();
+        expect(screen.getByText('Convide pela aba Convites: quem aceitar aparece aqui.')).toBeInTheDocument();
     });
 
     it('a tela do cliente mostra o perfil e a saúde vindos da API', async () => {
@@ -453,9 +499,7 @@ describe('clientes', () => {
         });
         renderAt(`/app/clientes/${CLIENT}`);
 
-        expect(
-            await screen.findByText('O cliente ainda não informou os dados de saúde.'),
-        ).toBeInTheDocument();
+        expect(await screen.findByText('O aluno ainda não informou os dados de saúde.')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
@@ -468,7 +512,7 @@ describe('clientes', () => {
         renderAt(`/app/clientes/${CLIENT}`);
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+            'O acesso a este aluno acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
         );
     });
 

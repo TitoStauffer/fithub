@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-route
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
+import { professionalTerms } from '@/features/auth/professionalTerms';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { AdminHomePage } from '@/features/admin/AdminHomePage';
 import { MetricsPage } from '@/features/admin/MetricsPage';
@@ -99,7 +100,9 @@ export function App() {
                         <Page>
                             <ProtectedRoute
                                 roles={['client']}
-                                onMissingRole={<p role="alert">Esta página é só para contas de cliente.</p>}
+                                onMissingRole={
+                                    <p role="alert">Esta página é só para quem usa o app do FitHub.</p>
+                                }
                             >
                                 <PlusPage />
                             </ProtectedRoute>
@@ -173,11 +176,13 @@ function MenuLink({ to, end, children }: { to: string; end?: boolean; children: 
     );
 }
 
-/** Área do profissional (DEV-0043): clientes vinculados, detalhe do cliente, convites e, para o personal, exercícios. */
+/** Área do profissional (DEV-0043): alunos ou pacientes vinculados, o detalhe de cada um, convites e, para o personal, exercícios. */
 function ProfessionalArea() {
     const { user, logout } = useAuth();
     const personal = user?.roles.includes('personal') ?? false;
     const nutritionist = user?.roles.includes('nutritionist') ?? false;
+    // "Alunos", "Pacientes" ou "Alunos e pacientes" (DEV-0356); a rota continua /app/clientes.
+    const terms = professionalTerms(user?.roles ?? []);
     const onlyNutritionist = (page: ReactNode) => (
         <ProtectedRoute
             roles={['nutritionist']}
@@ -209,7 +214,7 @@ function ProfessionalArea() {
                     <MenuLink to="/app" end>
                         Início
                     </MenuLink>
-                    <MenuLink to="/app/clientes">Clientes</MenuLink>
+                    <MenuLink to="/app/clientes">{terms.Many}</MenuLink>
                     <MenuLink to="/app/convites">Convites</MenuLink>
                     {personal ? <MenuLink to="/app/exercicios">Exercícios</MenuLink> : null}
                     {personal ? <MenuLink to="/app/fichas-vencendo">Fichas vencendo</MenuLink> : null}

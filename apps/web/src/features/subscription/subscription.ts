@@ -16,11 +16,14 @@ export const PLAN_NAMES: Record<ProfessionalPlan, string> = {
     UNLIMITED: 'Ilimitado',
 };
 
-/** Quantos clientes ativos o plano permite, em texto. */
-export function limitText(max: number | null): string {
-    if (max == null) return 'sem limite de clientes ativos';
-    if (max === 0) return 'sem clientes ativos';
-    return max === 1 ? 'com até 1 cliente ativo' : `com até ${max} clientes ativos`;
+/**
+ * Quantos ativos o plano permite, em texto, com o termo da profissão (`terms` de `professionalTerms`, DEV-0356):
+ * "com até 3 alunos ativos", "sem limite de pacientes ativos".
+ */
+export function limitText(max: number | null, terms: { one: string; many: string }): string {
+    if (max == null) return `sem limite de ${terms.many} ativos`;
+    if (max === 0) return `sem ${terms.many} ativos`;
+    return max === 1 ? `com até 1 ${terms.one} ativo` : `com até ${max} ${terms.many} ativos`;
 }
 
 /**

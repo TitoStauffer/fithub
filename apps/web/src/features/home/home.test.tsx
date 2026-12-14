@@ -114,23 +114,20 @@ describe('home do profissional (DEV-0259)', () => {
 
         expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeInTheDocument();
         expect(screen.getByText('Sábado, 5 de dezembro')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Convidar cliente' })).toHaveAttribute(
-            'href',
-            '/app/convites',
-        );
-        expect(screen.getByRole('link', { name: 'Ver clientes' })).toHaveAttribute('href', '/app/clientes');
+        expect(screen.getByRole('link', { name: 'Convidar aluno' })).toHaveAttribute('href', '/app/convites');
+        expect(screen.getByRole('link', { name: 'Ver alunos' })).toHaveAttribute('href', '/app/clientes');
 
         // O vencido (Davi) não conta como ativo nem entra nas outras contas.
         expect(await screen.findByText('de 4 vinculados')).toBeInTheDocument();
-        expect(indicator('Clientes ativos')).toHaveTextContent('Clientes ativos3de 4 vinculados');
+        expect(indicator('Alunos ativos')).toHaveTextContent('Alunos ativos3de 4 vinculados');
         expect(indicator('Convites pendentes')).toHaveTextContent('Convites pendentes2aguardando aceite');
         expect(indicator('Convites pendentes')).toHaveAttribute('href', '/app/convites');
         expect(indicator('Vencem em 7 dias')).toHaveTextContent(
             'Vencem em 7 dias1acompanhamentos para renovar',
         );
-        expect(await screen.findByText('média de 2 clientes nos últimos 7 dias')).toBeInTheDocument();
+        expect(await screen.findByText('média de 2 alunos nos últimos 7 dias')).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('70%');
-        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('2entre os clientes ativos');
+        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('2entre os alunos ativos');
         expect(indicator('Sem registro há mais de 7 dias')).toHaveAttribute(
             'href',
             '/app/clientes?inativos=7',
@@ -180,7 +177,7 @@ describe('home do profissional (DEV-0259)', () => {
 
         expect(await screen.findByText('aguardando aceite')).toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByText('Indisponível agora')).toHaveLength(6));
-        expect(indicator('Clientes ativos')).toHaveTextContent('—Indisponível agora');
+        expect(indicator('Alunos ativos')).toHaveTextContent('—Indisponível agora');
         expect(indicator('Convites pendentes')).toHaveTextContent('2aguardando aceite');
     });
 
@@ -203,12 +200,12 @@ describe('home do profissional (DEV-0259)', () => {
         });
         renderHome('nutritionist');
 
-        expect(await screen.findByText('média de 1 cliente nos últimos 7 dias')).toBeInTheDocument();
+        expect(await screen.findByText('média de 1 paciente nos últimos 7 dias')).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('90%');
         expect(indicator('Convites pendentes')).toHaveTextContent('0aguardando aceite');
-        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('0entre os clientes ativos');
+        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('0entre os pacientes ativos');
         expect(
-            screen.getByText('Todos os clientes ativos registraram nos últimos 7 dias.'),
+            screen.getByText('Todos os pacientes ativos registraram nos últimos 7 dias.'),
         ).toBeInTheDocument();
         expect(screen.getByText('Nenhum acompanhamento vence nos próximos 7 dias.')).toBeInTheDocument();
         expect(requested).not.toContain(TRAINING_ACTIVITY);
@@ -249,10 +246,14 @@ describe('home do profissional (DEV-0259)', () => {
         });
         renderHome('personal', 'nutritionist');
 
-        expect(await screen.findByText('média de 3 clientes nos últimos 7 dias')).toBeInTheDocument();
+        expect(
+            await screen.findByText('média de 3 alunos e pacientes nos últimos 7 dias'),
+        ).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('63%');
         expect(screen.queryByText('Indisponível agora')).not.toBeInTheDocument();
-        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent('0entre os clientes ativos');
+        expect(indicator('Sem registro há mais de 7 dias')).toHaveTextContent(
+            '0entre os alunos e pacientes ativos',
+        );
         expect(requested.filter((url) => url === TRAINING_ADHERENCE)).toHaveLength(1);
         expect(requested.filter((url) => url === DIET_ADHERENCE)).toHaveLength(1);
         expect(requested.some((url) => url.includes('/progress/'))).toBe(false);
@@ -275,7 +276,7 @@ describe('home do profissional (DEV-0259)', () => {
             expect(indicator('Adesão média da semana')).toHaveTextContent('—Indisponível agora'),
         );
         expect(screen.getAllByText('Indisponível agora')).toHaveLength(1);
-        expect(indicator('Clientes ativos')).toHaveTextContent('2de 2 vinculados');
+        expect(indicator('Alunos e pacientes ativos')).toHaveTextContent('2de 2 vinculados');
     });
 
     it('sem nenhum cliente com ficha publicada na semana, não há média', async () => {
@@ -286,7 +287,7 @@ describe('home do profissional (DEV-0259)', () => {
         });
         renderHome('personal');
 
-        expect(await screen.findByText('Nenhum cliente com ficha publicada na semana')).toBeInTheDocument();
+        expect(await screen.findByText('Nenhum aluno com ficha publicada na semana')).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('Adesão média da semana—');
     });
 
@@ -323,8 +324,12 @@ describe('home do profissional (DEV-0259)', () => {
         renderHome('personal', 'nutritionist');
 
         expect(await screen.findByText('de 2 vinculados')).toBeInTheDocument();
-        expect(indicator('Clientes ativos')).toHaveTextContent('Clientes ativos2de 2 vinculados');
-        expect(await screen.findByText('média de 2 clientes nos últimos 7 dias')).toBeInTheDocument();
+        expect(indicator('Alunos e pacientes ativos')).toHaveTextContent(
+            'Alunos e pacientes ativos2de 2 vinculados',
+        );
+        expect(
+            await screen.findByText('média de 2 alunos e pacientes nos últimos 7 dias'),
+        ).toBeInTheDocument();
         expect(indicator('Adesão média da semana')).toHaveTextContent('60%');
         // Cada vínculo tem a própria data: vence só o acompanhamento do vínculo l1.
         const expiring = screen.getByRole('region', { name: 'Acompanhamentos que vencem em 7 dias' });
@@ -347,7 +352,7 @@ describe('home do profissional (DEV-0259)', () => {
         renderHome('personal', 'nutritionist');
 
         expect(
-            await screen.findByText('Nenhum cliente com ficha ou plano publicado na semana'),
+            await screen.findByText('Nenhum aluno ou paciente com ficha ou plano publicado na semana'),
         ).toBeInTheDocument();
     });
 });

@@ -24,7 +24,7 @@ export type ClientEntitlement = Schemas['ClientEntitlement'];
  */
 export class AccessEndedError extends Error {
     constructor() {
-        super('O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.');
+        super('O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.');
         this.name = 'AccessEndedError';
     }
 }

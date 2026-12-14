@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input, Label, Select } from '@/components/ui/field';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import { ApiProblemError } from '@/lib/api';
 import type { CreatedInvitation } from '@/lib/clientApi';
 
@@ -18,6 +19,7 @@ import { INVITATIONS_KEY, INVITE_CODE_KEY, useClientApi } from './useClientApi';
  */
 export function InvitationsPage() {
     const api = useClientApi();
+    const terms = useProfessionalTerms();
     const queryClient = useQueryClient();
     const [email, setEmail] = useState('');
     const [emailError, setEmailError] = useState<string>();
@@ -66,10 +68,10 @@ export function InvitationsPage() {
         <section className="max-w-2xl space-y-6">
             <h3 className="text-2xl font-bold">Convites</h3>
             <Card className="space-y-4">
-                <CardTitle>Convidar cliente</CardTitle>
+                <CardTitle>Convidar {terms.one}</CardTitle>
                 <form noValidate onSubmit={(event) => submit(event, true)} className="space-y-2">
                     <Label className="block space-y-1">
-                        <span>E-mail do cliente</span>
+                        <span>E-mail do {terms.one}</span>
                         <Input
                             type="email"
                             value={email}
@@ -97,8 +99,8 @@ export function InvitationsPage() {
                             ))}
                         </Select>
                         <span className="block text-xs text-muted-foreground">
-                            Conta a partir do aceite. Depois da data, você deixa de ver os dados do cliente
-                            até renovar.
+                            Conta a partir do aceite. Depois da data, você deixa de ver os dados do{' '}
+                            {terms.one} até renovar.
                         </span>
                     </Label>
                     <div className="flex gap-2">
@@ -125,7 +127,7 @@ export function InvitationsPage() {
                                     : `Não foi possível enviar o e-mail para ${created.email}; compartilhe o link ou o código.`}
                             </p>
                         ) : (
-                            <p>Compartilhe o link ou o código com o cliente.</p>
+                            <p>Compartilhe o link ou o código com o {terms.one}.</p>
                         )}
                         <p>
                             Link: <code>{created.link}</code>
@@ -186,7 +188,7 @@ export function InvitationsPage() {
             <Card className="space-y-3">
                 <CardTitle>Seu código pessoal</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                    O cliente informa este código no app para pedir o vínculo. Ao trocar, o código antigo
+                    O {terms.one} informa este código no app para pedir o vínculo. Ao trocar, o código antigo
                     deixa de valer.
                 </p>
                 {code.data ? (

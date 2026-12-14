@@ -357,7 +357,7 @@ describe('rota /plus (DEV-0303)', () => {
         renderApp('admin');
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'Esta página é só para contas de cliente.',
+            'Esta página é só para quem usa o app do FitHub.',
         );
         expect(screen.queryByRole('heading', { name: 'FitHub Plus' })).not.toBeInTheDocument();
         expect(calls).not.toContain('GET /');

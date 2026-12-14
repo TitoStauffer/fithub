@@ -7,6 +7,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { Label, NumberInput } from '@/components/ui/field';
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/authContext';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { useNutritionApi } from '@/features/foods/useNutritionApi';
 
@@ -42,6 +43,7 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
     const training = useTrainingApi();
     const nutrition = useNutritionApi();
     const { user } = useAuth();
+    const terms = useProfessionalTerms();
     const personal = user?.roles.includes('personal') ?? false;
     const nutritionist = user?.roles.includes('nutritionist') ?? false;
     const location = useLocation();
@@ -88,7 +90,7 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
 
     return (
         <section className="space-y-4">
-            <h3 className="text-2xl font-bold">Clientes</h3>
+            <h3 className="text-2xl font-bold">{terms.Many}</h3>
             {notice ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     {notice}
@@ -132,21 +134,23 @@ export function ClientsPage({ now = new Date() }: { now?: Date }) {
             ) : null}
             {clients.data && clients.data.length === 0 ? (
                 <Card className="space-y-1 text-center">
-                    <CardTitle>Nenhum cliente vinculado ainda</CardTitle>
+                    <CardTitle>Nenhum {terms.one} vinculado ainda</CardTitle>
                     <p className="text-muted-foreground">
-                        Convide um cliente na aba Convites: ele aparece aqui quando aceitar.
+                        Convide pela aba Convites: quem aceitar aparece aqui.
                     </p>
                 </Card>
             ) : null}
             {/* Só com a atividade lida: carregando ou com erro, a tela ainda não sabe se há inativos (DEV-0159). */}
             {activityReady && clients.data && clients.data.length > 0 && visible.length === 0 ? (
-                <p className="text-muted-foreground">Nenhum cliente inativo há mais de {threshold} dias.</p>
+                <p className="text-muted-foreground">
+                    Nenhum {terms.one} inativo há mais de {threshold} dias.
+                </p>
             ) : null}
             {visible.length > 0 ? (
-                <Table aria-label="Clientes vinculados">
+                <Table aria-label={`${terms.Many} vinculados`}>
                     <thead>
                         <tr>
-                            <TableHead>Cliente</TableHead>
+                            <TableHead>{terms.One}</TableHead>
                             <TableHead>Vinculado desde</TableHead>
                             <TableHead>Última atividade</TableHead>
                             <TableHead>Acompanhamento até</TableHead>

@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useProfessionalTerms, type ProfessionalTerms } from '@/features/auth/professionalTerms';
 import { useApiFetch } from '@/features/auth/useApiFetch';
 import { CLIENTS_KEY, useClientApi } from '@/features/clients/useClientApi';
 import {
@@ -27,6 +28,7 @@ import { changeTakesEffect, DATE, limitText, MONEY, PLAN_NAMES, subscriptionKey 
  */
 export function SubscriptionPage() {
     const apiFetch = useApiFetch();
+    const terms = useProfessionalTerms();
     const clientApi = useClientApi();
     const queryClient = useQueryClient();
     const [search] = useSearchParams();
@@ -83,7 +85,7 @@ export function SubscriptionPage() {
                         <StatusBadge plan={subscription.data.plan} />
                         <SubscriptionStatus subscription={subscription.data} />
                         <p>
-                            <span className="font-medium">Clientes ativos:</span>{' '}
+                            <span className="font-medium">{terms.Many} ativos:</span>{' '}
                             {clients.isError
                                 ? 'não foi possível contar agora.'
                                 : activeClients === undefined
@@ -116,11 +118,13 @@ function StatusBadge({ plan }: { plan: Subscription['plan'] }) {
 
 /** O estado em texto, nunca só por cor (critério de acessibilidade). */
 function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
+    const terms = useProfessionalTerms();
     if (subscription.status === 'ACTIVE' && subscription.paidUntil) {
         return (
             <p>
                 <span className="font-medium">Estado:</span> plano {PLAN_NAMES[subscription.plan]} ativo, até{' '}
-                {DATE.format(new Date(subscription.paidUntil))}, {limitText(subscription.maxActiveClients)}.
+                {DATE.format(new Date(subscription.paidUntil))},{' '}
+                {limitText(subscription.maxActiveClients, terms)}.
             </p>
         );
     }
@@ -128,7 +132,7 @@ function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
         <>
             <p>
                 <span className="font-medium">Estado:</span> plano Início, grátis,{' '}
-                {limitText(subscription.maxActiveClients)}.
+                {limitText(subscription.maxActiveClients, terms)}.
             </p>
             <RegistrationNotice registration={subscription.registration} />
         </>
@@ -166,10 +170,11 @@ function BillingNotice({ subscription }: { subscription: Subscription }) {
  * conferiu. Os planos pagos não dependem da conferência.
  */
 function RegistrationNotice({ registration }: { registration: Subscription['registration'] }) {
+    const terms = useProfessionalTerms();
     if (registration === 'DECLARED') {
         return (
             <Alert tone="info" role="status">
-                Seu registro no conselho ainda está em conferência. O plano Início libera clientes depois
+                Seu registro no conselho ainda está em conferência. O plano Início libera {terms.many} depois
                 dela; os planos pagos não dependem dela.
             </Alert>
         );
@@ -186,9 +191,9 @@ function RegistrationNotice({ registration }: { registration: Subscription['regi
 }
 
 /** O preço e o limite de um plano, em texto. */
-function planText(option: PlanOption): string {
+function planText(option: PlanOption, terms: ProfessionalTerms): string {
     const price = option.price === 0 ? 'grátis' : `${MONEY.format(option.price)} por mês`;
-    return `${price}, ${limitText(option.maxActiveClients)}`;
+    return `${price}, ${limitText(option.maxActiveClients, terms)}`;
 }
 
 /**
@@ -212,6 +217,7 @@ function PlanActions({
 /** A escolha do plano pago, com o preço e o limite vindos da API, e o checkout do Asaas. */
 function CheckoutCard({ plans }: { plans: PlanOption[] }) {
     const apiFetch = useApiFetch();
+    const terms = useProfessionalTerms();
     const checkout = useMutation({
         mutationFn: (plan: ProfessionalPlan) =>
             startSubscriptionCheckout(apiFetch, config.accountApiUrl, plan),
@@ -226,8 +232,8 @@ function CheckoutCard({ plans }: { plans: PlanOption[] }) {
                 {paid.map((option) => (
                     <li key={option.plan} className="space-y-2">
                         <p>
-                            <span className="font-medium">{PLAN_NAMES[option.plan]}:</span> {planText(option)}
-                            .
+                            <span className="font-medium">{PLAN_NAMES[option.plan]}:</span>{' '}
+                            {planText(option, terms)}.
                         </p>
                         <Button onClick={() => checkout.mutate(option.plan)} disabled={checkout.isPending}>
                             {checkout.isPending && checkout.variables === option.plan
@@ -271,6 +277,7 @@ function PlanChangeCard({
     activeClients?: number;
 }) {
     const apiFetch = useApiFetch();
+    const terms = useProfessionalTerms();
     const queryClient = useQueryClient();
     const [target, setTarget] = useState<ProfessionalPlan | null>(null);
     const [done, setDone] = useState<PlanChange | null>(null);
@@ -309,8 +316,8 @@ function PlanChangeCard({
                 {others.map((option) => (
                     <li key={option.plan} className="space-y-2">
                         <p>
-                            <span className="font-medium">{PLAN_NAMES[option.plan]}:</span> {planText(option)}
-                            .
+                            <span className="font-medium">{PLAN_NAMES[option.plan]}:</span>{' '}
+                            {planText(option, terms)}.
                         </p>
                         <Button
                             variant="outline"
@@ -387,6 +394,7 @@ function OverLimitWarning({
     activeClients?: number;
     when: Date | null;
 }) {
+    const terms = useProfessionalTerms();
     const max = option.maxActiveClients;
     if (max == null) return null;
     const locks =
@@ -396,14 +404,15 @@ function OverLimitWarning({
         return (
             <Alert tone="attention" role="alert">
                 O plano {PLAN_NAMES[option.plan]} permite {max}{' '}
-                {max === 1 ? 'cliente ativo' : 'clientes ativos'}. Se você tiver mais que isso, {locks}
+                {max === 1 ? `${terms.one} ativo` : `${terms.many} ativos`}. Se você tiver mais que isso,{' '}
+                {locks}
             </Alert>
         );
     }
     if (activeClients <= max) return null;
     return (
         <Alert tone="attention" role="alert">
-            Você tem {activeClients} clientes ativos, e o plano {PLAN_NAMES[option.plan]} permite {max}.{' '}
+            Você tem {activeClients} {terms.many} ativos, e o plano {PLAN_NAMES[option.plan]} permite {max}.{' '}
             {from}, {locks}
         </Alert>
     );
