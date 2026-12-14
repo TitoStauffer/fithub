@@ -315,6 +315,37 @@ Voltar uma versão é rodar de novo com o SHA anterior.
   `KEYCLOAK_MAIL_FROM`, só o endereço. O import só roda com o realm ainda inexistente no banco: num banco que já tem o
   realm, mude esses campos pelo console.
 
+### Landing page (DEV-0355): roteiro para quando houver domínio
+
+A landing ([apps/landing](../apps/landing/README.md)) é um site estático: HTML, CSS, a fonte e os ícones, sem
+JavaScript nem servidor próprio. **Ainda não é publicada:** falta o domínio, e o deploy só sai com pedido do Tito. Nada
+abaixo existe no compose de produção; é o caminho combinado para quando for a hora.
+
+1. **Domínio.** A proposta é a landing no domínio principal (`<domínio>`) e o sistema num subdomínio
+   (`FITHUB_DOMAIN=app.<domínio>`), decisão do Tito na hora da compra do domínio. Aponte o DNS do domínio da landing para a VPS, como o do
+   sistema.
+2. **Build.** Com os endereços definitivos e o e-mail de suporte oficial:
+
+   ```sh
+   LANDING_SITE_URL=https://<domínio da landing>/ \
+   LANDING_WEB_URL=https://<FITHUB_DOMAIN>/ \
+   LANDING_SUPPORT_EMAIL=<e-mail de suporte do domínio> \
+   pnpm --filter landing run build
+   ```
+
+   O resultado é a pasta `apps/landing/dist`. Sem `LANDING_WEB_URL`, os botões levariam ao `localhost`; sem
+   `LANDING_SUPPORT_EMAIL`, o rodapé diz que o contato está a definir.
+3. **Servir.** Um container `nginx` sem root (o mesmo padrão da imagem da web, `apps/web/Dockerfile`), com o `dist`
+   copiado para dentro da imagem, e `mem_limit` de 32 MB (o `prod.test.mjs` exige limite em todo container). Para
+   publicar a imagem no GHCR com a tag do commit, como a da web, o job `Publish Images` ganha a landing.
+4. **Borda.** No `traefik/dynamic.yml`, um roteador `landing` com a regra `Host` do domínio da landing, o entrypoint
+   `websecure`, o middleware `security-headers` e o certificado do Let's Encrypt, como as rotas do sistema. A rota não
+   divide caminho com a web: cada uma tem o seu domínio.
+5. **Conferir.** `https://<domínio da landing>/`, `/privacidade/` e `/termos/` abrem; os botões "Criar conta de
+   profissional" levam à web; as metatags `og:url` e `canonical` trazem o domínio.
+
+Os endereços `https://<domínio da landing>/privacidade/` e o e-mail de suporte são os que as lojas pedem (E13).
+
 ### Importação do catálogo de exercícios (DEV-0207)
 
 O catálogo vem do [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)

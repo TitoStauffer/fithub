@@ -157,6 +157,7 @@
       "paths": [
         "apps/web/**",
         "apps/mobile/**",
+        "apps/landing/**",
         "packages/design-tokens/**"
       ],
       "documents": [
@@ -180,6 +181,16 @@
         "docs/00-oficial/aprendizados/README.md",
         "docs/00-oficial/aprendizados/contratos-api.md",
         "docs/00-oficial/adr/README.md"
+      ]
+    },
+    {
+      "paths": [
+        "apps/landing/**"
+      ],
+      "documents": [
+        "docs/00-oficial/legal/README.md",
+        "docs/00-oficial/legal/politica-de-privacidade.md",
+        "docs/00-oficial/legal/termos-de-uso.md"
       ]
     },
     {

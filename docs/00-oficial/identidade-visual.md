@@ -4,8 +4,8 @@
 **Última revisão:** 02/12/2026
 **Decisão:** do Tito, em 29/11/2026 ([ADR-017](adr/ADR-017-identidade-visual.md), DEV-0193)
 
-Guia da aparência e da voz do FitHub, válido para o app do cliente (`apps/mobile`) e para a web do profissional
-(`apps/web`). Os valores daqui viram código só pelo pacote de tokens compartilhado (DEV-0194). Tela nova ou
+Guia da aparência e da voz do FitHub, válido para o app do cliente (`apps/mobile`), para a web do profissional
+(`apps/web`) e para a landing page (`apps/landing`, DEV-0355). Os valores daqui viram código só pelo pacote de tokens compartilhado (DEV-0194). Tela nova ou
 alterada segue este guia, e a revisão confere.
 
 ## Sensação
