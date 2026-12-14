@@ -804,6 +804,11 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(asaas.cancels).containsExactly(subscription);
         assertThat(paidUntil(account)).isEqualTo(paidUntil);
         assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
+        Timestamp endedAt = subscriptionEndedAt(subscription);
+        assertThat(endedAt).isNotNull();
+        // O SUBSCRIPTION_DELETED que o Asaas manda depois não muda o fim gravado na volta ao Início (DEV-0357).
+        webhook(subscriptionEvent("SUBSCRIPTION_DELETED", subscription)).andExpect(status().isOk());
+        assertThat(subscriptionEndedAt(subscription)).isEqualTo(endedAt);
         changePlan(account, "START")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.changed").value(false));
@@ -1183,6 +1188,13 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                 .getResponse()
                 .getContentAsString();
         return com.jayway.jsonpath.JsonPath.read(body, "$.checkoutUrl");
+    }
+
+    private Timestamp subscriptionEndedAt(String subscription) {
+        return jdbc.sql("select ended_at from payment_subscription where id = ?")
+                .param(subscription)
+                .query(Timestamp.class)
+                .single();
     }
 
     private static String subscriptionEvent(String type, String subscription) {
