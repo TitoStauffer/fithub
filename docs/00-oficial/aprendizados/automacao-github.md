@@ -484,3 +484,28 @@ recusa clara antes da API ou caminho previsto, com teste e mutante, nunca um `fe
   - **Prevenção:** esta regra. Antes de um PR trazer tipo de arquivo novo (imagem, fonte, outro binário) ou link de
     nota para pasta, confira se o reviewer aceita; diante de `fetch failed` no Agent Orchestration, procure a causa no
     log antes de redisparar.
+
+## orcamento-do-vault-guarda-o-que-o-pr-afirma
+
+**Regra:** no contexto do vault, corpo obrigatório é só o que sustenta o que o PR afirma: as raízes, as notas que o PR
+altera, as notas das rotas do `context-map.json` e as notas e evidências citadas por nota alterada. O que se alcança
+só por link a partir de nota não alterada é orientação e pode virar marcador com tamanho e SHA-256. Regra nova que
+torna algo obrigatório pelo tipo do arquivo, e não pelo caminho por que ele foi alcançado, faz o obrigatório crescer
+com o vault e, um dia, aborta todo PR.
+
+### Ocorrências
+
+- **Revisão:** bug de validação — Code Review do PR #676 (DEV-0328), execução 49226102443, que deu origem à DEV-0352
+  (#678) · **PR:** o da DEV-0352
+  - **Impacto:** o Code Review abortou com "Vault context documents and evidence exceed the supported byte limit".
+    Toda nota do vault tinha corpo obrigatório, e as rotas de `apps/**` e `services/**` puxam o PRD, o ENGENHARIA e
+    os índices de aprendizados e ADRs, que linkam quase o vault inteiro: no #676 o obrigatório passava de 619 KB
+    quando a revisão parou, e no #671 somava 596 KB de 650 KB. Qualquer PR de `apps/**` ou `services/**` deixaria de
+    caber em um ou dois dias.
+  - **Correção:** a nota alcançada só por link a partir de nota que o PR não altera tem corpo opcional e, no aperto,
+    vira marcador próprio de nota; o status de cada item é guardado na admissão, e as notas alteradas são
+    inspecionadas antes das rotas, para a nota linkada pelas duas entrar como obrigatória. Medido com o carregador
+    sobre os PRs reais: o obrigatório caiu para 383 KB no #676 (a revisão não aborta mais) e para 321 KB no #671.
+    Testes em `tools/github-reviewer/test/vault-context.test.mjs` e mutantes M1 a M8 de `mutations/DEV-0352.json`.
+  - **Prevenção:** esta regra. Diante de um aborto pelo teto do vault, meça quanto do obrigatório vem de cada
+    caminho (raiz, alterada, rota, link) antes de mexer no teto.
