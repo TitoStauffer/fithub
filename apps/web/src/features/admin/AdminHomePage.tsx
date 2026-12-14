@@ -25,6 +25,13 @@ export function AdminHomePage() {
                 </p>
             </Card>
             <Card className="space-y-2">
+                <CardTitle>Números</CardTitle>
+                <p className="text-muted-foreground">
+                    Contas, ativos, vínculos, assinaturas, receita e a evolução dos últimos 12 meses.
+                </p>
+                <Link to="/admin/numeros">Ver os números</Link>
+            </Card>
+            <Card className="space-y-2">
                 <CardTitle>Registros a conferir</CardTitle>
                 <p className="text-muted-foreground">
                     Confira o CREF ou o CRN dos profissionais na consulta pública do conselho.

@@ -1,6 +1,66 @@
 {
   "components" : {
     "schemas" : {
+      "AdminMetrics" : {
+        "properties" : {
+          "months" : {
+            "description" : "Os últimos 12 meses do calendário de São Paulo, do mais antigo ao atual (em curso).",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminMonth"
+            },
+            "type" : "array"
+          },
+          "professionals" : {
+            "description" : "Profissionais cadastrados.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "subscriptions" : {
+            "$ref" : "#/components/schemas/AdminSubscriptions"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminMonth" : {
+        "description" : "Os números de um mês do calendário de São Paulo.",
+        "properties" : {
+          "cancellations" : {
+            "description" : "Assinaturas (profissional e Plus) que terminaram no mês, por qualquer motivo.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "month" : {
+            "description" : "O mês, no formato AAAA-MM.",
+            "example" : "2026-11",
+            "type" : "string"
+          },
+          "newProfessionals" : {
+            "description" : "Profissionais cadastrados no mês.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "newSubscriptions" : {
+            "description" : "Assinaturas (profissional e Plus) que começaram no mês.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plusConversions" : {
+            "description" : "Clientes que pagaram o Plus pela primeira vez no mês.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "professionalConversions" : {
+            "description" : "Profissionais que pagaram pela primeira vez no mês (do Início para um plano pago).",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "revenue" : {
+            "description" : "Soma das cobranças confirmadas no mês e não estornadas, em reais.",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "AdminProfessional" : {
         "properties" : {
           "createdAt" : {
@@ -24,6 +84,32 @@
           "type" : {
             "enum" : [ "PERSONAL", "NUTRITIONIST" ],
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminSubscriptions" : {
+        "description" : "Assinaturas pelo plano em vigor agora.",
+        "properties" : {
+          "plus" : {
+            "description" : "Clientes com o Plus pago valendo.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "professional" : {
+            "description" : "Profissionais no Profissional com o período pago valendo.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "start" : {
+            "description" : "Profissionais no Início (grátis): sem período pago valendo.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unlimited" : {
+            "description" : "Profissionais no Ilimitado com o período pago valendo.",
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -517,6 +603,45 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/admin/metrics" : {
+      "get" : {
+        "operationId" : "readAccountAdminMetrics",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMetrics"
+                }
+              }
+            },
+            "description" : "Os números de agora e dos últimos 12 meses."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Números do negócio do account-service, só contagens e somas",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/admin/professionals" : {
       "get" : {
         "operationId" : "listProfessionalsBySituation",
@@ -1145,6 +1270,9 @@
     "name" : "Profissional"
   }, {
     "description" : "Conferência do registro dos profissionais",
+    "name" : "Admin"
+  }, {
+    "description" : "Números do negócio",
     "name" : "Admin"
   } ]
 }

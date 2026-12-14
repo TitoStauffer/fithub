@@ -73,7 +73,8 @@ DEV-0105), e cada serviço trata o que tem.
    - **o último acesso** é registrado pelo client-service desde a DEV-0297 (`client_last_access`, V26): o dia, no
      calendário de São Paulo, da última requisição autenticada de uma conta com o papel `client` e com perfil, no
      máximo uma escrita por dia; quem já tinha perfil começou com a data da migration. Entra na exportação
-     (`lastAccessOn`) e sai na exclusão da conta;
+     (`lastAccessOn`) e sai na exclusão da conta. O do profissional (DEV-0329, `professional_last_access`, V29), do
+     mesmo jeito, serve só à contagem de ativos do painel de admin (ADR-021) e sai com o cadastro do profissional;
    - **o aviso e a exclusão das fotos de evolução** são do client-service desde a DEV-0298: aos 5 meses sem entrar, o
      cliente no grátis que tem foto de evolução e e-mail guardado recebe o aviso, uma vez por período de inatividade
      (`inactive_photos_notice`, V27). O e-mail informa o dia da exclusão, que é o dos 6 meses ou, se o aviso atrasou,

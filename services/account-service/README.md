@@ -51,6 +51,16 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - A V11 deixa os cadastros existentes como declarados e apaga `plan_catalog_state`: a subida republica o
   `AssinaturaAlterada` de todos, já com o limite do Início em zero até a conferência.
 
+## Números do negócio (DEV-0329)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/metrics` | admin | Só contagens e somas: profissionais cadastrados, assinaturas pelo plano em vigor (`start`, `professional`, `unlimited` e `plus`, o Plus pago valendo) e, para cada um dos últimos 12 meses de São Paulo (o atual em curso), profissionais novos, assinaturas novas, receita confirmada sem estorno, conversões para pago e para o Plus e cancelamentos |
+
+- As regras de contagem estão no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) ("Números do
+  negócio"). A receita sai das cobranças já gravadas pelo webhook, sem consultar o Asaas. A web junta estes números com
+  os do client-service.
+
 ## Assinatura e planos (DEV-0099, DEV-0230)
 
 | Rota | Quem | Resultado |

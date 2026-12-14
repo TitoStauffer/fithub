@@ -6,6 +6,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { AdminHomePage } from '@/features/admin/AdminHomePage';
+import { MetricsPage } from '@/features/admin/MetricsPage';
 import { RegistrationsPage } from '@/features/admin/RegistrationsPage';
 import { StartPage } from '@/features/auth/StartPage';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
@@ -282,6 +283,7 @@ function AdminArea() {
                     <MenuLink to="/admin" end>
                         Início
                     </MenuLink>
+                    <MenuLink to="/admin/numeros">Números</MenuLink>
                     <MenuLink to="/admin/registros">Registros a conferir</MenuLink>
                     {professional ? <MenuLink to="/app">Área do profissional</MenuLink> : null}
                 </nav>
@@ -296,6 +298,7 @@ function AdminArea() {
             <main className="min-w-0 flex-1 space-y-4 px-6 py-8 md:px-10">
                 <Routes>
                     <Route index element={<AdminHomePage />} />
+                    <Route path="numeros" element={<MetricsPage />} />
                     <Route path="registros" element={<RegistrationsPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Routes>

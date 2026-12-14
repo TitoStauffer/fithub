@@ -36,6 +36,18 @@ class JdbcAccessRecords implements AccessRecords {
     }
 
     @Override
+    public void recordProfessional(UUID professionalId, LocalDate on) {
+        // Só com o cadastro do profissional (vindo do ProfissionalCadastrado); a data só avança, como a do cliente.
+        jdbc.sql("""
+                        insert into professional_last_access (professional_id, last_access_on)
+                        select :professionalId, :on
+                         where exists (select 1 from professional where id = :professionalId)
+                        on conflict (professional_id) do update set last_access_on = excluded.last_access_on
+                         where professional_last_access.last_access_on < excluded.last_access_on
+                        """).param("professionalId", professionalId).param("on", on).update();
+    }
+
+    @Override
     public Optional<LocalDate> lastAccessOf(UUID clientId) {
         return jdbc.sql("select last_access_on from client_last_access where client_id = :clientId")
                 .param("clientId", clientId)

@@ -1,6 +1,23 @@
 // Gerado por scripts/generate.mjs a partir de openapi/client-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Números do negócio do client-service, só contagens */
+        get: operations["readClientAdminMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/me": {
         parameters: {
             query?: never;
@@ -513,6 +530,51 @@ export interface components {
              */
             termsVersion?: string;
             token?: string | null;
+        };
+        /** @description Vínculos ativos agora, dentro da data do acompanhamento. */
+        AdminActiveLinks: {
+            /** Format: int64 */
+            nutritionist?: number;
+            /** Format: int64 */
+            personalTrainer?: number;
+        };
+        AdminMetrics: {
+            /**
+             * Format: int64
+             * @description Clientes que acessaram o app ou a web a partir de activeSince.
+             */
+            activeClients?: number;
+            activeLinks?: components["schemas"]["AdminActiveLinks"];
+            /**
+             * Format: int64
+             * @description Profissionais que acessaram a web ou o app a partir de activeSince.
+             */
+            activeProfessionals?: number;
+            /**
+             * Format: date
+             * @description Primeiro dia da janela de 30 dias dos ativos (hoje e os 29 anteriores, em São Paulo).
+             */
+            activeSince?: string;
+            /**
+             * Format: int64
+             * @description Clientes com conta (com o perfil de cliente).
+             */
+            clients?: number;
+            /** @description Os últimos 12 meses do calendário de São Paulo, do mais antigo ao atual (em curso). */
+            months?: components["schemas"]["AdminMonth"][];
+        };
+        /** @description Clientes novos num mês do calendário de São Paulo. */
+        AdminMonth: {
+            /**
+             * @description O mês, no formato AAAA-MM.
+             * @example 2026-11
+             */
+            month?: string;
+            /**
+             * Format: int64
+             * @description Clientes que criaram o perfil no mês.
+             */
+            newClients?: number;
         };
         Assessment: {
             /** Format: uuid */
@@ -1070,6 +1132,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readClientAdminMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os números de agora e dos últimos 12 meses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMetrics"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deleteAccount: {
         parameters: {
             query?: never;

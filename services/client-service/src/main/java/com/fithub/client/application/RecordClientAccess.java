@@ -7,7 +7,7 @@ import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/** Registra o dia do acesso do cliente (DEV-0297), no calendário de São Paulo. */
+/** Registra o dia do acesso do cliente (DEV-0297) e do profissional (DEV-0329), no calendário de São Paulo. */
 @Service
 public class RecordClientAccess {
 
@@ -24,5 +24,10 @@ public class RecordClientAccess {
     /** {@code clientAccount} vem sempre do token. */
     public void accessed(String clientAccount) {
         accesses.record(UUID.fromString(clientAccount), LocalDate.ofInstant(clock.instant(), ZONE));
+    }
+
+    /** {@code professionalAccount} vem sempre do token: o id do profissional é o {@code sub} da conta (ADR-009). */
+    public void professionalAccessed(String professionalAccount) {
+        accesses.recordProfessional(UUID.fromString(professionalAccount), LocalDate.ofInstant(clock.instant(), ZONE));
     }
 }
