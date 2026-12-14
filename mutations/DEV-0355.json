@@ -1,0 +1,290 @@
+{
+    "issue": "DEV-0355",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A landing aceita endereço da web que não é http(s)",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "if (url.protocol !== 'https:' && url.protocol !== 'http:') {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A landing aceita endereço inválido",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "        throw new Error(`${name} não é um endereço válido: ${value}`);\n",
+            "replace": "        return value;\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A landing aceita e-mail de suporte inválido",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "if (supportEmail !== null && !EMAIL.test(supportEmail)) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Variável vazia deixa de valer como ausente",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "return trimmed === '' ? null : trimmed;",
+            "replace": "return value ?? null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A web sem variável deixa de ter o padrão",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "webUrl: webUrl === null ? DEFAULT_WEB_URL : httpUrl('LANDING_WEB_URL', webUrl),",
+            "replace": "webUrl: httpUrl('LANDING_WEB_URL', webUrl ?? 'http://exemplo.invalid/'),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O botão do profissional deixa de levar à web configurada",
+            "area": "apps",
+            "file": "apps/landing/src/HomePage.tsx",
+            "find": "<a className=\"button\" href={config.webUrl}>",
+            "replace": "<a className=\"button\" href=\"/\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/HomePage.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O botão do cliente deixa de levar ao aviso do app",
+            "area": "apps",
+            "file": "apps/landing/src/HomePage.tsx",
+            "find": "<a className=\"button\" href={`#${APP_SOON_ID}`}>",
+            "replace": "<a className=\"button\" href=\"#clientes\">",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/HomePage.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O rodapé inventa um contato sem e-mail configurado",
+            "area": "apps",
+            "file": "apps/landing/src/Layout.tsx",
+            "find": "{config.supportEmail === null ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/HomePage.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "As metatags de endereço absoluto saem sem o endereço do site",
+            "area": "apps",
+            "file": "apps/landing/src/Document.tsx",
+            "find": "const pageUrl = config.siteUrl === null ? null : new URL(path, config.siteUrl).href;",
+            "replace": "const pageUrl = new URL(path, config.siteUrl ?? 'http://localhost/').href;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/render.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O link de esquema perigoso do Markdown vira link",
+            "area": "apps",
+            "file": "apps/landing/src/markdown.tsx",
+            "find": "if (/^(https?:|mailto:)/.test(href)) {",
+            "replace": "if (/^[a-z]+:/.test(href)) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/markdown.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Documento sem página vira link quebrado",
+            "area": "apps",
+            "file": "apps/landing/src/markdown.tsx",
+            "find": "    if (page === undefined) {\n        return null;\n    }\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/markdown.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O preço do plano Profissional diverge do PRD",
+            "area": "apps",
+            "file": "apps/landing/src/plans.ts",
+            "find": "priceCents: 4990,",
+            "replace": "priceCents: 3990,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/plans.test.ts"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A landing recusa endereço https da web (termo https do protocolo some)",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "if (url.protocol !== 'https:' && url.protocol !== 'http:') {",
+            "replace": "if (url.protocol !== 'http:') {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A landing recusa endereço http da web informado (termo http do protocolo some)",
+            "area": "apps",
+            "file": "apps/landing/src/config.ts",
+            "find": "if (url.protocol !== 'https:' && url.protocol !== 'http:') {",
+            "replace": "if (url.protocol !== 'https:') {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/config.test.ts"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A imagem de compartilhamento sai sem o endereço do site",
+            "area": "apps",
+            "file": "apps/landing/src/Document.tsx",
+            "find": "const imageUrl = config.siteUrl === null ? null : new URL('/apple-touch-icon.png', config.siteUrl).href;",
+            "replace": "const imageUrl = new URL('/apple-touch-icon.png', config.siteUrl ?? 'http://localhost/').href;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/render.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O link mailto: do Markdown deixa de virar link",
+            "area": "apps",
+            "file": "apps/landing/src/markdown.tsx",
+            "find": "if (/^(https?:|mailto:)/.test(href)) {",
+            "replace": "if (/^(https?:)/.test(href)) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "landing",
+                "exec",
+                "vitest",
+                "run",
+                "src/markdown.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "Documento legal alterado deixa de ligar o job Apps",
+            "area": "tools",
+            "file": "tools/repo-checks/ci-changes.mjs",
+            "find": "|| APPS_CODE_STYLE(path) || LEGAL_DOCS(path)",
+            "replace": "|| APPS_CODE_STYLE(path)",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        }
+    ]
+}

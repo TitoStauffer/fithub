@@ -38,6 +38,8 @@ const OPENAPI_CONTRACT = (path) => path.startsWith('packages/api-types/openapi/'
 const SERVICE_DOCKERFILE = (path) => /^services\/[^/]+\/Dockerfile$/.test(path);
 // DEV-0218: o teste do tema do Keycloak (infra/keycloak/realm.test.mjs) confere as cores contra o pacote de tokens.
 const DESIGN_TOKENS = (path) => path.startsWith('packages/design-tokens/');
+// DEV-0355: a landing (apps/landing) gera as páginas de termos e privacidade a partir de docs/00-oficial/legal/.
+const LEGAL_DOCS = (path) => path.startsWith('docs/00-oficial/legal/');
 
 // Padrão de código (DEV-0129): as regras do Checkstyle valem para o build Java; o .editorconfig e o
 // .prettierrc.json da raiz definem o que o Prettier confere nos workspaces.
@@ -48,7 +50,7 @@ const MATCHERS = {
   java: (path) => SHARED_JAVA_BUILD(path) || path.startsWith('services/') || OPENAPI_CONTRACT(path)
     || JAVA_CODE_STYLE(path),
   apps: (path) => path.startsWith('apps/') || path.startsWith('packages/') || SERVICE_DOCKERFILE(path)
-    || APPS_CODE_STYLE(path)
+    || APPS_CODE_STYLE(path) || LEGAL_DOCS(path)
     || ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc'].includes(path),
   // O workflow de deploy (DEV-0110) é conferido pelas guardas do compose de produção, no job da infra.
   infra: (path) => path.startsWith('infra/') || path === '.github/workflows/deploy.yml' || DESIGN_TOKENS(path),

@@ -40,6 +40,14 @@ test('pacote de tokens liga os apps e a infraestrutura', () => {
   assert.deepEqual(classifyChanges(['packages/design-tokens/package.json']), { java: false, apps: true, infra: true });
 });
 
+// Code Review do PR #688 (DEV-0355): a landing lê os termos e a política em docs/00-oficial/legal/.
+test('documento legal liga os apps', () => {
+  assert.deepEqual(classifyChanges(['docs/00-oficial/legal/termos-de-uso.md']), { java: false, apps: true, infra: false });
+  assert.deepEqual(classifyChanges(['docs/00-oficial/legal/politica-de-privacidade.md']), { java: false, apps: true, infra: false });
+  // O resto do vault continua sem ligar área nenhuma.
+  assert.deepEqual(classifyChanges(['docs/00-oficial/PRD.md']), { java: false, apps: false, infra: false });
+});
+
 // DEV-0129: a configuração do padrão de código liga a área que ela confere.
 test('regras do Checkstyle ligam o Java e a configuração do Prettier liga os apps', () => {
   assert.deepEqual(classifyChanges(['config/checkstyle/checkstyle.xml']), { java: true, apps: false, infra: false });
