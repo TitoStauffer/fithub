@@ -1,6 +1,7 @@
 package com.fithub.training.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.application.ClientRecords;
 import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.exercise.Exercise;
@@ -226,8 +227,7 @@ class MyRecordController {
 
     @ExceptionHandler(FreePlanLimitException.class)
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Limite do plano grátis");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, "Limite do plano grátis", exception.getMessage());
     }
 }

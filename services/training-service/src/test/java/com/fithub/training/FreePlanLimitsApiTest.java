@@ -112,6 +112,7 @@ class FreePlanLimitsApiTest extends ServiceIntegrationTest {
     private void expectFreePlanLimit(ResultActions result, String detail) throws Exception {
         result.andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                 .andExpect(jsonPath("$.detail").value(containsString(detail)));
     }
 

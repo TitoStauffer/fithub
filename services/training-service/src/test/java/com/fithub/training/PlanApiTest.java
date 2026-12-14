@@ -231,7 +231,9 @@ class PlanApiTest extends ServiceIntegrationTest {
         mvc.perform(get("/plans/" + second).header("Authorization", bearer(personal)))
                 .andExpect(jsonPath("$.status").value("PUBLISHED"));
         mvc.perform(post("/plans/" + first + "/publish").header("Authorization", bearer(personal)))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Operação fora do estado da ficha"))
+                .andExpect(jsonPath("$.reason").value("PLAN_STATE_CONFLICT"));
     }
 
     @Test

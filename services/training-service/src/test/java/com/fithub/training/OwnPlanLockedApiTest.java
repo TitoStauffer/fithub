@@ -159,6 +159,7 @@ class OwnPlanLockedApiTest extends ServiceIntegrationTest {
     private static void expectLocked(ResultActions result) throws Exception {
         result.andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Ficha própria só para consulta"))
+                .andExpect(jsonPath("$.reason").value("OWN_PLAN_LOCKED"))
                 .andExpect(jsonPath("$.detail").value(containsString("a ficha que vale é a dele")));
     }
 

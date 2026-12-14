@@ -1,5 +1,6 @@
 package com.fithub.training.interfaces.rest;
 
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.application.TrainingProgress;
 import com.fithub.training.domain.access.FreePlanLimitException;
 import com.fithub.training.domain.progress.InvalidProgressException;
@@ -70,8 +71,7 @@ class MyProgressController {
 
     @ExceptionHandler(FreePlanLimitException.class)
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Limite do plano grátis");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, "Limite do plano grátis", exception.getMessage());
     }
 }

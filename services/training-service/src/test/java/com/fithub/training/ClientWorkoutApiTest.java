@@ -216,7 +216,9 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                         .header("Authorization", clientToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"planId\": \"" + planId + "\"}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Treino em andamento"))
+                .andExpect(jsonPath("$.reason").value("SESSION_CONFLICT"));
 
         finish(session);
         finish(session);
@@ -432,6 +434,19 @@ class ClientWorkoutApiTest extends ServiceIntegrationTest {
                         .content(ownPlanBody(1, "Minha ficha 2", squat)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(2));
+        // A versão 1 já não é a atual: outra edição chegou antes (DEV-0345).
+        mvc.perform(put("/me/own-plans/" + planId)
+                        .header("Authorization", clientToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ownPlanBody(1, "Minha ficha atrasada", squat)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Edição concorrente"))
+                .andExpect(jsonPath("$.reason").value("PLAN_EDIT_CONFLICT"));
+        // Publicar de novo não cabe no estado da ficha.
+        mvc.perform(post("/me/own-plans/" + planId + "/publish").header("Authorization", clientToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Operação fora do estado da ficha"))
+                .andExpect(jsonPath("$.reason").value("PLAN_STATE_CONFLICT"));
         mvc.perform(get("/me/own-plans").header("Authorization", clientToken()))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(planId));

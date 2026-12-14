@@ -246,7 +246,8 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(
                         jsonPath("$.detail").value("Sua assinatura venceu. Renove para criar ou editar prescrições."))
-                .andExpect(jsonPath("$.title").value("Assinatura vencida"));
+                .andExpect(jsonPath("$.title").value("Assinatura vencida"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_EXPIRED"));
         mvc.perform(put(planPath)
                         .header("Authorization", "Bearer personal-" + professional)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -358,6 +359,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
         createPlan()
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano"))
+                .andExpect(jsonPath("$.reason").value("ACTIVE_CLIENT_LIMIT"))
                 .andExpect(jsonPath("$.detail")
                         .value("Você tem 2 clientes ativos, e o seu plano permite até 1. Assine um plano maior para"
                                 + " criar ou editar prescrições."));
