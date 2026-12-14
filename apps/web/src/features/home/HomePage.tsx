@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/authContext';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import { formatDay, followUpStatus, isoDay } from '@/features/clients/followUp';
 import { activityOf, DEFAULT_INACTIVE_DAYS, latestActivity } from '@/features/clients/inactivity';
 import { CLIENTS_KEY, INVITATIONS_KEY, useClientApi } from '@/features/clients/useClientApi';
@@ -54,6 +55,7 @@ const today = (now: Date) => {
  */
 export function HomePage({ now = new Date() }: { now?: Date }) {
     const { user } = useAuth();
+    const terms = useProfessionalTerms();
     const clientApi = useClientApi();
     const training = useTrainingApi();
     const nutrition = useNutritionApi();
@@ -135,12 +137,12 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                 <div className="flex flex-wrap gap-2">
                     <Button asChild>
                         <Link to="/app/convites" className="no-underline">
-                            Convidar cliente
+                            Convidar {terms.one}
                         </Link>
                     </Button>
                     <Button asChild variant="outline">
                         <Link to="/app/clientes" className="no-underline">
-                            Ver clientes
+                            Ver {terms.many}
                         </Link>
                     </Button>
                 </div>
@@ -151,7 +153,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                 className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4"
             >
                 <Indicator
-                    label="Clientes ativos"
+                    label={`${terms.Many} ativos`}
                     to="/app/clientes"
                     value={clients.isError ? '—' : clients.isPending ? '…' : active.length}
                     note={
@@ -204,8 +206,8 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                             : !adherenceReady
                               ? 'Carregando…'
                               : week.percent === undefined
-                                ? `Nenhum cliente com ${published} na semana`
-                                : `média de ${week.count} ${week.count === 1 ? 'cliente' : 'clientes'} nos últimos 7 dias`
+                                ? `Nenhum ${terms.one} com ${published} na semana`
+                                : `média de ${week.count} ${week.count === 1 ? terms.one : terms.many} nos últimos 7 dias`
                     }
                 />
                 <Indicator
@@ -223,7 +225,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                             ? UNAVAILABLE
                             : !activityReady || clients.isPending
                               ? 'Carregando…'
-                              : 'entre os clientes ativos'
+                              : `entre os ${terms.many} ativos`
                     }
                 />
             </ul>
@@ -273,7 +275,7 @@ export function HomePage({ now = new Date() }: { now?: Date }) {
                     ) : null}
                     {clients.isSuccess && activityReady && idle.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            Todos os clientes ativos registraram nos últimos 7 dias.
+                            Todos os {terms.many} ativos registraram nos últimos 7 dias.
                         </p>
                     ) : null}
                     {activityReady && !activityFailed ? (

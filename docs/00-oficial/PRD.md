@@ -182,7 +182,7 @@ Profissional se cadastra (web)
    ↓
 Informa dados profissionais (tipo: personal ou nutri, nº CREF/CRN)
    ↓
-Usa o plano Início (grátis até 3 clientes, com o registro conferido) ou assina
+Usa o plano Início (grátis até 3 alunos ou pacientes, com o registro conferido) ou assina
 o Profissional ou o Ilimitado (seção 9.2)
    ↓
 Convida um cliente (e-mail, link ou código) e diz por quantos meses vai o
@@ -267,8 +267,8 @@ O profissional anterior perde o acesso na hora
 Decisão do Tito em 30/11/2026, depois de uma pesquisa de preços do mercado (MFIT Personal, Tecnofit,
 Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único de R$ 200/mês da DEV-0098.
 
-- **FR-05** — O profissional assina um plano mensal pela faixa de clientes ativos. Cliente ativo é vínculo
-  ativo: vínculo vencido ou encerrado não conta.
+- **FR-05** — O profissional assina um plano mensal pela faixa de alunos ou pacientes ativos (clientes ativos, no
+  código). Ativo é o vínculo ativo: vínculo vencido ou encerrado não conta.
 - **FR-06** — Sem assinatura ativa, ou acima do limite do plano, o profissional não cria nem edita
   prescrições, mas o cliente continua vendo o que já recebeu.
 - **FR-61** — O cliente sem vínculo ativo usa o plano grátis ou assina o Plus. O cliente com vínculo ativo
@@ -279,10 +279,14 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 | Cliente grátis | Cliente sem vínculo ativo | R$ 0 | O básico (tabela abaixo) |
 | Cliente Plus | Cliente sem vínculo ativo | R$ 14,90/mês ou R$ 119,90/ano | Tudo do cliente, sem limite |
 | Cliente acompanhado | Cliente com vínculo ativo | R$ 0, pago pelo profissional | Tudo do Plus, enquanto o vínculo durar |
-| Profissional Início | Personal ou nutricionista | R$ 0 até 3 clientes ativos | Prescrição, avaliação e evolução, com o registro conferido (FR-60) |
-| Profissional | Personal ou nutricionista | R$ 49,90/mês até 15 clientes ativos | Prescrição, avaliação e evolução |
-| Profissional Ilimitado | Personal ou nutricionista | R$ 99,90/mês | Clientes ilimitados |
+| Profissional Início | Personal ou nutricionista | R$ 0 até 3 alunos ou pacientes ativos | Prescrição, avaliação e evolução, com o registro conferido (FR-60) |
+| Profissional | Personal ou nutricionista | R$ 49,90/mês até 15 alunos ou pacientes ativos | Prescrição, avaliação e evolução |
+| Profissional Ilimitado | Personal ou nutricionista | R$ 99,90/mês | Alunos ou pacientes ilimitados |
 
+- **Termo por profissão (decisão do Tito em 14/12/2026, DEV-0356):** "cliente" é o nome interno (código, API e
+  eventos continuam `client`). No texto exibido, o personal vê "alunos", a nutricionista vê "pacientes", quem tem as
+  duas profissões vê "alunos e pacientes" no texto comum, e o app fala com a pessoa por "você". Os planos dizem
+  "alunos ou pacientes ativos". A regra de escrita está no [guia](identidade-visual.md#quem-o-profissional-acompanha).
 - **O plano profissional não libera nada para a própria conta:** o uso pessoal de quem também é cliente
   segue o plano de cliente.
 - **Valores em configuração:** mudar o preço não exige mudar código e vale para as próximas cobranças.

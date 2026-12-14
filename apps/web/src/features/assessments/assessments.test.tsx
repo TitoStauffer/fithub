@@ -152,7 +152,7 @@ describe('avaliação presencial', () => {
         await user.type(screen.getByLabelText('Peso (kg)'), '64');
         await user.click(screen.getByRole('button', { name: 'Salvar avaliação' }));
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('O acesso a este cliente acabou');
+        expect(await screen.findByRole('alert')).toHaveTextContent('O acesso acabou');
     });
 });
 

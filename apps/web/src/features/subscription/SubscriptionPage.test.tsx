@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import type { Role } from '@/features/auth/authClient';
 import { fakeAuthClient, userWith } from '@/features/auth/fakeAuthClient';
 import type { Subscription } from '@/lib/api';
 
@@ -58,8 +59,8 @@ function clients(active: number, expired = 0) {
 const NOW = new Date().toISOString();
 
 /** A linha dos clientes ativos, depois que a contagem chega. */
-async function expectActiveClients(text: string) {
-    await waitFor(() => expect(screen.getByText('Clientes ativos:').parentElement).toHaveTextContent(text));
+async function expectActiveClients(text: string, label = 'Alunos ativos:') {
+    await waitFor(() => expect(screen.getByText(label).parentElement).toHaveTextContent(text));
 }
 
 type Reply = { status: number; body?: unknown };
@@ -98,11 +99,11 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function renderAt(path: string) {
+function renderAt(path: string, roles: Role[] = ['personal']) {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={queryClient}>
-            <AuthProvider client={fakeAuthClient({ user: userWith('personal') })}>
+            <AuthProvider client={fakeAuthClient({ user: userWith(...roles) })}>
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
                         <Route path="/app/assinatura" element={<SubscriptionPage />} />
@@ -121,15 +122,15 @@ describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
         renderAt('/app/assinatura');
 
         expect(
-            await screen.findByText(/plano Início, grátis, com até 3 clientes ativos\./),
+            await screen.findByText(/plano Início, grátis, com até 3 alunos ativos\./),
         ).toBeInTheDocument();
         // O plano vai em etiqueta, com a frase ao lado (DEV-0217).
         expect(screen.getByText('Início')).toHaveClass('rounded-full');
-        await expectActiveClients('Clientes ativos: 2');
-        expect(screen.getByText(/R\$\s?49,90 por mês, com até 15 clientes ativos\./)).toHaveTextContent(
+        await expectActiveClients('Alunos ativos: 2');
+        expect(screen.getByText(/R\$\s?49,90 por mês, com até 15 alunos ativos\./)).toHaveTextContent(
             /^Profissional:/,
         );
-        expect(screen.getByText(/R\$\s?99,90 por mês, sem limite de clientes ativos\./)).toHaveTextContent(
+        expect(screen.getByText(/R\$\s?99,90 por mês, sem limite de alunos ativos\./)).toHaveTextContent(
             /^Ilimitado:/,
         );
         // O Início não se assina: não há checkout para ele.
@@ -153,9 +154,7 @@ describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
         renderAt('/app/assinatura');
 
         expect(
-            await screen.findByText(
-                /plano Ilimitado ativo, até 11\/01\/2027, sem limite de clientes ativos\./,
-            ),
+            await screen.findByText(/plano Ilimitado ativo, até 11\/01\/2027, sem limite de alunos ativos\./),
         ).toBeInTheDocument();
         expect(screen.getByText('Ilimitado')).toHaveClass('rounded-full');
         expect(screen.queryByRole('button', { name: /^Assinar o/ })).not.toBeInTheDocument();
@@ -192,7 +191,29 @@ describe('tela de plano e assinatura (DEV-0102, DEV-0301)', () => {
         replies.set('GET /', { status: 200, body: subscription({ maxActiveClients: 0 }) });
         renderAt('/app/assinatura');
 
-        expect(await screen.findByText(/plano Início, grátis, sem clientes ativos\./)).toBeInTheDocument();
+        expect(await screen.findByText(/plano Início, grátis, sem alunos ativos\./)).toBeInTheDocument();
+    });
+
+    // DEV-0356: o limite do plano usa o termo da profissão; com as duas, o texto comum.
+    it.each([
+        { roles: ['nutritionist'] as Role[], label: 'Pacientes ativos:', many: 'pacientes' },
+        {
+            roles: ['personal', 'nutritionist'] as Role[],
+            label: 'Alunos e pacientes ativos:',
+            many: 'alunos e pacientes',
+        },
+    ])('o limite do plano fala em $many para $roles', async ({ roles, label, many }) => {
+        replies.set('GET /', { status: 200, body: subscription() });
+        renderAt('/app/assinatura', roles);
+
+        expect(
+            await screen.findByText(new RegExp(`plano Início, grátis, com até 3 ${many} ativos\\.`)),
+        ).toBeInTheDocument();
+        await expectActiveClients(`${label} 2`, label);
+        expect(screen.getByText(new RegExp(`sem limite de ${many} ativos\\.`))).toHaveTextContent(
+            /^Ilimitado:/,
+        );
+        expect(screen.queryByText(/cliente/i)).not.toBeInTheDocument();
     });
 
     it('assinar pede o checkout do plano escolhido e leva ao link do Asaas', async () => {
@@ -313,14 +334,14 @@ describe('troca de plano (DEV-0301)', () => {
         });
         renderAt('/app/assinatura');
 
-        await expectActiveClients('Clientes ativos: 16');
+        await expectActiveClients('Alunos ativos: 16');
         await user.click(screen.getByRole('button', { name: 'Mudar para o Profissional' }));
 
         const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
         expect(panel).toHaveTextContent(/A troca vale em 11\/01\/2027, no fim do período já pago/);
         expect(panel).toHaveTextContent(/até lá, segue o plano Ilimitado/);
         expect(within(panel).getByRole('alert')).toHaveTextContent(
-            /Você tem 16 clientes ativos, e o plano Profissional permite 15\. A partir de 11\/01\/2027, você não cria, edita nem publica fichas de treino e planos alimentares/,
+            /Você tem 16 alunos ativos, e o plano Profissional permite 15\. A partir de 11\/01\/2027, você não cria, edita nem publica fichas de treino e planos alimentares/,
         );
 
         await user.click(within(panel).getByRole('button', { name: 'Confirmar a troca' }));
@@ -338,7 +359,7 @@ describe('troca de plano (DEV-0301)', () => {
         replies.set('GET /', { status: 200, body: paid('UNLIMITED') });
         renderAt('/app/assinatura');
 
-        await expectActiveClients('Clientes ativos: 15');
+        await expectActiveClients('Alunos ativos: 15');
         await user.click(screen.getByRole('button', { name: 'Mudar para o Profissional' }));
 
         const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
@@ -351,7 +372,7 @@ describe('troca de plano (DEV-0301)', () => {
         replies.set('GET /', { status: 200, body: paid('PROFESSIONAL') });
         renderAt('/app/assinatura');
 
-        await expectActiveClients('Clientes ativos: 5');
+        await expectActiveClients('Alunos ativos: 5');
         await user.click(screen.getByRole('button', { name: 'Voltar ao Início' }));
 
         const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Início?' });
@@ -359,7 +380,7 @@ describe('troca de plano (DEV-0301)', () => {
             /A assinatura é cancelada no Asaas\. O plano Profissional segue até 11\/01\/2027; depois, você volta ao Início\./,
         );
         expect(within(panel).getByRole('alert')).toHaveTextContent(
-            /Você tem 5 clientes ativos, e o plano Início permite 3\. A partir de 11\/01\/2027/,
+            /Você tem 5 alunos ativos, e o plano Início permite 3\. A partir de 11\/01\/2027/,
         );
 
         await user.click(within(panel).getByRole('button', { name: 'Voltar' }));
@@ -379,7 +400,7 @@ describe('troca de plano (DEV-0301)', () => {
 
         const panel = screen.getByRole('group', { name: 'Confirmar a troca para o Profissional?' });
         expect(within(panel).getByRole('alert')).toHaveTextContent(
-            /O plano Profissional permite 15 clientes ativos\. Se você tiver mais que isso, você não cria/,
+            /O plano Profissional permite 15 alunos ativos\. Se você tiver mais que isso, você não cria/,
         );
     });
 

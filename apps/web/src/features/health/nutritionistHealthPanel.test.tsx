@@ -167,7 +167,7 @@ const HEALTH_FREE_DETAIL =
 const DAILY_FREE_DETAIL =
     'O paciente está no plano grátis: a adesão e a proteína por dia mostram a última semana. Mês e 12 semanas ficam com o Plus ou o acompanhamento.';
 const NOT_SHARED =
-    'O cliente não compartilhou os dados de saúde com você. Quando ele ligar o compartilhamento no app, o resumo aparece aqui.';
+    'O paciente não compartilhou os dados de saúde com você. Quando o compartilhamento for ligado no app, o resumo aparece aqui.';
 
 function withDietTab() {
     replies.set(PROGRESS, {
@@ -436,7 +436,7 @@ describe('painel de saúde do paciente para a nutricionista (DEV-0327)', () => {
         await openHealthTab();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+            'O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
         );
     });
 

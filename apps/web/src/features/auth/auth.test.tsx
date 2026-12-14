@@ -138,13 +138,13 @@ describe('rota protegida', () => {
         expect(
             await screen.findByRole('heading', {
                 level: 1,
-                name: 'Seus clientes, fichas e planos num lugar só.',
+                name: 'Seus alunos e pacientes, fichas e planos num lugar só.',
             }),
         ).toBeInTheDocument();
         expect(
             screen.getByText('Para personal trainers e nutricionistas que acompanham pelo app.'),
         ).toBeInTheDocument();
-        expect(screen.getByText('É cliente? Use o app no celular.')).toBeInTheDocument();
+        expect(screen.getByText('É aluno ou paciente? Use o app no celular.')).toBeInTheDocument();
         expect(screen.getByRole('heading', { level: 2, name: 'Entrar' })).toBeInTheDocument();
         // A página inicial de antes saiu, e a entrada ocupa a tela, sem o cabeçalho do topo.
         expect(screen.queryByText('Área do personal e da nutricionista')).not.toBeInTheDocument();
@@ -346,19 +346,19 @@ describe('menu lateral (DEV-0213)', () => {
         await screen.findByText('Área do profissional');
         expect(items()).toEqual([
             'Início',
-            'Clientes',
+            'Alunos',
             'Convites',
             'Exercícios',
             'Fichas vencendo',
             'Assinatura',
         ]);
         expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/app');
-        expect(screen.getByRole('link', { name: 'Clientes' })).toHaveAttribute('href', '/app/clientes');
+        expect(screen.getByRole('link', { name: 'Alunos' })).toHaveAttribute('href', '/app/clientes');
         expect(screen.getByRole('link', { name: 'Convites' })).toHaveClass(
             'bg-accent',
             'text-accent-foreground',
         );
-        expect(screen.getByRole('link', { name: 'Clientes' })).not.toHaveClass('bg-accent');
+        expect(screen.getByRole('link', { name: 'Alunos' })).not.toHaveClass('bg-accent');
     });
 
     it('a área abre na home, e a lista de clientes fica em /app/clientes (DEV-0259)', async () => {
@@ -367,9 +367,9 @@ describe('menu lateral (DEV-0213)', () => {
 
         expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Lista de clientes' })).not.toBeInTheDocument();
-        await user.click(screen.getByRole('link', { name: 'Clientes' }));
+        await user.click(screen.getByRole('link', { name: 'Alunos' }));
         expect(await screen.findByRole('heading', { name: 'Lista de clientes' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Clientes' })).toHaveClass('bg-accent');
+        expect(screen.getByRole('link', { name: 'Alunos' })).toHaveClass('bg-accent');
         expect(screen.getByRole('link', { name: 'Início' })).not.toHaveClass('bg-accent');
     });
 
@@ -377,7 +377,18 @@ describe('menu lateral (DEV-0213)', () => {
         renderApp(fakeAuthClient({ user: userWith('nutritionist') }));
 
         await screen.findByText('Área do profissional');
-        expect(items()).toEqual(['Início', 'Clientes', 'Convites', 'Alimentos', 'Assinatura']);
+        expect(items()).toEqual(['Início', 'Pacientes', 'Convites', 'Alimentos', 'Assinatura']);
+    });
+
+    it('quem é personal e nutricionista vê "Alunos e pacientes" no menu (DEV-0356)', async () => {
+        renderApp(fakeAuthClient({ user: userWith('personal', 'nutritionist') }));
+
+        await screen.findByText('Área do profissional');
+        expect(screen.getByRole('link', { name: 'Alunos e pacientes' })).toHaveAttribute(
+            'href',
+            '/app/clientes',
+        );
+        expect(items()).not.toContain('Clientes');
     });
 
     it('dentro da área, o nome e o "Sair" ficam no fim do menu, sem o cabeçalho do topo', async () => {

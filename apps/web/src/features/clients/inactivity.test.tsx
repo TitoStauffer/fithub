@@ -97,7 +97,7 @@ describe('clientes inativos (DEV-0097)', () => {
         renderAt('/app');
 
         expect(
-            await within(await screen.findByRole('table', { name: 'Clientes vinculados' })).findByText(
+            await within(await screen.findByRole('table', { name: 'Alunos vinculados' })).findByText(
                 /Inativo há 15 dias/,
             ),
         ).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('clientes inativos (DEV-0097)', () => {
         expect(await screen.findByText(/Última atividade em 25\/11\/2026/)).toBeInTheDocument();
         expect(requested).not.toContain(TRAINING);
         await user.click(screen.getByLabelText('Só os inativos'));
-        expect(screen.getByText('Nenhum cliente inativo há mais de 7 dias.')).toBeInTheDocument();
+        expect(screen.getByText('Nenhum paciente inativo há mais de 7 dias.')).toBeInTheDocument();
     });
 
     it('sem a atividade, avisa e não marca ninguém', async () => {
@@ -195,7 +195,7 @@ describe('clientes inativos (DEV-0097)', () => {
         await screen.findByRole('alert');
 
         await user.click(screen.getByLabelText('Só os inativos'));
-        expect(screen.queryByText(/Nenhum cliente inativo/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Nenhum aluno inativo/)).not.toBeInTheDocument();
     });
 
     // DEV-0159: o campo acompanha o limite quando a URL muda sem desmontar a tela.

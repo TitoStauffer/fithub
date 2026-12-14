@@ -35,13 +35,13 @@ export function StartPage() {
                 <p className="text-[22px] font-bold">FitHub</p>
                 <div className="flex max-w-[26rem] flex-col gap-4">
                     <h1 className="text-[28px] leading-tight font-bold">
-                        Seus clientes, fichas e planos num lugar só.
+                        Seus alunos e pacientes, fichas e planos num lugar só.
                     </h1>
                     <p className="text-lg">
                         Para personal trainers e nutricionistas que acompanham pelo app.
                     </p>
                 </div>
-                <p className="text-sm">É cliente? Use o app no celular.</p>
+                <p className="text-sm">É aluno ou paciente? Use o app no celular.</p>
             </section>
             <section className="flex min-w-0 flex-[1_1_26rem] items-center justify-center px-8 py-16">
                 <div className="flex w-full max-w-sm flex-col gap-4">

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/field';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import type { ProfessionalClient } from '@/lib/clientApi';
 
 import { daysUntil, monthsLabel, plusMonths, MAX_MONTHS, SHORTCUTS, shortcutDate } from './followUp';
@@ -16,6 +17,7 @@ import { CLIENTS_KEY, useClientApi } from './useClientApi';
  */
 export function FollowUpActions({ client, today }: { client: ProfessionalClient; today: string }) {
     const api = useClientApi();
+    const terms = useProfessionalTerms();
     const queryClient = useQueryClient();
     const [panel, setPanel] = useState<'renew' | 'end'>();
     const until = client.followUpUntil ?? today;
@@ -25,7 +27,7 @@ export function FollowUpActions({ client, today }: { client: ProfessionalClient;
         () => shortcutDate(until, SHORTCUTS[0], today) ?? (daysUntil(until, today) >= 0 ? until : today),
     );
     const linkId = client.linkId ?? '';
-    const name = client.clientName ?? 'cliente';
+    const name = client.clientName ?? terms.one;
 
     const renew = useMutation({
         mutationFn: (next: string) => api.renewFollowUp(linkId, next),
@@ -107,7 +109,7 @@ export function FollowUpActions({ client, today }: { client: ProfessionalClient;
             ) : null}
             {panel === 'end' ? (
                 <div className="space-y-2 text-sm">
-                    <p>Você perde o acesso aos dados deste cliente na hora. Encerrar mesmo?</p>
+                    <p>Você perde o acesso aos dados deste {terms.one} na hora. Encerrar mesmo?</p>
                     <div className="flex gap-2">
                         <Button
                             variant="destructive"

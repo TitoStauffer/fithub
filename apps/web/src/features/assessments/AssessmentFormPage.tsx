@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Input, NumberInput, Select } from '@/components/ui/field';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import { ApiProblemError } from '@/lib/api';
 import { AccessEndedError } from '@/lib/clientApi';
 import { messageOf } from '@/features/clients/messages';
@@ -30,6 +31,7 @@ function todayIso(now: Date): string {
 export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
     const { clientId = '' } = useParams();
     const api = useClientApi();
+    const terms = useProfessionalTerms();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [form, setForm] = useState<AssessmentForm>(EMPTY_FORM);
@@ -58,7 +60,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
             <section className="space-y-3">
                 <p role="alert">{save.error.message}</p>
                 <Link className="font-semibold underline" to="/app/clientes">
-                    Voltar para os clientes
+                    Voltar para os {terms.many}
                 </Link>
             </section>
         );
@@ -115,7 +117,7 @@ export function AssessmentFormPage({ now = new Date() }: { now?: Date }) {
     return (
         <section className="max-w-2xl space-y-4">
             <Link className="font-semibold underline" to={`/app/clientes/${clientId}`}>
-                Voltar para o cliente
+                Voltar para o {terms.one}
             </Link>
             <h3 className="text-2xl font-bold">Nova avaliação presencial</h3>
             <form noValidate onSubmit={submit} className="space-y-4">
