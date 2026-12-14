@@ -288,6 +288,16 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     `healthSync` e na tela); o "há N min" só anda quando há dias; mutantes M82 a M88 de `mutations/DEV-0322.json`.
   - **Prevenção:** antes do PR, varrer o diff atrás de `filter`, `Math.max`/`Math.min`, `instanceof` e atribuições de
     estado novos: cada um é uma guarda e entra na tabela de termos com caso e mutante, como as condições do `if`.
+- **Revisão:** Code Review do PR #688, no SHA `e625b2b` (MEDIUM) — DEV-0355 (#686) · **PR:** #688
+  - **Impacto:** a landing tinha só o mutante da guarda inteira do protocolo (`url.protocol !== 'https:' &&
+    url.protocol !== 'http:'`) e nenhum caso aceitando um `http://` informado: tirar o termo do `http:` passaria. O
+    `siteUrl === null` do `og:image` não tinha mutante próprio (o M9 cobria só o `canonical`), e o ramo `mailto:` do
+    `resolveHref` do Markdown não tinha caso nem mutante.
+  - **Correção:** casos novos do `LANDING_WEB_URL` em `http://` e do link `mailto:` no Markdown; mutantes M13 e M14
+    (um por termo do `&&`, mantendo o M1), M15 (`og:image`) e M16 (`mailto:`) de `mutations/DEV-0355.json`.
+  - **Prevenção:** a tabela de termos vale para código de build e de site estático também: cada lado de um `&&` ou de
+    um `||` de regex (`https?:|mailto:`) e cada variável derivada da mesma condição (`pageUrl` e `imageUrl`) ganham
+    caso e mutante próprios.
 - **Revisão:** Code Review do PR #690, no SHA `bff50604` (MEDIUM) — DEV-0329 (#623) · **PR:** #690
   - **Impacto:** as consultas dos números do admin tinham mutante só para parte das condições. Sem mutante ficaram, no
     client-service, o estado, a data e o tipo dos vínculos ativos (o mesmo `status = 'ACTIVE'` aparecia duas vezes, sem

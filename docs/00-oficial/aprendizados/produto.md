@@ -75,3 +75,15 @@ aparecer.
   - **Prevenção:** regra nova de guarda ou exclusão procura no PRD e no ADR-012 as palavras "única exceção",
     "exceção", "todo o histórico" e "sempre", e atualiza cada uma no mesmo PR. ADR novo que decide retenção deixa
     uma nota no ADR-012, que continua sendo o índice de toda retenção.
+- **Revisão:** Code Review do PR #688, no SHA `e625b2b` (MEDIUM) — DEV-0355 (#686) · **PR:** #688
+  - **Impacto:** a landing prometia, na pergunta sobre o fim do acompanhamento, que o cliente "continua com todo o
+    histórico" e, no plano grátis, que "tudo o que você registrou continua visível e exportável", sem a exceção das
+    fotos de quem está no grátis e fica 6 meses sem entrar (BR-06, BR-16, termos v3 §5, política v5 §6). Um texto
+    público de venda contradizia os termos que a pessoa aceita no cadastro.
+  - **Correção:** as duas frases citam a exceção das fotos, com o aviso por e-mail 30 dias antes; a abertura da seção
+    do cliente deixou o "sempre". As outras frases absolutas da página (o "tudo do Plus" do acompanhado, o "sem
+    limite" do Plus e o "nunca vendemos") foram conferidas e batem com os termos §5, a tabela de planos do PRD e a
+    política §4. Um teste da `HomePage` fixa a exceção e recusa as promessas antigas.
+  - **Prevenção:** a regra vale também para texto de marketing (landing, lojas, e-mail): antes do PR, procurar
+    "sempre", "todo", "tudo", "nunca" e "qualquer" no texto novo e conferir cada promessa contra o PRD, os termos e a
+    política; a que tem exceção cita a exceção ou perde o absoluto.

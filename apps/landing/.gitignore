@@ -1,0 +1,5 @@
+# Saídas do build e dos testes (DEV-0355). O .ssr é o módulo de renderização, apagado depois do build.
+dist/
+.ssr/
+reports/
+coverage/

@@ -130,7 +130,10 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public void endSubscription(String subscriptionId, Instant now) {
-        jdbc.sql("update payment_subscription set ended_at = ? where id = ?")
+        // O primeiro fim vale: o SUBSCRIPTION_DELETED que chega depois da volta ao Início não muda o instante dele,
+        // senão
+        // o cancelamento pode mudar de mês nos números do admin (DEV-0357).
+        jdbc.sql("update payment_subscription set ended_at = ? where id = ? and ended_at is null")
                 .params(Timestamp.from(now), subscriptionId)
                 .update();
     }
