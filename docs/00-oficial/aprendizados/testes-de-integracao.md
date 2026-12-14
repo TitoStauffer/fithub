@@ -30,6 +30,14 @@ testes, o pool fica pequeno (`spring.datasource.hikari.maximum-pool-size: 3` em
   - **Prevenção:** `@MockitoBean` e `@MockitoSpyBean` mudam a chave do contexto como um `@Import` próprio; para
     provar que uma guarda de listener barra a mensagem, preferir o teste unitário do listener com as dependências
     nulas, que é o padrão do `ProfessionalRegistrationReviewedListenerGuardsTest`.
+- **Bug de validação:** verify local da DEV-0330 (PR #693), em 14/12/2026 — DEV-0358 (#694) · **PR:** #696
+  - **Impacto:** o account-service não tinha a configuração de pool dos testes, e o client-service também não. Com
+    o `AdminAccountBillingTest` novo, o account passou a 9 contextos de 10 conexões, e o `SubscriptionPaymentTest`
+    (sem mudança) falhou com `too many clients already` em 48 testes.
+  - **Correção:** na DEV-0330, o teste novo reaproveitou o contexto do `AdminMetricsTest`; na DEV-0358, account e
+    client ganharam o `src/test/resources/config/application.yml` com o pool de 3, como os outros três serviços.
+  - **Prevenção:** todo serviço com banco nasce com essa configuração de teste; ao criar serviço novo, conferir que
+    ela existe antes da primeira classe de integração.
 
 ## teste-de-tela-espera-a-tela-de-destino
 
