@@ -500,6 +500,26 @@
                 "-Dtest=ArchitectureTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
             ]
+        },
+        {
+            "id": "M26",
+            "description": "A republicação volta a tomar o instante antes de travar as assinaturas (evento mais velho que o do pagamento em andamento)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RepublishPlanLimits.java",
+            "find": "            if (!subscriptions.claimCatalog(catalogs.current().limitsFingerprint(), clock.instant())) {\n                return 0;\n            }\n            List<Subscription> locked = subscriptions.all();\n            // O instante vem depois da trava (Code Review do PR #701): um pagamento que travou a linha antes gravou o\n            // evento dele com os limites de antes da troca, e o desta republicação precisa sair mais novo que aquele.\n            Instant now = clock.instant();\n",
+            "replace": "            Instant early = clock.instant();\n            if (!subscriptions.claimCatalog(catalogs.current().limitsFingerprint(), early)) {\n                return 0;\n            }\n            List<Subscription> locked = subscriptions.all();\n            // O instante vem depois da trava (Code Review do PR #701): um pagamento que travou a linha antes gravou o\n            // evento dele com os limites de antes da troca, e o desta republicação precisa sair mais novo que aquele.\n            Instant now = early;\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
         }
     ]
 }

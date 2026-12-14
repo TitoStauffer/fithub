@@ -110,7 +110,9 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   com duas instâncias.
   Mudar só o preço não republica nada. A republicação trava as linhas das assinaturas (`for update`): um pagamento
   ou estorno em andamento termina antes e é lido por ela; o que chega depois espera, e o evento dele leva o instante de
-  depois do `update`, mais novo que o da republicação (DEV-0247).
+  depois do `update`, mais novo que o da republicação (DEV-0247). O instante da republicação também é tirado depois
+  da trava: o evento de um pagamento que travou a linha antes, com os limites de antes da troca, sai mais velho
+  (Code Review do PR #701).
 - O período pago só muda pelo pagamento (DEV-0100), que estende e nunca encurta.
 
 ## Pagamento pelo Asaas (DEV-0100)

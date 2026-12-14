@@ -289,7 +289,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   "alunos ou pacientes ativos". A regra de escrita está no [guia](identidade-visual.md#quem-o-profissional-acompanha).
 - **O plano profissional não libera nada para a própria conta:** o uso pessoal de quem também é cliente
   segue o plano de cliente.
-- **Valores em configuração:** mudar o preço não exige mudar código e vale para as próximas cobranças.
+- **Valores sem código:** mudar o preço não exige mudar código; onde os números ficam e quando o preço novo vale
+  estão no item **Números editáveis**, abaixo.
 - **Meio de pagamento:** Asaas, pelo checkout hospedado dele, só com cartão de crédito em cobrança recorrente
   automática (decisão de 26/11/2026). O Asaas coleta os dados do pagador, inclusive o CPF ou CNPJ, e o
   FitHub não pede nem guarda esse dado. Pix e boleto ficam para depois do MVP.

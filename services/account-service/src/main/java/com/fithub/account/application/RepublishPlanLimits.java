@@ -6,6 +6,7 @@ import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -57,12 +58,15 @@ public class RepublishPlanLimits {
      */
     public int republishIfChanged() {
         Integer count = transaction.execute(status -> {
-            Instant now = clock.instant();
-            if (!subscriptions.claimCatalog(catalogs.current().limitsFingerprint(), now)) {
+            if (!subscriptions.claimCatalog(catalogs.current().limitsFingerprint(), clock.instant())) {
                 return 0;
             }
+            List<Subscription> locked = subscriptions.all();
+            // O instante vem depois da trava (Code Review do PR #701): um pagamento que travou a linha antes gravou o
+            // evento dele com os limites de antes da troca, e o desta republicação precisa sair mais novo que aquele.
+            Instant now = clock.instant();
             int published = 0;
-            for (Subscription subscription : subscriptions.all()) {
+            for (Subscription subscription : locked) {
                 events.changed(subscription, now);
                 published++;
             }
