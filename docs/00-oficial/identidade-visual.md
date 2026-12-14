@@ -141,6 +141,25 @@ No escuro, o texto sobre o destaque é o próprio fundo (6,7:1), e não o branco
   (`apps/mobile/src/ui/Illustration.tsx`).
 - Foto só a do próprio cliente (evolução, refeição), nunca foto de banco de imagens para enfeitar.
 
+## Ícone do app
+
+Escolhido pelo Tito em 13/12/2026 (DEV-0348): uma maçã com um halter vazado no meio, que junta a nutrição e o
+treino. Os arquivos ficam na pasta `marca/` (por exemplo, `marca/icone-principal.svg`), na mesma geometria em quatro variantes:
+
+| Variante | Arquivo | Cores | Uso |
+|---|---|---|---|
+| Principal | [icone-principal.svg](marca/icone-principal.svg) | símbolo areia `#F4EEE6` sobre o destaque `#B85A1E` | ícone do app, das lojas e favicon da web |
+| Clara | [icone-light.svg](marca/icone-light.svg) | símbolo no destaque sobre a areia | reserva, sem uso hoje |
+| Escura | [icone-dark.svg](marca/icone-dark.svg) | pêssego `#E08A4F` sobre o espresso `#1C1714` | ícone alternativo do Plus (futuro) |
+| Mono | [icone-mono.svg](marca/icone-mono.svg) | preto sobre branco | ícone alternativo do Plus (futuro) |
+
+- O [símbolo sem fundo](marca/simbolo.svg) serve para quando o fundo vem de outro lugar.
+- No app, o `app.json` usa a principal: `icon` de 1024 e o ícone adaptativo do Android, com frente, fundo
+  `#B85A1E` e versão monocromática (ícone temático do Android 13 em diante). Na web, `favicon.svg`, `favicon.ico`
+  e `apple-touch-icon.png` em `apps/web/public`.
+- Os PNGs de loja vão sem cantos arredondados: o sistema aplica a máscara.
+- A busca de anterioridade da marca ainda não foi feita (aviso do próprio pacote); fica antes do lançamento.
+
 ## Tom de voz
 
 **Próximo e encorajador.** O FitHub fala como um bom profissional falaria: pelo nome, com calor, sem exagero e sem

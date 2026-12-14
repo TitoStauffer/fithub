@@ -155,6 +155,14 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     `sort`/`filter`/`reduce` de exibição e cada desvio de renderização, e dar a cada um o seu mutante. Estado que
     alterna entre dois textos é conferido junto do item a que pertence, não solto na tela. Toda leitura assíncrona da
     tela tem os três estados (carregando, erro, dado) e entra no "Tentar de novo".
+- **Revisão:** QA do PR #671 (CHANGES_REQUESTED no HEAD `55afd08`) · **PR:** #671
+  - **Impacto:** o critério dizia que o `icon` do app tem 1024 px, e o PR citava o `appIcon.test.ts` como prova. O teste
+    conferia só o caminho e a existência do arquivo, então um PNG de outro tamanho passaria. O Code Review apontou como
+    LOW; o QA reprovou o critério 1.
+  - **Correção:** o teste lê largura e altura do cabeçalho IHDR do PNG apontado pelo `app.json` (1024 no ícone, 432 no
+    adaptativo), e o mutante M8 aponta o ícone para um PNG de 432.
+  - **Prevenção:** número afirmado no critério sobre um arquivo (tamanho, dimensão, formato) tem asserção sobre o
+    conteúdo do arquivo, não só sobre o nome.
 
 ## leitura-assincrona-nao-vence-a-escolha
 
