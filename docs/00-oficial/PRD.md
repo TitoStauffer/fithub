@@ -541,7 +541,9 @@ Refinamento da DEV-0245 com o Tito em 08/12/2026. A arquitetura está no [ADR-02
 - **FR-77** — A primeira versão tem, além da conferência do registro: os números do negócio (DEV-0329), a busca e o
   detalhe da conta (DEV-0330), a lista de usuários (DEV-0354), a edição dos números dos planos sem reiniciar (DEV-0331 e
   DEV-0332), o Plus de cortesia (DEV-0333) e o bloqueio de conta com o reenvio de convite (DEV-0334). O Plus de
-  cortesia e o bloqueio pedem um motivo, que entra na auditoria.
+  cortesia e o bloqueio pedem um motivo, que entra na auditoria. Nos números do negócio, **ativo** é quem acessou o app
+  ou a web nos últimos 30 dias (decisão do Tito em 14/12/2026), e os pagantes aparecem à parte; as regras de contagem
+  (mês, conversão, cancelamento, receita) estão no ADR-021.
 
 ---
 

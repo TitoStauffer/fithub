@@ -3,7 +3,7 @@
 - **Status:** aceita (escopo e regra do painel decididos pelo Tito no refinamento de 08/12/2026; a forma do OTP, a
   tabela da auditoria e as guardas são decisões do Agent, para revisão do Tito)
 - **Data:** 14/12/2026
-- **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
+- **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
   DEV-0354 (#685)
 
 ## Contexto
@@ -70,6 +70,40 @@ ainda não existe (ADR-007).
    - A auditoria do admin não tem expurgo nesta versão: são poucos registros e sem dado pessoal além dos ids. O prazo
      de guarda entra com a revisão jurídica.
 
+7. **Números do negócio (DEV-0329, decisões do Tito em 14/12/2026 para "ativo" e as análises mensais; as demais
+   regras são do Agent, para revisão do Tito).** Cada serviço expõe `GET /admin/metrics` com só contagens e somas do que
+   é dele, e a tela "Números" da web junta as duas respostas. Regras de contagem:
+   - **Mês:** o do calendário de America/Sao_Paulo. Um instante conta no mês em que cai em São Paulo (01/11 às 01:00
+     UTC ainda é outubro). A evolução cobre os últimos 12 meses, do mais antigo ao atual, que ainda está em curso.
+   - **Conta:** profissional com conta é o cadastro de profissional (account-service, `professional`); cliente com conta
+     é a conta com o perfil de cliente (client-service, `client_profile`). A conta que é as duas coisas conta nas duas.
+     Conta nova do mês é o cadastro ou o perfil criado no mês. A conta excluída sai do total e do mês em que nasceu.
+   - **Ativo:** quem acessou o app ou a web nos últimos 30 dias: hoje e os 29 dias anteriores, em São Paulo. O acesso é
+     a requisição autenticada ao client-service, que o app e a web chamam ao abrir: com o papel `client`, conta para o
+     cliente (`client_last_access`, DEV-0297, só para quem tem perfil); com `personal` ou `nutritionist`, para o
+     profissional (`professional_last_access`, V29 do client-service, só para quem tem o cadastro). Os dois guardam só
+     o dia, com no máximo uma escrita por pessoa por dia, e a data só avança. O registro do profissional começa vazio
+     na entrega e sai com o profissional.
+   - **Vínculo ativo:** `ACTIVE` e dentro da data do acompanhamento (o último dia ainda conta), como nas métricas da
+     DEV-0113.
+   - **Assinaturas por plano:** o plano em vigor agora (`Subscription.planAt`): Profissional ou Ilimitado com o período
+     pago valendo; o resto está no Início. Plus é o cliente com o Plus pago valendo (`client_plus`). **Pagantes** são os
+     profissionais no Profissional e no Ilimitado e os clientes com o Plus, contados à parte dos ativos.
+   - **Assinatura nova do mês:** a assinatura do Asaas (do profissional ou do Plus) que nasceu no mês. Trocar de plano
+     mantém a assinatura e não conta.
+   - **Receita do mês:** a soma das cobranças confirmadas no mês (`confirmed_at`), do profissional e do Plus, já
+     gravadas pelo webhook, sem consultar o Asaas. A cobrança estornada sai da receita do mês em que foi confirmada.
+   - **Conversão:** o profissional (do Início para pago) ou o cliente (do grátis para o Plus) cuja **primeira** cobrança
+     confirmada foi no mês, mesmo que estornada depois. Quem volta a pagar depois de cancelar não converte de novo.
+   - **Cancelamento:** a assinatura do Asaas (do profissional ou do Plus) que terminou no mês, por qualquer motivo: o
+     cancelamento pela pessoa, a volta ao Início ou o fim dado pelo Asaas. O período já pago continua valendo e
+     continua no plano até acabar.
+
+   Os testes de integração de cada serviço (`AdminMetricsTest`) gravam os casos de borda no banco e conferem o acréscimo
+   de cada número; os mutantes de `mutations/DEV-0329.json` cobrem cada condição das consultas: o mês, a janela de
+   ativos, o plano em vigor, o vínculo ativo (estado, data e tipo), o estorno, a conversão e o cancelamento. As consultas
+   mensais não filtram a data no SQL: o mês fora dos 12 já fica de fora na montagem da resposta.
+
 ## Alternativas consideradas
 
 - **OTP exigido para todo o realm:** protege também o admin, mas obriga profissionais e clientes a um segundo fator
@@ -84,6 +118,11 @@ ainda não existe (ADR-007).
   um serviço com acesso de leitura a todos os bancos, o contrário do ADR-001.
 - **Auditoria central num serviço próprio, por evento:** consulta única, mas a ação e o registro deixam de ser
   atômicos (o evento pode atrasar ou falhar), e cada ação precisaria de um contrato de evento novo.
+- **Último acesso do profissional no account-service:** o dono do cadastro, mas a web do profissional não chama o
+  account-service ao abrir (a home lê o client-service), e o app do cliente chama o account-service pelo Plus. O
+  registro ficaria incompleto. O client-service já registrava o acesso do cliente no mesmo ponto.
+- **Ativo por evento de acesso:** um evento por pessoa por dia, consumido por quem conta, só para mover uma data. O
+  registro local no serviço que recebe o acesso é mais simples e não cria contrato.
 - **Só o `@PreAuthorize` em cada controller (o que existia):** depende de ninguém esquecer a anotação; o filtro e a
   regra ArchUnit tornam o esquecimento impossível de chegar à `master`.
 

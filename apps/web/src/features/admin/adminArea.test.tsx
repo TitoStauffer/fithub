@@ -61,6 +61,7 @@ describe('área do admin (DEV-0245)', () => {
         expect(await screen.findByRole('heading', { name: 'Painel do admin' })).toBeInTheDocument();
         expect(adminMenu()).toEqual([
             ['Início', '/admin'],
+            ['Números', '/admin/numeros'],
             ['Registros a conferir', '/admin/registros'],
         ]);
         expect(screen.getByRole('link', { name: 'Início' })).toHaveClass('bg-accent');
@@ -113,6 +114,7 @@ describe('área do admin (DEV-0245)', () => {
         ['/admin', ['client', 'personal']],
         ['/admin/registros', ['client', 'nutritionist']],
         ['/admin/registros', []],
+        ['/admin/numeros', ['client', 'personal']],
     ] as const)(
         'sem o papel admin, %s se passa por endereço inexistente (papéis %j) e não chama a API',
         async (path, roles) => {

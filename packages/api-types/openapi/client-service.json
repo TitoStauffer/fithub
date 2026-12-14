@@ -31,6 +31,71 @@
         },
         "type" : "object"
       },
+      "AdminActiveLinks" : {
+        "description" : "Vínculos ativos agora, dentro da data do acompanhamento.",
+        "properties" : {
+          "nutritionist" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "personalTrainer" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminMetrics" : {
+        "properties" : {
+          "activeClients" : {
+            "description" : "Clientes que acessaram o app ou a web a partir de activeSince.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "activeLinks" : {
+            "$ref" : "#/components/schemas/AdminActiveLinks"
+          },
+          "activeProfessionals" : {
+            "description" : "Profissionais que acessaram a web ou o app a partir de activeSince.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "activeSince" : {
+            "description" : "Primeiro dia da janela de 30 dias dos ativos (hoje e os 29 anteriores, em São Paulo).",
+            "format" : "date",
+            "type" : "string"
+          },
+          "clients" : {
+            "description" : "Clientes com conta (com o perfil de cliente).",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "months" : {
+            "description" : "Os últimos 12 meses do calendário de São Paulo, do mais antigo ao atual (em curso).",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminMonth"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminMonth" : {
+        "description" : "Clientes novos num mês do calendário de São Paulo.",
+        "properties" : {
+          "month" : {
+            "description" : "O mês, no formato AAAA-MM.",
+            "example" : "2026-11",
+            "type" : "string"
+          },
+          "newClients" : {
+            "description" : "Clientes que criaram o perfil no mês.",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Assessment" : {
         "properties" : {
           "authorId" : {
@@ -1158,6 +1223,45 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/admin/metrics" : {
+      "get" : {
+        "operationId" : "readClientAdminMetrics",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMetrics"
+                }
+              }
+            },
+            "description" : "Os números de agora e dos últimos 12 meses."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Números do negócio do client-service, só contagens",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/clients/me" : {
       "delete" : {
         "description" : "Apaga perfil, saúde, avaliações, fotos, vínculos e consentimentos e publica o ContaExcluida para os outros serviços apagarem o que têm. As prescrições ficam com o profissional, sem identificar o cliente (ADR-012). Repetir responde 204.",
@@ -3122,6 +3226,9 @@
   }, {
     "description" : "Perfil de saúde do cliente da conta autenticada",
     "name" : "Perfil de saúde"
+  }, {
+    "description" : "Números do negócio",
+    "name" : "Admin"
   }, {
     "description" : "Convites do profissional ao cliente",
     "name" : "Convites"

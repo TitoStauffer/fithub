@@ -298,6 +298,28 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Prevenção:** a tabela de termos vale para código de build e de site estático também: cada lado de um `&&` ou de
     um `||` de regex (`https?:|mailto:`) e cada variável derivada da mesma condição (`pageUrl` e `imageUrl`) ganham
     caso e mutante próprios.
+- **Revisão:** Code Review do PR #690, no SHA `bff50604` (MEDIUM) — DEV-0329 (#623) · **PR:** #690
+  - **Impacto:** as consultas dos números do admin tinham mutante só para parte das condições. Sem mutante ficaram, no
+    client-service, o estado, a data e o tipo dos vínculos ativos (o mesmo `status = 'ACTIVE'` aparecia duas vezes, sem
+    âncora única), o `exists` do cadastro no último acesso do profissional e o avanço da data; no account-service, cada
+    termo do plano em vigor (`s.paid_until > :now`, `s.plan`), o `not coalesce` do Início (o achado do PR #482
+    repetido), o mês de cada contagem mensal e o `join` do Plus nas conversões. O teste não tinha o Profissional
+    vencido, o Ilimitado pago, a segunda pessoa no Plus nem o nutricionista registrado, então vários desses mutantes
+    sobreviveriam. As janelas de data das consultas mensais eram equivalentes: o laço em Java já descartava o mês fora
+    dos 12.
+  - **Correção:**
+    - os vínculos ativos viraram uma leitura só, com o tipo em `count(*) filter`, para cada condição aparecer uma vez;
+    - as janelas mensais saíram, com o motivo no código; o `ended_at is not null` dos cancelamentos entrou no lugar e
+      tem mutante (sem ele, o mês nulo derruba a resposta);
+    - o `exists` do profissional ficou: sem ele a FK recusa a escrita como falha no log a cada requisição, e o teste
+      confere o log;
+    - casos novos nos dois `AdminMetricsTest` e mutantes M22 a M47 de `mutations/DEV-0329.json` (M48 a M51 provam a
+      evolução da web sem o account-service).
+  - **Prevenção:** terceira rodada da mesma regra em métricas (PRs #326, #482 e #690). Antes de abrir o PR, monte a
+    tabela condição × caso de teste × mutante de cada consulta nova, termo a termo (`where`, `on` do `join`, `filter`,
+    `coalesce`, `exists`, `on conflict ... do update`, a coluna que dá o mês), e confira três coisas em cada linha: a
+    âncora é única no arquivo, o caso grava no próprio teste a linha que só aquele termo recusa, e o mutante cai.
+    Condição que nenhum caso consegue derrubar (a janela que o Java já aplica) sai ou muda de forma.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/admin/professionals")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin", description = "Conferência do registro dos profissionais")
+@Tag(name = "Admin", description = "Painel de admin: conferência do registro dos profissionais e números do negócio")
 class AdminProfessionalController {
 
     private final ReviewRegistration reviewRegistration;

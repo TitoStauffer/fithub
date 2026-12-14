@@ -250,6 +250,18 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 - Quem já tinha perfil começou com a data da migration. O dado entra na exportação (`lastAccessOn`) e sai na exclusão
   da conta. Serve ao expurgo das fotos do grátis inativo (ADR-012, item 7; DEV-0298).
 
+## Números do negócio (DEV-0329)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/metrics` | admin | Só contagens: clientes com perfil, clientes e profissionais ativos (último acesso a partir de `activeSince`, hoje e os 29 dias anteriores), vínculos ativos por tipo (dentro da data do acompanhamento) e clientes novos em cada um dos últimos 12 meses de São Paulo |
+
+- O acesso do profissional é gravado como o do cliente, pelo mesmo `ClientAccessInterceptor`: a requisição autenticada
+  de uma conta com o papel `personal` ou `nutritionist` grava o dia em `professional_last_access` (V29), no máximo uma
+  vez por dia e só para quem tem o cadastro do profissional. Serve só à contagem dos ativos; sai com o profissional.
+- As regras de contagem estão no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) ("Números do
+  negócio").
+
 ## Fotos de evolução por inatividade (DEV-0298)
 
 - `InactivePhotosScheduler` roda a cada `fithub.photos.inactivity-interval` (padrão 6 h). As regras andam por dia, então

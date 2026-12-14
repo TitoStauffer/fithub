@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fithub.client.application.RecordClientAccess;
@@ -23,7 +24,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-/** Quem conta como acesso (DEV-0297), sem banco: só a conta autenticada com o papel de cliente, e a falha não sobe. */
+/**
+ * Quem conta como acesso (DEV-0297, DEV-0329), sem banco: a conta autenticada com o papel de cliente conta como cliente,
+ * a com o papel de profissional, como profissional, e a falha não sobe.
+ */
 class ClientAccessInterceptorTest {
 
     private final RecordClientAccess recordClientAccess = mock(RecordClientAccess.class);
@@ -78,6 +82,42 @@ class ClientAccessInterceptorTest {
         complete();
 
         verify(recordClientAccess, never()).accessed(any());
+    }
+
+    @Test
+    void anAuthenticatedProfessionalIsRecordedAsProfessional() {
+        authenticatedAs("ROLE_CLIENT", "ROLE_PERSONAL");
+        complete();
+        SecurityContextHolder.getContext().setAuthentication(null);
+        authenticatedAs("ROLE_NUTRITIONIST");
+        complete();
+
+        verify(recordClientAccess, times(2)).professionalAccessed(account);
+        verify(recordClientAccess, times(1)).accessed(account);
+    }
+
+    @Test
+    void anAccountWithoutAProfessionalRoleIsNotRecordedAsProfessional() {
+        authenticatedAs("ROLE_CLIENT", "ROLE_ADMIN");
+
+        complete();
+
+        verify(recordClientAccess).accessed(account);
+        verify(recordClientAccess, never()).professionalAccessed(any());
+    }
+
+    @Test
+    void aFailureToRecordTheClientStillRecordsTheProfessionalAndNeverReachesTheResponse() {
+        authenticatedAs("ROLE_CLIENT", "ROLE_PERSONAL");
+        doThrow(new DataAccessResourceFailureException("banco fora"))
+                .when(recordClientAccess)
+                .accessed(account);
+        doThrow(new DataAccessResourceFailureException("banco fora"))
+                .when(recordClientAccess)
+                .professionalAccessed(account);
+
+        assertThatCode(this::complete).doesNotThrowAnyException();
+        verify(recordClientAccess).professionalAccessed(account);
     }
 
     @Test
