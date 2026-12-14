@@ -202,7 +202,7 @@ destacado, para finalidade determinada, e só do necessário para ela (art. 6º,
 - Um termo novo, com versão própria, em `docs/00-oficial/legal/` (DEV-0317), e a política de privacidade revista
   (DEV-0328).
 - A DEV-0318 ganha a tarefa diária que apaga os totais com mais de 13 meses.
-- O lançamento nas lojas passa pela revisão do HealthKit e pela declaração do Health Connect, com o roteiro da
-  DEV-0328.
+- O lançamento nas lojas passa pela revisão do HealthKit e pela declaração do Health Connect, com o
+  [roteiro da DEV-0328](../lojas/dados-de-saude.md).
 - **O que se perde:** sem amostra, não há gráfico de hora em hora nem a frequência cardíaca de um treino específico.
   Isso pediria um novo ADR.

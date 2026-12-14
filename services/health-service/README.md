@@ -82,7 +82,9 @@ cliente, conta do token, sem aceite; ADR-019, itens 3, 4 e 9). Resposta 204; 400
 - **Guarda de 13 meses:** o `HealthDayPurgeScheduler` roda na subida e a cada 24 h
   (`fithub.health-days.purge-interval`) e apaga os dias anteriores a hoje (São Paulo) menos 13 meses; o dia do corte
   fica. O log traz só a quantidade.
-- **Exportação e exclusão:** os totais entram em `days` no `/me/export` e a tabela está em `CLIENT_TABLES`.
+- **Exportação e exclusão:** os totais entram em `days` no `/me/export` e a tabela está em `CLIENT_TABLES`. O
+  `HealthDataExportAndErasureTest` confere de ponta a ponta (DEV-0328) que os totais, os aceites e o histórico entram
+  na exportação e saem no `ContaExcluida`, e que a auditoria das leituras fica até o prazo.
 
 ## Resumo por período (DEV-0319)
 
