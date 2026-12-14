@@ -2,10 +2,10 @@ package com.fithub.account.infrastructure.persistence;
 
 import com.fithub.account.domain.admin.BusinessMetrics;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +19,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 class JdbcBusinessMetrics implements BusinessMetrics {
-
-    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
     private final JdbcClient jdbc;
 
@@ -58,59 +56,34 @@ class JdbcBusinessMetrics implements BusinessMetrics {
 
     @Override
     public List<Month> months(YearMonth first, YearMonth last) {
-        Timestamp from = Timestamp.from(first.atDay(1).atStartOfDay(ZONE).toInstant());
-        Timestamp to =
-                Timestamp.from(last.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant());
-
+        // Sem janela no SQL: o laço abaixo já descarta o mês fora dos 12, então um filtro pela data não mudaria o
+        // resultado (e, sem índice nessas colunas, não pouparia a leitura). A janela é o laço.
         Map<String, BigDecimal> newProfessionals = byMonth(
-                "select " + monthOf("created_at") + " as month, count(*) as total from professional"
-                        + " where created_at >= :from and created_at < :to group by 1",
-                from,
-                to);
+                "select " + monthOf("created_at") + " as month, count(*) as total from professional group by 1");
         // Assinatura nova: a do Asaas que nasceu no mês, do profissional ou do Plus.
-        Map<String, BigDecimal> newSubscriptions = byMonth(
-                "select month, count(*) as total from ("
-                        + "select " + monthOf("created_at") + " as month from payment_subscription"
-                        + " where created_at >= :from and created_at < :to"
-                        + " union all select " + monthOf("linked_at") + " from plus_subscription"
-                        + " where linked_at >= :from and linked_at < :to) n group by month",
-                from,
-                to);
+        Map<String, BigDecimal> newSubscriptions = byMonth("select month, count(*) as total from ("
+                + "select " + monthOf("created_at") + " as month from payment_subscription"
+                + " union all select " + monthOf("linked_at") + " from plus_subscription) n group by month");
         // Receita: cobranças confirmadas no mês; a estornada sai do mês em que foi confirmada.
-        Map<String, BigDecimal> revenue = byMonth(
-                "select month, sum(amount) as total from ("
-                        + "select " + monthOf("confirmed_at") + " as month, value as amount"
-                        + " from subscription_payment where refunded_at is null"
-                        + " and confirmed_at >= :from and confirmed_at < :to"
-                        + " union all select " + monthOf("confirmed_at") + ", paid_value"
-                        + " from plus_payment where refunded_at is null"
-                        + " and confirmed_at >= :from and confirmed_at < :to) r group by month",
-                from,
-                to);
+        Map<String, BigDecimal> revenue = byMonth("select month, sum(amount) as total from ("
+                + "select " + monthOf("confirmed_at") + " as month, value as amount"
+                + " from subscription_payment where refunded_at is null"
+                + " union all select " + monthOf("confirmed_at") + ", paid_value"
+                + " from plus_payment where refunded_at is null) r group by month");
         // Conversão: a primeira cobrança confirmada da pessoa, mesmo que estornada depois; voltar a pagar não conta.
-        Map<String, BigDecimal> professionalConversions = byMonth(
-                "select " + monthOf("first_paid") + " as month, count(*) as total from ("
+        Map<String, BigDecimal> professionalConversions =
+                byMonth("select " + monthOf("first_paid") + " as month, count(*) as total from ("
                         + "select professional_id, min(confirmed_at) as first_paid from subscription_payment"
-                        + " group by professional_id) f"
-                        + " where first_paid >= :from and first_paid < :to group by 1",
-                from,
-                to);
-        Map<String, BigDecimal> plusConversions = byMonth(
-                "select " + monthOf("first_paid") + " as month, count(*) as total from ("
+                        + " group by professional_id) f group by 1");
+        Map<String, BigDecimal> plusConversions =
+                byMonth("select " + monthOf("first_paid") + " as month, count(*) as total from ("
                         + "select s.client_id, min(p.confirmed_at) as first_paid from plus_payment p"
-                        + " join plus_subscription s on s.id = p.subscription_id group by s.client_id) f"
-                        + " where first_paid >= :from and first_paid < :to group by 1",
-                from,
-                to);
+                        + " join plus_subscription s on s.id = p.subscription_id group by s.client_id) f group by 1");
         // Cancelamento: a assinatura do Asaas que terminou no mês, por qualquer motivo.
-        Map<String, BigDecimal> cancellations = byMonth(
-                "select month, count(*) as total from ("
-                        + "select " + monthOf("ended_at") + " as month from payment_subscription"
-                        + " where ended_at >= :from and ended_at < :to"
-                        + " union all select " + monthOf("ended_at") + " from plus_subscription"
-                        + " where ended_at >= :from and ended_at < :to) c group by month",
-                from,
-                to);
+        Map<String, BigDecimal> cancellations = byMonth("select month, count(*) as total from ("
+                + "select " + monthOf("ended_at") + " as month from payment_subscription where ended_at is not null"
+                + " union all select " + monthOf("ended_at") + " from plus_subscription where ended_at is not null)"
+                + " c group by month");
 
         List<Month> months = new ArrayList<>();
         for (YearMonth month = first; !month.isAfter(last); month = month.plusMonths(1)) {
@@ -119,7 +92,7 @@ class JdbcBusinessMetrics implements BusinessMetrics {
                     month,
                     count(newProfessionals, key),
                     count(newSubscriptions, key),
-                    revenue.getOrDefault(key, BigDecimal.ZERO).setScale(2),
+                    revenue.getOrDefault(key, BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP),
                     count(professionalConversions, key),
                     count(plusConversions, key),
                     count(cancellations, key)));
@@ -127,11 +100,9 @@ class JdbcBusinessMetrics implements BusinessMetrics {
         return months;
     }
 
-    private Map<String, BigDecimal> byMonth(String sql, Timestamp from, Timestamp to) {
+    private Map<String, BigDecimal> byMonth(String sql) {
         return jdbc
                 .sql(sql)
-                .param("from", from)
-                .param("to", to)
                 .query((row, index) -> Map.entry(row.getString("month"), row.getBigDecimal("total")))
                 .list()
                 .stream()

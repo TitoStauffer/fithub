@@ -166,6 +166,13 @@ class AdminMetricsTest extends ServiceIntegrationTest {
         professional("2026-11-15T12:00:00Z", "UNLIMITED", "2026-11-30T12:00:00Z");
         // Cadastrada antes da janela de 12 meses: conta só no total e no Início.
         professional("2025-11-30T12:00:00Z", "START", null);
+        // Pagou o Profissional até exatamente agora: o período acabou, está no Início (planAt usa "antes do fim").
+        professional("2025-06-01T12:00:00Z", "PROFESSIONAL", "2026-12-01T02:00:00Z");
+        // Paga o Ilimitado até 2027, com a assinatura do Asaas ainda viva (sem fim): conta no Ilimitado, não cancela.
+        UUID caue = professional("2025-06-01T12:00:00Z", "UNLIMITED", "2027-01-01T00:00:00Z");
+        subscription(caue, "2025-06-01T12:00:00Z", null);
+        // Sem a linha da assinatura (o cadastro sempre a grava, mas a contagem não depende disso): total e Início.
+        professionalWithoutSubscription("2025-06-01T12:00:00Z");
 
         // Cliente que assinou o Plus em setembro (conversão de setembro) e cancelou em novembro; pago até dezembro.
         UUID bia = UUID.randomUUID();
@@ -178,6 +185,10 @@ class AdminMetricsTest extends ServiceIntegrationTest {
         plusPayment(biaAgain, "14.90", "2026-11-06T12:00:00Z", null);
         // Cobrança do Plus estornada: não soma na receita.
         plusPayment(biaAgain, "149.90", "2026-11-07T12:00:00Z", "2026-11-08T12:00:00Z");
+        // Outro cliente assina o Plus em novembro: a conversão dele é de novembro, não a da primeira cobrança de outra
+        // pessoa.
+        String caioSubscription = plusSubscription(UUID.randomUUID(), "2026-11-02T12:00:00Z", null);
+        plusPayment(caioSubscription, "14.90", "2026-11-02T12:00:00Z", null);
         // Plus vencido 1 segundo antes de agora: não conta.
         clientPlus(UUID.randomUUID(), "2026-12-01T01:59:59Z");
 
@@ -185,9 +196,10 @@ class AdminMetricsTest extends ServiceIntegrationTest {
 
         assertThat(changed)
                 .containsOnly(
-                        Map.entry("professionals", new BigDecimal("3")),
-                        Map.entry("subscriptions.start", new BigDecimal("2")),
+                        Map.entry("professionals", new BigDecimal("6")),
+                        Map.entry("subscriptions.start", new BigDecimal("4")),
                         Map.entry("subscriptions.professional", new BigDecimal("1")),
+                        Map.entry("subscriptions.unlimited", new BigDecimal("1")),
                         Map.entry("subscriptions.plus", new BigDecimal("1")),
                         Map.entry("2026-09.newSubscriptions", new BigDecimal("1")),
                         Map.entry("2026-09.revenue", new BigDecimal("14.9")),
@@ -197,12 +209,21 @@ class AdminMetricsTest extends ServiceIntegrationTest {
                         Map.entry("2026-10.revenue", new BigDecimal("64.8")),
                         Map.entry("2026-10.professionalConversions", new BigDecimal("1")),
                         Map.entry("2026-11.newProfessionals", new BigDecimal("1")),
-                        Map.entry("2026-11.newSubscriptions", new BigDecimal("1")),
-                        Map.entry("2026-11.revenue", new BigDecimal("64.8")),
+                        Map.entry("2026-11.newSubscriptions", new BigDecimal("2")),
+                        Map.entry("2026-11.revenue", new BigDecimal("79.7")),
+                        Map.entry("2026-11.plusConversions", new BigDecimal("1")),
                         Map.entry("2026-11.cancellations", new BigDecimal("2")));
     }
 
     private UUID professional(String createdAt, String plan, String paidUntil) {
+        UUID id = professionalWithoutSubscription(createdAt);
+        jdbc.sql("insert into subscription (professional_id, plan, paid_until, created_at) values (?, ?, ?, ?)")
+                .params(id, plan, at(paidUntil), Timestamp.from(Instant.parse(createdAt)))
+                .update();
+        return id;
+    }
+
+    private UUID professionalWithoutSubscription(String createdAt) {
         UUID id = UUID.randomUUID();
         UUID organization = UUID.randomUUID();
         Timestamp created = Timestamp.from(Instant.parse(createdAt));
@@ -214,9 +235,6 @@ class AdminMetricsTest extends ServiceIntegrationTest {
                         + " values (?, ?, 'PERSONAL', 'CREF', '123', 'G', 'SP', 'DECLARED', ?, 'ASSIGNED', ?,"
                         + " 'Profissional de teste')")
                 .params(id, id.toString(), organization, created)
-                .update();
-        jdbc.sql("insert into subscription (professional_id, plan, paid_until, created_at) values (?, ?, ?, ?)")
-                .params(id, plan, paidUntil == null ? null : Timestamp.from(Instant.parse(paidUntil)), created)
                 .update();
         return id;
     }

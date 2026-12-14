@@ -44,11 +44,18 @@ export function MetricsPage() {
     const current = months.at(-1);
     const previous = months.at(-2);
     const subscriptions = account.data?.subscriptions;
-    const newClientsByMonth = new Map(
-        (clients.data?.months ?? []).map((month) => [month.month, month.newClients]),
-    );
+    const clientMonths = clients.data?.months ?? [];
+    const newClientsByMonth = new Map(clientMonths.map((month) => [month.month, month.newClients]));
     const newClients = (month: string | undefined) =>
         clients.data ? count(newClientsByMonth.get(month) ?? 0) : '—';
+    // A tabela segue os meses do account-service; se ele falhar, os do client-service, e os clientes novos
+    // continuam na tela.
+    const accountByMonth = new Map(months.map((month) => [month.month, month]));
+    const tableMonths = (months.length > 0 ? months : clientMonths).map((month) => month.month);
+    const fromAccount = (month: string | undefined, cell: (row: AccountMonth) => string) => {
+        const row = accountByMonth.get(month);
+        return row ? cell(row) : '—';
+    };
 
     return (
         <section className="space-y-6">
@@ -141,32 +148,40 @@ export function MetricsPage() {
                 ) : null}
             </div>
 
-            {months.length > 0 ? (
+            {tableMonths.length > 0 ? (
                 <section className="space-y-4">
                     <h3 className="text-lg font-semibold">Últimos 12 meses</h3>
-                    <p className="sr-only">Os mesmos números dos gráficos estão na tabela a seguir.</p>
-                    <div className="grid gap-4 lg:grid-cols-3">
-                        <MonthlyBars
-                            title="Contas novas"
-                            months={months}
-                            value={(month) =>
-                                (month.newProfessionals ?? 0) + (newClientsByMonth.get(month.month) ?? 0)
-                            }
-                            format={count}
-                        />
-                        <MonthlyBars
-                            title="Assinaturas novas"
-                            months={months}
-                            value={(month) => month.newSubscriptions ?? 0}
-                            format={count}
-                        />
-                        <MonthlyBars
-                            title="Receita"
-                            months={months}
-                            value={(month) => month.revenue ?? 0}
-                            format={money}
-                        />
-                    </div>
+                    {/* Os gráficos são do account-service: sem ele, fica só a tabela, com os clientes novos. */}
+                    {months.length > 0 ? (
+                        <>
+                            <p className="sr-only">
+                                Os mesmos números dos gráficos estão na tabela a seguir.
+                            </p>
+                            <div className="grid gap-4 lg:grid-cols-3">
+                                <MonthlyBars
+                                    title="Contas novas"
+                                    months={months}
+                                    value={(month) =>
+                                        (month.newProfessionals ?? 0) +
+                                        (newClientsByMonth.get(month.month) ?? 0)
+                                    }
+                                    format={count}
+                                />
+                                <MonthlyBars
+                                    title="Assinaturas novas"
+                                    months={months}
+                                    value={(month) => month.newSubscriptions ?? 0}
+                                    format={count}
+                                />
+                                <MonthlyBars
+                                    title="Receita"
+                                    months={months}
+                                    value={(month) => month.revenue ?? 0}
+                                    format={money}
+                                />
+                            </div>
+                        </>
+                    ) : null}
                     <Table aria-label="Evolução mensal">
                         <thead>
                             <tr>
@@ -181,19 +196,29 @@ export function MetricsPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {months.map((month) => (
-                                <TableRow key={month.month}>
+                            {tableMonths.map((month, index) => (
+                                <TableRow key={month}>
                                     <TableCell>
-                                        {monthLabel(month.month)}
-                                        {month === current ? ' (em curso)' : ''}
+                                        {monthLabel(month)}
+                                        {index === tableMonths.length - 1 ? ' (em curso)' : ''}
                                     </TableCell>
-                                    <TableCell>{count(month.newProfessionals)}</TableCell>
-                                    <TableCell>{newClients(month.month)}</TableCell>
-                                    <TableCell>{count(month.newSubscriptions)}</TableCell>
-                                    <TableCell>{money(month.revenue)}</TableCell>
-                                    <TableCell>{count(month.professionalConversions)}</TableCell>
-                                    <TableCell>{count(month.plusConversions)}</TableCell>
-                                    <TableCell>{count(month.cancellations)}</TableCell>
+                                    <TableCell>
+                                        {fromAccount(month, (row) => count(row.newProfessionals))}
+                                    </TableCell>
+                                    <TableCell>{newClients(month)}</TableCell>
+                                    <TableCell>
+                                        {fromAccount(month, (row) => count(row.newSubscriptions))}
+                                    </TableCell>
+                                    <TableCell>{fromAccount(month, (row) => money(row.revenue))}</TableCell>
+                                    <TableCell>
+                                        {fromAccount(month, (row) => count(row.professionalConversions))}
+                                    </TableCell>
+                                    <TableCell>
+                                        {fromAccount(month, (row) => count(row.plusConversions))}
+                                    </TableCell>
+                                    <TableCell>
+                                        {fromAccount(month, (row) => count(row.cancellations))}
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </tbody>

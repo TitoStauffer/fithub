@@ -15,7 +15,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * com as outras classes de teste: confere o acréscimo.
  */
 @Import(ClientApiFakes.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AdminMetricsTest extends ServiceIntegrationTest {
 
     /** O relógio dos testes é fixo em 2026-11-23T12:00:00Z, que em São Paulo ainda é 23/11. */
@@ -157,15 +161,35 @@ class AdminMetricsTest extends ServiceIntegrationTest {
                 .update();
         mvc.perform(get("/professionals/me/clients").header("Authorization", "Bearer personal-" + professional));
         assertThat(professionalLastAccess(professional)).isEqualTo(TODAY.plusDays(1));
+
+        // Uma data de antes avança para hoje.
+        jdbc.sql("update professional_last_access set last_access_on = :on where professional_id = :id")
+                .param("on", TODAY.minusDays(3))
+                .param("id", professional)
+                .update();
+        mvc.perform(get("/professionals/me/clients").header("Authorization", "Bearer personal-" + professional));
+        assertThat(professionalLastAccess(professional)).isEqualTo(TODAY);
     }
 
     @Test
-    void anUnregisteredProfessionalIsNotRecorded() throws Exception {
+    void aNutritionistRequestRecordsTheProfessionalAccess() throws Exception {
+        UUID nutritionist = professional("NUTRITIONIST");
+
+        mvc.perform(get("/professionals/me/clients").header("Authorization", "Bearer nutri-" + nutritionist))
+                .andExpect(status().isOk());
+
+        assertThat(professionalLastAccess(nutritionist)).isEqualTo(TODAY);
+    }
+
+    /** Sem o cadastro (o ProfissionalCadastrado ainda não chegou), nada é gravado e nenhuma falha vai para o log. */
+    @Test
+    void anUnregisteredProfessionalIsNotRecorded(CapturedOutput output) throws Exception {
         UUID account = UUID.randomUUID();
 
         mvc.perform(get("/professionals/me/clients").header("Authorization", "Bearer nutri-" + account));
 
         assertThat(professionalLastAccess(account)).isNull();
+        assertThat(output.getAll()).doesNotContain("Falha ao registrar o último acesso");
     }
 
     private String profile(String createdAt) {

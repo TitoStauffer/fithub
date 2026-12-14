@@ -198,4 +198,25 @@ describe('números do negócio no admin (DEV-0329)', () => {
         const table = screen.getByRole('table', { name: 'Evolução mensal' });
         expect(within(table).getAllByRole('row')[12]).toHaveTextContent(/^nov\/2026 \(em curso\)6—5/);
     });
+
+    it('quando o account-service falha, a evolução mantém os clientes novos por mês, sem os gráficos', async () => {
+        replies.set(ACCOUNT, { status: 503, body: { detail: 'Serviço indisponível.' } });
+        replies.set(CLIENT, { status: 200, body: CLIENT_METRICS });
+        renderAt('/admin/numeros');
+
+        expect(
+            await screen.findByText('Números de contas e assinaturas: Serviço indisponível.'),
+        ).toBeInTheDocument();
+        const table = await screen.findByRole('table', { name: 'Evolução mensal' });
+        const body = within(table).getAllByRole('row').slice(1);
+        expect(body).toHaveLength(12);
+        expect(body[0]).toHaveTextContent(/^dez\/2025—0—————$/);
+        expect(body[10]).toHaveTextContent(/^out\/2026—11—————$/);
+        expect(body[11]).toHaveTextContent(/^nov\/2026 \(em curso\)—18—————$/);
+        expect(card('Clientes')).toHaveTextContent('120');
+        expect(screen.queryByRole('region', { name: 'Receita confirmada' })).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('Os mesmos números dos gráficos estão na tabela a seguir.'),
+        ).not.toBeInTheDocument();
+    });
 });

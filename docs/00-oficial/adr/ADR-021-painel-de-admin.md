@@ -100,8 +100,9 @@ ainda não existe (ADR-007).
      continua no plano até acabar.
 
    Os testes de integração de cada serviço (`AdminMetricsTest`) gravam os casos de borda no banco e conferem o acréscimo
-   de cada número; os mutantes de `mutations/DEV-0329.json` cobrem o mês, a janela de ativos, o estorno, a conversão e
-   o cancelamento.
+   de cada número; os mutantes de `mutations/DEV-0329.json` cobrem cada condição das consultas: o mês, a janela de
+   ativos, o plano em vigor, o vínculo ativo (estado, data e tipo), o estorno, a conversão e o cancelamento. As consultas
+   mensais não filtram a data no SQL: o mês fora dos 12 já fica de fora na montagem da resposta.
 
 ## Alternativas consideradas
 

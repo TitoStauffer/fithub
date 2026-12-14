@@ -1,10 +1,8 @@
 package com.fithub.client.infrastructure.persistence;
 
 import com.fithub.client.domain.admin.BusinessMetrics;
-import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,8 +14,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcBusinessMetrics implements BusinessMetrics {
 
-    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
-
     private final JdbcClient jdbc;
 
     JdbcBusinessMetrics(JdbcClient jdbc) {
@@ -27,6 +23,7 @@ class JdbcBusinessMetrics implements BusinessMetrics {
     @Override
     public Snapshot snapshot(LocalDate activeSince, LocalDate today) {
         // Cliente ativo precisa ter o perfil: a exclusão da conta apaga os dois, mas a contagem não depende da ordem.
+        // Os vínculos ativos saem de uma leitura só, com o tipo no filter: cada condição aparece uma vez na consulta.
         return jdbc.sql("""
                         select (select count(*) from client_profile) as clients,
                                (select count(*) from client_last_access a
@@ -34,12 +31,13 @@ class JdbcBusinessMetrics implements BusinessMetrics {
                                  where a.last_access_on >= :activeSince) as active_clients,
                                (select count(*) from professional_last_access
                                  where last_access_on >= :activeSince) as active_professionals,
-                               (select count(*) from client_link
-                                 where status = 'ACTIVE' and follow_up_until >= :today
-                                   and professional_type = 'PERSONAL_TRAINER') as personal_trainer_links,
-                               (select count(*) from client_link
-                                 where status = 'ACTIVE' and follow_up_until >= :today
-                                   and professional_type = 'NUTRITIONIST') as nutritionist_links
+                               l.personal_trainer_links,
+                               l.nutritionist_links
+                          from (select count(*) filter (where professional_type = 'PERSONAL_TRAINER')
+                                           as personal_trainer_links,
+                                       count(*) filter (where professional_type = 'NUTRITIONIST') as nutritionist_links
+                                  from client_link
+                                 where status = 'ACTIVE' and follow_up_until >= :today) l
                         """)
                 .param("activeSince", activeSince)
                 .param("today", today)
@@ -54,23 +52,20 @@ class JdbcBusinessMetrics implements BusinessMetrics {
 
     @Override
     public List<Month> months(YearMonth first, YearMonth last) {
-        Map<String, Long> newClients = jdbc
-                .sql("""
+        // Sem janela no SQL: o laço abaixo já descarta o mês fora dos 12, então um filtro por created_at não mudaria o
+        // resultado (e, sem índice na coluna, não pouparia a leitura). A janela é o laço.
+        Map<String, Long> newClients =
+                jdbc
+                        .sql("""
                         select to_char(created_at at time zone 'America/Sao_Paulo', 'YYYY-MM') as month,
                                count(*) as total
                           from client_profile
-                         where created_at >= :from and created_at < :to
                          group by 1
                         """)
-                .param("from", Timestamp.from(first.atDay(1).atStartOfDay(ZONE).toInstant()))
-                .param(
-                        "to",
-                        Timestamp.from(
-                                last.plusMonths(1).atDay(1).atStartOfDay(ZONE).toInstant()))
-                .query((row, index) -> Map.entry(row.getString("month"), row.getLong("total")))
-                .list()
-                .stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                        .query((row, index) -> Map.entry(row.getString("month"), row.getLong("total")))
+                        .list()
+                        .stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         List<Month> months = new ArrayList<>();
         for (YearMonth month = first; !month.isAfter(last); month = month.plusMonths(1)) {
             months.add(new Month(month, newClients.getOrDefault(month.toString(), 0L)));

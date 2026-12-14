@@ -146,8 +146,8 @@
             "description": "O cancelamento do profissional conta no mês em que a assinatura começou",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
-            "find": "monthOf(\"ended_at\") + \" as month from payment_subscription\"",
-            "replace": "monthOf(\"created_at\") + \" as month from payment_subscription\"",
+            "find": "monthOf(\"ended_at\") + \" as month from payment_subscription",
+            "replace": "monthOf(\"created_at\") + \" as month from payment_subscription",
             "command": [
                 "mvn",
                 "-B",
@@ -166,8 +166,8 @@
             "description": "O cancelamento do Plus conta no mês em que a assinatura começou",
             "area": "java",
             "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
-            "find": "monthOf(\"ended_at\") + \" from plus_subscription\"",
-            "replace": "monthOf(\"linked_at\") + \" from plus_subscription\"",
+            "find": "monthOf(\"ended_at\") + \" from plus_subscription",
+            "replace": "monthOf(\"linked_at\") + \" from plus_subscription",
             "command": [
                 "mvn",
                 "-B",
@@ -419,6 +419,594 @@
                 "test",
                 "-Dtest=ArchitectureTest",
                 "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O Início passa a contar quem tem o período pago em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "count(*) filter (where not coalesce(s.paid_until > :now, false))",
+            "replace": "count(*) filter (where coalesce(s.paid_until > :now, false))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Sem o coalesce, quem nunca pagou sai do Início",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "not coalesce(s.paid_until > :now, false)",
+            "replace": "not (s.paid_until > :now)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O Profissional vencido conta como assinatura em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "where s.paid_until > :now and s.plan = 'PROFESSIONAL'",
+            "replace": "where s.plan = 'PROFESSIONAL'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O Ilimitado pago conta como Profissional",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "s.paid_until > :now and s.plan = 'PROFESSIONAL'",
+            "replace": "s.paid_until > :now",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O Profissional pago até exatamente agora ainda conta como em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "where s.paid_until > :now and s.plan = 'PROFESSIONAL'",
+            "replace": "where s.paid_until >= :now and s.plan = 'PROFESSIONAL'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O Profissional pago conta como Ilimitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "s.paid_until > :now and s.plan = 'UNLIMITED'",
+            "replace": "s.paid_until > :now",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "A assinatura de um profissional entra na contagem de todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "left join subscription s on s.professional_id = p.id",
+            "replace": "left join subscription s on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O profissional sem a linha da assinatura some do total e do Início",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "left join subscription s on",
+            "replace": "join subscription s on",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O profissional novo deixa de contar no mês do cadastro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "monthOf(\"created_at\") + \" as month, count(*) as total from professional",
+            "replace": "monthOf(\"timestamptz '2000-01-01'\") + \" as month, count(*) as total from professional",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "A assinatura nova do profissional deixa de contar no mês em que nasceu",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "monthOf(\"created_at\") + \" as month from payment_subscription\"",
+            "replace": "monthOf(\"timestamptz '2000-01-01'\") + \" as month from payment_subscription\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "A assinatura nova do Plus deixa de contar no mês em que nasceu",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "monthOf(\"linked_at\") + \" from plus_subscription",
+            "replace": "monthOf(\"timestamptz '2000-01-01'\") + \" from plus_subscription",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "A cobrança do profissional deixa de somar no mês em que foi confirmada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "monthOf(\"confirmed_at\") + \" as month, value as amount\"",
+            "replace": "monthOf(\"timestamptz '2000-01-01'\") + \" as month, value as amount\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A cobrança do Plus deixa de somar no mês em que foi confirmada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "monthOf(\"confirmed_at\") + \", paid_value\"",
+            "replace": "monthOf(\"timestamptz '2000-01-01'\") + \", paid_value\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "A conversão para o Plus usa a primeira cobrança de qualquer cliente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "join plus_subscription s on s.id = p.subscription_id",
+            "replace": "join plus_subscription s on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "A assinatura do profissional ainda viva entra nos cancelamentos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "from payment_subscription where ended_at is not null",
+            "replace": "from payment_subscription",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A assinatura do Plus ainda viva entra nos cancelamentos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "from plus_subscription where ended_at is not null",
+            "replace": "from plus_subscription",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "O vínculo encerrado conta como ativo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "where status = 'ACTIVE' and follow_up_until >= :today",
+            "replace": "where follow_up_until >= :today",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O vínculo com o acompanhamento vencido conta como ativo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "where status = 'ACTIVE' and follow_up_until >= :today",
+            "replace": "where status = 'ACTIVE'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O vínculo deixa de valer no último dia do acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "follow_up_until >= :today",
+            "replace": "follow_up_until > :today",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "O vínculo com a nutricionista conta como vínculo com personal",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "filter (where professional_type = 'PERSONAL_TRAINER')",
+            "replace": "filter (where true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O vínculo com o personal conta como vínculo com nutricionista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "filter (where professional_type = 'NUTRITIONIST')",
+            "replace": "filter (where true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O acesso de um cliente conta para cada perfil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcBusinessMetrics.java",
+            "find": "join client_profile p on p.account_id = a.client_id::text",
+            "replace": "join client_profile p on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O acesso de quem não tem o cadastro de profissional é escrito e cai na FK, com falha no log",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccessRecords.java",
+            "find": "where exists (select 1 from professional where id = :professionalId)",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O último acesso do profissional não avança mais depois do primeiro",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccessRecords.java",
+            "find": "on conflict (professional_id) do update set last_access_on = excluded.last_access_on",
+            "replace": "on conflict (professional_id) do nothing",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "A conta de nutricionista deixa de ser registrada como profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientAccessInterceptor.java",
+            "find": "Set.of(\"ROLE_PERSONAL\", \"ROLE_NUTRITIONIST\")",
+            "replace": "Set.of(\"ROLE_PERSONAL\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A conta de personal deixa de ser registrada como profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ClientAccessInterceptor.java",
+            "find": "Set.of(\"ROLE_PERSONAL\", \"ROLE_NUTRITIONIST\")",
+            "replace": "Set.of(\"ROLE_NUTRITIONIST\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminMetricsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "Sem o account-service, a evolução mensal some com os clientes novos",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/MetricsPage.tsx",
+            "find": "(months.length > 0 ? months : clientMonths)",
+            "replace": "months",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/metrics.test.tsx"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "Sem o mês do account-service, as colunas dele mostram zero em vez de traço",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/MetricsPage.tsx",
+            "find": "return row ? cell(row) : '—';",
+            "replace": "return row ? cell(row) : '0';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/metrics.test.tsx"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "Os gráficos aparecem sem os números do account-service",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/MetricsPage.tsx",
+            "find": "{months.length > 0 ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/metrics.test.tsx"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "O mês em curso passa a ser o primeiro da tabela",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/MetricsPage.tsx",
+            "find": "index === tableMonths.length - 1",
+            "replace": "index === 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/metrics.test.tsx"
             ]
         }
     ]

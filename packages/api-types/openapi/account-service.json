@@ -1269,10 +1269,7 @@
     "description" : "Cadastro do profissional da conta autenticada",
     "name" : "Profissional"
   }, {
-    "description" : "Conferência do registro dos profissionais",
-    "name" : "Admin"
-  }, {
-    "description" : "Números do negócio",
+    "description" : "Painel de admin: conferência do registro dos profissionais e números do negócio",
     "name" : "Admin"
   } ]
 }

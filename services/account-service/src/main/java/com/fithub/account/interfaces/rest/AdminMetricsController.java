@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/admin/metrics")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin", description = "Números do negócio")
+@Tag(name = "Admin", description = "Painel de admin: conferência do registro dos profissionais e números do negócio")
 class AdminMetricsController {
 
     private final ReadBusinessMetrics readBusinessMetrics;

@@ -37,7 +37,10 @@ class JdbcAccessRecords implements AccessRecords {
 
     @Override
     public void recordProfessional(UUID professionalId, LocalDate on) {
-        // Só com o cadastro do profissional (vindo do ProfissionalCadastrado); a data só avança, como a do cliente.
+        // Só com o cadastro do profissional (vindo do ProfissionalCadastrado); a data só avança, como a do cliente. A
+        // FK
+        // também recusaria quem não tem cadastro, mas como falha, que o interceptor mandaria para o log a cada
+        // requisição até o evento chegar: o exists evita a escrita sem erro.
         jdbc.sql("""
                         insert into professional_last_access (professional_id, last_access_on)
                         select :professionalId, :on
