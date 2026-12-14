@@ -120,7 +120,8 @@ export function createHealthSync({
             // nenhum dia lido, não anda: no iPhone, a leitura recusada vem vazia, sem erro, e o marco levaria a próxima
             // leitura aos 7 dias, sem o histórico dos 30.
             if (days.length > 0) await store.write(startedAt).catch(() => undefined);
-            update({ syncing: false, lastSyncedAt: startedAt });
+            // Sem nenhum dia lido, nada foi enviado: o "há N min" continua no último envio de verdade.
+            update(days.length > 0 ? { syncing: false, lastSyncedAt: startedAt } : { syncing: false });
         } catch (error) {
             update({ syncing: false, error: syncErrorMessage(error, platform.name, phase) });
         }

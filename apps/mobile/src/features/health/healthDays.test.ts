@@ -92,6 +92,19 @@ describe('soma por dia', () => {
         ]);
     });
 
+    // Trecho com o fim antes do início é erro do app de saúde: um total negativo faria o servidor recusar o lote inteiro.
+    it('trecho de sono com o fim antes do início fica de fora, e o resto da noite vai', () => {
+        const sleep = [
+            segment('asleep', at(9, 23), at(10, 7)),
+            segment('asleep', at(10, 7, 30), at(10, 6, 30)),
+            segment('asleep', at(11, 14), at(11, 13)),
+        ];
+
+        expect(buildHealthDays({ ...EMPTY, sleep }, DAYS)).toEqual([
+            { date: '2026-12-10', sleep: { totalMinutes: 480 } },
+        ]);
+    });
+
     it('só "acordado", sem sono, não vira um dia de sono', () => {
         const sleep = [segment('awake', at(10, 3), at(10, 3, 30))];
 
@@ -184,6 +197,17 @@ describe('soma por dia', () => {
                     { type: 'traditional_strength_training', minutes: 60, sessions: 1 },
                 ],
             },
+        ]);
+    });
+
+    it('atividade com o fim antes do início conta a sessão com 0 minuto, nunca negativo', () => {
+        const reading: HealthReading = {
+            ...EMPTY,
+            workouts: [{ start: at(10, 7), end: at(10, 6, 30), type: 'running' }],
+        };
+
+        expect(buildHealthDays(reading, DAYS)).toEqual([
+            { date: '2026-12-10', activities: [{ type: 'running', minutes: 0, sessions: 1 }] },
         ]);
     });
 

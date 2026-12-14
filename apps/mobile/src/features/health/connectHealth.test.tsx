@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -289,8 +289,11 @@ describe('ConnectHealthScreen', () => {
 
 // DEV-0322: a tela mostra a sincronização com o app conectado; o "Seu dia" (DEV-0323) vai usar o mesmo `useHealthSync`.
 describe('sincronização na tela "Conectar app de saúde"', () => {
+    // O dia lido é o de hoje: com data fixa, ele sairia da janela de 7 dias com o passar do tempo.
+    const now = new Date();
+    const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const READING: HealthReading = {
-        daily: [{ date: '2026-12-12', steps: 8000 }],
+        daily: [{ date: TODAY, steps: 8000 }],
         sleep: [],
         workouts: [],
     };
@@ -333,7 +336,7 @@ describe('sincronização na tela "Conectar app de saúde"', () => {
         await user.press(screen.getByRole('button', { name: 'Atualizar' }));
 
         expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
-        expect(send).toHaveBeenCalledWith([{ date: '2026-12-12', steps: 8000 }]);
+        expect(send).toHaveBeenCalledWith([{ date: TODAY, steps: 8000 }]);
     });
 
     it('o erro aparece em linguagem simples, e o "Atualizar" tenta de novo', async () => {
@@ -383,12 +386,15 @@ describe('sincronização na tela "Conectar app de saúde"', () => {
     it('a primeira conexão sincroniza na hora, com os últimos 30 dias', async () => {
         const user = userEvent.setup();
         const status = jest.fn<Promise<HealthConnection>, []>().mockResolvedValue('notConnected');
+        const today = new Date();
+        const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
         const platform = fakePlatform({
             status,
             requestPermission: jest.fn(async () => {
                 status.mockResolvedValue('connected');
                 return 'connected' as const;
             }),
+            read: jest.fn(async () => ({ daily: [{ date: todayKey, steps: 500 }], sleep: [], workouts: [] })),
         });
         const { send, ui } = withSync({ platform });
         await render(ui);
@@ -398,9 +404,19 @@ describe('sincronização na tela "Conectar app de saúde"', () => {
         expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
         expect(platform.read).toHaveBeenCalledTimes(1);
         const { from } = (platform.read as jest.Mock).mock.calls[0][0] as { from: Date };
-        const today = new Date();
         expect(from).toEqual(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30));
+        expect(send).toHaveBeenCalledWith([{ date: todayKey, steps: 500 }]);
+    });
+
+    it('a leitura sem nenhum dia não envia nada e não diz "Sincronizado agora"', async () => {
+        const { platform, send, ui } = withSync();
+        await render(ui);
+
+        // Depois da leitura, o texto só volta a "Ainda não sincronizado." quando a sincronização termina.
+        await waitFor(() => expect(platform.read).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText('Ainda não sincronizado.')).toBeOnTheScreen();
         expect(send).not.toHaveBeenCalled();
+        expect(screen.queryByText('Sincronizado agora')).not.toBeOnTheScreen();
     });
 
     it('sem conexão, não mostra a sincronização', async () => {

@@ -453,6 +453,8 @@ describe('Apple Saúde: leitura', () => {
         mockHealthKit.queryWorkoutSamples.mockResolvedValue([
             { startDate: start, endDate: end, workoutActivityType: 50, duration: quantity(2400, 's') },
             { startDate: start, endDate: end, workoutActivityType: 3000 },
+            // Duração em outra unidade não passa por segundos: a soma usa o início e o fim.
+            { startDate: start, endDate: end, workoutActivityType: 37, duration: quantity(40, 'min') },
         ]);
 
         const { sleep, workouts } = await appleHealthPlatform().read({ from: FROM, to: TO });
@@ -461,6 +463,7 @@ describe('Apple Saúde: leitura', () => {
         expect(workouts).toEqual([
             { start, end, type: 'traditionalStrengthTraining', seconds: 2400 },
             { start, end, type: 'other', seconds: undefined },
+            { start, end, type: 'running', seconds: undefined },
         ]);
     });
 

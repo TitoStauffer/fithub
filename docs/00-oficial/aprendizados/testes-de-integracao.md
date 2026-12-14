@@ -278,6 +278,16 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
     nunca é zero, estado que outro passo já limpa) é sinal de código morto: ou sai, ou a expressão muda de forma
     para o termo decidir algo. O termo que só estreita o tipo para o TypeScript (`current &&`, `start === undefined`)
     fica, e o relatório diz por quê.
+- **Revisão:** Code Review do PR #668, rodada 2 (MEDIUM e LOW) — DEV-0322 (#616) · **PR:** #668
+  - **Impacto:** as guardas de dado inválido do app de saúde não tinham caso nem mutante: o trecho de sono com o fim
+    antes do início (`segment.end > segment.start`) e a atividade com duração negativa (`Math.max(0, seconds)`). Sem
+    elas, o dia sairia com minutos negativos e o servidor recusaria o lote inteiro, com os 31 dias junto. Ramos que já
+    tinham teste também ficaram sem mutante: os `instanceof` da mensagem de erro, a troca da fase para o envio e a
+    unidade da duração do HealthKit. E a leitura vazia mostrava "Sincronizado agora" sem nada enviado.
+  - **Correção:** casos do sono invertido, da atividade negativa, da duração em minutos e da leitura vazia (no
+    `healthSync` e na tela); o "há N min" só anda quando há dias; mutantes M82 a M88 de `mutations/DEV-0322.json`.
+  - **Prevenção:** antes do PR, varrer o diff atrás de `filter`, `Math.max`/`Math.min`, `instanceof` e atribuições de
+    estado novos: cada um é uma guarda e entra na tabela de termos com caso e mutante, como as condições do `if`.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

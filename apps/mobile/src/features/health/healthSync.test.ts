@@ -170,6 +170,8 @@ describe('createHealthSync', () => {
 
         expect(send).not.toHaveBeenCalled();
         expect(store.saved).toEqual([]);
+        // Nada foi enviado: a tela não diz "Sincronizado agora".
+        expect(sync.state()).toEqual({ syncing: false, error: undefined });
 
         advance(15);
         await sync.syncIfDue();

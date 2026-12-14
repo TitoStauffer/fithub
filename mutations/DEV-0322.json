@@ -1289,6 +1289,118 @@
                 "jest",
                 "src/features/health/connectHealth.test.tsx"
             ]
+        },
+        {
+            "id": "M82",
+            "description": "Trecho de sono com o fim antes do início entra na soma e deixa o total menor ou negativo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    const sorted = [...segments]\n        .filter((segment) => segment.end > segment.start)\n",
+            "replace": "    const sorted = [...segments]\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M83",
+            "description": "Atividade com duração negativa envia minutos negativos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "seconds: total.seconds + Math.max(0, seconds),",
+            "replace": "seconds: total.seconds + seconds,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M84",
+            "description": "Sessão encerrada vira a mensagem genérica, sem pedir para entrar de novo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof InvalidSessionError)\n",
+            "replace": "    if (false)\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M85",
+            "description": "Sem internet vira a mensagem genérica de servidor fora",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof OfflineError) {",
+            "replace": "    if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M86",
+            "description": "Falha no envio é mostrada como falha de leitura do app de saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            phase = 'send';\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M87",
+            "description": "Duração do HealthKit em outra unidade é lida como segundos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "workout.duration?.unit === 's' ? workout.duration.quantity : undefined",
+            "replace": "workout.duration !== undefined ? workout.duration.quantity : undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M88",
+            "description": "Leitura sem nenhum dia mostra \"Sincronizado agora\" sem nada enviado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            update(days.length > 0 ? { syncing: false, lastSyncedAt: startedAt } : { syncing: false });",
+            "replace": "            update({ syncing: false, lastSyncedAt: startedAt });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
         }
     ]
 }
