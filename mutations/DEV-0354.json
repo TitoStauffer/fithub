@@ -1,0 +1,1925 @@
+{
+    "issue": "DEV-0354",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Plus depois do vínculo: o último dia de acompanhamento que ainda dá o Plus deixa de valer (limite)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where follow_up_until >= :coveredSince",
+            "replace": "where follow_up_until > :coveredSince",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Plus depois do vínculo sem o limite do último dia de acompanhamento",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where follow_up_until >= :coveredSince",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O vínculo ativo (sem encerramento) deixa de dar o Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "and (ended_at is null or ended_at > :endedAfter)",
+            "replace": "and (ended_at > :endedAfter)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O encerramento exatamente em agora - 30 dias ainda dá o Plus (limite)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "or ended_at > :endedAfter)",
+            "replace": "or ended_at >= :endedAfter)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O encerramento deixa de limitar o Plus depois do vínculo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "or ended_at > :endedAfter)",
+            "replace": "or true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O vínculo de qualquer conta dá o Plus a todas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join covered cl on cl.id = a.id",
+            "replace": "left join covered cl on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O vínculo deixa de dar o Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "when cl.id is not null or cpp.paid_until > :now then 'PLUS'",
+            "replace": "when cpp.paid_until > :now then 'PLUS'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O Plus pago que termina agora ainda vale (limite)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "or cpp.paid_until > :now then 'PLUS'",
+            "replace": "or cpp.paid_until >= :now then 'PLUS'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O Plus pago deixa de dar o Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "when cl.id is not null or cpp.paid_until > :now then 'PLUS'",
+            "replace": "when cl.id is not null then 'PLUS'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O Plus pago de qualquer conta vale para todas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_paid_plus cpp on cpp.client_id::text = a.id",
+            "replace": "left join client_paid_plus cpp on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O plano pago que termina agora ainda vale (limite)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "when ppp.paid_until > :now then 'PAID'",
+            "replace": "when ppp.paid_until >= :now then 'PAID'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O plano pago de qualquer profissional vale para todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join professional_paid_plan ppp on ppp.professional_id::text = a.id",
+            "replace": "left join professional_paid_plan ppp on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A conta sem perfil de cliente ganha o plano do cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "when profile.account_id is null then null",
+            "replace": "when false then null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A conta sem cadastro de profissional ganha o plano pago (evento antes do cadastro)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "when pro.id is null then null",
+            "replace": "when false then null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O filtro de cliente deixa passar o profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "conditions.add(\"client_since is not null\");",
+            "replace": "conditions.add(\"true\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O filtro de profissional deixa passar o cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "conditions.add(\"professional_type is not null\");",
+            "replace": "conditions.add(\"true\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O filtro do Plus deixa passar todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case PLUS -> \"client_plan = 'PLUS'\";",
+            "replace": "case PLUS -> \"true\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O filtro do pago deixa passar todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case PAID -> \"professional_plan = 'PAID'\";",
+            "replace": "case PAID -> \"true\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O grátis do cliente deixa passar todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "yield \"client_plan = 'FREE'\";",
+            "replace": "yield \"true\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O grátis do profissional deixa passar todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "yield \"professional_plan = 'FREE'\";",
+            "replace": "yield \"true\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O grátis sem tipo deixa passar o cliente com o Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "yield \"client_plan is distinct from 'PLUS' and professional_plan is distinct from 'PAID'\";",
+            "replace": "yield \"professional_plan is distinct from 'PAID'\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O grátis sem tipo deixa passar o profissional pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "yield \"client_plan is distinct from 'PLUS' and professional_plan is distinct from 'PAID'\";",
+            "replace": "yield \"client_plan is distinct from 'PLUS'\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A conta sem acesso registrado some dos inativos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "coalesce(last_access_on >= :activeSince, false) = :active",
+            "replace": "(last_access_on >= :activeSince) = :active",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O primeiro dia da janela de ativos deixa de contar (limite)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "coalesce(last_access_on >= :activeSince, false)",
+            "replace": "coalesce(last_access_on > :activeSince, false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "O ativo passa a ser pelo acesso mais antigo dos dois lados",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "greatest(cla.last_access_on, pla.last_access_on) as last_access_on",
+            "replace": "least(cla.last_access_on, pla.last_access_on) as last_access_on",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O acesso de qualquer conta vale para todas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_last_access cla on cla.client_id::text = a.id",
+            "replace": "left join client_last_access cla on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O acesso de qualquer profissional vale para todos",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join professional_last_access pla on pla.professional_id::text = a.id",
+            "replace": "left join professional_last_access pla on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O profissional sem perfil de cliente some da lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from (select account_id as id from client_profile union select id::text from professional) a",
+            "replace": "from (select account_id as id from client_profile) a",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O cliente sem cadastro de profissional some da lista",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from (select account_id as id from client_profile union select id::text from professional) a",
+            "replace": "from (select id::text as id from professional) a",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "O perfil de qualquer conta se liga a todas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_profile profile on profile.account_id = a.id",
+            "replace": "left join client_profile profile on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O cadastro de qualquer profissional se liga a todas as contas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join professional pro on pro.id::text = a.id",
+            "replace": "left join professional pro on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O e-mail de qualquer conta se liga a todas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join account_email mail on mail.account_id::text = a.id",
+            "replace": "left join account_email mail on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "A criação passa a ser a mais recente dos dois lados",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "least(profile.created_at, pro.registered_at) as created_at",
+            "replace": "greatest(profile.created_at, pro.registered_at) as created_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "O fim do período pago passa a ser o mais distante dos dois lados",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "least(cpp.paid_until, ppp.paid_until) as paid_until",
+            "replace": "greatest(cpp.paid_until, ppp.paid_until) as paid_until",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "A ordem da criação se inverte",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case CREATED_AT -> \"created_at desc\";",
+            "replace": "case CREATED_AT -> \"created_at asc\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "A conta sem acesso vem primeiro na ordem do acesso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case LAST_ACCESS -> \"last_access_on desc nulls last\";",
+            "replace": "case LAST_ACCESS -> \"last_access_on desc\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A ordem do acesso se inverte",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case LAST_ACCESS -> \"last_access_on desc nulls last\";",
+            "replace": "case LAST_ACCESS -> \"last_access_on asc nulls last\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "A ordem do fim do período pago se inverte",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "case PAID_UNTIL -> \"paid_until asc\";",
+            "replace": "case PAID_UNTIL -> \"paid_until desc\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "A página deixa de pular as anteriores",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "limit :limit offset :offset",
+            "replace": "limit :limit",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "A página negativa passa",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "if (page < 0) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A janela de ativos ganha um dia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "today.minusDays(ReadBusinessMetrics.ACTIVE_DAYS - 1)",
+            "replace": "today.minusDays(ReadBusinessMetrics.ACTIVE_DAYS)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O último dia de acompanhamento que dá o Plus passa a ser hoje",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "FollowUp.today(afterLinkStart),",
+            "replace": "FollowUp.today(now),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O Plus depois do vínculo perde os 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "Instant afterLinkStart = now.minus(ClientEntitlement.PLUS_AFTER_LINK);",
+            "replace": "Instant afterLinkStart = now;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "A consulta deixa de pedir uma conta a mais",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "accounts.list(filter, moment, PAGE_SIZE + 1, (long) page * PAGE_SIZE)",
+            "replace": "accounts.list(filter, moment, PAGE_SIZE, (long) page * PAGE_SIZE)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O deslocamento deixa de multiplicar pela página",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "PAGE_SIZE + 1, (long) page * PAGE_SIZE)",
+            "replace": "PAGE_SIZE + 1, (long) page)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "Nunca há próxima página",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "boolean hasNext = found.size() > PAGE_SIZE;",
+            "replace": "boolean hasNext = false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A página mostra a conta a mais",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "hasNext ? found.subList(0, PAGE_SIZE) : found",
+            "replace": "found",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "A página tem 49 contas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "public static final int PAGE_SIZE = 50;",
+            "replace": "public static final int PAGE_SIZE = 49;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "A página da lista deixa de ser auditada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "audit.record(adminId, AdminAudit.Action.ACCOUNTS_LISTED, null, null, describe(filter, page), now);",
+            "replace": "// sem auditoria",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "As contas mostradas deixam de ser auditadas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "account -> audit.record(adminId, AdminAudit.Action.ACCOUNT_LISTED, account.id(), null, null, now)",
+            "replace": "account -> {}",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "A auditoria perde a página",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "\";page=\" + page;",
+            "replace": "\";page=0\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "A auditoria perde o plano",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "\";plan=\" + filter.plan()",
+            "replace": "\";plan=null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "Sem a ordem, vale a do acesso",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "request.sort() == null ? AdminAccounts.Sort.CREATED_AT : request.sort()",
+            "replace": "request.sort() == null ? AdminAccounts.Sort.LAST_ACCESS : request.sort()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "Sem a página, vale a segunda",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "request.page() == null ? 0 : request.page()",
+            "replace": "request.page() == null ? 1 : request.page()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "A assinatura viva de qualquer profissional cobra todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where live.professional_id = pro.id and live.ended_at is null",
+            "replace": "where live.ended_at is null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "A assinatura encerrada do profissional ainda cobra",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "live.professional_id = pro.id and live.ended_at is null",
+            "replace": "live.professional_id = pro.id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "A assinatura de qualquer profissional se liga a todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join subscription sub on sub.professional_id = pro.id",
+            "replace": "left join subscription sub on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "Profissionais não pedidos entram na resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where pro.id in (:ids)",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "A assinatura viva do Plus de qualquer cliente cobra todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where renewing.client_id = plus.client_id and renewing.ended_at is null",
+            "replace": "where renewing.ended_at is null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "A assinatura encerrada do Plus ainda cobra",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "renewing.client_id = plus.client_id and renewing.ended_at is null",
+            "replace": "renewing.client_id = plus.client_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "Clientes com o Plus não pedidos entram na resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from (select client_id from client_plus where client_id in (:ids)",
+            "replace": "from (select client_id from client_plus where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "Clientes com assinatura do Plus não pedidos entram na resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "select client_id from plus_subscription where client_id in (:ids)) plus",
+            "replace": "select client_id from plus_subscription where true) plus",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "O cliente só com a assinatura do Plus some da resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "select client_id from plus_subscription where client_id in (:ids)) plus",
+            "replace": "select client_id from client_plus where false) plus",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "O Plus pago de qualquer cliente se liga a todos",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_plus paid on paid.client_id = plus.client_id",
+            "replace": "left join client_plus paid on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "O profissional sem a linha da assinatura quebra a resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "Subscription subscription = plan == null",
+            "replace": "Subscription subscription = false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "51 contas passam",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "if (ids.size() > MAX_ACCOUNTS) {",
+            "replace": "if (ids.size() > MAX_ACCOUNTS + 1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "50 contas são recusadas (limite)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "if (ids.size() > MAX_ACCOUNTS) {",
+            "replace": "if (ids.size() >= MAX_ACCOUNTS) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "O pedido vazio vai ao banco",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "if (ids.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "A conta só com o Plus some da resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "found.addAll(plusById.keySet());",
+            "replace": "// sem o Plus",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "O plano deixa de ser o em vigor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "subscription == null ? Subscription.Plan.START : subscription.planAt(now)",
+            "replace": "subscription == null ? Subscription.Plan.START : subscription.plan()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M71",
+            "description": "As contas pedidas deixam de ser auditadas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "ids.forEach(id -> audit.record(adminId, AdminAudit.Action.ACCOUNT_LISTED, id, null, null, now));",
+            "replace": "// sem auditoria",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M72",
+            "description": "A assinatura encerrada ainda cobra",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "if (!live) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M73",
+            "description": "O período pago que termina agora ainda vale (sem atraso)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "boolean paid = paidUntil != null && now.isBefore(paidUntil);",
+            "replace": "boolean paid = paidUntil != null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M74",
+            "description": "A assinatura viva sem pagamento quebra a resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "boolean paid = paidUntil != null && now.isBefore(paidUntil);",
+            "replace": "boolean paid = now.isBefore(paidUntil);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M75",
+            "description": "A próxima cobrança passa a ser o fim do período pago",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "LocalDate.ofInstant(paidUntil, ZONE).minusDays(1)",
+            "replace": "LocalDate.ofInstant(paidUntil, ZONE)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M76",
+            "description": "A próxima cobrança passa a contar o dia em UTC",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "ZoneId.of(\"America/Sao_Paulo\")",
+            "replace": "ZoneId.of(\"UTC\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M77",
+            "description": "A próxima cobrança sem período pago quebra a resposta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "LocalDate next = paidUntil == null",
+            "replace": "LocalDate next = false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M78",
+            "description": "Nunca há atraso",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/admin/AdminAccounts.java",
+            "find": "return new Charge(next, !paid);",
+            "replace": "return new Charge(next, false);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M79",
+            "description": "O pedido sem a lista quebra",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountController.java",
+            "find": "request.accountIds() == null ? List.of() : request.accountIds()",
+            "replace": "request.accountIds()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M80",
+            "description": "Os filtros deixam de ir no corpo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/adminAccountsApi.ts",
+            "find": "body: JSON.stringify(request),",
+            "replace": "body: JSON.stringify({}),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M81",
+            "description": "Os ids vão com outro nome",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/adminAccountsApi.ts",
+            "find": "body: JSON.stringify({ accountIds }),",
+            "replace": "body: JSON.stringify({ ids: accountIds }),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M82",
+            "description": "A página negativa da URL vai para a API",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "page: page > 1 ? page - 1 : 0,",
+            "replace": "page: page > -100 ? page - 1 : 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M83",
+            "description": "Sem a ordem na URL, a API não recebe a da criação",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "sort: pick(SORTS, params.get('ordem')) ?? 'CREATED_AT',",
+            "replace": "sort: pick(SORTS, params.get('ordem')),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M84",
+            "description": "Trocar um filtro mantém a página",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "next.delete('pagina');",
+            "replace": "// mantém a página",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M85",
+            "description": "A página vazia chama o account-service",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "enabled: ids.length > 0,",
+            "replace": "enabled: true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M86",
+            "description": "O plano exato do account-service é ignorado",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "PROFESSIONAL_PLANS[billing?.professional?.plan ?? '']",
+            "replace": "PROFESSIONAL_PLANS['']",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M87",
+            "description": "Sem o account-service, todo profissional aparece pago",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "account.professional.paid ? 'Pago' : 'Início (grátis)'",
+            "replace": "'Pago'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M88",
+            "description": "Todo cliente aparece no Plus",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "account.client.plan === 'PLUS' ? 'Plus' : 'Grátis'",
+            "replace": "'Plus'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M89",
+            "description": "A conta que é as duas coisas mostra um plano só",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "if (client && professional) return",
+            "replace": "if (false) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M90",
+            "description": "A cobrança sem data e sem atraso aparece como atraso",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "(!charge.nextChargeOn && !charge.overdue)",
+            "replace": "(!charge.nextChargeOn && false)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M91",
+            "description": "O atraso sem data some",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "(!charge.nextChargeOn && !charge.overdue)",
+            "replace": "(!charge.nextChargeOn)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M92",
+            "description": "O atraso some da data",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "charge.overdue ? ' (atrasado)' : ''",
+            "replace": "''",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M93",
+            "description": "A conta que é as duas coisas mostra uma cobrança só",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "if (professional && plus) return",
+            "replace": "if (false) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M94",
+            "description": "A falha do account-service some",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "{billing.isError ? <Alert>Cobranças",
+            "replace": "{false ? <Alert>Cobranças",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M95",
+            "description": "A lista vazia fica sem aviso",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "list.isSuccess && accounts.length === 0",
+            "replace": "false && accounts.length === 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M96",
+            "description": "A falha da lista some",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "{list.isError ? <Alert>",
+            "replace": "{false ? <Alert>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M97",
+            "description": "Anterior fica ativo na primeira página",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "disabled={request.page === 0}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M98",
+            "description": "Próxima fica ativo sem outra página",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "disabled={!list.data.hasNext}",
+            "replace": "disabled={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M99",
+            "description": "A linha deixa de levar ao detalhe",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserList.tsx",
+            "find": "to={`/admin/usuarios/${account.id ?? ''}`}",
+            "replace": "to=\"/admin/usuarios\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        }
+    ]
+}

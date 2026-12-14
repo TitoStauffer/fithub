@@ -11,6 +11,13 @@ export type AccountLink = ClientServiceComponents['schemas']['AdminAccountLink']
 /** A parte do account-service no detalhe: assinatura do profissional, Plus pago e cobranças. */
 export type AccountBilling = AccountServiceComponents['schemas']['AdminAccountBilling'];
 export type AccountPayment = AccountServiceComponents['schemas']['AdminPayment'];
+/** Os filtros da lista de contas (DEV-0354), no corpo do POST do client-service. */
+export type AccountListRequest = ClientServiceComponents['schemas']['AdminAccountListRequest'];
+/** Uma página da lista, do client-service: nome, e-mail, papéis, plano, criação e último acesso. */
+export type AccountList = ClientServiceComponents['schemas']['AdminAccountList'];
+export type ListedAccount = ClientServiceComponents['schemas']['AdminListedAccount'];
+/** O plano em vigor, a próxima cobrança e o atraso de uma conta da lista, do account-service. */
+export type ListedBilling = AccountServiceComponents['schemas']['AdminListedBilling'];
 
 async function read<T>(apiFetch: ApiFetch, url: string, init?: RequestInit): Promise<T> {
     const response = await apiFetch(url, {
@@ -48,6 +55,32 @@ export function fetchAccountBilling(
     id: string,
 ): Promise<AccountBilling> {
     return read<AccountBilling>(apiFetch, `${baseUrl}/admin/accounts/${encodeURIComponent(id)}`);
+}
+
+/** Uma página da lista. Os filtros vão no corpo, como a busca (DEV-0330). */
+export function listAccounts(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    request: AccountListRequest,
+): Promise<AccountList> {
+    return read<AccountList>(apiFetch, `${baseUrl}/admin/accounts/list`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+}
+
+/** O plano e a cobrança das contas de uma página da lista (até 50), de uma vez. */
+export function fetchAccountsBilling(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    accountIds: string[],
+): Promise<ListedBilling[]> {
+    return read<ListedBilling[]>(apiFetch, `${baseUrl}/admin/accounts/billing`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountIds }),
+    });
 }
 
 export const PROFESSIONAL_TYPE_LABELS: Record<string, string> = {

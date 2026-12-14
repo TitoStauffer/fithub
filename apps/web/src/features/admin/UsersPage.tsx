@@ -13,10 +13,13 @@ import { ApiProblemError } from '@/lib/api';
 import { config } from '@/lib/config';
 
 import { rolesOf, searchAccounts, type AccountSummary } from './adminAccountsApi';
+import { UserList } from './UserList';
 
 /**
- * Busca de contas do admin (DEV-0330, FR-75, ADR-021): por e-mail exato ou por parte do nome, até 20 contas. A busca só
- * sai no "Buscar" (não a cada tecla), e cada conta achada fica na auditoria do client-service. A linha leva ao detalhe.
+ * Tela "Usuários" do admin (ADR-021): a busca de contas (DEV-0330, FR-75), por e-mail exato ou por parte do nome, até 20
+ * contas, e, abaixo, a lista filtrável de todas as contas (DEV-0354, FR-76). A busca acha uma conta conhecida; a lista
+ * percorre as contas por tipo, plano e ativo. A busca só sai no "Buscar" (não a cada tecla), e cada conta achada fica
+ * na auditoria do client-service. A linha das duas leva ao detalhe.
  */
 export function UsersPage() {
     const apiFetch = useApiFetch();
@@ -97,6 +100,7 @@ export function UsersPage() {
                     Mostrando as 20 primeiras. Refine a busca para achar outra conta.
                 </p>
             ) : null}
+            <UserList />
         </section>
     );
 }

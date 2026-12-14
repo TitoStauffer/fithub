@@ -11,22 +11,31 @@ import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A parte do account-service no detalhe da conta do painel de admin (DEV-0330, ADR-021): o cadastro de profissional com
- * a assinatura, o Plus pago do cliente e as últimas cobranças. Nada de saúde: o account-service não guarda nenhum. Cada
- * leitura fica na auditoria do admin, na mesma transação, com quem viu e qual conta.
+ * A parte do account-service no detalhe da conta (DEV-0330) e na lista de contas (DEV-0354) do painel de admin
+ * (ADR-021): o cadastro de profissional com a assinatura, o Plus pago do cliente e as últimas cobranças; na lista, o
+ * plano em vigor, a próxima cobrança e o atraso de cada conta da página. Nada de saúde: o account-service não guarda
+ * nenhum. Cada leitura fica na auditoria do admin, na mesma transação, com quem viu e qual conta.
  */
 @Service
 public class ReadAccountBilling {
 
     /** Quantas cobranças o detalhe mostra, das mais novas. */
     public static final int PAYMENTS = 10;
+
+    /** Quantas contas a lista pede de uma vez: uma página da lista do client-service. */
+    public static final int MAX_ACCOUNTS = 50;
 
     private final ProfessionalRepository professionals;
     private final SubscriptionRepository subscriptions;
@@ -79,6 +88,65 @@ public class ReadAccountBilling {
      * @param renewingCycle o ciclo da assinatura viva do Asaas; vazio sem assinatura ou depois de cancelar
      */
     public record PlusPart(boolean active, Optional<Instant> paidUntil, Optional<PlusPlan.Cycle> renewingCycle) {}
+
+    /** Mais contas que uma página da lista. */
+    public static final class TooManyAccountsException extends RuntimeException {
+
+        public TooManyAccountsException() {
+            super("Peça no máximo " + MAX_ACCOUNTS + " contas de uma vez.");
+        }
+    }
+
+    /**
+     * A cobrança de uma conta na lista.
+     *
+     * @param professional o plano em vigor e a cobrança do profissional; vazio se a conta não é profissional
+     * @param plus a cobrança do Plus; vazio se a conta nunca teve o Plus pago nem uma assinatura dele
+     */
+    public record Listed(
+            UUID accountId, Optional<ProfessionalCharge> professional, Optional<AdminAccounts.Charge> plus) {}
+
+    /** O plano em vigor agora ({@link Subscription#planAt}) e a cobrança da assinatura do profissional. */
+    public record ProfessionalCharge(Subscription.Plan plan, AdminAccounts.Charge charge) {}
+
+    /**
+     * O plano em vigor, a próxima cobrança e o atraso das contas pedidas (até {@link #MAX_ACCOUNTS}), só das que têm algo
+     * aqui, sem ordem. Cada conta pedida fica na auditoria, tenha algo aqui ou não, como no detalhe.
+     */
+    @Transactional
+    public List<Listed> list(List<UUID> accountIds, String adminId) {
+        Set<UUID> ids = new LinkedHashSet<>(accountIds);
+        if (ids.size() > MAX_ACCOUNTS) {
+            throw new TooManyAccountsException();
+        }
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Instant now = clock.instant();
+        Map<UUID, AdminAccounts.ProfessionalBilling> professionalsById = accounts.professionalBilling(ids).stream()
+                .collect(Collectors.toMap(AdminAccounts.ProfessionalBilling::professionalId, Function.identity()));
+        Map<UUID, AdminAccounts.PlusBilling> plusById = accounts.plusBilling(ids).stream()
+                .collect(Collectors.toMap(AdminAccounts.PlusBilling::clientId, Function.identity()));
+        // As contas que as consultas acharam: o filtro pelas contas pedidas é só delas.
+        Set<UUID> found = new LinkedHashSet<>(professionalsById.keySet());
+        found.addAll(plusById.keySet());
+        List<Listed> listed = found.stream()
+                .map(id -> new Listed(
+                        id,
+                        Optional.ofNullable(professionalsById.get(id)).map(billing -> professionalCharge(billing, now)),
+                        Optional.ofNullable(plusById.get(id))
+                                .map(plus -> AdminAccounts.Charge.of(plus.paidUntil(), plus.live(), now))))
+                .toList();
+        ids.forEach(id -> audit.record(adminId, AdminAudit.Action.ACCOUNT_LISTED, id, null, null, now));
+        return listed;
+    }
+
+    private static ProfessionalCharge professionalCharge(AdminAccounts.ProfessionalBilling billing, Instant now) {
+        Subscription subscription = billing.subscription();
+        Subscription.Plan plan = subscription == null ? Subscription.Plan.START : subscription.planAt(now);
+        Instant paidUntil = subscription == null ? null : subscription.paidUntil();
+        return new ProfessionalCharge(plan, AdminAccounts.Charge.of(paidUntil, billing.live(), now));
+    }
 
     @Transactional
     public View read(UUID accountId, String adminId) {

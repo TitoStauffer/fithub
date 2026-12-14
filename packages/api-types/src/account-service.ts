@@ -1,6 +1,23 @@
 // Gerado por scripts/generate.mjs a partir de openapi/account-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/accounts/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plano em vigor, próxima cobrança e atraso de até 50 contas, com cada conta auditada */
+        post: operations["listAdminAccountsBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{accountId}": {
         parameters: {
             query?: never;
@@ -224,6 +241,42 @@ export interface components {
             plus?: components["schemas"]["AdminPlus"];
             /** @description O cadastro de profissional e a assinatura; ausente se a conta não é profissional. */
             professional?: components["schemas"]["AdminProfessionalPlan"];
+        };
+        AdminAccountsBillingRequest: {
+            /** @description As contas da página da lista do client-service; até 50. */
+            accountIds?: string[];
+        };
+        AdminCharge: {
+            /**
+             * Format: date
+             * @description O vencimento da próxima cobrança; ausente sem assinatura viva ou antes do primeiro pagamento.
+             */
+            nextChargeOn?: string;
+            /** @description Assinatura viva sem período pago valendo. */
+            overdue?: boolean;
+        };
+        /** @description O plano e a cobrança de uma conta da lista. */
+        AdminListedBilling: {
+            /** Format: uuid */
+            accountId?: string;
+            /** @description A cobrança do Plus; ausente se a conta nunca teve o Plus pago nem uma assinatura dele. */
+            plus?: components["schemas"]["AdminCharge"];
+            /** @description O plano e a cobrança do profissional; ausente se a conta não é profissional. */
+            professional?: components["schemas"]["AdminListedProfessionalPlan"];
+        };
+        AdminListedProfessionalPlan: {
+            /**
+             * Format: date
+             * @description O vencimento da próxima cobrança; ausente sem assinatura viva ou antes do primeiro pagamento.
+             */
+            nextChargeOn?: string;
+            /** @description Assinatura viva sem período pago valendo. */
+            overdue?: boolean;
+            /**
+             * @description O plano em vigor agora.
+             * @enum {string}
+             */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
         };
         AdminMetrics: {
             /** @description Os últimos 12 meses do calendário de São Paulo, do mais antigo ao atual (em curso). */
@@ -659,6 +712,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAdminAccountsBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountsBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description Uma entrada por conta pedida que tem cadastro de profissional ou o Plus, na ordem do pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminListedBilling"][];
+                };
+            };
+            /** @description Mais de 50 contas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readAdminAccountBilling: {
         parameters: {
             query?: never;

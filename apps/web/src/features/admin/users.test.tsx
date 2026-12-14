@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,9 @@ const NUTRI = '9a8b7c6d-3333-4e5f-a1b2-c3d4e5f6a7b8';
 const SEARCH = 'POST http://localhost:8082/admin/accounts/search';
 const CLIENT_DETAIL = `GET http://localhost:8082/admin/accounts/${ID}`;
 const BILLING = `GET http://localhost:8081/admin/accounts/${ID}`;
+const LIST = 'POST http://localhost:8082/admin/accounts/list';
+const BILLING_LIST = 'POST http://localhost:8081/admin/accounts/billing';
+const EMPTY_LIST = { accounts: [], page: 0, pageSize: 50, hasNext: false };
 
 const DETAIL = {
     id: ID,
@@ -87,6 +90,8 @@ let requests: { key: string; body?: string }[];
 beforeEach(() => {
     replies = new Map();
     requests = [];
+    // A tela "Usuários" abre com a lista (DEV-0354); os testes da busca a deixam vazia.
+    replies.set(LIST, { status: 200, body: EMPTY_LIST });
     vi.stubGlobal(
         'fetch',
         vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -358,5 +363,182 @@ describe('detalhe da conta no admin (DEV-0330)', () => {
         ).toBeInTheDocument();
         expect(screen.getByRole('table', { name: 'Últimos pagamentos' })).toBeInTheDocument();
         expect(screen.queryByRole('table', { name: 'Vínculos' })).not.toBeInTheDocument();
+    });
+});
+
+const LISTED = [
+    {
+        id: ID,
+        name: 'Helena Souza',
+        email: 'helena@teste.fithub',
+        createdAt: '2026-10-01T12:00:00Z',
+        lastAccessOn: '2026-11-20',
+        client: { plan: 'PLUS' },
+    },
+    {
+        id: PERSONAL,
+        name: 'Paulo Lima',
+        // 02:00 UTC ainda é 31/08 em São Paulo.
+        createdAt: '2026-09-01T02:00:00Z',
+        professional: { type: 'PERSONAL_TRAINER', paid: true },
+    },
+    {
+        id: NUTRI,
+        name: 'Joana Reis',
+        email: 'joana@teste.fithub',
+        createdAt: '2026-08-01T12:00:00Z',
+        client: { plan: 'FREE' },
+        professional: { type: 'NUTRITIONIST', paid: false },
+    },
+];
+
+const LISTED_BILLING = [
+    { accountId: ID, plus: { nextChargeOn: '2027-01-09', overdue: false } },
+    // O Plus cancelado, sem cobrança, não aparece na próxima cobrança.
+    {
+        accountId: PERSONAL,
+        professional: { plan: 'UNLIMITED', nextChargeOn: '2026-12-19', overdue: false },
+        plus: { overdue: false },
+    },
+    {
+        accountId: NUTRI,
+        professional: { plan: 'START', nextChargeOn: '2026-11-29', overdue: true },
+        plus: { overdue: true },
+    },
+];
+
+const bodiesOf = (key: string): unknown[] =>
+    requests
+        .filter((request) => request.key === key)
+        .map((request): unknown => JSON.parse(request.body ?? '{}'));
+const listBodies = () => bodiesOf(LIST);
+
+const listRows = async () =>
+    within(await screen.findByRole('table', { name: 'Lista de contas' }))
+        .getAllByRole('row')
+        .slice(1);
+
+describe('lista de contas no admin (DEV-0354)', () => {
+    it('abre com a primeira página e junta os dois serviços: plano, criação, último acesso e próxima cobrança', async () => {
+        const user = userEvent.setup();
+        replies.set(LIST, { status: 200, body: { ...EMPTY_LIST, accounts: LISTED } });
+        replies.set(BILLING_LIST, { status: 200, body: LISTED_BILLING });
+        replies.set(CLIENT_DETAIL, { status: 200, body: DETAIL });
+        replies.set(BILLING, { status: 200, body: BILLING_BODY });
+        renderAt('/admin/usuarios');
+
+        const rows = await listRows();
+        await waitFor(() => expect(rows[0]).toHaveTextContent('09/01/2027'));
+        expect(rows[0]).toHaveTextContent(
+            /^Helena Souzahelena@teste\.fithubClientePlus01\/10\/202620\/11\/202609\/01\/2027$/,
+        );
+        expect(rows[1]).toHaveTextContent(/^Paulo Lima—PersonalIlimitado31\/08\/2026Nenhum19\/12\/2026$/);
+        expect(rows[2]).toHaveTextContent(
+            /^Joana Reisjoana@teste\.fithubCliente e NutricionistaCliente: Grátis · Profissional: Início \(grátis\)01\/08\/2026NenhumProfissional: 29\/11\/2026 \(atrasado\) · Plus: Atrasado$/,
+        );
+        expect(listBodies()).toEqual([{ sort: 'CREATED_AT', page: 0 }]);
+        expect(bodiesOf(BILLING_LIST)).toEqual([{ accountIds: [ID, PERSONAL, NUTRI] }]);
+        // Sem exportação: os dados pessoais não saem do sistema.
+        expect(screen.queryByRole('button', { name: /export|planilha|csv/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /export|planilha|csv/i })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('link', { name: 'Abrir a conta de Helena Souza' }));
+        expect(await screen.findByRole('heading', { name: 'Helena Souza' })).toBeInTheDocument();
+    });
+
+    it('os filtros da URL vão no corpo do pedido, e trocar um filtro volta à primeira página', async () => {
+        const user = userEvent.setup();
+        renderAt('/admin/usuarios?tipo=cliente&plano=plus&ativo=nao&ordem=pagamento&pagina=3');
+
+        await waitFor(() =>
+            expect(listBodies()).toEqual([
+                { type: 'CLIENT', plan: 'PLUS', active: false, sort: 'PAID_UNTIL', page: 2 },
+            ]),
+        );
+        expect(screen.getByRole('combobox', { name: 'Tipo' })).toHaveValue('cliente');
+        expect(screen.getByRole('combobox', { name: 'Plano' })).toHaveValue('plus');
+        expect(screen.getByRole('combobox', { name: 'Ativo' })).toHaveValue('nao');
+        expect(screen.getByRole('combobox', { name: 'Ordem' })).toHaveValue('pagamento');
+
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'profissional');
+        await waitFor(() =>
+            expect(listBodies().at(-1)).toEqual({
+                type: 'PROFESSIONAL',
+                plan: 'PLUS',
+                active: false,
+                sort: 'PAID_UNTIL',
+                page: 0,
+            }),
+        );
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Ativo' }), '');
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Plano' }), 'gratis');
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Ordem' }), 'acesso');
+        await waitFor(() =>
+            expect(listBodies().at(-1)).toEqual({
+                type: 'PROFESSIONAL',
+                plan: 'FREE',
+                sort: 'LAST_ACCESS',
+                page: 0,
+            }),
+        );
+    });
+
+    it('um valor desconhecido na URL vale como "qualquer"', async () => {
+        renderAt('/admin/usuarios?tipo=admin&plano=ouro&ativo=talvez&ordem=nome&pagina=-2');
+        expect(await screen.findByRole('combobox', { name: 'Tipo' })).toBeInTheDocument();
+
+        await waitFor(() => expect(listBodies()).toEqual([{ sort: 'CREATED_AT', page: 0 }]));
+    });
+
+    it('anda pelas páginas enquanto há próxima', async () => {
+        const user = userEvent.setup();
+        replies.set(LIST, {
+            status: 200,
+            body: { ...EMPTY_LIST, accounts: LISTED.slice(0, 1), hasNext: true },
+        });
+        replies.set(BILLING_LIST, { status: 200, body: [] });
+        renderAt('/admin/usuarios');
+
+        await listRows();
+        expect(screen.getByText('Página 1')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Próxima' }));
+        await waitFor(() => expect(listBodies().at(-1)).toEqual({ sort: 'CREATED_AT', page: 1 }));
+        expect(await screen.findByText('Página 2')).toBeInTheDocument();
+
+        replies.set(LIST, { status: 200, body: { ...EMPTY_LIST, page: 0, accounts: LISTED.slice(0, 1) } });
+        await user.click(screen.getByRole('button', { name: 'Anterior' }));
+        expect(await screen.findByText('Página 1')).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled());
+    });
+
+    it('enquanto carrega, mostra o carregando; vazia, diz que não há conta; com falha, a mensagem', async () => {
+        replies.set(LIST, 'pending');
+        const first = renderAt('/admin/usuarios');
+        expect(await screen.findByText('Carregando as contas…')).toHaveAttribute('role', 'status');
+        first.unmount();
+
+        replies.set(LIST, { status: 200, body: EMPTY_LIST });
+        const second = renderAt('/admin/usuarios');
+        expect(await screen.findByText('Nenhuma conta com esses filtros.')).toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: 'Lista de contas' })).not.toBeInTheDocument();
+        // Sem conta na página, o account-service não é chamado.
+        expect(requests.filter((request) => request.key === BILLING_LIST)).toHaveLength(0);
+        second.unmount();
+
+        replies.set(LIST, { status: 503, body: { detail: 'Serviço indisponível.' } });
+        renderAt('/admin/usuarios');
+        expect(await screen.findByText('Serviço indisponível.')).toBeInTheDocument();
+    });
+
+    it('quando o account-service falha, a lista fica, com o plano do client-service e sem a cobrança', async () => {
+        replies.set(LIST, { status: 200, body: { ...EMPTY_LIST, accounts: LISTED.slice(1) } });
+        replies.set(BILLING_LIST, { status: 503, body: { detail: 'Serviço indisponível.' } });
+        renderAt('/admin/usuarios');
+
+        expect(await screen.findByText('Cobranças: Serviço indisponível.')).toBeInTheDocument();
+        const rows = await listRows();
+        expect(rows[0]).toHaveTextContent(/^Paulo Lima—PersonalPago31\/08\/2026Nenhum—$/);
+        expect(rows[1]).toHaveTextContent('Cliente: Grátis · Profissional: Início (grátis)01/08/2026Nenhum—');
     });
 });

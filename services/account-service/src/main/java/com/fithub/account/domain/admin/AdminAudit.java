@@ -18,7 +18,12 @@ public interface AdminAudit {
          * Abriu o detalhe da conta (DEV-0330): a parte do account-service, com a assinatura, o Plus e os pagamentos; o
          * alvo é a conta, e nada muda.
          */
-        ACCOUNT_VIEWED
+        ACCOUNT_VIEWED,
+        /**
+         * A conta apareceu numa página da lista de contas (DEV-0354), com o plano em vigor, a próxima cobrança e o
+         * atraso; o alvo é a conta, e nada muda.
+         */
+        ACCOUNT_LISTED
     }
 
     /**

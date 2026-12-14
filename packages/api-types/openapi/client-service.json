@@ -135,6 +135,62 @@
         },
         "type" : "object"
       },
+      "AdminAccountList" : {
+        "description" : "Uma página da lista de contas, com até 50.",
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminListedAccount"
+            },
+            "type" : "array"
+          },
+          "hasNext" : {
+            "description" : "Se há outra página depois desta.",
+            "type" : "boolean"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pageSize" : {
+            "description" : "O tamanho da página.",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountListRequest" : {
+        "description" : "Os filtros da lista; o filtro ausente é \"qualquer\".",
+        "properties" : {
+          "active" : {
+            "description" : "Se acessou hoje ou nos 29 dias anteriores (São Paulo), como cliente ou profissional.",
+            "type" : "boolean"
+          },
+          "page" : {
+            "description" : "A página, a partir de 0 (padrão).",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "plan" : {
+            "description" : "FREE, PLUS (o Plus do cliente) ou PAID (o plano pago do profissional). Com o tipo, o plano daquele lado; sem o tipo, FREE é a conta sem o Plus e sem o plano pago.",
+            "enum" : [ "FREE", "PLUS", "PAID" ],
+            "type" : "string"
+          },
+          "sort" : {
+            "description" : "CREATED_AT (padrão; da mais nova), LAST_ACCESS (do acesso mais recente) ou PAID_UNTIL (do fim do período pago mais próximo; quem nunca pagou no fim).",
+            "enum" : [ "CREATED_AT", "LAST_ACCESS", "PAID_UNTIL" ],
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "CLIENT (tem o perfil de cliente) ou PROFESSIONAL (tem o cadastro de profissional).",
+            "enum" : [ "CLIENT", "PROFESSIONAL" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AdminAccountProfessional" : {
         "properties" : {
           "lastAccessOn" : {
@@ -201,6 +257,65 @@
           "personalTrainer" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminListedAccount" : {
+        "description" : "Uma conta da lista.",
+        "properties" : {
+          "client" : {
+            "$ref" : "#/components/schemas/AdminListedClient",
+            "description" : "O lado cliente; ausente se a conta não tem o perfil de cliente."
+          },
+          "createdAt" : {
+            "description" : "A criação mais antiga entre o perfil de cliente e o cadastro de profissional.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Ausente se o serviço ainda não guardou o e-mail da conta.",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastAccessOn" : {
+            "description" : "O dia do acesso mais recente, como cliente ou profissional; ausente se nunca houve.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "O nome do perfil de cliente ou do profissional.",
+            "type" : "string"
+          },
+          "professional" : {
+            "$ref" : "#/components/schemas/AdminListedProfessional",
+            "description" : "O lado profissional; ausente se a conta não é profissional."
+          }
+        },
+        "type" : "object"
+      },
+      "AdminListedClient" : {
+        "properties" : {
+          "plan" : {
+            "description" : "O plano do cliente agora: o Plus pelo vínculo, nos 30 dias depois dele ou pago.",
+            "enum" : [ "FREE", "PLUS" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminListedProfessional" : {
+        "properties" : {
+          "paid" : {
+            "description" : "Se o período pago vale agora; o plano exato vem do account-service.",
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -1383,6 +1498,65 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/admin/accounts/list" : {
+      "post" : {
+        "operationId" : "listAdminAccounts",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAccountListRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountList"
+                }
+              }
+            },
+            "description" : "Uma página da lista, com até 50 contas."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Filtro fora dos valores aceitos ou página negativa."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Lista as contas com filtros de tipo, plano e ativo, 50 por página, com a página auditada",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/admin/accounts/search" : {
       "post" : {
         "operationId" : "searchAdminAccounts",
