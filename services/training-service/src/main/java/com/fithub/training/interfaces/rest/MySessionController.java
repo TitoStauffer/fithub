@@ -1,6 +1,7 @@
 package com.fithub.training.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.application.SessionSets;
 import com.fithub.training.domain.plan.PlanItem;
 import com.fithub.training.domain.plan.PlanVersion;
@@ -367,8 +368,10 @@ class MySessionController {
 
     @ExceptionHandler({SessionClosedException.class, SessionConflictException.class})
     ProblemDetail conflict(RuntimeException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Registro fora do prazo ou repetido");
-        return problem;
+        ProblemReason reason = exception instanceof SessionClosedException
+                ? ProblemReason.SESSION_CLOSED
+                : ProblemReason.SESSION_CONFLICT;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, reason, "Registro fora do prazo ou repetido", exception.getMessage());
     }
 }

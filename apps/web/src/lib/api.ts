@@ -8,16 +8,26 @@ export type Professional = AccountServiceComponents['schemas']['Professional'];
 export type ProfessionalRegistrationRequest =
     AccountServiceComponents['schemas']['ProfessionalRegistrationRequest'];
 
-/** Erro da API em Problem Details (RFC 9457), com os campos inválidos quando houver. */
+/**
+ * Erro da API em Problem Details (RFC 9457), com os campos inválidos quando houver e o `reason` dos bloqueios de regra
+ * (DEV-0341), ou `null` quando a resposta não traz um (servidor de antes dele, 400 ou 404).
+ */
 export class ApiProblemError extends Error {
     readonly status: number;
     readonly fieldErrors: Record<string, string>;
+    readonly reason: string | null;
 
-    constructor(status: number, detail: string, fieldErrors: Record<string, string>) {
+    constructor(
+        status: number,
+        detail: string,
+        fieldErrors: Record<string, string>,
+        reason: string | null = null,
+    ) {
         super(detail);
         this.name = 'ApiProblemError';
         this.status = status;
         this.fieldErrors = fieldErrors;
+        this.reason = reason;
     }
 }
 
@@ -26,6 +36,7 @@ export async function problem(response: Response): Promise<ApiProblemError> {
     const body = (await response.json().catch(() => ({}))) as {
         detail?: unknown;
         errors?: unknown;
+        reason?: unknown;
     };
     const fieldErrors: Record<string, string> = {};
     if (Array.isArray(body.errors)) {
@@ -36,7 +47,8 @@ export async function problem(response: Response): Promise<ApiProblemError> {
     }
     const detail =
         typeof body.detail === 'string' ? body.detail : 'Não foi possível concluir. Tente de novo.';
-    return new ApiProblemError(response.status, detail, fieldErrors);
+    const reason = typeof body.reason === 'string' ? body.reason : null;
+    return new ApiProblemError(response.status, detail, fieldErrors, reason);
 }
 
 /** Cadastro de profissional da conta autenticada (DEV-0029); `null` quando ainda não há (o TanStack Query não aceita `undefined`). */

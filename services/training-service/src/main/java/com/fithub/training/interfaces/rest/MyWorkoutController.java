@@ -1,6 +1,7 @@
 package com.fithub.training.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.application.ClientWorkouts;
 import com.fithub.training.domain.exercise.Exercise;
 import com.fithub.training.domain.exercise.MuscleGroup;
@@ -409,8 +410,7 @@ class MyWorkoutController {
 
     @ExceptionHandler(SessionConflictException.class)
     ProblemDetail conflict(SessionConflictException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Treino em andamento");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.SESSION_CONFLICT, "Treino em andamento", exception.getMessage());
     }
 }

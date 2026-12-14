@@ -362,20 +362,20 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 
 | Código | Status | Serviços | Quando | Situação |
 |---|---|---|---|---|
-| `FREE_PLAN_LIMIT` | 403 | health, nutrition, training, client | O pedido fica fora do plano grátis (E17, PRD 9.2) | health e nutrition; training e client na fatia seguinte |
+| `FREE_PLAN_LIMIT` | 403 | health, nutrition, training, client | O pedido fica fora do plano grátis (E17, PRD 9.2) | health, nutrition e training; client na fatia seguinte |
 | `HEALTH_CONSENT_REQUIRED` | 403 | health | O cliente não liberou os dados de saúde ao profissional | implementado |
 | `TERMS_OUTDATED` | 409 | health, client | O termo aceito mudou depois que a tela o mostrou | health; client na fatia seguinte |
-| `SUBSCRIPTION_EXPIRED` | 403 | nutrition, training | A assinatura do profissional venceu (BR-14) | nutrition; training na fatia seguinte |
-| `ACTIVE_CLIENT_LIMIT` | 403 | nutrition, training | Mais clientes ativos que o plano permite (DEV-0246) | nutrition; training na fatia seguinte |
+| `SUBSCRIPTION_EXPIRED` | 403 | nutrition, training | A assinatura do profissional venceu (BR-14) | implementado |
+| `ACTIVE_CLIENT_LIMIT` | 403 | nutrition, training | Mais clientes ativos que o plano permite (DEV-0246) | implementado |
 | `MEAL_PLAN_STATE_CONFLICT` | 409 | nutrition | Operação fora do estado do plano alimentar (já publicado, substituído) | implementado |
 | `MEAL_PLAN_EDIT_CONFLICT` | 409 | nutrition | Outra edição ou publicação do plano alimentar chegou antes | implementado |
 | `MEAL_LOG_CONFLICT` | 409 | nutrition | Registro de refeição repetido, de outra refeição ou fora do dia | implementado |
-| `PLAN_EDIT_CONFLICT` | 409 | training | Outra edição da ficha chegou antes | fatia seguinte |
-| `PLAN_STATE_CONFLICT` | 409 | training | Operação fora do estado da ficha | fatia seguinte |
-| `OWN_PLAN_LOCKED` | 403 | training | Ficha própria só para consulta, com personal ativo | fatia seguinte |
-| `EXERCISE_ARCHIVED` | 409 | training | Exercício arquivado | fatia seguinte |
-| `SESSION_CLOSED` | 409 | training | Série registrada fora do prazo do treino | fatia seguinte |
-| `SESSION_CONFLICT` | 409 | training | Treino em andamento ou id repetido de treino ou série | fatia seguinte |
+| `PLAN_EDIT_CONFLICT` | 409 | training | Outra edição da ficha chegou antes | implementado |
+| `PLAN_STATE_CONFLICT` | 409 | training | Operação fora do estado da ficha | implementado |
+| `OWN_PLAN_LOCKED` | 403 | training | Ficha própria só para consulta, com personal ativo | implementado |
+| `EXERCISE_ARCHIVED` | 409 | training | Exercício arquivado | implementado |
+| `SESSION_CLOSED` | 409 | training | Série registrada fora do prazo do treino | implementado |
+| `SESSION_CONFLICT` | 409 | training | Treino em andamento ou id repetido de treino ou série | implementado |
 | `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado | fatia seguinte |
 | `INVITATION_ALREADY_ACCEPTED` | 409 | client | Cancelar convite já aceito | fatia seguinte |
 | `PROFESSIONAL_NOT_READY` | 409 | client | Cadastro do profissional ainda em processamento | fatia seguinte |
@@ -412,6 +412,34 @@ Inventário da fatia health + nutrition (conferido em 13/12/2026 com
   `AcceptInvitationScreen`, `SignInScreen`) ou mostram o `detail` da API
   (`OwnPlanScreen`). Passar o app a ler o `reason` fica para quando ele precisar
   distinguir dois bloqueios de mesmo status.
+
+Inventário da fatia training (DEV-0345, conferido em 14/12/2026 com
+`grep "@ExceptionHandler"` em `services/training-service/src/main`):
+
+- Os únicos handlers de 403 e 409 de regra são estes, e todos montam a resposta
+  com `RuleProblems.of` (o `title` de cada um não mudou):
+  - `PlanController` (`SUBSCRIPTION_EXPIRED` e `ACTIVE_CLIENT_LIMIT`, pelo
+    `SubscriptionRequiredException.limitReached()`; `PLAN_EDIT_CONFLICT`;
+    `PLAN_STATE_CONFLICT`);
+  - `OwnPlanController` (`FREE_PLAN_LIMIT`, `OWN_PLAN_LOCKED`,
+    `PLAN_EDIT_CONFLICT`, `PLAN_STATE_CONFLICT`);
+  - `MyProgressController` e `MyRecordController` (`FREE_PLAN_LIMIT`);
+  - `OwnExerciseController` (`EXERCISE_ARCHIVED`, pelo
+    `ExerciseProblems.archived`);
+  - `MySessionController` (`SESSION_CLOSED` para o prazo do treino,
+    `SESSION_CONFLICT` para o id repetido, no mesmo handler e com o mesmo
+    `title`) e `MyWorkoutController` (`SESSION_CONFLICT`, treino em andamento
+    ou id de outro treino).
+- Os demais handlers do serviço são 400 de validação ou 404 de não encontrado,
+  sem `reason`: `ClientController`, `ClientRecordController`,
+  `ExerciseController`, `MyPlanVersionController`, `ProgressController`,
+  `RestrictionController` e os 400/404 dos controllers acima.
+- Na web, `isSubscriptionExpired` (`features/subscription/subscription.ts`)
+  trata como bloqueio da assinatura nos editores de ficha e de plano alimentar
+  só o 403 com `SUBSCRIPTION_EXPIRED` ou `ACTIVE_CLIENT_LIMIT`; outro 403 com
+  `reason` cai no aviso comum, e o 403 sem `reason` (servidor de antes dele)
+  continua valendo pelo status. O `ApiProblemError` carrega o `reason` lido em
+  `problem()` (`lib/api.ts`).
 
 ### Bibliotecas compartilhadas
 Somente **técnicas**, nunca de domínio:

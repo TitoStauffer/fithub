@@ -156,6 +156,8 @@ class OwnExerciseApiTest extends ServiceIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(tag + " Outro nome", "\"BICEPS\"", null)))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Exercício arquivado"))
+                .andExpect(jsonPath("$.reason").value("EXERCISE_ARCHIVED"))
                 .andExpect(jsonPath("$.detail").value("Exercício arquivado não pode ser editado."));
         mvc.perform(delete("/exercises/" + id).header("Authorization", bearer(owner)))
                 .andExpect(status().isNoContent());

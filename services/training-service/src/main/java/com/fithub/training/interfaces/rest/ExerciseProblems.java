@@ -1,5 +1,6 @@
 package com.fithub.training.interfaces.rest;
 
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.domain.exercise.ExerciseArchivedException;
 import com.fithub.training.domain.exercise.ExerciseNotFoundException;
 import com.fithub.training.domain.exercise.InvalidExerciseException;
@@ -31,8 +32,7 @@ final class ExerciseProblems {
     }
 
     static ProblemDetail archived(ExerciseArchivedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Exercício arquivado");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.EXERCISE_ARCHIVED, "Exercício arquivado", exception.getMessage());
     }
 }

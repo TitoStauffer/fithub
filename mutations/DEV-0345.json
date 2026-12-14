@@ -1,0 +1,443 @@
+{
+    "issue": "DEV-0345",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O limite do grátis da evolução do aluno sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyProgressController.java",
+            "find": "HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, \"Limite do plano grátis\", exception.getMessage());",
+            "replace": "HttpStatus.FORBIDDEN, ProblemReason.SUBSCRIPTION_EXPIRED, \"Limite do plano grátis\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=FreePlanLimitsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite do grátis do recorde manual sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyRecordController.java",
+            "find": "HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, \"Limite do plano grátis\", exception.getMessage());",
+            "replace": "HttpStatus.FORBIDDEN, ProblemReason.SUBSCRIPTION_EXPIRED, \"Limite do plano grátis\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=FreePlanLimitsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O limite do grátis da ficha própria sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/OwnPlanController.java",
+            "find": "HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, \"Limite do plano grátis\", exception.getMessage());",
+            "replace": "HttpStatus.FORBIDDEN, ProblemReason.SUBSCRIPTION_EXPIRED, \"Limite do plano grátis\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=FreePlanLimitsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A ficha própria travada pelo personal sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/OwnPlanController.java",
+            "find": "ProblemReason.OWN_PLAN_LOCKED,",
+            "replace": "ProblemReason.PLAN_STATE_CONFLICT,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnPlanLockedApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A edição concorrente da ficha própria sai como estado da ficha",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/OwnPlanController.java",
+            "find": "HttpStatus.CONFLICT, ProblemReason.PLAN_EDIT_CONFLICT, \"Edição concorrente\", exception.getMessage());",
+            "replace": "HttpStatus.CONFLICT, ProblemReason.PLAN_STATE_CONFLICT, \"Edição concorrente\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O estado da ficha própria sai como edição concorrente",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/OwnPlanController.java",
+            "find": "ProblemReason.PLAN_STATE_CONFLICT,",
+            "replace": "ProblemReason.PLAN_EDIT_CONFLICT,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A edição concorrente da ficha do personal sai como estado da ficha",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "HttpStatus.CONFLICT, ProblemReason.PLAN_EDIT_CONFLICT, \"Edição concorrente\", exception.getMessage());",
+            "replace": "HttpStatus.CONFLICT, ProblemReason.PLAN_STATE_CONFLICT, \"Edição concorrente\", exception.getMessage());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PlanVersioningApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O estado da ficha do personal sai como edição concorrente",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "ProblemReason.PLAN_STATE_CONFLICT,",
+            "replace": "ProblemReason.PLAN_EDIT_CONFLICT,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=PlanApiTest,PlanVersioningApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O limite de clientes ativos sai como assinatura vencida",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "replace": "ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A assinatura vencida sai como limite de clientes ativos",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;",
+            "replace": "ProblemReason.ACTIVE_CLIENT_LIMIT;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A assinatura vencida se diz limite de clientes",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionRequiredException.java",
+            "find": "\"Assinatura vencida\", \"Sua assinatura venceu. Renove para criar ou editar prescrições.\", false);",
+            "replace": "\"Assinatura vencida\", \"Sua assinatura venceu. Renove para criar ou editar prescrições.\", true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O limite de clientes se diz assinatura vencida",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionRequiredException.java",
+            "find": "return new SubscriptionRequiredException(\"Limite do plano\", message, true);",
+            "replace": "return new SubscriptionRequiredException(\"Limite do plano\", message, false);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O exercício arquivado sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/ExerciseProblems.java",
+            "find": "ProblemReason.EXERCISE_ARCHIVED,",
+            "replace": "ProblemReason.PLAN_STATE_CONFLICT,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=OwnExerciseApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A série fora do prazo sai como conflito de treino",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MySessionController.java",
+            "find": "? ProblemReason.SESSION_CLOSED",
+            "replace": "? ProblemReason.SESSION_CONFLICT",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SessionSetsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O id repetido de série sai como fora do prazo",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MySessionController.java",
+            "find": ": ProblemReason.SESSION_CONFLICT;",
+            "replace": ": ProblemReason.SESSION_CLOSED;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SessionSetsApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O treino em andamento sai com outro código",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/MyWorkoutController.java",
+            "find": "ProblemReason.SESSION_CONFLICT,",
+            "replace": "ProblemReason.SESSION_CLOSED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientWorkoutApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A web deixa de ler o reason do Problem Details",
+            "area": "apps",
+            "file": "apps/web/src/lib/api.ts",
+            "find": "const reason = typeof body.reason === 'string' ? body.reason : null;",
+            "replace": "const reason = null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Servidor sem reason: o 403 do editor deixa de ser da assinatura",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "return error.reason === null || SUBSCRIPTION_REASONS.has(error.reason);",
+            "replace": "return error.reason !== null && SUBSCRIPTION_REASONS.has(error.reason);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "Qualquer 403 de regra volta a ser bloqueio da assinatura",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "return error.reason === null || SUBSCRIPTION_REASONS.has(error.reason);",
+            "replace": "return true;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "SUBSCRIPTION_EXPIRED deixa de ser bloqueio da assinatura",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "new Set(['SUBSCRIPTION_EXPIRED', 'ACTIVE_CLIENT_LIMIT'])",
+            "replace": "new Set(['ACTIVE_CLIENT_LIMIT'])",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "ACTIVE_CLIENT_LIMIT deixa de ser bloqueio da assinatura",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "new Set(['SUBSCRIPTION_EXPIRED', 'ACTIVE_CLIENT_LIMIT'])",
+            "replace": "new Set(['SUBSCRIPTION_EXPIRED'])",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O reason da assinatura vale em qualquer status",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "if (!(error instanceof ApiProblemError) || error.status !== 403) return false;",
+            "replace": "if (!(error instanceof ApiProblemError)) return false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/subscription.test.ts"
+            ]
+        }
+    ]
+}

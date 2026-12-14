@@ -1,6 +1,7 @@
 package com.fithub.training.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.commons.web.RuleProblems;
 import com.fithub.training.application.ManagePlans;
 import com.fithub.training.application.PlanAlerts;
 import com.fithub.training.domain.access.ClientNotFoundException;
@@ -556,9 +557,9 @@ class PlanController {
 
     @ExceptionHandler(SubscriptionRequiredException.class)
     ProblemDetail subscriptionRequired(SubscriptionRequiredException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle(exception.title());
-        return problem;
+        ProblemReason reason =
+                exception.limitReached() ? ProblemReason.ACTIVE_CLIENT_LIMIT : ProblemReason.SUBSCRIPTION_EXPIRED;
+        return RuleProblems.of(HttpStatus.FORBIDDEN, reason, exception.title(), exception.getMessage());
     }
 
     @ExceptionHandler(ClientNotFoundException.class)
@@ -627,15 +628,16 @@ class PlanController {
 
     @ExceptionHandler(PlanConflictException.class)
     ProblemDetail conflict(PlanConflictException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Edição concorrente");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.PLAN_EDIT_CONFLICT, "Edição concorrente", exception.getMessage());
     }
 
     @ExceptionHandler(PlanStateException.class)
     ProblemDetail state(PlanStateException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Operação fora do estado da ficha");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PLAN_STATE_CONFLICT,
+                "Operação fora do estado da ficha",
+                exception.getMessage());
     }
 }

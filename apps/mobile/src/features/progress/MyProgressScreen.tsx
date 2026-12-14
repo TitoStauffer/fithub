@@ -16,10 +16,13 @@ import {
 } from './progressApi';
 
 /** O estado de um bloco: carregando, com o dado ou com o erro. */
-type Block<T> = { data?: T; error?: string };
+export type Block<T> = { data?: T; error?: string };
 
-/** Carrega o bloco de novo a cada mudança de `key`; o erro fica no bloco, sem derrubar os outros. */
-function useBlock<T>(load: () => Promise<T>, key: string): Block<T> {
+/**
+ * Carrega o bloco de novo a cada mudança de `key`; o erro fica no bloco, sem derrubar os outros. A resposta de uma chave
+ * antiga (o período trocado antes de ela chegar) é descartada. Também serve o painel de saúde (DEV-0324).
+ */
+export function useBlock<T>(load: () => Promise<T>, key: string): Block<T> {
     // O resultado guarda a chave de que veio: com a chave nova, o bloco volta a carregar sem limpar o estado no efeito.
     const [block, setBlock] = useState<Block<T> & { key?: string }>({});
     useEffect(() => {
@@ -41,7 +44,7 @@ function useBlock<T>(load: () => Promise<T>, key: string): Block<T> {
 export type ProgressSection = 'training' | 'diet' | 'body';
 
 /** Nenhuma chamada: a seção que não está na tela não pede dado à API. */
-const idle = () => new Promise<never>(() => undefined);
+export const idle = () => new Promise<never>(() => undefined);
 
 /**
  * Minha evolução (DEV-0096, FR-58), uma seção por vez desde a DEV-0250: treino (aderência do período e carga do

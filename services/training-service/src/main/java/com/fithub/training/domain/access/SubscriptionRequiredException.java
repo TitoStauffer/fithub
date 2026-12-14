@@ -7,15 +7,17 @@ package com.fithub.training.domain.access;
 public class SubscriptionRequiredException extends RuntimeException {
 
     private final String title;
+    private final boolean limitReached;
 
-    private SubscriptionRequiredException(String title, String message) {
+    private SubscriptionRequiredException(String title, String message, boolean limitReached) {
         super(message);
         this.title = title;
+        this.limitReached = limitReached;
     }
 
     public static SubscriptionRequiredException expired() {
         return new SubscriptionRequiredException(
-                "Assinatura vencida", "Sua assinatura venceu. Renove para criar ou editar prescrições.");
+                "Assinatura vencida", "Sua assinatura venceu. Renove para criar ou editar prescrições.", false);
     }
 
     public static SubscriptionRequiredException limitReached(int activeClients, int maxActiveClients) {
@@ -24,10 +26,15 @@ public class SubscriptionRequiredException extends RuntimeException {
                 : "Você tem " + activeClients + (activeClients == 1 ? " cliente ativo" : " clientes ativos")
                         + ", e o seu plano permite até " + maxActiveClients
                         + ". Assine um plano maior para criar ou editar prescrições.";
-        return new SubscriptionRequiredException("Limite do plano", message);
+        return new SubscriptionRequiredException("Limite do plano", message, true);
     }
 
     public String title() {
         return title;
+    }
+
+    /** O bloqueio é do limite de clientes ativos do plano, e não da assinatura vencida (DEV-0345). */
+    public boolean limitReached() {
+        return limitReached;
     }
 }

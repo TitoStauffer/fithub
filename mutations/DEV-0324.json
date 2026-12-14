@@ -1,0 +1,773 @@
+{
+    "issue": "DEV-0324",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "No Plus, o mês e as 12 semanas ficam travados como no grátis",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "    const locked = useIsFree() && plusOnly(period);",
+            "replace": "    const locked = plusOnly(period);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "No grátis, a semana também fica travada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "    const locked = useIsFree() && plusOnly(period);",
+            "replace": "    const locked = useIsFree();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "No grátis, o mês e as 12 semanas leem o resumo de saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "locked ? idle : () => api.summary(period)",
+            "replace": "() => api.summary(period)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "No grátis, o mês e as 12 semanas leem a proteína e a adesão por dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "locked ? idle : () => api.nutrition(period)",
+            "replace": "() => api.nutrition(period)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "No grátis, o mês e as 12 semanas leem os treinos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "locked ? idle : () => progress.training(from)",
+            "replace": "() => progress.training(from)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "No grátis, o mês e as 12 semanas leem o peso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "locked ? idle : () => progress.body()",
+            "replace": "() => progress.body()",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O cartão \"Disponível no Plus\" não aparece no período travado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "            {locked ? (\n",
+            "replace": "            {false ? (\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Sem os nomes dos vínculos, o \"Quem vê\" inteiro falha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "consents.links().catch(() => undefined)",
+            "replace": "consents.links()",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O \"Tentar de novo\" não aparece depois de uma falha",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "            {failed ? (\n",
+            "replace": "            {false ? (\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A falha do resumo de saúde não é mostrada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "    if (block.error) {",
+            "replace": "    if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Sem nenhum dado de saúde, o painel desenha gráficos vazios",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "    if (!hasHealthData(summary)) {",
+            "replace": "    if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Quem já sincronizou recebe o convite para conectar",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                {summary.lastSyncedAt ? (",
+            "replace": "                {false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A distância aparece sem o dado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                {distance !== undefined ? (",
+            "replace": "                {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Só com o celular, o painel mostra o gráfico de sono vazio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "            {phone ? (",
+            "replace": "            {false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O cartão da frequência cardíaca aparece sem o dado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "            {heart.length > 0 ? (",
+            "replace": "            {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Sem atividade no período, o cartão não diz que não houve",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                {activities.length === 0 ? (",
+            "replace": "                {false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "\"Nenhum profissional vinculado\" aparece com profissionais",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{who.data && (who.data[0].consents ?? []).length === 0 ? (",
+            "replace": "{who.data ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Linha do \"Cruzando\" com erro diz que está carregando",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "block.error ? 'Não foi possível carregar' : '…'",
+            "replace": "block.error ? '…' : '…'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O dia sem dado vira uma barra",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{value === undefined || max === 0 ? (",
+            "replace": "{max === 0 ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "No grátis, o mês não fica travado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    return period !== 'week';",
+            "replace": "    return period === '12w';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Resumo sem nenhuma métrica conta como dado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "        Object.values(metrics).some((value) => value !== undefined),",
+            "replace": "        true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Relógio só com o coração vira o painel do celular",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "total.sleep === undefined && total.heartRate === undefined",
+            "replace": "total.sleep === undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "Relógio só com o sono vira o painel do celular",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "total.sleep === undefined && total.heartRate === undefined",
+            "replace": "total.heartRate === undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O dia sem dado vira o maior do gráfico",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "        if (value === undefined) return best;\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "As 12 semanas chamam os blocos de dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "const title = block === WEEK ? 'Passos por semana' : 'Passos por dia';",
+            "replace": "const title = 'Passos por dia';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "Tipo de atividade sem tradução aparece com o código",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "?? 'Outra atividade';",
+            "replace": "?? type ?? 'Outra atividade';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "Sem ficha no período, a linha mostra feitos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    if (adherence?.percent === undefined) return 'Sem ficha no período';\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "Ficha publicada há pouco mostra o esperado fracionado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    if ((adherence.expected ?? 0) < 1) return",
+            "replace": "    if (false) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O dia sem plano ou sem refeição marcada entra como zero na média",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    const present = values.filter((value): value is number => value !== undefined);",
+            "replace": "    const present = values.map((value) => value ?? 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A pesagem de antes do período entra na variação",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": ".filter((point) => point.value !== undefined && (point.date ?? '') >= from)",
+            "replace": ".filter((point) => point.value !== undefined)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "A variação do peso segue a ordem da resposta, não a data",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "        .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));",
+            "replace": ";",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "Sem pesagem no período, a linha não diz que falta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    if (points.length === 0) return 'Sem pesagem no período';\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "Uma pesagem só aparece como variação zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "    if (points.length === 1) return",
+            "replace": "    if (false) return",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "Com a área em construção desligada, a Evolução mostra a seção Saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "items={withHealth ? PROGRESS_SECTIONS_WITH_HEALTH : PROGRESS_SECTIONS}",
+            "replace": "items={PROGRESS_SECTIONS_WITH_HEALTH}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "Com a área em construção ligada, a Evolução não mostra a seção Saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "items={withHealth ? PROGRESS_SECTIONS_WITH_HEALTH : PROGRESS_SECTIONS}",
+            "replace": "items={PROGRESS_SECTIONS}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O resumo pede sempre a semana, qualquer que seja o período",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "/me/health/summary?period=${encodeURIComponent(period)}",
+            "replace": "/me/health/summary?period=week",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A proteína por dia pede sempre a semana",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "'/me/progress/nutrition/daily')}?period=${encodeURIComponent(period)}",
+            "replace": "'/me/progress/nutrition/daily')}?period=week",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "O gráfico perde o papel de imagem para o leitor de tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                accessibilityRole=\"image\"\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O gráfico perde o nome acessível",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "                accessibilityLabel={`Gráfico de ${series.title.toLowerCase()}`}\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "O gráfico de sono usa a cor de destaque em vez da do tom forte (modo escuro)",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "const fill = tone === 'accent' ? colors.accent : colors.onAccentSoft;",
+            "replace": "const fill = colors.accent;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A frequência cardíaca mostra também as métricas que não vieram",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "        value === undefined\n            ? []",
+            "replace": "        false\n            ? []",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "As atividades ficam na ordem em que chegaram, não pelos minutos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "[...byName.values()].sort((a, b) => b.minutes - a.minutes)",
+            "replace": "[...byName.values()]",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O resumo do gráfico escolhe o menor dia em vez do maior",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPanel.ts",
+            "find": "(read(best) ?? 0) >= value ? best : total",
+            "replace": "(read(best) ?? 0) <= value ? best : total",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O \"Quem vê\" troca ligado e desligado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{row.granted ? 'ligado' : 'desligado'}",
+            "replace": "{row.granted ? 'desligado' : 'ligado'}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "A seção Saúde da Evolução mostra a evolução comum em vez do painel",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientTabs.tsx",
+            "find": "{section === 'health' ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "A falha do \"Quem vê\" não mostra o \"Tentar de novo\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "?? body.error ?? who.error);",
+            "replace": "?? body.error);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "A falha do \"Quem vê\" não aparece no bloco",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{who.error ? <Alert>{who.error}</Alert> : null}",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "O \"Quem vê\" carregando não diz que carrega",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthPanelScreen.tsx",
+            "find": "{!who.data && !who.error ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPanel.test.tsx"
+            ]
+        }
+    ]
+}

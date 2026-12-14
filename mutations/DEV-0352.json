@@ -1,0 +1,125 @@
+{
+    "issue": "DEV-0352",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Toda nota alcançada por link volta a ter corpo obrigatório, e o vault acima do teto aborta a revisão",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "        const loaded = await loadLocal(local, false, !changed.has(document.path));",
+            "replace": "        const loaded = await loadLocal(local, false, false);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A nota linkada por uma nota alterada passa a ter corpo opcional",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "        const loaded = await loadLocal(local, false, !changed.has(document.path));",
+            "replace": "        const loaded = await loadLocal(local, false, true);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O corpo da nota volta a ser obrigatório não importa como ela foi alcançada",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "    const bodyRequired = (isKnowledgeDocument(path) && !linkedFromUnchangedNote) || path === VAULT_CONTEXT_MAP;",
+            "replace": "    const bodyRequired = isKnowledgeDocument(path) || path === VAULT_CONTEXT_MAP;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A fonte citada por nota alterada passa a ter corpo obrigatório, como se fosse nota",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "    const bodyRequired = (isKnowledgeDocument(path) && !linkedFromUnchangedNote) || path === VAULT_CONTEXT_MAP;",
+            "replace": "    const bodyRequired = (!linkedFromUnchangedNote) || path === VAULT_CONTEXT_MAP;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Tudo o que entra no contexto passa a poder ceder o corpo, inclusive nota obrigatória",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "    if (!bodyRequired) optionalBodies.add(key);",
+            "replace": "    optionalBodies.add(key);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O rebaixamento deixa de conferir se o corpo admitido era opcional",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": ".filter(({ snapshot }) => !snapshot.contentOmitted && optionalBodies.has(`${snapshot.revision}:${snapshot.path}`))",
+            "replace": ".filter(({ snapshot }) => !snapshot.contentOmitted)",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "As notas da rota são inspecionadas antes das alteradas, e a nota que as duas linkam chega como opcional",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "  const selectedDocuments = new Set([...changedNotes, ...routedNotes]);",
+            "replace": "  const selectedDocuments = new Set([...routedNotes, ...changedNotes]);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A nota rebaixada recebe o marcador de fonte citada, sem dizer que só nota não alterada leva a ela",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "    : isKnowledgeDocument(snapshot.path)",
+            "replace": "    : false",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        }
+    ]
+}

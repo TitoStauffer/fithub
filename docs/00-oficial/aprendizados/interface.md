@@ -142,6 +142,19 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     depois de um resumo lido ganhou o mutante M45.
   - **Prevenção:** condição de tela escrita pela ausência ("não há X nem Y") também precisa do lado positivo ("há Z").
     Antes do PR, testar o estado vazio e o dado parcial (só um campo de um objeto) contra cada texto condicional.
+- **Revisão:** Code Review do PR #674 (CHANGES_REQUESTED no HEAD `bf4db36`, MEDIUM e LOW) — DEV-0324 · **PR:** #674
+  - **Impacto:** o painel "Saúde" tinha teste para o leitor de tela e o modo escuro do gráfico (critério 4) e para as
+    regras de exibição, mas nenhum mutante tirava o `accessibilityRole="image"` nem o `accessibilityLabel`, trocava a
+    cor do tom, o filtro das FCs que não vieram, a ordem das atividades, o maior dia do resumo, o "ligado/desligado" do
+    "Quem vê" ou o desvio da seção Saúde. O teste do aceite procurava "ligado" e "desligado" soltos, e trocá-los não
+    derrubava nada. A falha dos aceites deixava o "Quem vê" mudo, sem erro nem "Tentar de novo" (LOW).
+  - **Correção:** mutantes M38 a M48 de `mutations/DEV-0324.json`. O teste do "Quem vê" confere cada aceite ao lado do
+    seu profissional, o da FC confere a ausência das métricas que não vieram, e o bloco ganhou o carregando e o erro,
+    com o `who.error` no "Tentar de novo".
+  - **Prevenção:** antes do PR, procurar no componente cada `accessibility*`, cada cor escolhida por ternário, cada
+    `sort`/`filter`/`reduce` de exibição e cada desvio de renderização, e dar a cada um o seu mutante. Estado que
+    alterna entre dois textos é conferido junto do item a que pertence, não solto na tela. Toda leitura assíncrona da
+    tela tem os três estados (carregando, erro, dado) e entra no "Tentar de novo".
 
 ## leitura-assincrona-nao-vence-a-escolha
 

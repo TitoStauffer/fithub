@@ -191,6 +191,8 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plan(1, "Atrasada", squat, 5)))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Edição concorrente"))
+                .andExpect(jsonPath("$.reason").value("PLAN_EDIT_CONFLICT"))
                 .andExpect(jsonPath("$.detail")
                         .value("A ficha mudou desde que você a abriu. Recarregue antes de editar."));
         mvc.perform(get("/plans/" + planId + "/versions").header("Authorization", bearer()))
@@ -234,7 +236,8 @@ class PlanVersioningApiTest extends ServiceIntegrationTest {
                         .header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plan(1, "Ressuscitada", squat, 3)))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("PLAN_STATE_CONFLICT"));
 
         jdbc.sql("update client_link set status = 'ENDED', ended_at = now() where professional_id = :personal")
                 .param("personal", personal)
