@@ -40,6 +40,7 @@ class HealthDataTermsTest {
     void onlyTheCurrentVersionIsCurrent() {
         assertThat(HealthDataTerms.isCurrent(HealthDataTerms.CURRENT_VERSION)).isTrue();
         assertThat(HealthDataTerms.isCurrent("v0")).isFalse();
+        assertThat(HealthDataTerms.isCurrent("v1")).isFalse();
         assertThat(HealthDataTerms.isCurrent(null)).isFalse();
     }
 }

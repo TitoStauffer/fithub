@@ -30,6 +30,7 @@ Código, migrations, workflows e testes continuam sendo a evidência executável
 | [revisao-automatizada.md](revisao-automatizada.md) | Como os bots decidem trilho, contexto e merge, com links para o código |
 | [aprendizados/](aprendizados/README.md) | Problemas confirmados em Code Review e como evitá-los |
 | [legal/](legal/README.md) | Termos de uso, política de privacidade e termo de consentimento, versionados (rascunho para revisão jurídica) |
+| [lojas/](lojas/dados-de-saude.md) | Roteiro das lojas: revisão do HealthKit pela Apple e declaração do Health Connect no Google Play, com os textos (DEV-0328) |
 
 As regras de trabalho (git, PR, merge, papéis, revisão) estão no
 `AGENTS.md` da raiz.
