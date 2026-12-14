@@ -133,6 +133,15 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
   - **Prevenção:** antes do PR, listar toda condição que o diff acrescentou na tela (`if`, ternário de `variant`, `&&`
     de exibição, comparação de tamanho) e conferir que cada uma tem um mutante. Com dois ramos que repetem o mesmo
     botão, um mutante por variante em cada ramo.
+- **Revisão:** Code Review e QA do PR #672 (CHANGES_REQUESTED no HEAD `23d9a26`) · **PR:** #672
+  - **Impacto:** o "só celular" do cartão "Seu dia" valia sempre que faltavam sono e FC de repouso. O dia vazio mostrava
+    "Ainda sem dados de hoje." junto com o texto do relógio, e o relógio que manda só a FC média caía na grade do
+    celular dizendo que faltava relógio. O Code Review apontou como LOW; o QA reprovou o critério 2.
+  - **Correção:** "só celular" passou a exigir passos ou distância e nenhum dado de sono ou de coração. Ganharam teste o
+    dia vazio, só passos, só distância e só a FC média, e cada termo tem o seu mutante (M41 a M44). A limpeza do erro
+    depois de um resumo lido ganhou o mutante M45.
+  - **Prevenção:** condição de tela escrita pela ausência ("não há X nem Y") também precisa do lado positivo ("há Z").
+    Antes do PR, testar o estado vazio e o dado parcial (só um campo de um objeto) contra cada texto condicional.
 
 ## leitura-assincrona-nao-vence-a-escolha
 

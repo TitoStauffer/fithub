@@ -358,8 +358,8 @@
             "description": "Com sono e sem coração, o cartão diz que falta relógio",
             "area": "apps",
             "file": "apps/mobile/src/features/health/healthDay.ts",
-            "find": "    return day.sleep === undefined && day.heartRate?.resting === undefined;",
-            "replace": "    return true && day.heartRate?.resting === undefined;",
+            "find": "    return fromPhone && day.sleep === undefined && day.heartRate === undefined;",
+            "replace": "    return fromPhone && true && day.heartRate === undefined;",
             "command": [
                 "pnpm",
                 "--filter",
@@ -374,8 +374,8 @@
             "description": "Com coração e sem sono, o cartão diz que falta relógio",
             "area": "apps",
             "file": "apps/mobile/src/features/health/healthDay.ts",
-            "find": "    return day.sleep === undefined && day.heartRate?.resting === undefined;",
-            "replace": "    return day.sleep === undefined && true;",
+            "find": "    return fromPhone && day.sleep === undefined && day.heartRate === undefined;",
+            "replace": "    return fromPhone && day.sleep === undefined && true;",
             "command": [
                 "pnpm",
                 "--filter",
@@ -645,6 +645,86 @@
                 "exec",
                 "jest",
                 "src/features/home/today.test.tsx"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "No dia vazio, o cartão diz que falta relógio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return fromPhone && day.sleep === undefined && day.heartRate === undefined;",
+            "replace": "    return true && day.sleep === undefined && day.heartRate === undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "Só com os passos do celular, o cartão não explica o relógio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    const fromPhone = day.steps !== undefined || day.distanceMeters !== undefined;",
+            "replace": "    const fromPhone = false || day.distanceMeters !== undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "Só com a distância do celular, o cartão não explica o relógio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    const fromPhone = day.steps !== undefined || day.distanceMeters !== undefined;",
+            "replace": "    const fromPhone = day.steps !== undefined || false;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O relógio que manda só a FC média vira só celular",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDay.ts",
+            "find": "    return fromPhone && day.sleep === undefined && day.heartRate === undefined;",
+            "replace": "    return fromPhone && day.sleep === undefined && day.heartRate?.resting === undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "Um resumo lido depois do erro deixa o erro na tela",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthDayCard.tsx",
+            "find": "                    setSummary(found);\n                    setError(undefined);",
+            "replace": "                    setSummary(found);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDayCard.test.tsx"
             ]
         }
     ]

@@ -176,6 +176,8 @@ describe('HealthDayCard', () => {
     it.each([
         ['só o sono', { steps: 5000, sleep: { totalMinutes: 400 } }, 'health-sleep'],
         ['só o coração', { steps: 5000, heartRate: { resting: 60 } }, 'health-restingHeartRate'],
+        // O relógio que manda a FC média sem a de repouso também é relógio.
+        ['só a FC média', { steps: 5000, heartRate: { average: 72 } }, 'health-steps'],
     ])('com %s do relógio, mostra o que veio e não diz que falta relógio', async (_case, today, testId) => {
         const { ui } = setup({ loadWeek: jest.fn(async () => week(today)) });
         await render(ui);
@@ -183,6 +185,21 @@ describe('HealthDayCard', () => {
         expect(await screen.findByTestId(testId)).toBeOnTheScreen();
         expect(screen.queryByText(/Sem relógio\?/)).not.toBeOnTheScreen();
     });
+
+    // Cada termo do lado do celular: só os passos ou só a distância já bastam para o texto do relógio.
+    it.each([
+        ['só os passos', { steps: 5000 }, 'health-steps'],
+        ['só a distância', { distanceMeters: 3200 }, 'health-distance'],
+    ])(
+        'com %s do celular, diz que sono e coração aparecem quando houver dados',
+        async (_case, today, testId) => {
+            const { ui } = setup({ loadWeek: jest.fn(async () => week(today)) });
+            await render(ui);
+
+            expect(await screen.findByTestId(testId)).toBeOnTheScreen();
+            expect(screen.getByText(/Sem relógio\?/)).toBeOnTheScreen();
+        },
+    );
 
     it('sem nenhum dado hoje, diz que ainda não há dados, sem número nenhum', async () => {
         const { ui } = setup({ loadWeek: jest.fn(async () => week({})) });
@@ -193,6 +210,8 @@ describe('HealthDayCard', () => {
             screen.queryByTestId(/^health-(steps|distance|calories|sleep|restingHeartRate)$/),
         ).not.toBeOnTheScreen();
         expect(screen.queryByText(/NaN|undefined/)).not.toBeOnTheScreen();
+        // O dia vazio não é "só celular": nada de texto do relógio.
+        expect(screen.queryByText(/Sem relógio\?/)).not.toBeOnTheScreen();
     });
 
     // Critério 3: sem conexão, o cartão vira um convite discreto, que leva à tela de conexão.

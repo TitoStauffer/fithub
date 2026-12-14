@@ -107,9 +107,13 @@ export function dayTiles(day: HealthSummaryTotals): DayTile[] {
     });
 }
 
-/** Sem sono e sem coração no dia (só o celular, sem relógio): a grade vira passos e distância, com o texto do relógio. */
+/**
+ * Só o celular, sem relógio: há passos ou distância e nada de sono nem de coração (nenhuma FC, nem a média). A grade vira
+ * passos e distância, com o texto do relógio. O dia vazio não é "só celular": nele não há nada a explicar.
+ */
 export function onlyPhone(day: HealthSummaryTotals): boolean {
-    return day.sleep === undefined && day.heartRate?.resting === undefined;
+    const fromPhone = day.steps !== undefined || day.distanceMeters !== undefined;
+    return fromPhone && day.sleep === undefined && day.heartRate === undefined;
 }
 
 /** O valor do aviso; o contrato o manda fora do DATA_STALE, e a falta vira um traço, nunca zero. */
