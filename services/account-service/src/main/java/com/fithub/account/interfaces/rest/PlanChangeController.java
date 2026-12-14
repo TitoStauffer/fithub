@@ -2,6 +2,7 @@ package com.fithub.account.interfaces.rest;
 
 import com.fithub.account.application.ChangePlan;
 import com.fithub.account.domain.subscription.Subscription;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -114,8 +115,8 @@ class PlanChangeController {
                         "Cadastro não encontrado",
                         "Esta conta ainda não tem cadastro de profissional.");
             case ChangePlan.Result.NoSubscription ignored ->
-                throw problem(
-                        HttpStatus.CONFLICT,
+                throw conflict(
+                        ProblemReason.SUBSCRIPTION_NOT_FOUND,
                         "Sem assinatura",
                         "Ainda não há assinatura no Asaas para trocar. Assine o plano pelo checkout.");
         };
@@ -125,5 +126,11 @@ class PlanChangeController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return new ErrorResponseException(status, problem, null);
+    }
+
+    /** O 409 de regra de negócio, com o {@code reason} estável (DEV-0347). */
+    private static ErrorResponseException conflict(ProblemReason reason, String title, String detail) {
+        return new ErrorResponseException(
+                HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);
     }
 }

@@ -1,0 +1,236 @@
+{
+    "issue": "DEV-0347",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A autoconferência do admin sai com outro código",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminProfessionalController.java",
+            "find": "ProblemReason.SELF_REVIEW,",
+            "replace": "ProblemReason.PLUS_ACTIVE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O cadastro de profissional repetido sai com outro código",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/ProfessionalController.java",
+            "find": "ProblemReason.PROFESSIONAL_ALREADY_REGISTERED,",
+            "replace": "ProblemReason.SUBSCRIPTION_ACTIVE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalRegistrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O checkout com período pago valendo sai como assinatura em andamento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/CheckoutController.java",
+            "find": "ProblemReason.SUBSCRIPTION_ACTIVE,",
+            "replace": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O checkout com assinatura viva no Asaas sai como período pago valendo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/CheckoutController.java",
+            "find": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "replace": "ProblemReason.SUBSCRIPTION_ACTIVE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O 409 do checkout do profissional perde o reason",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/CheckoutController.java",
+            "find": "HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);",
+            "replace": "HttpStatus.CONFLICT, problem(HttpStatus.CONFLICT, title, detail).getBody(), null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A troca de plano sem assinatura sai com outro código",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlanChangeController.java",
+            "find": "ProblemReason.SUBSCRIPTION_NOT_FOUND,",
+            "replace": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O 409 da troca de plano perde o reason",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlanChangeController.java",
+            "find": "HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);",
+            "replace": "HttpStatus.CONFLICT, problem(HttpStatus.CONFLICT, title, detail).getBody(), null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O checkout com o Plus pago valendo sai como assinatura em andamento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "ProblemReason.PLUS_ACTIVE,",
+            "replace": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O checkout com assinatura do Plus viva sai como Plus ativo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "replace": "ProblemReason.PLUS_ACTIVE,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O cancelamento do Plus sem assinatura sai com outro código",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "ProblemReason.SUBSCRIPTION_NOT_FOUND,",
+            "replace": "ProblemReason.SUBSCRIPTION_IN_PROGRESS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O 409 do Plus perde o reason",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/PlusController.java",
+            "find": "HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);",
+            "replace": "HttpStatus.CONFLICT, problem(HttpStatus.CONFLICT, title, detail).getBody(), null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ClientPlusTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        }
+    ]
+}

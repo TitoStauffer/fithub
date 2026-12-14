@@ -141,7 +141,10 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
 
         mvc.perform(get("/admin/professionals").header("Authorization", "Bearer conta-" + professional))
                 .andExpect(status().isForbidden());
-        review("conta-" + professional, professional, "VERIFIED").andExpect(status().isForbidden());
+        // A recusa por papel não é bloqueio de regra: fica sem reason (DEV-0341).
+        review("conta-" + professional, professional, "VERIFIED")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.reason").doesNotExist());
         mvc.perform(get("/admin/professionals")).andExpect(status().isUnauthorized());
     }
 
@@ -247,7 +250,10 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
     void anAdminCannotReviewTheirOwnRegistration() throws Exception {
         String professional = registered();
 
-        review("admin-" + professional, professional, "VERIFIED").andExpect(status().isForbidden());
+        review("admin-" + professional, professional, "VERIFIED")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Autoconferência"))
+                .andExpect(jsonPath("$.reason").value("SELF_REVIEW"));
         assertThat(events("account.professional-registration-reviewed.v1", professional))
                 .isEmpty();
     }

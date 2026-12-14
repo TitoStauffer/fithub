@@ -384,12 +384,12 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `CURRENT_LINK_EXISTS` | 409 | client | Já há vínculo ativo do mesmo tipo (traz `currentProfessionalName`) | fatia seguinte |
 | `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo ou repetido | fatia seguinte |
 | `INVITATION_EXPIRED` | 410 | client | Convite sem validade | fatia seguinte |
-| `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | fatia seguinte |
-| `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | fatia seguinte |
-| `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | fatia seguinte |
-| `SUBSCRIPTION_IN_PROGRESS` | 409 | account | Já há assinatura viva no Asaas (profissional ou Plus) | fatia seguinte |
-| `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | fatia seguinte |
-| `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | fatia seguinte |
+| `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | implementado |
+| `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | implementado |
+| `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | implementado |
+| `SUBSCRIPTION_IN_PROGRESS` | 409 | account | Já há assinatura viva no Asaas (profissional ou Plus) | implementado |
+| `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | implementado |
+| `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | implementado |
 
 Inventário da fatia health + nutrition (conferido em 13/12/2026 com
 `grep "@ExceptionHandler"` em `services/{health,nutrition}-service/src/main`):
@@ -440,6 +440,33 @@ Inventário da fatia training (DEV-0345, conferido em 14/12/2026 com
   `reason` cai no aviso comum, e o 403 sem `reason` (servidor de antes dele)
   continua valendo pelo status. O `ApiProblemError` carrega o `reason` lido em
   `problem()` (`lib/api.ts`).
+
+Inventário da fatia account (DEV-0347, conferido em 14/12/2026 com
+`grep "@ExceptionHandler\|ErrorResponseException"` em
+`services/account-service/src/main`). Com ela, os cinco serviços dão o `reason`
+nos bloqueios de regra, e a DEV-0341 fica completa:
+
+- Os únicos 403 e 409 de regra são estes, e todos montam a resposta com
+  `RuleProblems.of` (o `title` de cada um não mudou):
+  - `AdminProfessionalController` (`SELF_REVIEW`, no handler) e
+    `ProfessionalController` (`PROFESSIONAL_ALREADY_REGISTERED`, no handler);
+  - `CheckoutController` (`SUBSCRIPTION_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS`),
+    `PlanChangeController` (`SUBSCRIPTION_NOT_FOUND`) e `PlusController`
+    (`PLUS_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS` no checkout e
+    `SUBSCRIPTION_NOT_FOUND` no cancelamento). Esses três lançam
+    `ErrorResponseException` no meio do `switch`: o helper `conflict(...)` de
+    cada um embrulha o `RuleProblems.of`. `SUBSCRIPTION_NOT_FOUND` tem o mesmo
+    `title` ("Sem assinatura") nos dois usos.
+- Os demais erros do serviço ficam sem `reason`: o helper `problem(...)` desses
+  três controllers (400 de plano ou ciclo obrigatório e de plano sem checkout,
+  404 de cadastro não encontrado), o 404 do `SubscriptionController`, o 401 do
+  `AsaasWebhookController` e os 400/404 dos handlers dos controllers acima. A
+  recusa por papel (`@PreAuthorize`) também fica sem `reason`, e o teste da
+  conferência confere isso.
+- A web e o app não decidem nada desses erros pelo `title` nem só pelo status:
+  o onboarding, a conferência, a assinatura e o Plus da web mostram a mensagem
+  da API (`detail`), e o app não chama essas rotas. Ler o `reason` fica para
+  quando uma tela precisar distinguir dois deles.
 
 ### Bibliotecas compartilhadas
 Somente **técnicas**, nunca de domínio:
