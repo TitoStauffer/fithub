@@ -221,4 +221,10 @@ notas que o `context-map.json` liga aos caminhos alterados) e os arquivos que es
 notas citam. **Para o bot confirmar uma regra que está no código, a nota que trata
 dela precisa citar o arquivo**, como esta faz.
 
+- **Orçamento do vault** (160 itens e 650 KB, `MAX_VAULT_ITEMS` e `MAX_VAULT_BYTES`): sempre com corpo inteiro, e
+  a revisão aborta se não couberem, ficam o índice, o estado atual, o `context-map.json`, as notas que o PR altera,
+  as notas das rotas e as notas que uma nota alterada linka, além da evidência do GitHub citada por nota alterada.
+  A nota alcançada só por link a partir de nota que o PR não altera (DEV-0352), a fonte que uma nota cita e a
+  evidência citada só por nota não alterada podem ceder o corpo: no aperto, viram um marcador com caminho, tamanho
+  e SHA-256. Os links de uma nota que entrou como marcador não são seguidos, no carregador nem no prompt.
 - Fonte: [vault-context.ts](../../tools/github-reviewer/src/vault-context.ts)

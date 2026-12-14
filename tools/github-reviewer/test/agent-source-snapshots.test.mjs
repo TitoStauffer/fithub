@@ -117,6 +117,32 @@ test('keeps exact sources cited by selected notes and navigation roots without e
   assert.doesNotMatch(prompt, /unrelated-knowledge-marker/);
 });
 
+// DEV-0352: a nota alcançada só por link de nota não alterada pode chegar como marcador. O prompt a
+// mantém como citação, igual à fonte e à evidência omitidas, e explica ao modelo o que o marcador quer dizer.
+test('keeps a vault note reduced to a marker as a citation in the prompt', () => {
+  const noteMarker = '[vault note omitted from model context for the vault context budget; reached only by links from notes this pull request does not change; path=docs/00-oficial/domain/linked.md; noteBytes=120000; noteSha256=' + 'e'.repeat(64) + ']';
+  const prompt = buildPrompt('codeReview', {
+    repository: 'TitoStauffer/CashIn', pullRequestNumber: 53, commitSha: 'a'.repeat(40), executionId: 'test-run', priorResults: [],
+  }, {
+    pullRequest: { number: 53, title: 'Example', url: 'https://example.test/pull/53', body: '', headSha: 'a'.repeat(40), baseBranch: 'master', diff: '' },
+    changedFiles: ['src/changed.ts'],
+    checks: { api: 'PASSED', web: 'PASSED', githubReviewer: 'PASSED', sonarQube: 'PASSED', sonarCloud: 'PASSED' },
+    repositoryInstructions: 'Trusted project policy',
+    vaultContext: [
+      { path: 'docs/00-oficial/README.md', revision: 'head', content: '# Index' },
+      { path: 'docs/00-oficial/estado-atual.md', revision: 'head', content: '# State' },
+      { path: 'docs/00-oficial/context-map.json', revision: 'head', content: JSON.stringify({ version: 1, catalogs: [], routes: [{ paths: ['src/**'], documents: ['docs/00-oficial/domain/rules.md'] }] }) },
+      { path: 'docs/00-oficial/domain/rules.md', revision: 'head', content: 'routed-note\n[Linked](linked.md)' },
+      { path: 'docs/00-oficial/domain/linked.md', revision: 'head', content: noteMarker, contentOmitted: true },
+      { path: 'src/changed.ts', revision: 'head', content: 'changed-marker' },
+    ],
+    sourceFiles: [{ path: 'src/changed.ts', revision: 'head', content: 'changed-marker' }],
+  });
+
+  assert.ok(prompt.includes(JSON.stringify(noteMarker).slice(1, -1)));
+  assert.match(prompt, /a note reached only by links from notes this PR does not change may appear as a "\[vault note omitted from model context \.\.\.\]" marker/);
+});
+
 test('fails explicitly before invoking Codex when the prompt exceeds its safe budget', () => {
   assert.equal(MAX_CODEX_PROMPT_BYTES, 750_000);
   assert.doesNotThrow(() => assertCodexPromptWithinBudget('x'.repeat(750_000)));
@@ -136,7 +162,7 @@ test('replays the authenticated PR 50 context below the final Codex prompt budge
 
   assert.equal(fixture.pullRequest.headSha, '4fe8bc7d866e19f798e26936cf37d844fbb54ec8');
   assert.equal(fixture.inputs.changedFiles.length, 11);
-  assert.equal(Buffer.byteLength(prompt, 'utf8'), 388_473); // DEV-0140: +112 bytes na regra da matriz de cobertura
+  assert.equal(Buffer.byteLength(prompt, 'utf8'), 388_938); // DEV-0140: +112 bytes na regra da matriz de cobertura; DEV-0352: +465 na frase do marcador de nota
   assert.doesNotThrow(() => assertCodexPromptWithinBudget(prompt));
 });
 

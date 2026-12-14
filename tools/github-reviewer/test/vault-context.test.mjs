@@ -561,7 +561,9 @@ test('gives up an already admitted cited body so the required GitHub evidence st
   assert.ok(result.reduce((total, { content }) => total + Buffer.byteLength(content, 'utf8'), 0) <= 650_000);
 });
 
-test('gives up an already admitted cited body so a note reached by link still fits', async () => {
+// DEV-0352: só a nota linkada por uma nota alterada tem corpo obrigatório; a linkada por nota que o PR
+// não altera viraria marcador aqui (os testes de nota só por link estão no fim do arquivo).
+test('gives up an already admitted cited body so a note a changed note links still fits', async () => {
   const sources = [['first', 230_000], ['second', 220_000], ['third', 210_000]];
   const files = baseVault({
     'docs/00-oficial/context-map.json': { value: JSON.stringify({ version: 1, routes: [{ paths: ['apps/api/src/**'], documents: ['docs/00-oficial/domains/backend.md'] }] }) },
@@ -577,7 +579,7 @@ test('gives up an already admitted cited body so a note reached by link still fi
   const result = await loadVaultContext(
     fakeFetch(files),
     repository,
-    [{ filename: 'apps/api/src/route.ts', status: 'modified' }],
+    [{ filename: 'apps/api/src/route.ts', status: 'modified' }, { filename: 'docs/00-oficial/domains/backend.md', status: 'modified' }],
     headSha,
     baseSha,
     'token',
@@ -827,4 +829,101 @@ test('gives up an optional evidence body admitted earlier so required evidence s
   assert.equal(evidenceOf(result, 1)?.contentOmitted, true);
   assert.equal(evidenceOf(result, 2)?.contentOmitted, undefined);
   assert.ok(result.reduce((total, { content }) => total + Buffer.byteLength(content, 'utf8'), 0) <= 650_000);
+});
+
+// DEV-0352: toda nota do vault tinha corpo obrigatório, não importava como fosse alcançada. As rotas de
+// apps/** e services/** puxam notas que linkam quase o vault inteiro, e o PR #676 abortou no teto de
+// bytes. Agora a nota alcançada só por link a partir de nota que o PR não altera tem corpo opcional.
+const totalBytes = (result) => result.reduce((total, { content }) => total + Buffer.byteLength(content, 'utf8'), 0);
+const noteMarker = (path) => new RegExp(`^\\[vault note omitted from model context for the vault context budget; reached only by links from notes this pull request does not change; path=${path.replace(/[./]/g, '\\$&')}; noteBytes=\\d+; noteSha256=[0-9a-f]{64}\\]$`);
+
+test('keeps every required note whole and turns notes reached only by unchanged links into markers above the ceiling', async () => {
+  const note = (title, bytes, links = []) => `# ${title}\n${links.map((link) => `[${link}](${link})`).join('\n')}\n${title[0].repeat(bytes)}\n`;
+  const files = baseVault({
+    'docs/00-oficial/README.md': { value: note('Index', 40_000, ['domains/only-1.md']) },
+    'docs/00-oficial/estado-atual.md': { value: note('State', 40_000) },
+    'docs/00-oficial/context-map.json': { value: JSON.stringify({ version: 1, routes: [{ paths: ['apps/api/src/**'], documents: ['docs/00-oficial/domains/routed.md'] }] }) },
+    'docs/00-oficial/domains/changed.md': { value: note('Changed', 40_000, ['linked.md']) },
+    'docs/00-oficial/domains/routed.md': { value: note('Routed', 40_000, ['only-1.md', 'only-2.md', 'only-3.md', 'only-4.md', 'linked.md']) },
+    'docs/00-oficial/domains/linked.md': { value: note('Linked', 120_000) },
+    'docs/00-oficial/domains/only-1.md': { value: note('Only one', 120_000, ['deeper.md']) },
+    'docs/00-oficial/domains/only-2.md': { value: note('Only two', 120_000) },
+    'docs/00-oficial/domains/only-3.md': { value: note('Only three', 120_000) },
+    'docs/00-oficial/domains/only-4.md': { value: note('Only four', 120_000) },
+    'docs/00-oficial/domains/deeper.md': { value: note('Deeper', 50_000) },
+  });
+  // Sem a regra, o obrigatório somaria cerca de 810 KB, acima do teto de 650 KB, e a revisão abortaria.
+  assert.ok(Object.values(files).reduce((total, { value }) => total + Buffer.byteLength(value, 'utf8'), 0) > 650_000);
+
+  const result = await loadVaultContext(fakeFetch(files), repository, changedFiles, headSha, baseSha, 'token');
+
+  const byPath = (path) => result.find((snapshot) => snapshot.path === `docs/00-oficial/${path}`);
+  // Obrigatórias: raízes, mapa, nota alterada, nota da rota e nota linkada pela alterada.
+  for (const path of ['README.md', 'estado-atual.md', 'context-map.json', 'domains/changed.md', 'domains/routed.md', 'domains/linked.md']) {
+    assert.equal(byPath(path)?.contentOmitted, undefined, path);
+    assert.equal(byPath(path).content, files[`docs/00-oficial/${path}`].value, path);
+  }
+  // Só as notas alcançadas por link de nota não alterada cedem o corpo, com o marcador próprio de nota.
+  const omitted = result.filter(({ contentOmitted }) => contentOmitted).map(({ path }) => path.replace('docs/00-oficial/', ''));
+  assert.deepEqual(omitted, ['domains/only-4.md', 'domains/deeper.md']);
+  for (const path of omitted) assert.match(byPath(path).content, noteMarker(`docs/00-oficial/${path}`));
+  assert.ok(totalBytes(result) <= 650_000);
+});
+
+test('gives up the body of a note reached only by an unchanged link so required evidence still fits', async () => {
+  // A nota opcional é admitida com corpo durante a travessia; a evidência que a nota alterada cita só
+  // chega no fim e precisa do espaço. A nota cede o corpo como uma fonte citada cederia.
+  const files = baseVault({
+    'docs/00-oficial/context-map.json': { value: JSON.stringify({ version: 1, routes: [{ paths: ['apps/api/src/**'], documents: ['docs/00-oficial/domains/routed.md'] }] }) },
+    'docs/00-oficial/domains/routed.md': { value: '# Routed\n[Optional](optional.md)\n' },
+    'docs/00-oficial/domains/changed.md': { value: '# Changed\n[Review 1](https://github.com/owner/repo/pull/44#pullrequestreview-1)\n' },
+    'docs/00-oficial/domains/optional.md': { value: `# Optional\n${'o'.repeat(290_000)}\n` },
+  });
+
+  const result = await loadVaultContext(fakeFetch(files, reviewEvidence(1, 370_000)), repository, changedFiles, headSha, baseSha, 'token');
+
+  assert.equal(evidenceOf(result, 1)?.contentOmitted, undefined);
+  assert.match(evidenceOf(result, 1).content, /E{370000}/);
+  const optional = result.find(({ path }) => path === 'docs/00-oficial/domains/optional.md');
+  assert.equal(optional?.contentOmitted, true);
+  assert.match(optional.content, noteMarker('docs/00-oficial/domains/optional.md'));
+  assert.ok(totalBytes(result) <= 650_000);
+});
+
+test('keeps the body of a note that a changed note and an unchanged routed note both link', async () => {
+  // A nota da rota cita duas fontes antes da nota comum. Se ela fosse inspecionada antes da nota alterada,
+  // a nota comum chegaria como opcional depois das fontes, não caberia e viraria marcador; o status de
+  // admissão não muda depois, então a ordem de inspeção é o que a mantém obrigatória.
+  const files = baseVault({
+    'docs/00-oficial/context-map.json': { value: JSON.stringify({ version: 1, routes: [{ paths: ['apps/api/src/**'], documents: ['docs/00-oficial/domains/routed.md'] }] }) },
+    'docs/00-oficial/domains/changed.md': { value: '# Changed\n[Shared](shared.md)\n' },
+    'docs/00-oficial/domains/routed.md': { value: '# Routed\n[First](../../../apps/api/src/first.ts)\n[Second](../../../apps/api/src/second.ts)\n[Shared](shared.md)\n' },
+    'docs/00-oficial/domains/shared.md': { value: `# Shared\n${'s'.repeat(280_000)}\n` },
+    'apps/api/src/first.ts': { value: 'f'.repeat(280_000) },
+    'apps/api/src/second.ts': { value: 'n'.repeat(100_000) },
+  });
+
+  const result = await loadVaultContext(fakeFetch(files), repository, changedFiles, headSha, baseSha, 'token');
+
+  const shared = result.find(({ path }) => path === 'docs/00-oficial/domains/shared.md');
+  assert.equal(shared?.contentOmitted, undefined);
+  assert.equal(shared.content, files['docs/00-oficial/domains/shared.md'].value);
+  assert.equal(result.find(({ path }) => path === 'apps/api/src/second.ts')?.contentOmitted, true);
+  assert.ok(totalBytes(result) <= 650_000);
+});
+
+test('still aborts when a note a changed note links does not fit beside the routed notes', async () => {
+  // Nada opcional para ceder: a nota linkada pela alterada continua obrigatória e a revisão aborta.
+  const files = baseVault({
+    'docs/00-oficial/context-map.json': { value: JSON.stringify({ version: 1, routes: [{ paths: ['apps/api/src/**'], documents: ['docs/00-oficial/domains/first.md', 'docs/00-oficial/domains/second.md'] }] }) },
+    'docs/00-oficial/domains/first.md': { value: `# First\n${'f'.repeat(250_000)}\n` },
+    'docs/00-oficial/domains/second.md': { value: `# Second\n${'s'.repeat(250_000)}\n` },
+    'docs/00-oficial/domains/changed.md': { value: '# Changed\n[Linked](linked.md)\n' },
+    'docs/00-oficial/domains/linked.md': { value: `# Linked\n${'l'.repeat(200_000)}\n` },
+  });
+
+  await assert.rejects(
+    loadVaultContext(fakeFetch(files), repository, changedFiles, headSha, baseSha, 'token'),
+    /^Error: Vault context documents and evidence exceed the supported byte limit: docs\/00-oficial\/domains\/linked\.md\.$/,
+  );
 });

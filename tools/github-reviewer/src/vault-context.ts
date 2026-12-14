@@ -8,8 +8,9 @@ export interface VaultContextSnapshot {
   revision: 'head' | 'base';
   content: string;
   // Set when the citation was kept but its body was left out for the context budget: `content` is
-  // then the marker, not the file. Only a source a note merely cites, or evidence that only notes this
-  // PR does not change cite, can carry it.
+  // then the marker, not the file. Only a source a note merely cites, evidence that only notes this PR
+  // does not change cite, or a note reached only by links from notes this PR does not change (DEV-0352)
+  // can carry it.
   contentOmitted?: true;
 }
 
@@ -159,13 +160,15 @@ export async function loadVaultContext(
   // A body smaller than its own marker is never demotable either way: releasing it would add bytes
   // instead of freeing them, because the marker spells out path, size and digest. That only surfaces
   // once the smallest bodies are the ones picked first.
-  // Evidence admitted as optional (cited only by unchanged notes) can give up its body like a cited source.
-  const optionalEvidence = new Set<string>();
+  // Whatever was admitted with an optional body can give it up: a cited source, evidence cited only by
+  // unchanged notes, and a note reached only by links from unchanged notes (DEV-0352). The status is
+  // recorded at admission instead of derived from the path, because a note's path no longer decides it.
+  const optionalBodies = new Set<string>();
   const demoteOptionalBodies = (required: VaultContextSnapshot, prefer: 'largest' | 'smallest' = 'largest'): boolean => {
     const bytesOf = (candidate: VaultContextSnapshot) => Buffer.byteLength(candidate.content, 'utf8');
     const demotable = snapshots
       .map((snapshot, index) => ({ snapshot, index }))
-      .filter(({ snapshot }) => !snapshot.contentOmitted && (isOptionalBody(snapshot.path) || optionalEvidence.has(snapshot.path)))
+      .filter(({ snapshot }) => !snapshot.contentOmitted && optionalBodies.has(`${snapshot.revision}:${snapshot.path}`))
       .filter(({ snapshot }) => bytesOf(snapshot) > bytesOf(omittedSourceSnapshot(snapshot)))
       .sort((first, second) => (prefer === 'largest'
         ? bytesOf(second.snapshot) - bytesOf(first.snapshot)
@@ -189,6 +192,17 @@ export async function loadVaultContext(
   // closure of cited sources grows with the codebase instead of with the vault, which is what made
   // the abort inevitable here. Such a body is dropped for a marker, the shape the changed-source
   // loader already uses, so the citation stays verified at the PR SHA and the review survives.
+  //
+  // DEV-0352: the same holds for a note reached only by links from notes this PR does not change. The
+  // routes of apps/** and services/** pull the PRD, ENGENHARIA and the learning and ADR indexes, which
+  // link nearly the whole vault, so required bodies reached ~600 KB of the 650 KB budget and PR #676
+  // aborted. What stays required is what the PR's claims rest on: the roots, the context map, the notes
+  // the PR changes, the routed notes and the notes a changed note links.
+  //
+  // A snapshot keeps the status it was admitted with: a later call for the same key returns it as is.
+  // That is safe only because no path is ever reached first as optional and later as required — the
+  // caller guarantees it by inspecting the changed notes before any other note loads one (see
+  // `selectedDocuments`).
   const addSnapshot = (snapshot: VaultContextSnapshot, bodyRequired: boolean): VaultContextSnapshot => {
     const key = `${snapshot.revision}:${snapshot.path}`;
     const loaded = snapshotsByKey.get(key);
@@ -220,6 +234,7 @@ export async function loadVaultContext(
         }
       }
     }
+    if (!bodyRequired) optionalBodies.add(key);
     seen.add(key);
     snapshotsByKey.set(key, stored);
     snapshots.push(stored);
@@ -227,13 +242,15 @@ export async function loadVaultContext(
     return stored;
   };
 
-  const loadLocal = async (path: string, optional = false): Promise<VaultContextSnapshot | undefined> => {
+  // `linkedFromUnchangedNote`: the note was reached only by following a link from a note this PR does
+  // not change, so its body is orientation and may give way to a marker (DEV-0352).
+  const loadLocal = async (path: string, optional = false, linkedFromUnchangedNote = false): Promise<VaultContextSnapshot | undefined> => {
     assertSafeRepositoryPath(path);
     // DEV-0350: link terminado em `/` (ex.: `[marca/](marca/)`) aponta para pasta. O GitHub responde 302 a
     // `/contents/<pasta>/`, e o cliente não segue redirect; a recusa sai aqui, antes da API, com a mesma
     // mensagem da pasta sem barra (que a API devolve como lista).
     if (path.endsWith('/')) throw new Error(`Vault context source must reference an exact file, not a directory: ${path}.`);
-    const bodyRequired = isKnowledgeDocument(path) || path === VAULT_CONTEXT_MAP;
+    const bodyRequired = (isKnowledgeDocument(path) && !linkedFromUnchangedNote) || path === VAULT_CONTEXT_MAP;
     const status = changed.get(path);
     const revision: 'head' | 'base' = status === 'removed' ? 'base' : 'head';
     const key = `${revision}:${path}`;
@@ -273,15 +290,14 @@ export async function loadVaultContext(
   const contextMap = contextMapSnapshot ? parseContextMap(contextMapSnapshot.content) : undefined;
   const catalogDocuments = new Set(contextMap?.catalogs ?? []);
 
-  const selectedDocuments = new Set<string>();
-  for (const path of changed.keys()) {
-    if (isKnowledgeDocument(path)) selectedDocuments.add(path);
-  }
-  for (const route of contextMap?.routes ?? []) {
-    if ([...changed.keys()].some((path) => route.paths.some((pattern) => matchesPattern(path, pattern)))) {
-      route.documents.forEach((document) => selectedDocuments.add(document));
-    }
-  }
+  const changedNotes = [...changed.keys()].filter(isKnowledgeDocument);
+  const routedNotes = (contextMap?.routes ?? [])
+    .filter((route) => [...changed.keys()].some((path) => route.paths.some((pattern) => matchesPattern(path, pattern))))
+    .flatMap((route) => route.documents);
+  // The order is load-bearing (DEV-0352): a snapshot keeps the status it was first admitted with, and
+  // the roots never load a note, so inspecting the changed notes before the routed ones admits every
+  // note a changed note links as required before an unchanged note can reach it as optional.
+  const selectedDocuments = new Set([...changedNotes, ...routedNotes]);
 
   const documentsToInspect: VaultContextSnapshot[] = [index, currentState];
   const queuedDocuments = new Set(documentsToInspect.map(({ path }) => path));
@@ -307,7 +323,9 @@ export async function loadVaultContext(
       const local = resolveLocalReference(document.path, target);
       if (local) {
         if (isNavigationRoot && isKnowledgeDocument(local)) continue;
-        const loaded = await loadLocal(local);
+        // A note admitted as a marker yields no links, so the notes only it leads to are not loaded:
+        // the prompt cannot follow a marker either (`selectPromptVaultContext`).
+        const loaded = await loadLocal(local, false, !changed.has(document.path));
         if (loaded && isKnowledgeDocument(loaded.path) && !queuedDocuments.has(loaded.path)) {
           documentsToInspect.push(loaded);
           queuedDocuments.add(loaded.path);
@@ -335,7 +353,7 @@ export async function loadVaultContext(
 
   const evidenceResponses = new Map<string, Record<string, unknown>>();
   // Arrival order is enough: an optional evidence body admitted ahead of a required one is demotable
-  // (`optionalEvidence`), so the required body takes its bytes instead of aborting the review.
+  // (`optionalBodies`), so the required body takes its bytes instead of aborting the review.
   for (const reference of remoteReferences.values()) {
     const { apiPath, sourceUrl } = reference;
     const required = requiredEvidence.has(apiPath);
@@ -349,7 +367,6 @@ export async function loadVaultContext(
     assertGitHubEvidenceAssociation(payload, reference, owner, repositoryName);
     const evidence = normalizeGitHubEvidence(payload, sourceUrl);
     const path = `github-evidence://${apiPath.replace(/^\//, '')}`;
-    if (!required) optionalEvidence.add(path);
     addSnapshot({ path, revision: 'head', content: `${JSON.stringify(evidence, null, 2)}\n` }, required);
   }
 
@@ -360,13 +377,16 @@ export async function loadVaultContext(
 // the body is replaced by a statement naming its size and hash, so the reviewer can tell an omitted
 // source from an empty one.
 // Evidence gets its own wording: it was fetched and its association checked, and only unchanged notes
-// cite it, which is what the reviewer needs to know to weigh the claims that rest on it.
+// cite it, which is what the reviewer needs to know to weigh the claims that rest on it. A note gets its
+// own wording for the same reason (DEV-0352): only notes this PR does not change lead to it.
 function omittedSourceSnapshot(snapshot: VaultContextSnapshot): VaultContextSnapshot {
   const bytes = Buffer.byteLength(snapshot.content, 'utf8');
   const sha256 = createHash('sha256').update(snapshot.content).digest('hex');
   const content = snapshot.path.startsWith('github-evidence://')
     ? `[vault evidence omitted from model context for the vault context budget; cited only by notes this pull request does not change; path=${snapshot.path}; evidenceBytes=${bytes}; evidenceSha256=${sha256}]`
-    : `[vault-cited source omitted from model context for the vault context budget; path=${snapshot.path}; sourceBytes=${bytes}; sourceSha256=${sha256}]`;
+    : isKnowledgeDocument(snapshot.path)
+      ? `[vault note omitted from model context for the vault context budget; reached only by links from notes this pull request does not change; path=${snapshot.path}; noteBytes=${bytes}; noteSha256=${sha256}]`
+      : `[vault-cited source omitted from model context for the vault context budget; path=${snapshot.path}; sourceBytes=${bytes}; sourceSha256=${sha256}]`;
   return { path: snapshot.path, revision: snapshot.revision, content, contentOmitted: true };
 }
 
@@ -697,13 +717,6 @@ function assertKnowledgeDocument(path: string): void {
   if (!isKnowledgeDocument(path)) {
     throw new Error(`Vault context document is outside ${VAULT_ROOT} or is not Markdown: ${path}.`);
   }
-}
-
-// A source a note merely cites may lose its body. The vault's own documents and the context map never
-// can. GitHub evidence is not decided by its path: the loader marks as optional only the evidence that no
-// note changed by this PR cites (`optionalEvidence`), which keeps the claims under review checkable.
-function isOptionalBody(path: string): boolean {
-  return !isKnowledgeDocument(path) && path !== VAULT_CONTEXT_MAP && !path.startsWith('github-evidence://');
 }
 
 function isKnowledgeDocument(path: string): boolean {
