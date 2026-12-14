@@ -1,0 +1,1577 @@
+{
+    "issue": "DEV-0330",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "As cobranças do plano deixam de filtrar a conta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where professional_id = :account",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A cobrança do Plus deixa de se ligar à assinatura que a gerou",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "join plus_subscription s on s.id = p.subscription_id",
+            "replace": "join plus_subscription s on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "As cobranças do Plus deixam de filtrar a conta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where s.client_id = :account",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "As cobranças passam a vir da mais antiga para a mais nova",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "order by confirmed_at desc, payment_id",
+            "replace": "order by confirmed_at, payment_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O detalhe mostra 11 cobranças em vez de 10",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "public static final int PAYMENTS = 10;",
+            "replace": "public static final int PAYMENTS = 11;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O profissional sem assinatura aparece com o período pago valendo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": ".orElse(Subscription.Status.FREE)",
+            "replace": ".orElse(Subscription.Status.ACTIVE)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O profissional sem assinatura aparece no Ilimitado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": ".orElse(Subscription.Plan.START)",
+            "replace": ".orElse(Subscription.Plan.UNLIMITED)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O Plus só aparece com período pago (a assinatura viva sem cobrança some)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "plusPaidUntil.isPresent() || renewing.isPresent()",
+            "replace": "plusPaidUntil.isPresent()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O Plus só aparece com assinatura viva (o período pago sem renovação some)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "plusPaidUntil.isPresent() || renewing.isPresent()",
+            "replace": "renewing.isPresent()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O Plus pago até agora continua valendo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "plusPaidUntil.filter(now::isBefore).isPresent()",
+            "replace": "plusPaidUntil.isPresent()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A leitura do detalhe deixa de ser auditada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReadAccountBilling.java",
+            "find": "audit.record(adminId, AdminAudit.Action.ACCOUNT_VIEWED, accountId, null, null, now);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A cobrança estornada aparece como confirmada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountController.java",
+            "find": "payment.refundedAt() == null ? PaymentStatus.CONFIRMED : PaymentStatus.REFUNDED",
+            "replace": "PaymentStatus.CONFIRMED",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem o @JsonInclude, AdminAccountBilling devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccountBilling\", description = \"Assinatura, Plus e cobranças de uma conta.\")",
+            "replace": "    @Schema(name = \"AdminAccountBilling\", description = \"Assinatura, Plus e cobranças de uma conta.\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Sem o @JsonInclude, AdminProfessionalPlan devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminProfessionalPlan\")",
+            "replace": "    @Schema(name = \"AdminProfessionalPlan\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Sem o @JsonInclude, AdminPlus devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminPlus\")",
+            "replace": "    @Schema(name = \"AdminPlus\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBillingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A busca por e-mail passa a diferenciar maiúsculas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where lower(email) = lower(:email)",
+            "replace": "where email = :email",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A busca por nome deixa de olhar o perfil de cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from client_profile where name ilike",
+            "replace": "from client_profile where false and name ilike",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A busca por nome deixa de olhar os profissionais",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from professional where name ilike",
+            "replace": "from professional where false and name ilike",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A busca no perfil de cliente passa a diferenciar maiúsculas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from client_profile where name ilike",
+            "replace": "from client_profile where name like",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A busca nos profissionais passa a diferenciar maiúsculas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from professional where name ilike",
+            "replace": "from professional where name like",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "A conta que é cliente e profissional aparece duas vezes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "                        union\n",
+            "replace": "                        union all\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O % do termo vira curinga",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": ".replace(\"%\", \"\\\\%\")",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O _ do termo vira curinga",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": ".replace(\"_\", \"\\\\_\")",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A barra do termo vira escape",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": ".replace(\"\\\\\", \"\\\\\\\\\")",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "Toda conta achada aparece como cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "c.account_id is not null as client",
+            "replace": "true as client",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O nome da busca passa a ser o do profissional antes do perfil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "coalesce(c.name, p.name) as name",
+            "replace": "coalesce(p.name, c.name) as name",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "O perfil de cliente da busca deixa de se ligar à conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_profile c on c.account_id = a.id",
+            "replace": "left join client_profile c on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "O profissional da busca deixa de se ligar à conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join professional p on p.id::text = a.id",
+            "replace": "left join professional p on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "O e-mail da busca deixa de se ligar à conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join account_email e on e.account_id::text = a.id",
+            "replace": "left join account_email e on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A busca passa a vir em ordem de nome invertida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "order by coalesce(c.name, p.name), a.id",
+            "replace": "order by coalesce(c.name, p.name) desc, a.id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O último acesso do cliente no detalhe deixa de filtrar a conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from client_last_access where client_id = :id",
+            "replace": "from client_last_access where client_id <> :id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O último acesso do profissional no detalhe deixa de filtrar a conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from professional_last_access where professional_id = :id",
+            "replace": "from professional_last_access where professional_id <> :id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "O e-mail do detalhe deixa de filtrar a conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "from account_email where account_id = :id",
+            "replace": "from account_email where account_id <> :id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "O perfil do detalhe deixa de se ligar à conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join client_profile c on c.account_id = :account",
+            "replace": "left join client_profile c on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "O cadastro de profissional do detalhe deixa de se ligar à conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "left join professional p on p.id = :id",
+            "replace": "left join professional p on true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "O nome do detalhe passa a ser sempre o do profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "clientName != null ? clientName : row.getString(\"professional_name\")",
+            "replace": "row.getString(\"professional_name\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "A conta só de cliente, sem e-mail, passa a ser desconhecida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "account.clientSince() != null || ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "A conta só de profissional, sem e-mail, passa a ser desconhecida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "account.professionalType() != null || ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "A conta só com o e-mail passa a ser desconhecida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": " || account.email() != null",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "A conta desconhecida passa a ter detalhe",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "known ? Optional.of(account) : Optional.empty()",
+            "replace": "Optional.of(account)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "A busca devolve 21 contas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "public static final int SEARCH_LIMIT = 20;",
+            "replace": "public static final int SEARCH_LIMIT = 21;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O termo com 320 caracteres é recusado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "term.length() > MAX_QUERY_LENGTH",
+            "replace": "term.length() >= MAX_QUERY_LENGTH",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "O termo com mais de 320 caracteres é aceito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "if (term.length() > MAX_QUERY_LENGTH) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "O termo com @ deixa de buscar pelo e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "term.contains(\"@\")",
+            "replace": "term.contains(\"#\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "O nome com 2 letras é recusado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "term.length() < MIN_NAME_LENGTH",
+            "replace": "term.length() <= MIN_NAME_LENGTH",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "O nome com 1 letra é aceito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "} else if (term.length() < MIN_NAME_LENGTH) {",
+            "replace": "} else if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "O termo deixa de perder os espaços das pontas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "query == null ? \"\" : query.strip()",
+            "replace": "query == null ? \"\" : query",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "O termo ausente derruba a busca em vez de ser recusado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "query == null ? \"\" : query.strip()",
+            "replace": "query.strip()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "As contas achadas deixam de ser auditadas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "found.forEach(account -> audit.record(adminId, AdminAudit.Action.ACCOUNT_FOUND, account.id(), null, null, now));",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "A conta só de profissional ganha o lado cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "account.clientSince() == null ? Optional.empty()",
+            "replace": "false ? Optional.empty()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "A leitura do detalhe deixa de ser auditada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "audit.record(adminId, AdminAudit.Action.ACCOUNT_VIEWED, accountId, null, null, now);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "Os vínculos em que a conta é o cliente somem do detalhe",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "where l.client_id = :account or l.professional_id = :account",
+            "replace": "where l.professional_id = :account",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "Os vínculos em que a conta é o profissional somem do detalhe",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "where l.client_id = :account or l.professional_id = :account",
+            "replace": "where l.client_id = :account",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "A outra parte do vínculo passa a ser a própria conta",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "case when l.client_id = :account then p.name else c.name end",
+            "replace": "case when l.professional_id = :account then p.name else c.name end",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "O nome do cliente no vínculo deixa de se ligar a ele",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "\" left join client_profile c on c.account_id = l.client_id::text\"",
+            "replace": "\" left join client_profile c on true\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "O profissional do vínculo deixa de se ligar a ele",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "                        + \", case when l.client_id = :account then p.name else c.name end as other_party_name\"\n                        + \" from client_link l join professional p on p.id = l.professional_id\"",
+            "replace": "                        + \", case when l.client_id = :account then p.name else c.name end as other_party_name\"\n                        + \" from client_link l join professional p on true\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M57",
+            "description": "Os vínculos do detalhe passam a vir do mais antigo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "\" order by l.started_at desc, l.id desc\")",
+            "replace": "\" order by l.started_at, l.id desc\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "A conta aparece sempre como o cliente do vínculo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "asClient ? LinkSide.CLIENT : LinkSide.PROFESSIONAL",
+            "replace": "LinkSide.CLIENT",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "A outra parte do vínculo passa a ser a própria conta (id)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "asClient ? link.professionalId() : link.clientId()",
+            "replace": "asClient ? link.clientId() : link.professionalId()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "O estado do vínculo passa a ser o de dois dias antes",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "link.stateOn(today)",
+            "replace": "link.stateOn(today.minusDays(2))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "Sem o @JsonInclude, AdminAccountSummary devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccountSummary\", description = \"Uma conta no resultado da busca.\")",
+            "replace": "    @Schema(name = \"AdminAccountSummary\", description = \"Uma conta no resultado da busca.\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "Sem o @JsonInclude, AdminAccount devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccount\", description = \"Nome, e-mail, papéis, vínculos e último acesso de uma conta.\")",
+            "replace": "    @Schema(name = \"AdminAccount\", description = \"Nome, e-mail, papéis, vínculos e último acesso de uma conta.\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "Sem o @JsonInclude, AdminAccountClient devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccountClient\")",
+            "replace": "    @Schema(name = \"AdminAccountClient\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "Sem o @JsonInclude, AdminAccountProfessional devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccountProfessional\")",
+            "replace": "    @Schema(name = \"AdminAccountProfessional\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "Sem o @JsonInclude, AdminAccountLink devolve os campos ausentes como null",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "    @JsonInclude(JsonInclude.Include.NON_NULL)\n    @Schema(name = \"AdminAccountLink\")",
+            "replace": "    @Schema(name = \"AdminAccountLink\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "O termo vai no corpo com outro nome",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/adminAccountsApi.ts",
+            "find": "body: JSON.stringify({ query }),",
+            "replace": "body: JSON.stringify({ q: query }),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "Toda conta aparece como cliente",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/adminAccountsApi.ts",
+            "find": "account.client ? 'Cliente' : null",
+            "replace": "'Cliente'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "A mensagem do campo some e fica só a genérica",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UsersPage.tsx",
+            "find": "search.error instanceof ApiProblemError ? search.error.fieldErrors.query : undefined",
+            "replace": "undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "O vazio aparece antes de buscar",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UsersPage.tsx",
+            "find": "search.isSuccess && results.length === 0",
+            "replace": "results.length === 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "O aviso das 20 primeiras deixa de aparecer com 20",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UsersPage.tsx",
+            "find": "results.length === 20 ?",
+            "replace": "results.length === 21 ?",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M71",
+            "description": "A conta que o client-service não conhece aparece como erro do serviço",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "detail.error.status === 404",
+            "replace": "detail.error.status === 500",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M72",
+            "description": "O encerrado perde a data do encerramento",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "link.endedAt ? `${state} em ${day(link.endedAt)}` : state",
+            "replace": "state",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M73",
+            "description": "O pago até aparece no Início com o período vencido",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "professional.status === 'ACTIVE' && professional.paidUntil",
+            "replace": "professional.paidUntil",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M74",
+            "description": "O estornado aparece como confirmado",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "payment.status === 'REFUNDED' ? 'Estornado' : 'Confirmado'",
+            "replace": "'Confirmado'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M75",
+            "description": "O Plus pago vencido aparece como valendo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "{plus.active ? `vale até",
+            "replace": "{true ? `vale até",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M76",
+            "description": "O Plus sem renovação aparece renovando",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "{plus.renewingCycle\n",
+            "replace": "{true\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M77",
+            "description": "O cliente no grátis aparece no Plus",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "account.client.plan === 'PLUS'",
+            "replace": "true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M78",
+            "description": "Sem último acesso, a tela mostra traço em vez de dizer que não há",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "{account.client.lastAccessOn\n",
+            "replace": "{true\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M79",
+            "description": "As datas passam a ser do dia em UTC",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "timeZone: 'America/Sao_Paulo'",
+            "replace": "timeZone: 'UTC'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M80",
+            "description": "A conta aparece sempre como cliente no vínculo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "link.side === 'CLIENT'",
+            "replace": "true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        },
+        {
+            "id": "M81",
+            "description": "Sem assinatura viva, a tela diz que renova",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "{professional.billingPlan\n",
+            "replace": "{true\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/users.test.tsx"
+            ]
+        }
+    ]
+}

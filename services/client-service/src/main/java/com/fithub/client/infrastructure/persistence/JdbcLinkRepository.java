@@ -155,6 +155,20 @@ class JdbcLinkRepository implements LinkRepository {
     }
 
     @Override
+    public List<WithOtherParty> listByAccount(UUID accountId) {
+        // A outra parte é o profissional quando a conta é o cliente; senão, o cliente, pelo nome do perfil.
+        return jdbc.sql("select " + prefixed("l")
+                        + ", case when l.client_id = :account then p.name else c.name end as other_party_name"
+                        + " from client_link l join professional p on p.id = l.professional_id"
+                        + " left join client_profile c on c.account_id = l.client_id::text"
+                        + " where l.client_id = :account or l.professional_id = :account"
+                        + " order by l.started_at desc, l.id desc")
+                .param("account", accountId)
+                .query((row, index) -> new WithOtherParty(map(row, index), row.getString("other_party_name")))
+                .list();
+    }
+
+    @Override
     public List<ActiveClient> listActiveByProfessional(UUID professionalId, LocalDate today) {
         // O nome vem do perfil do cliente (o aceite exige o perfil); nada de saúde nesta lista. Os vencidos entram só
         // enquanto o profissional ainda pode renovar (DEV-0224).

@@ -262,6 +262,20 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 - As regras de contagem estão no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) ("Números do
   negócio").
 
+## Busca e detalhe da conta no admin (DEV-0330)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `POST /admin/accounts/search` | admin | `{"query": "..."}`: com `@`, o e-mail exato (sem diferenciar maiúsculas); sem `@`, pelo menos 2 letras de um trecho do nome do perfil de cliente ou do profissional (`%` e `_` valem como letras). Até 20 contas, em ordem de nome: id, nome, e-mail, se é cliente e o tipo de profissional. 400 para termo vazio, curto ou com mais de 320 caracteres |
+| `GET /admin/accounts/{accountId}` | admin | Nome, e-mail, o lado cliente (criação do perfil, último acesso, plano e o motivo do Plus), o lado profissional (tipo, chegada do cadastro, último acesso) e todos os vínculos da conta, como cliente e como profissional, com a outra parte, o início, a data do acompanhamento e o estado no dia. 404 sem perfil, sem cadastro de profissional e sem e-mail |
+
+- A busca vai no corpo de um POST para o e-mail e o nome não ficarem na URL. O nome vem do `client_profile` ou da
+  projeção `professional`, e o e-mail, do `account_email` (DEV-0244): nada de Keycloak. Nada de saúde nem dos outros
+  campos do perfil sai daqui.
+- Cada conta que aparece na busca grava `ACCOUNT_FOUND`, e cada detalhe, `ACCOUNT_VIEWED`, em `admin_action_log` (V30,
+  o mesmo formato da tabela do account-service), com o admin, a conta e o instante, na mesma transação. O termo buscado
+  não é gravado.
+
 ## Fotos de evolução por inatividade (DEV-0298)
 
 - `InactivePhotosScheduler` roda a cada `fithub.photos.inactivity-interval` (padrão 6 h). As regras andam por dia, então

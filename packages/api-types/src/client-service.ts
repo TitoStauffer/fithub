@@ -1,6 +1,40 @@
 // Gerado por scripts/generate.mjs a partir de openapi/client-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/accounts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Busca contas por e-mail exato ou trecho do nome (até 20), com cada conta achada auditada */
+        post: operations["searchAdminAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nome, e-mail, papéis, vínculos e último acesso de uma conta, com a leitura auditada */
+        get: operations["readAdminAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/metrics": {
         parameters: {
             query?: never;
@@ -530,6 +564,112 @@ export interface components {
              */
             termsVersion?: string;
             token?: string | null;
+        };
+        /** @description Nome, e-mail, papéis, vínculos e último acesso de uma conta. */
+        AdminAccount: {
+            /** @description O lado cliente da conta; ausente se ela não tem o perfil de cliente. */
+            client?: components["schemas"]["AdminAccountClient"];
+            /** @description Ausente se o serviço ainda não guardou o e-mail da conta. */
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description Os vínculos, como cliente e como profissional, do mais novo para o mais antigo. */
+            links?: components["schemas"]["AdminAccountLink"][];
+            /** @description O nome do perfil de cliente ou do profissional; ausente se só há o e-mail. */
+            name?: string;
+            /** @description O lado profissional da conta; ausente se ela não é profissional. */
+            professional?: components["schemas"]["AdminAccountProfessional"];
+        };
+        AdminAccountClient: {
+            /**
+             * Format: date-time
+             * @description Quando o perfil de cliente foi criado.
+             */
+            createdAt?: string;
+            /**
+             * Format: date
+             * @description O dia do último acesso como cliente (São Paulo); ausente se nunca foi registrado.
+             */
+            lastAccessOn?: string;
+            /**
+             * @description O plano do cliente agora.
+             * @enum {string}
+             */
+            plan?: "FREE" | "PLUS";
+            /**
+             * @description Por que o cliente tem o Plus; ausente no grátis.
+             * @enum {string}
+             */
+            plusReason?: "LINKED" | "AFTER_LINK" | "PAID";
+        };
+        AdminAccountLink: {
+            /**
+             * Format: date-time
+             * @description Quando foi encerrado; ausente se não foi.
+             */
+            endedAt?: string;
+            /**
+             * Format: date
+             * @description O último dia do acompanhamento.
+             */
+            followUpUntil?: string;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description A outra parte do vínculo.
+             */
+            otherPartyId?: string;
+            /** @description O nome da outra parte; ausente se o cliente não tem mais o perfil. */
+            otherPartyName?: string;
+            /** @enum {string} */
+            professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
+            /**
+             * @description CLIENT se a conta é o cliente do vínculo; PROFESSIONAL se é o profissional.
+             * @enum {string}
+             */
+            side?: "CLIENT" | "PROFESSIONAL";
+            /** Format: date-time */
+            startedAt?: string;
+            /**
+             * @description ACTIVE, EXPIRED (passou da data do acompanhamento) ou ENDED, no dia da leitura.
+             * @enum {string}
+             */
+            state?: "ACTIVE" | "EXPIRED" | "ENDED";
+        };
+        AdminAccountProfessional: {
+            /**
+             * Format: date
+             * @description O dia do último acesso como profissional; ausente se nunca foi registrado.
+             */
+            lastAccessOn?: string;
+            /**
+             * Format: date-time
+             * @description Quando o cadastro de profissional chegou ao serviço.
+             */
+            registeredAt?: string;
+            /** @enum {string} */
+            type?: "PERSONAL_TRAINER" | "NUTRITIONIST";
+        };
+        AdminAccountSearchRequest: {
+            /** @description O e-mail completo (com @, sem diferenciar maiúsculas) ou pelo menos 2 letras do nome. */
+            query?: string;
+        };
+        /** @description Uma conta no resultado da busca. */
+        AdminAccountSummary: {
+            /** @description Se a conta tem o perfil de cliente. */
+            client?: boolean;
+            /** @description Ausente se o serviço ainda não guardou o e-mail da conta. */
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description O nome do perfil de cliente ou do profissional; ausente se só há o e-mail. */
+            name?: string;
+            /**
+             * @description O tipo do profissional; ausente se a conta não é profissional.
+             * @enum {string}
+             */
+            professionalType?: "PERSONAL_TRAINER" | "NUTRITIONIST";
         };
         /** @description Vínculos ativos agora, dentro da data do acompanhamento. */
         AdminActiveLinks: {
@@ -1132,6 +1272,106 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    searchAdminAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description As contas achadas, em ordem de nome; até 20. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountSummary"][];
+                };
+            };
+            /** @description Termo vazio, com menos de 2 letras de nome ou com mais de 320 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A parte do client-service no detalhe da conta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccount"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O serviço não conhece a conta: sem perfil, sem cadastro de profissional e sem e-mail. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readClientAdminMetrics: {
         parameters: {
             query?: never;

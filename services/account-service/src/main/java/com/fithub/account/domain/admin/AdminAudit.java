@@ -13,7 +13,12 @@ public interface AdminAudit {
     /** O que o admin fez. Cada ação nova do painel entra aqui. */
     enum Action {
         /** Conferiu ou recusou o registro do profissional no conselho (DEV-0231); o alvo é o profissional. */
-        REGISTRATION_REVIEWED
+        REGISTRATION_REVIEWED,
+        /**
+         * Abriu o detalhe da conta (DEV-0330): a parte do account-service, com a assinatura, o Plus e os pagamentos; o
+         * alvo é a conta, e nada muda.
+         */
+        ACCOUNT_VIEWED
     }
 
     /**
