@@ -342,6 +342,43 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
                 .isEqualTo(Instant.parse("2027-01-01T12:00:00Z").getEpochSecond() + "|15|3|");
     }
 
+    // DEV-0359: a republicação do account-service (V16 de lá) traz os mesmos valores com um occurredAt mais novo. O
+    // evento é aplicado (o instante avança), e o estado projetado não muda.
+    @Test
+    void theRepublishedEventKeepsTheProjectedState() throws Exception {
+        UUID professional = UUID.randomUUID();
+        String template = """
+                {"professionalId": "%s", "active": true, "occurredAt": "%s",
+                 "paidUntil": "2027-01-01T12:00:00Z", "maxActiveClients": 15, "freeMaxActiveClients": 3}
+                """;
+        String state = """
+                select active || '|' || coalesce(valid_until::text, '') || '|' || extract(epoch from paid_until)::bigint
+                       || '|' || max_active_clients || '|' || free_max_active_clients
+                  from professional_subscription where professional_id = :id
+                """;
+        String first = UUID.randomUUID().toString();
+        publishEvent(first, template.formatted(professional, "2026-12-01T12:00:00Z"));
+        awaitProcessed(first);
+        String before =
+                jdbc.sql(state).param("id", professional).query(String.class).single();
+
+        String republished = template.formatted(professional, "2026-12-14T12:00:00Z");
+        assertThat(EventContracts.validate(EventContract.SUBSCRIPTION_CHANGED_V1, republished))
+                .isEmpty();
+        String second = UUID.randomUUID().toString();
+        publishEvent(second, republished);
+        awaitProcessed(second);
+
+        assertThat(jdbc.sql(state).param("id", professional).query(String.class).single())
+                .isEqualTo(before);
+        assertThat(jdbc.sql("select occurred_at from professional_subscription where professional_id = :id")
+                        .param("id", professional)
+                        .query(java.sql.Timestamp.class)
+                        .single()
+                        .toInstant())
+                .isEqualTo(Instant.parse("2026-12-14T12:00:00Z"));
+    }
+
     // FR-05/FR-06: acima do limite do plano, não cria nem edita; o que já entregou continua visível.
     @Test
     void aboveThePlanLimitItDoesNotPrescribeButKeepsReading() throws Exception {

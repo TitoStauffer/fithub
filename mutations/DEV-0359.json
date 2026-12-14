@@ -1,0 +1,205 @@
+{
+    "issue": "DEV-0359",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O evento atrasado também grava (sem a condição de ordem)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcProfessionalPaidPlans.java",
+            "find": "where professional_paid_plan.occurred_at <= excluded.occurred_at",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O evento do mesmo instante é descartado (< em vez de <=)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcProfessionalPaidPlans.java",
+            "find": "professional_paid_plan.occurred_at <= excluded.occurred_at",
+            "replace": "professional_paid_plan.occurred_at < excluded.occurred_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O evento mais novo não troca o paidUntil",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcProfessionalPaidPlans.java",
+            "find": "set paid_until = excluded.paid_until, occurred_at = excluded.occurred_at",
+            "replace": "set occurred_at = excluded.occurred_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A exclusão apaga a linha também da conta que é de profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "and not exists (select 1 from professional where id = :clientId)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A exclusão não apaga a linha da conta sem cadastro de profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "where professional_id = :clientId",
+            "replace": "where professional_id is null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Evento sem professionalId passa da guarda",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalSubscriptionChangedListener.java",
+            "find": "if (event.professionalId() == null || event.occurredAt() == null)",
+            "replace": "if (event.occurredAt() == null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalSubscriptionChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Evento sem occurredAt passa da guarda",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalSubscriptionChangedListener.java",
+            "find": "if (event.professionalId() == null || event.occurredAt() == null)",
+            "replace": "if (event.professionalId() == null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalSubscriptionChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Payload fora do contrato volta para as retentativas em vez da DLQ",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/messaging/ProfessionalSubscriptionChangedListener.java",
+            "find": "throw new AmqpRejectAndDontRequeueException(\"AssinaturaAlterada fora do contrato.\", invalid);",
+            "replace": "throw invalid;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalSubscriptionChangedListenerGuardsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A V31 aceita occurred_at nulo",
+            "area": "java",
+            "file": "services/client-service/src/main/resources/db/migration/V31__plano_pago_do_profissional.sql",
+            "find": "occurred_at timestamptz not null",
+            "replace": "occurred_at timestamptz",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalPaidPlanConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A V16 não força a republicação do AssinaturaAlterada",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V16__republica_assinatura_para_o_client.sql",
+            "find": "delete from plan_catalog_state;",
+            "replace": "select 1;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionMigrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

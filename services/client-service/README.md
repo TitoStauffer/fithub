@@ -64,6 +64,11 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 - Projeção de profissionais: consumidor do `ProfissionalCadastrado` na fila `client.professional-registered`
   (idempotente pela `java-commons`; 3 tentativas e depois `client.professional-registered.dlq`). O id é o
   `sub` do profissional (ADR-009), então o token identifica quem convida.
+- Plano pago do profissional (DEV-0359, ADR-021 item 9): consumidor do `AssinaturaAlterada` na fila
+  `client.professional-subscription-changed` (idempotente; payload fora do contrato vai direto para a `.dlq`). Guarda só
+  o `paidUntil` em `professional_paid_plan` (V31; nulo sem período pago), com o evento mais novo valendo (`occurredAt`,
+  o mesmo instante também). A linha sai na exclusão da conta sem cadastro de profissional; a que também é de
+  profissional fica com ela. Serve à lista filtrável do admin (DEV-0354).
 
 ## Aceite e consentimento (DEV-0036)
 

@@ -4,7 +4,8 @@
   tabela da auditoria e as guardas são decisões do Agent, para revisão do Tito)
 - **Data:** 14/12/2026
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
-  e o detalhe da conta (item 8) na DEV-0330 (#624); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
+  e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
+  DEV-0359 (#695); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
   DEV-0354 (#685)
 
 ## Contexto
@@ -137,6 +138,24 @@ ainda não existe (ADR-007).
      account-service não sabe se a conta existe e sempre responde (vazio quando não tem nada dela) e audita.
    - A lista filtrável (DEV-0354) reaproveita o detalhe: a linha leva a `/admin/usuarios/{id}`.
 
+9. **Plano pago do profissional no client-service (DEV-0359; decisões do Agent, para revisão do Tito).** A lista
+   filtrável de usuários (DEV-0354) filtra e ordena ao mesmo tempo pelo ativo (client-service) e pelo plano pago do
+   profissional (account-service). Sem chamada entre serviços, as duas colunas precisam estar num serviço só, e o
+   client-service já é dono do ativo, do nome, do e-mail e do Plus do cliente. Por isso ele passa a consumir o
+   `AssinaturaAlterada` (`account.subscription-changed.v1`, sem evento novo nem versão nova) e guarda só o fim do
+   período pago (`professional_paid_plan`, V31): plano, limites, preço e cobranças continuam só no account-service.
+   - **Ordem e repetição:** vale o evento mais novo pelo `occurredAt` (o do mesmo instante também, o último a chegar);
+     o evento repetido não roda de novo (`fithub_processed_event`). Sem chave estrangeira para `professional`: no
+     cadastro, o `AssinaturaAlterada` sai antes do `ProfissionalCadastrado`, por outra fila.
+   - **Exclusão (ADR-012):** a linha sai com a conta que não tem cadastro de profissional. A conta que também é de
+     profissional fica com ela, porque a exclusão do lado cliente mantém o lado profissional e a assinatura no
+     account-service; a exclusão pelo profissional segue fora do MVP.
+   - **Quem já existia:** a V16 do account-service apaga `plan_catalog_state`, e a subida republica o evento de todos os
+     profissionais uma vez (`RepublishPlanLimits`), depois de a fila nova estar na topologia do broker (DEV-0271).
+     Training e nutrition recebem os mesmos valores com um `occurredAt` mais novo e não mudam de estado.
+   - A lista da DEV-0354 lê o plano pago desta projeção: pago é o `paid_until` depois de agora, como o
+     `Subscription.planAt` do account-service; o plano exato (Profissional ou Ilimitado) fica no detalhe da conta.
+
 ## Alternativas consideradas
 
 - **OTP exigido para todo o realm:** protege também o admin, mas obriga profissionais e clientes a um segundo fator
@@ -154,6 +173,9 @@ ainda não existe (ADR-007).
 - **Último acesso do profissional no account-service:** o dono do cadastro, mas a web do profissional não chama o
   account-service ao abrir (a home lê o client-service), e o app do cliente chama o account-service pelo Plus. O
   registro ficaria incompleto. O client-service já registrava o acesso do cliente no mesmo ponto.
+- **Lista do admin no account-service, com o ativo projetado para lá (DEV-0359):** o account-service é o dono do plano,
+  mas o ativo nasce no client-service, por requisição, e mudaria todo dia; levar o plano pago, que muda no máximo uma
+  vez por cobrança, para o client-service gera muito menos evento e aproveita o nome e o e-mail que já estão lá.
 - **Ativo por evento de acesso:** um evento por pessoa por dia, consumido por quem conta, só para mover uma data. O
   registro local no serviço que recebe o acesso é mais simples e não cria contrato.
 - **Busca pela API de administração do Keycloak:** é onde nascem nome e e-mail de toda conta, inclusive a que só fez
