@@ -399,7 +399,10 @@ class LinkController {
     @ExceptionHandler(Link.RenewalClosedException.class)
     ProblemDetail renewalClosed(Link.RenewalClosedException exception) {
         return RuleProblems.of(
-                HttpStatus.CONFLICT, ProblemReason.LINK_RENEWAL_CLOSED, "Vínculo sem renovação", exception.getMessage());
+                HttpStatus.CONFLICT,
+                ProblemReason.LINK_RENEWAL_CLOSED,
+                "Vínculo sem renovação",
+                exception.getMessage());
     }
 
     @ExceptionHandler(Link.InvalidFollowUpException.class)
@@ -443,7 +446,10 @@ class LinkController {
     @ExceptionHandler(AcceptInvitation.CurrentLinkException.class)
     ProblemDetail currentLink(AcceptInvitation.CurrentLinkException exception) {
         ProblemDetail problem = RuleProblems.of(
-                HttpStatus.CONFLICT, ProblemReason.CURRENT_LINK_EXISTS, "Vínculo não permitido", exception.getMessage());
+                HttpStatus.CONFLICT,
+                ProblemReason.CURRENT_LINK_EXISTS,
+                "Vínculo não permitido",
+                exception.getMessage());
         // Só o nome, para a tela oferecer a troca (DEV-0227); nada do vínculo nem do cliente.
         problem.setProperty("currentProfessionalName", exception.currentProfessionalName());
         return problem;
