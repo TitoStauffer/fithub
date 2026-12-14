@@ -286,7 +286,10 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                 .param(UUID.fromString(account))
                 .update();
 
-        checkout(account).andExpect(status().isConflict());
+        checkout(account)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Assinatura ativa"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_ACTIVE"));
 
         assertThat(asaas.checkouts).isEmpty();
     }
@@ -848,7 +851,10 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         activeSubscription(registered(), "PROFESSIONAL");
         String account = registered();
 
-        changePlan(account, "UNLIMITED").andExpect(status().isConflict());
+        changePlan(account, "UNLIMITED")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Sem assinatura"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_NOT_FOUND"));
         // Sem assinatura, voltar ao Início não tem o que cancelar.
         changePlan(account, "START")
                 .andExpect(status().isOk())
@@ -992,7 +998,10 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         String subscription = paidCheckout(account);
 
         webhook(subscriptionEvent("SUBSCRIPTION_CREATED", subscription)).andExpect(status().isOk());
-        checkout(account).andExpect(status().isConflict());
+        checkout(account)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Assinatura em andamento"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_IN_PROGRESS"));
 
         assertThat(asaas.checkouts).hasSize(1);
         // A assinatura viva é só da conta dela.

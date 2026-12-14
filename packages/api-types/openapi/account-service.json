@@ -274,6 +274,11 @@
           "instance" : {
             "type" : [ "string", "null" ]
           },
+          "reason" : {
+            "description" : "Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
+            "enum" : [ "SELF_REVIEW", "PROFESSIONAL_ALREADY_REGISTERED", "SUBSCRIPTION_ACTIVE", "SUBSCRIPTION_IN_PROGRESS", "SUBSCRIPTION_NOT_FOUND", "PLUS_ACTIVE" ],
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "format" : "int32",
             "type" : "integer"

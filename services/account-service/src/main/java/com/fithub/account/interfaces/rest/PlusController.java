@@ -5,6 +5,7 @@ import com.fithub.account.application.MyPlus;
 import com.fithub.account.application.StartPlusCheckout;
 import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.account.domain.plus.PlusRecords;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -213,10 +214,10 @@ class PlusController {
             case StartPlusCheckout.Result.Created created ->
                 new CheckoutResponse(created.link(), created.cycle(), created.value());
             case StartPlusCheckout.Result.AlreadyPaid ignored ->
-                throw problem(HttpStatus.CONFLICT, "Plus ativo", "O Plus pago ainda vale para esta conta.");
+                throw conflict(ProblemReason.PLUS_ACTIVE, "Plus ativo", "O Plus pago ainda vale para esta conta.");
             case StartPlusCheckout.Result.AlreadySubscribed ignored ->
-                throw problem(
-                        HttpStatus.CONFLICT,
+                throw conflict(
+                        ProblemReason.SUBSCRIPTION_IN_PROGRESS,
                         "Assinatura em andamento",
                         "Já existe uma assinatura do Plus no Asaas para esta conta. O cartão é atualizado pela fatura"
                                 + " do Asaas.");
@@ -254,7 +255,8 @@ class PlusController {
     PlusResponse cancel(@AuthenticationPrincipal Jwt jwt) {
         UUID clientId = clientId(jwt);
         if (!cancelPlus.cancel(clientId)) {
-            throw problem(HttpStatus.CONFLICT, "Sem assinatura", "Não há assinatura do Plus para cancelar.");
+            throw conflict(
+                    ProblemReason.SUBSCRIPTION_NOT_FOUND, "Sem assinatura", "Não há assinatura do Plus para cancelar.");
         }
         return response(myPlus.of(clientId));
     }
@@ -318,5 +320,11 @@ class PlusController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return new ErrorResponseException(status, problem, null);
+    }
+
+    /** O 409 de regra de negócio, com o {@code reason} estável (DEV-0347). */
+    private static ErrorResponseException conflict(ProblemReason reason, String title, String detail) {
+        return new ErrorResponseException(
+                HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);
     }
 }

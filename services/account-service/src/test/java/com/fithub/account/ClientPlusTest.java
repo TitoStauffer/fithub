@@ -253,7 +253,8 @@ class ClientPlusTest extends ServiceIntegrationTest {
 
         checkout(client, "YEARLY")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Assinatura em andamento"));
+                .andExpect(jsonPath("$.title").value("Assinatura em andamento"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_IN_PROGRESS"));
         assertThat(asaas.plusCheckouts).hasSize(1);
     }
 
@@ -278,7 +279,8 @@ class ClientPlusTest extends ServiceIntegrationTest {
 
         checkout(client, "YEARLY")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Plus ativo"));
+                .andExpect(jsonPath("$.title").value("Plus ativo"))
+                .andExpect(jsonPath("$.reason").value("PLUS_ACTIVE"));
 
         // Com o Plus pago já vencido, o checkout volta a abrir.
         jdbc.sql("update client_plus set paid_until = ? where client_id = ?")
@@ -413,7 +415,8 @@ class ClientPlusTest extends ServiceIntegrationTest {
 
         cancel(client)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Sem assinatura"));
+                .andExpect(jsonPath("$.title").value("Sem assinatura"))
+                .andExpect(jsonPath("$.reason").value("SUBSCRIPTION_NOT_FOUND"));
         assertThat(asaas.cancels).hasSize(1);
     }
 

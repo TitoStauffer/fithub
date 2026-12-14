@@ -3,6 +3,7 @@ package com.fithub.account.interfaces.rest;
 import com.fithub.account.application.ReviewRegistration;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.Registration;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -161,9 +162,8 @@ class AdminProfessionalController {
 
     @ExceptionHandler(ReviewRegistration.SelfReviewException.class)
     ProblemDetail selfReview(ReviewRegistration.SelfReviewException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
-        problem.setTitle("Autoconferência");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.SELF_REVIEW, "Autoconferência", exception.getMessage());
     }
 
     @ExceptionHandler(ReviewRegistration.NotFoundException.class)

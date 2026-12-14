@@ -324,7 +324,8 @@ class ProfessionalRegistrationTest extends ServiceIntegrationTest {
                         {"type": "NUTRITIONIST", "registrationNumber": "54321", "registrationState": "RJ"}
                         """)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Cadastro já existe"));
+                .andExpect(jsonPath("$.title").value("Cadastro já existe"))
+                .andExpect(jsonPath("$.reason").value("PROFESSIONAL_ALREADY_REGISTERED"));
 
         mvc.perform(get("/professionals/me").header("Authorization", "Bearer conta-" + account))
                 .andExpect(jsonPath("$.type").value("PERSONAL"));

@@ -4,6 +4,7 @@ import com.fithub.account.application.RegisterProfessional;
 import com.fithub.account.domain.professional.InvalidRegistrationException;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.Registration;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -220,8 +221,10 @@ class ProfessionalController {
 
     @ExceptionHandler(RegisterProfessional.ConflictException.class)
     ProblemDetail conflict(RegisterProfessional.ConflictException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Cadastro já existe");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PROFESSIONAL_ALREADY_REGISTERED,
+                "Cadastro já existe",
+                exception.getMessage());
     }
 }

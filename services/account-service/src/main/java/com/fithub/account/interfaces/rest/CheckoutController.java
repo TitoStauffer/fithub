@@ -2,6 +2,7 @@ package com.fithub.account.interfaces.rest;
 
 import com.fithub.account.application.StartCheckout;
 import com.fithub.account.domain.subscription.Subscription;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -108,10 +109,13 @@ class CheckoutController {
                         "Cadastro não encontrado",
                         "Esta conta ainda não tem cadastro de profissional.");
             case StartCheckout.Result.AlreadyActive ignored ->
-                throw problem(HttpStatus.CONFLICT, "Assinatura ativa", "A assinatura já tem período pago valendo.");
+                throw conflict(
+                        ProblemReason.SUBSCRIPTION_ACTIVE,
+                        "Assinatura ativa",
+                        "A assinatura já tem período pago valendo.");
             case StartCheckout.Result.AlreadySubscribed ignored ->
-                throw problem(
-                        HttpStatus.CONFLICT,
+                throw conflict(
+                        ProblemReason.SUBSCRIPTION_IN_PROGRESS,
                         "Assinatura em andamento",
                         "Já existe uma assinatura no Asaas para esta conta. O cartão é atualizado pela fatura do Asaas.");
         };
@@ -121,5 +125,11 @@ class CheckoutController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return new ErrorResponseException(status, problem, null);
+    }
+
+    /** O 409 de regra de negócio, com o {@code reason} estável (DEV-0347). */
+    private static ErrorResponseException conflict(ProblemReason reason, String title, String detail) {
+        return new ErrorResponseException(
+                HttpStatus.CONFLICT, RuleProblems.of(HttpStatus.CONFLICT, reason, title, detail), null);
     }
 }
