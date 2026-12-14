@@ -9,6 +9,7 @@ import com.fithub.client.domain.invitation.InvitationStateException;
 import com.fithub.client.domain.invitation.SharedData;
 import com.fithub.client.domain.link.ConsentTerms;
 import com.fithub.client.domain.professional.ProfessionalType;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -392,17 +393,26 @@ class InvitationController {
 
     @ExceptionHandler(ManageInvitations.GoneException.class)
     ProblemDetail gone(ManageInvitations.GoneException exception) {
-        return problem(HttpStatus.GONE, "Convite sem validade", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.GONE, ProblemReason.INVITATION_EXPIRED, "Convite sem validade", exception.getMessage());
     }
 
     @ExceptionHandler(InvitationStateException.class)
     ProblemDetail state(InvitationStateException exception) {
-        return problem(HttpStatus.CONFLICT, "Convite já aceito", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.INVITATION_ALREADY_ACCEPTED,
+                "Convite já aceito",
+                exception.getMessage());
     }
 
     @ExceptionHandler(ProfessionalNotReadyException.class)
     ProblemDetail notReady(ProfessionalNotReadyException exception) {
-        return problem(HttpStatus.CONFLICT, "Cadastro em processamento", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PROFESSIONAL_NOT_READY,
+                "Cadastro em processamento",
+                exception.getMessage());
     }
 
     @ExceptionHandler(InvalidInvitationException.class)

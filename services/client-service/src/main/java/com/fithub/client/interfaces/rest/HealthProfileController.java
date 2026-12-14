@@ -4,6 +4,7 @@ import com.fithub.client.application.ManageHealthProfile;
 import com.fithub.client.domain.profile.HealthProfile;
 import com.fithub.client.domain.profile.InvalidProfileException;
 import com.fithub.client.domain.profile.ProfileRequiredException;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -188,15 +189,13 @@ class HealthProfileController {
 
     @ExceptionHandler(ManageHealthProfile.TermsOutdatedException.class)
     ProblemDetail termsOutdated(ManageHealthProfile.TermsOutdatedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Termo desatualizado");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.TERMS_OUTDATED, "Termo desatualizado", exception.getMessage());
     }
 
     @ExceptionHandler(ProfileRequiredException.class)
     ProblemDetail profileRequired(ProfileRequiredException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Perfil ainda não criado");
-        return problem;
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.PROFILE_REQUIRED, "Perfil ainda não criado", exception.getMessage());
     }
 }

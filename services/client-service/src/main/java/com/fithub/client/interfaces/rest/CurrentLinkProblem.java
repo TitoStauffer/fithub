@@ -23,4 +23,11 @@ record CurrentLinkProblem(
                 nullable = true,
                 description = "Nome do profissional atual do mesmo tipo; presente só quando a troca pode ser"
                         + " confirmada com replaceCurrent.")
-        String currentProfessionalName) {}
+        String currentProfessionalName,
+
+        @Schema(
+                nullable = true,
+                description = "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do"
+                        + " convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode"
+                        + " surgir: trate valor desconhecido como ausente.")
+        ProblemReason reason) {}

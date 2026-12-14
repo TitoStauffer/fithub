@@ -204,6 +204,8 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
 
         accept(client, "\"token\": \"%s\"".formatted(tokenOf(invitation)), "true", "v0")
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Termo desatualizado"))
+                .andExpect(jsonPath("$.reason").value("TERMS_OUTDATED"))
                 .andExpect(jsonPath("$.detail")
                         .value("O termo de consentimento mudou. Leia a versão atual antes de aceitar."));
 
@@ -218,6 +220,8 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
 
         acceptToken(UUID.randomUUID().toString(), invitation)
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Perfil ainda não criado"))
+                .andExpect(jsonPath("$.reason").value("PROFILE_REQUIRED"))
                 .andExpect(jsonPath("$.detail").value("Crie seu perfil antes de aceitar um convite."));
     }
 
@@ -235,6 +239,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
 
         acceptToken(client, second)
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("CURRENT_LINK_EXISTS"))
                 .andExpect(jsonPath("$.detail")
                         .value("Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro."));
 
@@ -251,6 +256,8 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
 
         acceptToken(client, invite(personal, ProfessionalType.PERSONAL_TRAINER))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Vínculo não permitido"))
+                .andExpect(jsonPath("$.reason").value("LINK_NOT_ALLOWED"))
                 .andExpect(jsonPath("$.detail").value("Você já está vinculado a este profissional."));
     }
 
@@ -272,7 +279,10 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
                 .andExpect(status().isNoContent());
 
         String other = client();
-        acceptToken(other, used).andExpect(status().isGone());
+        acceptToken(other, used)
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.title").value("Convite sem validade"))
+                .andExpect(jsonPath("$.reason").value("INVITATION_EXPIRED"));
         acceptToken(other, expired).andExpect(status().isGone());
         acceptToken(other, cancelled).andExpect(status().isGone());
         assertThat(activeLinks(other)).isZero();
@@ -285,6 +295,7 @@ class LinkAcceptanceTest extends ServiceIntegrationTest {
 
         acceptToken(personal, invite(personal, ProfessionalType.PERSONAL_TRAINER))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("LINK_NOT_ALLOWED"))
                 .andExpect(jsonPath("$.detail").value("Você não pode se vincular a si mesmo."));
         assertThat(activeLinks(personal)).isZero();
     }

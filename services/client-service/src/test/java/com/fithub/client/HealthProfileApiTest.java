@@ -93,6 +93,8 @@ class HealthProfileApiTest extends ServiceIntegrationTest {
         save(account, HEALTH)
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Perfil ainda não criado"))
+                .andExpect(jsonPath("$.reason").value("PROFILE_REQUIRED"))
                 .andExpect(jsonPath("$.detail").value("Crie seu perfil antes de informar os dados de saúde."));
         assertThat(healthRows(account)).isZero();
     }

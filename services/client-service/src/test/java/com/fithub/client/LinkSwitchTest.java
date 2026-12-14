@@ -173,6 +173,8 @@ class LinkSwitchTest extends ServiceIntegrationTest {
 
         acceptCode(client, personal("Rui"), false)
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Vínculo não permitido"))
+                .andExpect(jsonPath("$.reason").value("CURRENT_LINK_EXISTS"))
                 .andExpect(jsonPath("$.currentProfessionalName").value("Paula"))
                 .andExpect(jsonPath("$.detail")
                         .value("Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro."));
@@ -226,6 +228,7 @@ class LinkSwitchTest extends ServiceIntegrationTest {
         acceptCode(client, paula, true)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Você já está vinculado a este profissional."))
+                .andExpect(jsonPath("$.reason").value("LINK_NOT_ALLOWED"))
                 .andExpect(jsonPath("$.currentProfessionalName").doesNotExist());
 
         assertThat(state(current)).isEqualTo("ACTIVE|");

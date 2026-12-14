@@ -72,6 +72,11 @@ export class ApiProblemError extends Error {
     readonly fieldErrors: Record<string, string>;
     /** Propriedades extras do Problem Details, como o `currentProfessionalName` do aceite (DEV-0227). */
     readonly properties: Record<string, unknown>;
+    /**
+     * O código estável do bloqueio de regra (DEV-0341), ou `null` quando a resposta não traz um (servidor de antes
+     * dele, 400 ou 404). A tela decide por ele, nunca pelo `title`.
+     */
+    readonly reason: string | null;
 
     constructor(
         status: number,
@@ -84,6 +89,7 @@ export class ApiProblemError extends Error {
         this.status = status;
         this.fieldErrors = fieldErrors;
         this.properties = properties;
+        this.reason = typeof properties.reason === 'string' ? properties.reason : null;
     }
 }
 

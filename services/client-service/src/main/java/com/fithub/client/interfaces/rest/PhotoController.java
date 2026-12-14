@@ -5,6 +5,7 @@ import com.fithub.client.application.ManageAssessments;
 import com.fithub.client.application.ManagePhotos;
 import com.fithub.client.domain.assessment.InvalidAssessmentException;
 import com.fithub.client.domain.assessment.Photo;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -221,6 +222,7 @@ class PhotoController {
 
     @ExceptionHandler(FreePlanLimitException.class)
     ProblemDetail freePlanLimit(FreePlanLimitException exception) {
-        return InvitationController.problem(HttpStatus.FORBIDDEN, "Limite do plano grátis", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.FORBIDDEN, ProblemReason.FREE_PLAN_LIMIT, "Limite do plano grátis", exception.getMessage());
     }
 }

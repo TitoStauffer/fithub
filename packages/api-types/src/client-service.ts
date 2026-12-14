@@ -803,6 +803,11 @@ export interface components {
             /** @description Mensagem para a pessoa, em português. */
             detail?: string;
             instance?: string | null;
+            /**
+             * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
+             * @enum {string|null}
+             */
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1002,6 +1007,11 @@ export interface components {
             /** @description Campos inválidos; presente só nas respostas 400. */
             errors?: components["schemas"]["ProblemFieldError"][] | null;
             instance?: string | null;
+            /**
+             * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
+             * @enum {string|null}
+             */
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
