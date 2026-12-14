@@ -115,6 +115,22 @@
                 "run",
                 "src/appIcon.test.ts"
             ]
+        },
+        {
+            "id": "M8",
+            "description": "O ícone do app aponta para um PNG de 432, não para o de 1024",
+            "area": "apps",
+            "file": "apps/mobile/app.json",
+            "find": "        \"icon\": \"./assets/icon.png\",\n",
+            "replace": "        \"icon\": \"./assets/adaptive-icon-foreground.png\",\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/appIcon.test.ts"
+            ]
         }
     ]
 }
