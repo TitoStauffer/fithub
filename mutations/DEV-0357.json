@@ -1,0 +1,26 @@
+{
+    "issue": "DEV-0357",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O webhook posterior sobrescreve o fim da assinatura do profissional",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\"update payment_subscription set ended_at = ? where id = ? and ended_at is null\"",
+            "replace": "\"update payment_subscription set ended_at = ? where id = ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#backToStartCancelsInTheAsaasAndTheCheckoutReopensAfterThePeriod",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        }
+    ]
+}

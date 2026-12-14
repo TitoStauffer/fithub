@@ -62,6 +62,15 @@ atualização e confere que ela continua lá.
   - **Prevenção:** testes que gravam pelo repositório um rascunho lido antes da publicação e uma publicação lida antes
     da edição; mutantes M51 a M54 de `mutations/DEV-0081.json`. Quando o fluxo troca a linha inteira (o conteúdo do
     rascunho), a guarda é a versão lida, não `coalesce`.
+- **Bug de validação:** achado na implementação da DEV-0329 (PR #690): o `endSubscription` da assinatura do
+  profissional regravava o `ended_at` sem `and ended_at is null`, que a do Plus já tinha — DEV-0357 (#691) · **PR:**
+  #692
+  - **Impacto:** o `SUBSCRIPTION_DELETED` que o Asaas manda depois da volta ao Início sobrescrevia o instante do
+    cancelamento; na virada do mês, o cancelamento contava no mês seguinte nos números do admin.
+  - **Correção:** o primeiro fim vale: `update ... set ended_at = ? where id = ? and ended_at is null`.
+  - **Prevenção:** fim de assinatura é estado que só avança; quando dois lugares gravam o mesmo fim (o nosso
+    cancelamento e o webhook), conferir que as duas tabelas irmãs usam a mesma guarda. Teste com o webhook posterior
+    e mutante M1 de `mutations/DEV-0357.json`.
 
 ## recorrencia-externa-tem-uma-so-por-dono
 
