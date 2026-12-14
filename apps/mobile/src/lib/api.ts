@@ -645,18 +645,47 @@ export type HealthSummary = HealthSchemas['HealthSummary'];
 export type HealthSummaryTotals = HealthSchemas['HealthSummaryTotals'];
 export type HealthAlert = HealthSchemas['HealthAlert'];
 
+/** O período do resumo de saúde e da proteína por dia (DEV-0319, DEV-0325): 7 dias, 30 dias ou 12 blocos de 7 dias. */
+export type HealthPeriod = HealthSummary['period'] & string;
+
+/**
+ * O resumo de saúde do período, terminando hoje em São Paulo (DEV-0319), para o painel "Saúde" (DEV-0324). No grátis,
+ * só a semana: o mês e as 12 semanas respondem 403 "Limite do plano grátis".
+ */
+export async function fetchMyHealthSummary(
+    apiFetch: ApiFetch,
+    period: HealthPeriod,
+    baseUrl = healthApiUrl(),
+): Promise<HealthSummary> {
+    const response = await send(
+        apiFetch,
+        `${baseUrl}/me/health/summary?period=${encodeURIComponent(period)}`,
+    );
+    // Até o 404 (token sem conta) é falha: o resumo sempre existe, mesmo sem nenhum dia sincronizado.
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as HealthSummary;
+}
+
 /**
  * Os últimos 7 dias, o último sendo hoje em São Paulo (DEV-0319), para o cartão "Seu dia" (DEV-0323). A semana vale em
  * qualquer plano; os avisos só vêm no Plus (no grátis, `alerts` vem vazio).
  */
-export async function fetchMyHealthWeek(
+export function fetchMyHealthWeek(apiFetch: ApiFetch, baseUrl = healthApiUrl()): Promise<HealthSummary> {
+    return fetchMyHealthSummary(apiFetch, 'week', baseUrl);
+}
+
+/** A proteína estimada e a adesão à dieta por dia do próprio paciente (DEV-0325), nas janelas do resumo de saúde. */
+export type DailyNutrition = NutritionSchemas['DailyNutrition'];
+export type DailyNutritionEntry = NutritionSchemas['DailyNutritionEntry'];
+
+/** No grátis, só a semana (403 "Limite do plano grátis" no resto), como o resumo de saúde (DEV-0325). */
+export async function fetchMyDailyNutrition(
     apiFetch: ApiFetch,
-    baseUrl = healthApiUrl(),
-): Promise<HealthSummary> {
-    const response = await send(apiFetch, `${baseUrl}/me/health/summary?period=week`);
-    // Até o 404 (token sem conta) é falha: o resumo sempre existe, mesmo sem nenhum dia sincronizado.
-    if (!response.ok) throw await problem(response);
-    return (await response.json()) as HealthSummary;
+    period: HealthPeriod,
+    baseUrl = nutritionApiUrl(),
+): Promise<DailyNutrition> {
+    const url = `${nutritionUrl(baseUrl, 'get', '/me/progress/nutrition/daily')}?period=${encodeURIComponent(period)}`;
+    return (await read<DailyNutrition>(apiFetch, url)) ?? {};
 }
 
 /** A exportação sempre existe: um 404 é falha, não ausência de dados. */

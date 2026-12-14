@@ -17,7 +17,7 @@ import Utensils from 'lucide-react-native/icons/utensils';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
-import type { ClientProfile, HealthSummary, MealPlanToday } from '../../lib/api';
+import type { ClientProfile, HealthPeriod, HealthSummary, MealPlanToday } from '../../lib/api';
 import { showPreviewFeatures } from '../../lib/previewFeatures';
 import {
     Button,
@@ -40,8 +40,9 @@ import { ConnectHealthScreen } from '../health/ConnectHealthScreen';
 import type { HealthConsentsApi } from '../health/healthConsentsApi';
 import { HealthConsentsScreen } from '../health/HealthConsentsScreen';
 import { HealthDayCard } from '../health/HealthDayCard';
+import type { HealthPanelApi } from '../health/healthPanel';
+import { HealthPanelScreen } from '../health/HealthPanelScreen';
 import type { HealthPlatform } from '../health/healthPlatform';
-import { HealthPreviewScreen } from '../health/HealthPreviewScreen';
 import type { AssessmentApi, PhotoSource } from '../assessments/assessmentApi';
 import { OnlineAssessmentScreen } from '../assessments/OnlineAssessmentScreen';
 import { PhotoComparisonScreen } from '../assessments/PhotoComparisonScreen';
@@ -94,6 +95,8 @@ export interface ClientApis {
     healthPlatform: HealthPlatform;
     /** O resumo de saúde da semana, para o cartão "Seu dia" (DEV-0323). */
     healthWeek: () => Promise<HealthSummary>;
+    /** O resumo de saúde do período e a proteína por dia, para o painel "Saúde" da Evolução (DEV-0324). */
+    healthPanel: HealthPanelApi;
     shareText?: ShareText;
 }
 
@@ -117,7 +120,6 @@ type ProfileStack = {
     ProfileMenu: undefined;
     EditProfile: undefined;
     Health: undefined;
-    HealthPreview: undefined;
     /** Quem vê os dados de saúde (DEV-0337): abre pelo Perfil e pelo bloco "Quem vê" do painel de saúde (DEV-0324). */
     HealthConsents: undefined;
     /** Conectar app de saúde (DEV-0321). */
@@ -507,23 +509,35 @@ function DietTab({ apis }: { apis: ClientApis }) {
     );
 }
 
+/** As seções da Evolução: as da DEV-0250 e a "Saúde" da DEV-0324. */
+type ProgressTabSection = ProgressSection | 'health';
+
 /** Seções da aba Evolução (DEV-0250), na ordem da tela aprovada. */
 const PROGRESS_SECTIONS = [
     { key: 'training', label: 'Treino' },
     { key: 'diet', label: 'Dieta' },
     { key: 'body', label: 'Corpo' },
-] as const satisfies readonly { key: ProgressSection; label: string }[];
+] as const satisfies readonly { key: ProgressTabSection; label: string }[];
+
+/** Com a área em construção ligada (DEV-0339), a Evolução ganha a seção "Saúde" no fim (DEV-0324). */
+const PROGRESS_SECTIONS_WITH_HEALTH = [
+    ...PROGRESS_SECTIONS,
+    { key: 'health', label: 'Saúde' },
+] as const satisfies readonly { key: ProgressTabSection; label: string }[];
 
 function ProgressTab({ apis }: { apis: ClientApis }) {
     const stackOptions = useStackOptions();
+    // O painel de saúde fica atrás da área em construção, como a conexão e a sincronização (DEV-0321, DEV-0322).
+    const withHealth = showPreviewFeatures();
     // A seção e o período de cada seção vivem aqui, fora da tela: abrir a avaliação e voltar, ou passar por outra aba,
-    // mantém as escolhas enquanto a sessão estiver aberta. Começa no Treino, com 4 semanas.
-    const [section, setSection] = useState<ProgressSection>('training');
+    // mantém as escolhas enquanto a sessão estiver aberta. Começa no Treino, com 4 semanas; a Saúde, na semana.
+    const [section, setSection] = useState<ProgressTabSection>('training');
     const [weeks, setWeeks] = useState<Record<ProgressSection, PeriodWeeks>>({
         training: 4,
         diet: 4,
         body: 4,
     });
+    const [healthPeriod, setHealthPeriod] = useState<HealthPeriod>('week');
     return (
         <Progress.Navigator screenOptions={stackOptions}>
             <Progress.Screen name="ProgressHome" options={{ title: 'Evolução' }}>
@@ -532,29 +546,43 @@ function ProgressTab({ apis }: { apis: ClientApis }) {
                         value={
                             <SectionTabs
                                 label="Seções da evolução"
-                                items={PROGRESS_SECTIONS}
+                                items={withHealth ? PROGRESS_SECTIONS_WITH_HEALTH : PROGRESS_SECTIONS}
                                 selected={section}
                                 onSelect={setSection}
                             />
                         }
                     >
-                        <MyProgressScreen
-                            key={section}
-                            api={apis.progress}
-                            section={section}
-                            weeks={weeks[section]}
-                            onWeeks={(chosen) => setWeeks((current) => ({ ...current, [section]: chosen }))}
-                            onRecords={() =>
-                                navigation.navigate('WorkoutTab', {
-                                    screen: 'WorkoutHome',
-                                    params: { section: 'records' },
-                                    initial: false,
-                                    pop: true,
-                                })
-                            }
-                            onAssessment={() => stack.navigate('Assessment')}
-                            onCompare={() => stack.navigate('Compare')}
-                        />
+                        {section === 'health' ? (
+                            <HealthPanelScreen
+                                api={apis.healthPanel}
+                                progress={apis.progress}
+                                consents={apis.healthConsents}
+                                period={healthPeriod}
+                                onPeriod={setHealthPeriod}
+                                onOpenConsents={() => openProfileScreen('HealthConsents')}
+                                onConnect={() => openProfileScreen('ConnectHealth')}
+                            />
+                        ) : (
+                            <MyProgressScreen
+                                key={section}
+                                api={apis.progress}
+                                section={section}
+                                weeks={weeks[section]}
+                                onWeeks={(chosen) =>
+                                    setWeeks((current) => ({ ...current, [section]: chosen }))
+                                }
+                                onRecords={() =>
+                                    navigation.navigate('WorkoutTab', {
+                                        screen: 'WorkoutHome',
+                                        params: { section: 'records' },
+                                        initial: false,
+                                        pop: true,
+                                    })
+                                }
+                                onAssessment={() => stack.navigate('Assessment')}
+                                onCompare={() => stack.navigate('Compare')}
+                            />
+                        )}
                     </ScreenTop>
                 )}
             </Progress.Screen>
@@ -576,6 +604,14 @@ function ProgressTab({ apis }: { apis: ClientApis }) {
     );
 }
 
+/**
+ * Abre uma tela de saúde da pilha do Perfil a partir de outra aba (o painel de saúde da Evolução, DEV-0324), com o
+ * Perfil embaixo para o gesto de voltar.
+ */
+function openProfileScreen(screen: 'HealthConsents' | 'ConnectHealth') {
+    navigation.navigate('ProfileTab', { screen, initial: false, pop: true });
+}
+
 function ProfileTab({
     apis,
     profile,
@@ -590,11 +626,10 @@ function ProfileTab({
     onAccountDeleted: () => void;
 }) {
     const stackOptions = useStackOptions();
-    // A área "Saúde" em construção (DEV-0339) entra no Perfil, sem mexer nas cinco abas, e só com a configuração ligada.
-    // Quando a DEV-0324 entrar, ela vira o painel de saúde. Os aceites dos dados de saúde (DEV-0337) ficam atrás da
-    // mesma configuração enquanto não há o que compartilhar (a leitura do aparelho é da DEV-0321 e da DEV-0322) e o
-    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321), com a sincronização
-    // (DEV-0322), também, até o painel de saúde (DEV-0324) e o termo revisado.
+    // As telas de saúde em construção (DEV-0339) ficam no Perfil só com a configuração ligada: os aceites dos dados de
+    // saúde (DEV-0337), enquanto o termo é o rascunho v1, ainda sem a revisão jurídica, e a conexão com o app de saúde
+    // (DEV-0321), com a sincronização (DEV-0322), até o termo revisado. O aviso "Saúde, Em construção" saiu na DEV-0324:
+    // o painel de saúde é a seção "Saúde" da Evolução, atrás da mesma configuração.
     const preview = showPreviewFeatures();
     return (
         <Profile.Navigator screenOptions={stackOptions}>
@@ -624,13 +659,7 @@ function ProfileTab({
                         {preview ? (
                             <Card style={styles.list}>
                                 <ListItem
-                                    title="Saúde"
-                                    subtitle="Em construção"
-                                    onPress={() => stack.navigate('HealthPreview')}
-                                />
-                                <ListItem
                                     title="Conectar app de saúde"
-                                    divider
                                     onPress={() => stack.navigate('ConnectHealth')}
                                 />
                                 <ListItem
@@ -677,13 +706,6 @@ function ProfileTab({
                     <HealthFormScreen api={apis.profile} onDone={() => stack.goBack()} />
                 )}
             </Profile.Screen>
-            {preview ? (
-                <Profile.Screen name="HealthPreview" options={{ title: 'Saúde' }}>
-                    {({ navigation: stack }) => (
-                        <HealthPreviewScreen onOpenConsents={() => stack.navigate('HealthConsents')} />
-                    )}
-                </Profile.Screen>
-            ) : null}
             {preview ? (
                 <Profile.Screen name="HealthConsents" options={{ title: 'Quem vê seus dados de saúde' }}>
                     {() => <HealthConsentsScreen api={apis.healthConsents} />}

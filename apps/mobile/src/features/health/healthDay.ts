@@ -8,9 +8,11 @@ export interface DayTile {
     spoken: string;
 }
 
-const integer = (value: number) => Math.round(value).toLocaleString('pt-BR');
+/** Inteiro com o milhar do português: "8.210". */
+export const integer = (value: number) => Math.round(value).toLocaleString('pt-BR');
 
-const kilometers = (meters: number) =>
+/** Metros em quilômetros com uma casa: "5,2". */
+export const kilometers = (meters: number) =>
     (meters / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Minutos de sono em horas e minutos. */
@@ -20,13 +22,13 @@ function sleepParts(minutes: number): { hours: number; rest: number } {
 }
 
 /** "7 h 30 min". */
-function sleepText(minutes: number): string {
+export function sleepText(minutes: number): string {
     const { hours, rest } = sleepParts(minutes);
     return `${hours} h ${rest} min`;
 }
 
 /** "7 horas e 30 minutos", para o leitor de tela, que lê "h" e "min" letra por letra. */
-function sleepSpoken(minutes: number): string {
+export function sleepSpoken(minutes: number): string {
     const { hours, rest } = sleepParts(minutes);
     return `${hours} ${hours === 1 ? 'hora' : 'horas'} e ${rest} ${rest === 1 ? 'minuto' : 'minutos'}`;
 }
