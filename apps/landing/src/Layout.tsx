@@ -54,7 +54,7 @@ export function Layout({
                             </li>
                         </ul>
                     </nav>
-                    <p className="muted">FitHub: treino e dieta do profissional ao cliente.</p>
+                    <p className="muted">FitHub: treino e dieta do profissional para você.</p>
                 </div>
             </footer>
         </>

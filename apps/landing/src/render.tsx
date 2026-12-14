@@ -17,7 +17,7 @@ export interface RenderedPage {
 }
 
 const DESCRIPTION =
-    'Personal trainers e nutricionistas prescrevem treino e dieta e acompanham a evolução dos clientes. O cliente recebe tudo no app e é dono dos próprios dados.';
+    'Personal trainers e nutricionistas prescrevem treino e dieta e acompanham a evolução de alunos e pacientes. Quem treina recebe tudo no app e é dono dos próprios dados.';
 
 function page(file: string, document: React.ReactElement): RenderedPage {
     return { file, html: `<!doctype html>${renderToStaticMarkup(document)}` };
@@ -32,7 +32,7 @@ export function renderSite(config: LandingConfig): RenderedPage[] {
         page(
             'index.html',
             <Document
-                title="FitHub: treino e dieta do profissional ao cliente"
+                title="FitHub: treino e dieta do profissional para você"
                 description={DESCRIPTION}
                 path="/"
                 config={config}
@@ -55,7 +55,7 @@ export function renderSite(config: LandingConfig): RenderedPage[] {
             'termos/index.html',
             <Document
                 title="Termos de uso | FitHub"
-                description="As regras de uso do FitHub para profissionais e clientes."
+                description="As regras de uso do FitHub para profissionais e para quem treina."
                 path={TERMS_PATH}
                 config={config}
             >

@@ -61,8 +61,8 @@ const FAQ: { question: string; answer: ReactNode }[] = [
         answer: 'Não. Sem profissional, você usa o plano grátis: monta a sua ficha, registra treinos e peso e acompanha os seus recordes. Quando quiser mais, assina o Plus.',
     },
     {
-        question: 'Quanto o cliente paga quando tem profissional?',
-        answer: 'Nada. Com vínculo ativo, você tem tudo do Plus enquanto o acompanhamento durar, porque o plano do profissional cobre o app dos clientes dele.',
+        question: 'Quanto eu pago quando tenho profissional?',
+        answer: 'Nada. Com vínculo ativo, você tem tudo do Plus enquanto o acompanhamento durar, porque o plano do profissional cobre o app de quem ele acompanha.',
     },
     {
         question: 'Posso ter personal e nutricionista ao mesmo tempo?',
@@ -74,11 +74,11 @@ const FAQ: { question: string; answer: ReactNode }[] = [
     },
     {
         question: 'Como funciona o plano Início para profissionais?',
-        answer: 'É grátis, sem prazo, até 3 clientes ativos. Antes de liberar, a nossa equipe confere o seu registro no CREF ou no CRN na consulta pública do conselho, e os seus clientes passam a ver o selo "registro conferido".',
+        answer: 'É grátis, sem prazo, até 3 alunos ou pacientes ativos. Antes de liberar, a nossa equipe confere o seu registro no CREF ou no CRN na consulta pública do conselho, e os seus alunos e pacientes passam a ver o selo "registro conferido".',
     },
     {
         question: 'Como pago a assinatura?',
-        answer: 'Pela web, com cartão de crédito, em cobrança recorrente pelo Asaas. Vale para os planos do profissional e para o Plus do cliente. O app mostra o que o Plus inclui, mas a assinatura é feita na web.',
+        answer: 'Pela web, com cartão de crédito, em cobrança recorrente pelo Asaas. Vale para os planos do profissional e para o Plus de quem treina sem profissional. O app mostra o que o Plus inclui, mas a assinatura é feita na web.',
     },
     {
         question: 'Quando o app chega às lojas?',
@@ -95,7 +95,7 @@ export function HomePage({ config }: { config: LandingConfig }) {
                     <a href="#profissionais">Profissionais</a>
                 </li>
                 <li>
-                    <a href="#clientes">Clientes</a>
+                    <a href="#clientes">Para você</a>
                 </li>
                 <li>
                     <a href="#como-funciona">Como funciona</a>
@@ -111,22 +111,22 @@ export function HomePage({ config }: { config: LandingConfig }) {
         <Layout config={config} nav={nav}>
             <section className="hero" aria-labelledby="titulo">
                 <div className="container">
-                    <h1 id="titulo">Treino e dieta num lugar só, do profissional ao cliente.</h1>
+                    <h1 id="titulo">Treino e dieta num lugar só, do profissional para você.</h1>
                     <p className="lead">
-                        Personal trainers e nutricionistas prescrevem e acompanham pela web. O cliente recebe
-                        tudo no app, registra o que fez e continua dono dos próprios dados.
+                        Personal trainers e nutricionistas prescrevem e acompanham pela web. Quem treina
+                        recebe tudo no app, registra o que fez e continua dono dos próprios dados.
                     </p>
                     <ul className="audiences">
                         <li className="card audience">
                             <h2 className="audience__title">Para profissionais</h2>
                             <p>
-                                Fichas de treino, planos alimentares e a evolução de cada cliente, sem
-                                planilha nem PDF.
+                                Fichas de treino, planos alimentares e a evolução de cada aluno ou paciente,
+                                sem planilha nem PDF.
                             </p>
                             <ProfessionalCta config={config} />
                         </li>
                         <li className="card audience">
-                            <h2 className="audience__title">Para clientes</h2>
+                            <h2 className="audience__title">Para você que treina</h2>
                             <p>
                                 O treino e a dieta do seu profissional no celular, ou o seu próprio treino, de
                                 graça.
@@ -142,7 +142,8 @@ export function HomePage({ config }: { config: LandingConfig }) {
                 <div className="container">
                     <h2 id="titulo-profissionais">Para personal trainers e nutricionistas</h2>
                     <p className="lead">
-                        Monte a prescrição na web, publique para o cliente e veja se ele está cumprindo.
+                        Monte a prescrição na web, publique para o aluno ou paciente e veja se ele está
+                        cumprindo.
                     </p>
                     <ul className="grid">
                         <Feature title="Ficha de treino">
@@ -155,17 +156,17 @@ export function HomePage({ config }: { config: LandingConfig }) {
                             macros calculados por refeição e por dia e até duas alternativas por alimento. O
                             plano avisa quando um alimento bate com uma alergia ou restrição do paciente.
                         </Feature>
-                        <Feature title="Acompanhamento do cliente">
+                        <Feature title="Acompanhamento de quem você atende">
                             A aderência ao treino e à dieta, a evolução da carga, do peso, das medidas e do
                             percentual de gordura, e as avaliações presenciais registradas por você, com o
-                            consentimento do cliente.
+                            consentimento do aluno ou paciente.
                         </Feature>
                     </ul>
 
                     <h3 className="subsection-title">Planos para profissionais</h3>
                     <p>
-                        O preço segue o número de clientes ativos, que são os clientes com vínculo ativo com
-                        você. Os seus clientes usam o app com tudo do Plus, sem pagar nada.
+                        O preço segue o número de alunos e pacientes ativos, que são os que têm vínculo ativo
+                        com você. Os seus alunos e pacientes usam o app com tudo do Plus, sem pagar nada.
                     </p>
                     <ul className="grid">
                         {professionalPlans.map((plan) => (
@@ -211,13 +212,13 @@ export function HomePage({ config }: { config: LandingConfig }) {
                         </Feature>
                     </ul>
 
-                    <h3 className="subsection-title">Planos para clientes</h3>
+                    <h3 className="subsection-title">Planos para você</h3>
                     <ul className="grid">
                         <PriceCard name="Grátis" price={formatPrice(0)}>
                             Para quem treina sem profissional: o básico, sem prazo.
                         </PriceCard>
                         <PriceCard name="Plus" price={formatPrice(clientPlus.monthlyCents)} period="/mês">
-                            Ou {formatPrice(clientPlus.yearlyCents)} por ano. Tudo do cliente, sem limite,
+                            Ou {formatPrice(clientPlus.yearlyCents)} por ano. Tudo do app, sem limite,
                             assinado pela web.
                         </PriceCard>
                         <PriceCard name="Acompanhado" price={formatPrice(0)}>
@@ -250,7 +251,7 @@ export function HomePage({ config }: { config: LandingConfig }) {
                             </p>
                         </li>
                         <li>
-                            <h3>O cliente aceita</h3>
+                            <h3>Você aceita</h3>
                             <p>
                                 No app, vendo exatamente quais dados vai compartilhar antes de dar o
                                 consentimento.
@@ -258,11 +259,11 @@ export function HomePage({ config }: { config: LandingConfig }) {
                         </li>
                         <li>
                             <h3>A prescrição chega</h3>
-                            <p>O profissional publica a ficha ou o plano, e o cliente registra o que fez.</p>
+                            <p>O profissional publica a ficha ou o plano, e você registra o que fez.</p>
                         </li>
                         <li>
                             <h3>Os dois acompanham</h3>
-                            <p>A evolução aparece para os dois. O cliente encerra o vínculo quando quiser.</p>
+                            <p>A evolução aparece para os dois. Você encerra o vínculo quando quiser.</p>
                         </li>
                     </ol>
                 </div>

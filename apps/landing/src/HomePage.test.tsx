@@ -38,7 +38,7 @@ describe('HomePage', () => {
         renderHome();
         const hero = screen.getByRole('region', { name: /Treino e dieta num lugar só/ });
         const professional = within(hero).getByRole('heading', { name: 'Para profissionais' }).closest('li')!;
-        const client = within(hero).getByRole('heading', { name: 'Para clientes' }).closest('li')!;
+        const client = within(hero).getByRole('heading', { name: 'Para você que treina' }).closest('li')!;
         expect(
             within(professional).getByRole('link', { name: 'Criar conta de profissional' }),
         ).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('HomePage', () => {
         expect(within(section).getByRole('heading', { name: 'Ficha de treino' })).toBeInTheDocument();
         expect(within(section).getByRole('heading', { name: 'Plano alimentar' })).toBeInTheDocument();
         expect(
-            within(section).getByRole('heading', { name: 'Acompanhamento do cliente' }),
+            within(section).getByRole('heading', { name: 'Acompanhamento de quem você atende' }),
         ).toBeInTheDocument();
     });
 

@@ -19,19 +19,19 @@ export const professionalPlans: readonly Plan[] = [
         priceCents: 0,
         period: '',
         summary:
-            'Até 3 clientes ativos, sem prazo, com o registro no CREF ou CRN conferido pela nossa equipe.',
+            'Até 3 alunos ou pacientes ativos, sem prazo, com o registro no CREF ou CRN conferido pela nossa equipe.',
     },
     {
         name: 'Profissional',
         priceCents: 4990,
         period: '/mês',
-        summary: 'Até 15 clientes ativos.',
+        summary: 'Até 15 alunos ou pacientes ativos.',
     },
     {
         name: 'Ilimitado',
         priceCents: 9990,
         period: '/mês',
-        summary: 'Clientes ativos sem limite.',
+        summary: 'Alunos e pacientes ativos sem limite.',
     },
 ];
 

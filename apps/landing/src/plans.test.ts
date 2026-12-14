@@ -14,10 +14,10 @@ describe('planos da landing', () => {
         expect(clientPlus).toEqual({ monthlyCents: 1490, yearlyCents: 11990 });
     });
 
-    it('seguem os limites de clientes ativos do PRD', () => {
+    it('seguem os limites de alunos e pacientes ativos do PRD', () => {
         expect(professionalPlans.map((plan) => plan.summary)).toEqual([
-            expect.stringContaining('Até 3 clientes ativos'),
-            expect.stringContaining('Até 15 clientes ativos'),
+            expect.stringContaining('Até 3 alunos ou pacientes ativos'),
+            expect.stringContaining('Até 15 alunos ou pacientes ativos'),
             expect.stringContaining('sem limite'),
         ]);
     });
