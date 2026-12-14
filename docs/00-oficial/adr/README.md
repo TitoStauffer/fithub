@@ -25,5 +25,6 @@ superado ganha status "substituído por ADR-NNN" em vez de ser apagado.
 | [ADR-018](ADR-018-midia-dos-exercicios.md) | Catálogo e mídia dos exercícios pelo exercises-dataset, com os GIFs num bucket público sem listagem | aceito |
 | [ADR-019](ADR-019-dados-de-saude.md) | Dados de saúde no health-service, em totais diários por métrica, com aceite por profissional | aceito |
 | [ADR-020](ADR-020-icone-alternativo-do-app.md) | Ícone alternativo do app (escuro e mono) pelo `expo-alternate-app-icons`, só no Plus | aceito |
+| [ADR-021](ADR-021-painel-de-admin.md) | Painel de admin: papel `admin` com OTP obrigatório, `/admin/**` em cada serviço com duas guardas e auditoria no serviço que age | aceito |
 
 Formato: contexto, decisão, alternativas consideradas e consequências.

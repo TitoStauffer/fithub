@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/authContext';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import { AdminHomePage } from '@/features/admin/AdminHomePage';
 import { RegistrationsPage } from '@/features/admin/RegistrationsPage';
 import { StartPage } from '@/features/auth/StartPage';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
@@ -34,12 +35,13 @@ const PROFESSIONAL_ROLES = ['personal', 'nutritionist'] as const;
  * App do profissional: página inicial pública, a área protegida por papel (DEV-0027) e o onboarding de
  * quem ainda não tem cadastro de profissional (DEV-0031). Dentro da área, o menu lateral (DEV-0213, escolha do Tito)
  * leva o nome do FitHub, os itens do papel, a escolha do tema (DEV-0220) e o "Sair"; fora dela, o cabeçalho no topo.
+ * A área do admin (`/admin`, DEV-0245) tem o menu dela e fica escondida de quem não tem o papel.
  */
 export function App() {
     const { pathname } = useLocation();
     // O tema escolhido vale desde a primeira tela, antes de pintar e antes de o menu lateral aparecer (DEV-0220).
     useLayoutEffect(() => applyThemePreference(readThemePreference()), []);
-    const inArea = pathname === '/app' || pathname.startsWith('/app/');
+    const inArea = ['/app', '/admin'].some((area) => pathname === area || pathname.startsWith(`${area}/`));
     // A entrada (DEV-0258) ocupa a tela inteira, com o painel da marca no lugar do cabeçalho.
     const start = pathname === '/';
     return (
@@ -68,15 +70,23 @@ export function App() {
                         </Page>
                     }
                 />
-                {/* Fila do admin para conferir os registros (DEV-0269); sem o papel, acesso negado. */}
+                {/* Área do admin (DEV-0245, ADR-021): sem o papel, a rota se passa por inexistente. */}
                 <Route
-                    path="/admin/registros"
+                    path="/admin/*"
                     element={
-                        <main className="mx-auto max-w-6xl space-y-4 px-6 py-10">
-                            <ProtectedRoute roles={['admin']}>
-                                <RegistrationsPage />
-                            </ProtectedRoute>
-                        </main>
+                        <ProtectedRoute
+                            roles={['admin']}
+                            onMissingRole={
+                                <>
+                                    <Header />
+                                    <Page>
+                                        <NotFoundPage />
+                                    </Page>
+                                </>
+                            }
+                        >
+                            <AdminArea />
+                        </ProtectedRoute>
                     }
                 />
                 {/* O Plus do cliente (DEV-0303): toda conta tem o papel client, inclusive a do profissional. */}
@@ -126,8 +136,8 @@ function Header() {
             {status === 'authenticated' && user ? (
                 <div className="flex items-center gap-3">
                     {user.roles.includes('admin') ? (
-                        <Link to="/admin/registros" className="text-sm font-semibold">
-                            Registros a conferir
+                        <Link to="/admin" className="text-sm font-semibold">
+                            Administração
                         </Link>
                     ) : null}
                     <span className="text-sm text-muted-foreground">{user.name || user.email}</span>
@@ -202,9 +212,7 @@ function ProfessionalArea() {
                     {personal ? <MenuLink to="/app/fichas-vencendo">Fichas vencendo</MenuLink> : null}
                     {nutritionist ? <MenuLink to="/app/alimentos">Alimentos</MenuLink> : null}
                     <MenuLink to="/app/assinatura">Assinatura</MenuLink>
-                    {user?.roles.includes('admin') ? (
-                        <MenuLink to="/admin/registros">Registros a conferir</MenuLink>
-                    ) : null}
+                    {user?.roles.includes('admin') ? <MenuLink to="/admin">Administração</MenuLink> : null}
                 </nav>
                 <div className="mt-auto space-y-2 border-t border-border px-3 pt-4">
                     <ThemeChoice />
@@ -246,6 +254,50 @@ function ProfessionalArea() {
                     />
                     <Route path="alimentos/novo" element={onlyNutritionist(<FoodFormPage />)} />
                     <Route path="alimentos/:foodId/editar" element={onlyNutritionist(<FoodFormPage />)} />
+                </Routes>
+            </main>
+        </div>
+    );
+}
+
+/**
+ * Área do admin (DEV-0245, ADR-021): menu próprio, só para o papel admin. O admin vê conta, plano, assinatura, vínculo
+ * e números agregados, nunca dado de saúde; a API de cada serviço recusa `/admin/**` sem o papel (403).
+ */
+function AdminArea() {
+    const { user, logout } = useAuth();
+    const professional = user?.roles.some((role) => role === 'personal' || role === 'nutritionist') ?? false;
+    return (
+        <div className="flex min-h-screen flex-col md:flex-row">
+            <aside className="flex flex-col gap-6 border-b border-border bg-card px-4 py-6 md:w-60 md:shrink-0 md:border-r md:border-b-0">
+                <div className="px-3">
+                    <h1 className="text-xl font-bold">
+                        <Link to="/admin" className="text-foreground no-underline">
+                            FitHub
+                        </Link>
+                    </h1>
+                    <h2 className="text-xs font-medium text-muted-foreground">Administração</h2>
+                </div>
+                <nav aria-label="Administração" className="flex flex-col gap-1">
+                    <MenuLink to="/admin" end>
+                        Início
+                    </MenuLink>
+                    <MenuLink to="/admin/registros">Registros a conferir</MenuLink>
+                    {professional ? <MenuLink to="/app">Área do profissional</MenuLink> : null}
+                </nav>
+                <div className="mt-auto space-y-2 border-t border-border px-3 pt-4">
+                    <ThemeChoice />
+                    <p className="truncate text-sm text-muted-foreground">{user?.name || user?.email}</p>
+                    <Button variant="outline" size="sm" onClick={() => void logout()}>
+                        Sair
+                    </Button>
+                </div>
+            </aside>
+            <main className="min-w-0 flex-1 space-y-4 px-6 py-8 md:px-10">
+                <Routes>
+                    <Route index element={<AdminHomePage />} />
+                    <Route path="registros" element={<RegistrationsPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
                 </Routes>
             </main>
         </div>

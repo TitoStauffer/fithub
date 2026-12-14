@@ -179,6 +179,38 @@ e-mail pelo Mailpit ([ADR-007](../docs/00-oficial/adr/ADR-007-papeis-e-clients-d
   o marcador `${FITHUB_ACCOUNT_SERVICE_SECRET}` pelo valor); no compose local o padrão é
   `fithub-dev-account-service`, só de desenvolvimento.
 - **Conferir o realm de pé:** `node infra/keycloak/check-live-realm.mjs http://localhost:8080`.
+- **OTP do admin** (DEV-0245, [ADR-021](../docs/00-oficial/adr/ADR-021-painel-de-admin.md)): o realm usa o fluxo de
+  login `fithub browser`, que exige o código de um aplicativo autenticador de quem tem o papel `admin`. No ambiente
+  local, a conta `admin@fithub.test` do seed passa a configurar o OTP no primeiro login pela web; o seed continua
+  pedindo o token dela por senha, fora desse fluxo. Depois que essa conta tem OTP, o login por senha do Keycloak
+  também pede o código, e o seed falha no passo do admin: antes de rodá-lo de novo, apague a credencial OTP da conta
+  no console (**Users → Credentials**). Um realm criado antes da DEV-0245 não ganha o fluxo sozinho:
+  recrie o realm (como em "Alterar o realm") ou faça no console o que o arquivo faz (Authentication → duplicar o
+  `browser`, acrescentar nos formulários um subfluxo condicional com a condição de papel `admin` e o OTP Form como
+  obrigatório, e ligar o fluxo novo como o do navegador).
+
+#### Dar o papel admin ao Tito
+
+Faça em cada ambiente (local ou produção), com a conta do Tito já criada pelo cadastro normal:
+
+1. Abra o console do Keycloak (local: http://localhost:8080; produção: pelo túnel SSH da seção Borda, em
+   http://localhost:8080/auth/admin) e entre no realm `fithub`.
+2. Em **Users**, abra a conta do Tito e confira que o e-mail está verificado.
+3. Em **Role mapping → Assign role**, filtre pelos papéis do realm e atribua `admin`. Não dê papel do client
+   `realm-management`: o painel não precisa dele.
+4. Em **Groups**, tire a conta do grupo `app-accounts` (ADR-008, DEV-0184): fora dele, o `account-service` não
+   consegue mudar o e-mail nem apagar a conta admin.
+5. Em **Sessions**, encerre as sessões abertas da conta (**Sign out**). O papel e a exigência do OTP só valem a
+   partir do próximo login.
+6. O Tito entra na web: depois da senha, o Keycloak mostra o QR code; ele o lê no aplicativo autenticador (Google
+   Authenticator, Microsoft Authenticator ou outro TOTP), digita o código e dá um nome ao aparelho. Daí em diante,
+   todo login pede o código.
+7. Confira: no menu da web aparece **Administração**, e `/admin` abre o painel. Se o aparelho for perdido, um admin
+   do console apaga a credencial OTP da conta (**Credentials → Delete**), e o próximo login pede para configurar de
+   novo.
+
+Para tirar o papel, remova `admin` em **Role mapping**, devolva a conta ao grupo `app-accounts` se ela for de
+cliente ou profissional, e encerre as sessões.
 - Mudança feita só pelo console não vai para o repositório: leve para o JSON o que precisar ficar.
 - Nunca coloque usuário, senha ou secret no arquivo; o teste das guardas recusa.
 

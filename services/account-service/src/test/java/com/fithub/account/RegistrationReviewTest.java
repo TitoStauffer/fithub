@@ -234,6 +234,31 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
         assertThat((Integer) JsonPath.read(last, "$.freeMaxActiveClients")).isZero();
     }
 
+    // DEV-0245, ADR-021: cada conferência que muda a situação fica na auditoria do admin, com quem, quando, o alvo e a
+    // situação anterior e a nova. Repetir o resultado ou ser recusado não grava nada.
+    @Test
+    void everyReviewThatChangesTheSituationIsAuditedWithThePreviousAndTheNewValue() throws Exception {
+        String professional = registered();
+
+        review("conta-" + professional, professional, "VERIFIED").andExpect(status().isForbidden());
+        review("admin-" + ADMIN, professional, "VERIFIED").andExpect(status().isOk());
+        review("admin-" + ADMIN, professional, "VERIFIED").andExpect(status().isOk());
+        review("admin-" + ADMIN, professional, "REJECTED").andExpect(status().isOk());
+
+        List<Map<String, Object>> audit =
+                jdbc.sql("""
+                        select admin_id, action, previous_value, new_value, acted_at from admin_action_log
+                         where target_id = :id order by acted_at, id
+                        """).param("id", UUID.fromString(professional)).query().listOfRows();
+        assertThat(audit)
+                .extracting(row -> List.of(
+                        row.get("admin_id"), row.get("action"), row.get("previous_value"), row.get("new_value")))
+                .containsExactly(
+                        List.of(ADMIN, "REGISTRATION_REVIEWED", "DECLARED", "VERIFIED"),
+                        List.of(ADMIN, "REGISTRATION_REVIEWED", "VERIFIED", "REJECTED"));
+        assertThat(audit).extracting(row -> row.get("acted_at")).doesNotContainNull();
+    }
+
     @Test
     void anInvalidResultOrAnUnknownProfessionalIsRefused() throws Exception {
         String professional = registered();
@@ -256,6 +281,11 @@ class RegistrationReviewTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.reason").value("SELF_REVIEW"));
         assertThat(events("account.professional-registration-reviewed.v1", professional))
                 .isEmpty();
+        assertThat(jdbc.sql("select count(*) from admin_action_log where target_id = :id")
+                        .param("id", UUID.fromString(professional))
+                        .query(Long.class)
+                        .single())
+                .isZero();
     }
 
     // O banco exige quem e quando em toda conferência, e nenhum dos dois no registro só declarado.

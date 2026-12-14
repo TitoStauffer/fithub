@@ -42,7 +42,12 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - A conferência trava a assinatura (`for update`) antes de gravar e só então toma o instante dos eventos (DEV-0270):
   um pagamento ou estorno em andamento, que leu o registro antigo, termina antes e sai mais velho; um que chega depois
   espera o commit e já lê o registro conferido.
-- O papel `admin` do realm é dado à mão no Keycloak; no ambiente local, o seed cria `admin@fithub.test`.
+- O papel `admin` do realm é dado à mão no Keycloak, e o login de quem o tem exige OTP (roteiro no
+  [infra/README.md](../../infra/README.md), ADR-021); no ambiente local, o seed cria `admin@fithub.test`.
+- **Auditoria do admin** (DEV-0245, [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md)): cada conferência
+  que muda a situação grava em `admin_action_log` (V15), na mesma transação, quem conferiu (o `sub`), quando, a ação
+  `REGISTRATION_REVIEWED`, o profissional e a situação anterior e a nova. Repetir o resultado ou ter a conferência
+  recusada não grava nada. As próximas ações do painel usam a mesma porta (`AdminAudit`).
 - A V11 deixa os cadastros existentes como declarados e apaga `plan_catalog_state`: a subida republica o
   `AssinaturaAlterada` de todos, já com o limite do Início em zero até a conferência.
 
