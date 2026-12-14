@@ -229,6 +229,10 @@ export async function loadVaultContext(
 
   const loadLocal = async (path: string, optional = false): Promise<VaultContextSnapshot | undefined> => {
     assertSafeRepositoryPath(path);
+    // DEV-0350: link terminado em `/` (ex.: `[marca/](marca/)`) aponta para pasta. O GitHub responde 302 a
+    // `/contents/<pasta>/`, e o cliente não segue redirect; a recusa sai aqui, antes da API, com a mesma
+    // mensagem da pasta sem barra (que a API devolve como lista).
+    if (path.endsWith('/')) throw new Error(`Vault context source must reference an exact file, not a directory: ${path}.`);
     const bodyRequired = isKnowledgeDocument(path) || path === VAULT_CONTEXT_MAP;
     const status = changed.get(path);
     const revision: 'head' | 'base' = status === 'removed' ? 'base' : 'head';

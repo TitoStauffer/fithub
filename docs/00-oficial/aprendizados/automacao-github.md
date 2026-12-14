@@ -457,3 +457,30 @@ todos os nomes. Cada palavra que escapou entra na lista, com caso de teste e mut
     com caso em [ci-scripts.test.mjs](../../../tools/repo-checks/ci-scripts.test.mjs) e o mutante M1 de
     `mutations/DEV-0243.json`.
   - **Prevenção:** esta regra.
+
+## falha-do-reviewer-diz-o-motivo
+
+**Regra:** o reviewer falha fechado, mas sempre dizendo o motivo. Leitura que não segue redirect trata o 3xx como
+resposta (`redirect: 'manual'`) e vira erro com o status, sem repetir; o log da etapa mostra a causa do erro
+(`error.cause`), sem URL nem token. Entrada nova que o PR pode trazer (link do vault para pasta, binário do app) tem
+recusa clara antes da API ou caminho previsto, com teste e mutante, nunca um `fetch failed` genérico.
+
+### Ocorrências
+
+- **Revisão:** bug de validação — Code Review do PR #671 (DEV-0348, ícone do app), execução 49173863002, que deu
+  origem à DEV-0350 (#673) · **PR:** o da DEV-0350
+  - **Impacto:** o Code Review falhou três vezes seguidas só com `fetch failed`, sem diagnóstico, e falharia em
+    qualquer PR que tocasse a mesma nota. Causas: o link `[marca/](marca/)` de uma nota do vault virou
+    `GET /contents/<pasta>/`, que o GitHub responde com 302; o cliente proibia redirect com `redirect: 'error'`, o
+    undici lançava um `TypeError` opaco (motivo `unexpected redirect` só no `cause`), a leitura era repetida três vezes
+    e a CLI imprimia só a mensagem. Corrigido isso, o PR ainda pararia nos PNG e no ICO do ícone, recusados como
+    binário.
+  - **Correção:** o `vault-context.ts` recusa caminho terminado em `/` antes da API, com a mesma mensagem da pasta
+    sem barra; o `github-api-client.ts` usa `redirect: 'manual'` nas leituras limitadas e transforma o 3xx em
+    `GitHubApiError` ("redirected the request"), sem nova tentativa; o `agent-stage-cli.ts` imprime a causa, com URL
+    e token removidos (`describeErrorForLog`). As imagens do app em caminhos fixos (`apps/mobile/assets/*.png`,
+    `apps/web/public/*.png` e `*.ico`, com a assinatura do formato) entram como marcador com tamanho e SHA-256, como
+    a fonte do tema da DEV-0222. Mutantes M1 a M15 de `mutations/DEV-0350.json`.
+  - **Prevenção:** esta regra. Antes de um PR trazer tipo de arquivo novo (imagem, fonte, outro binário) ou link de
+    nota para pasta, confira se o reviewer aceita; diante de `fetch failed` no Agent Orchestration, procure a causa no
+    log antes de redisparar.

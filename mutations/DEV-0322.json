@@ -1,0 +1,1406 @@
+{
+    "issue": "DEV-0322",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O sono vai para o dia em que a sessão começa, não para o dia em que a pessoa acorda",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        const date = dayOf(new Date(end));",
+            "replace": "        const date = dayOf(new Date(Math.min(...session.map((segment) => segment.start.getTime()))));",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Uma pausa curta parte a noite em duas sessões",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (current && segment.start.getTime() <= currentEnd + SLEEP_SESSION_GAP_MS) {",
+            "replace": "        if (current && segment.start.getTime() <= currentEnd) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O sono do relógio e do celular na mesma noite conta duas vezes",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        day.total += unionMinutes(asleep);",
+            "replace": "        day.total += asleep.reduce((sum, item) => sum + (item.end.getTime() - item.start.getTime()) / 60_000, 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O tempo acordado entra no total do sono",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        const asleep = session.filter((segment) => segment.stage !== 'awake');",
+            "replace": "        const asleep = session.filter(() => true);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Só \"acordado\" vira um dia com sono zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (asleep.length === 0) continue;",
+            "replace": "        if (false) continue;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O estágio que não veio vira zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "            if (ofStage.length > 0) day[stage] = (day[stage] ?? 0) + unionMinutes(ofStage);",
+            "replace": "            if (true) day[stage] = (day[stage] ?? 0) + unionMinutes(ofStage);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Os minutos passam de 24 h",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return Math.min(MINUTES_IN_DAY, Math.round(value));",
+            "replace": "    return Math.round(value);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A FC fora de 20 a 250 vai para o servidor e recusa o lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : undefined;",
+            "replace": "    return rounded;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Um total sem valor, NaN, infinito ou negativo do app de saúde entra na soma do dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    if (!Number.isFinite(amount) || amount < 0) return current;",
+            "replace": "    if (false) return current;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Os passos passam de 200 mil",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        steps: day.steps === undefined ? undefined : Math.min(MAX_STEPS, Math.round(day.steps)),",
+            "replace": "        steps: day.steps === undefined ? undefined : Math.round(day.steps),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O dia sem nenhuma métrica vai no lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        .filter((day) => Object.keys(day).length > 1)",
+            "replace": "        .filter((day) => Object.keys(day).length > 0)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A FC sem nenhum valor válido vai como objeto vazio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (Object.keys(heartRate).length > 0) day.heartRate = heartRate;",
+            "replace": "        if (true) day.heartRate = heartRate;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O total de um dia fora da janela vai no lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (!window.has(entry.date)) continue;",
+            "replace": "        if (false) continue;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O sono de um dia fora da janela vai no lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (!window.has(wakeDate)) continue;",
+            "replace": "        if (false) continue;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A atividade de um dia fora da janela vai no lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (!window.has(date)) continue; // atividade fora da janela",
+            "replace": "        if (false) continue; // atividade fora da janela",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A atividade vai para o dia em que termina",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        const date = dayOf(workout.start);",
+            "replace": "        const date = dayOf(workout.end);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A duração ativa informada pelo app de saúde é ignorada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        const seconds = workout.seconds ?? (workout.end.getTime() - workout.start.getTime()) / 1000;",
+            "replace": "        const seconds = (workout.end.getTime() - workout.start.getTime()) / 1000;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O prefixo EXERCISE_TYPE_ do Health Connect fica no tipo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        .replace(/^EXERCISE_TYPE_/i, '')",
+            "replace": "        .replace(/^NADA_/i, '')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O nome do HealthKit em camelCase não ganha o sublinhado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')",
+            "replace": "        .replace(/([a-z0-9])([A-Z])/g, '$1$2')",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O nome do HealthKit que a web chama de outro jeito (dance, stairs) não é traduzido",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    const named = ACTIVITY_ALIASES[snake] ?? snake;",
+            "replace": "    const named = snake;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Um tipo que não começa por letra vai para o servidor e recusa o lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return /^[a-z][a-z0-9_]{0,63}$/.test(type) ? type : 'other';",
+            "replace": "    return type || 'other';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O tipo passa de 64 caracteres",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    const type = named.slice(0, 64).replace(/_+$/, '');",
+            "replace": "    const type = named.slice(0, 200).replace(/_+$/, '');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A primeira conexão lê 7 dias em vez de 30",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    if (lastSyncedAt === undefined) return FIRST_SYNC_DAYS;",
+            "replace": "    if (lastSyncedAt === undefined) return NEXT_SYNC_DAYS;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "Depois de dias sem envio, a leitura não volta até o último envio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return Math.min(FIRST_SYNC_DAYS, Math.max(NEXT_SYNC_DAYS, sinceLast));",
+            "replace": "    return NEXT_SYNC_DAYS;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A volta até o último envio passa de 30 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return Math.min(FIRST_SYNC_DAYS, Math.max(NEXT_SYNC_DAYS, sinceLast));",
+            "replace": "    return Math.max(NEXT_SYNC_DAYS, sinceLast);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M26",
+            "description": "O lote passa de 31 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "export const MAX_DAYS_PER_BATCH = 31;",
+            "replace": "export const MAX_DAYS_PER_BATCH = 32;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M27",
+            "description": "A primeira conexão lê 31 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "export const FIRST_SYNC_DAYS = 30;",
+            "replace": "export const FIRST_SYNC_DAYS = 31;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M28",
+            "description": "As sincronizações seguintes leem 8 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "export const NEXT_SYNC_DAYS = 7;",
+            "replace": "export const NEXT_SYNC_DAYS = 8;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M29",
+            "description": "Ao abrir o app, sincroniza de novo antes de 15 minutos da última tentativa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (!force && !due(lastAttemptAt, startedAt.getTime())) return;",
+            "replace": "        if (false) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M30",
+            "description": "A falha não conta como tentativa para o intervalo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        lastAttemptAt = startedAt.getTime();",
+            "replace": "        lastAttemptAt = undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M31",
+            "description": "O envio de outra abertura há menos de 15 minutos não segura a sincronização",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (!force && !due(marker?.getTime(), startedAt.getTime())) return;",
+            "replace": "        if (false) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M32",
+            "description": "O intervalo passa de 15 para 14 minutos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "export const SYNC_INTERVAL_MS = 15 * 60_000;",
+            "replace": "export const SYNC_INTERVAL_MS = 14 * 60_000;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M33",
+            "description": "Sem a conexão feita, lê o app de saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if ((await platform.status()) !== 'connected') return;",
+            "replace": "        if (false) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M34",
+            "description": "A falha no envio anda o marco, e o próximo envio não repete os dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            update({ syncing: false, error: syncErrorMessage(error, platform.name, phase) });",
+            "replace": "            await store.write(startedAt); update({ syncing: false, error: syncErrorMessage(error, platform.name, phase) });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M35",
+            "description": "A leitura começa no primeiro dia da janela, sem a noite da véspera",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        from.setDate(from.getDate() - 1);",
+            "replace": "        from.setDate(from.getDate() - 0);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M36",
+            "description": "Duas sincronizações ao mesmo tempo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        running ??= run(force).finally(() => {",
+            "replace": "        running = run(force).finally(() => {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M37",
+            "description": "O marco lido depois de uma sincronização volta o \"há N min\" para trás",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (marker && (state.lastSyncedAt === undefined || marker > state.lastSyncedAt)) {",
+            "replace": "        if (marker) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M38",
+            "description": "A falha na leitura do app de saúde vira o texto de falha do servidor",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (phase === 'read') return `Não deu para ler o ${platformName} agora. Tente de novo em alguns minutos.`;",
+            "replace": "    if (false) return `Não deu para ler o ${platformName} agora. Tente de novo em alguns minutos.`;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M39",
+            "description": "O marco é o mesmo para todas as contas do aparelho",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    const key = async () => `fithub.health.synced-at.${(await accountId()).replace(/[^A-Za-z0-9._-]/g, '_')}`;",
+            "replace": "    const key = async () => 'fithub.health.synced-at';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M40",
+            "description": "Um marco ilegível vira uma data inválida",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            return at && !Number.isNaN(at.getTime()) ? at : undefined;",
+            "replace": "            return at;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M41",
+            "description": "O iPhone deixa de pedir a distância de bicicleta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "    'HKQuantityTypeIdentifierDistanceCycling',",
+            "replace": "    'HKQuantityTypeIdentifierDistanceWalkingRunning',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M42",
+            "description": "O iPhone lê a distância a pé no lugar da de bicicleta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                    sum('HKQuantityTypeIdentifierDistanceCycling', 'm', 'distanceMeters'),",
+            "replace": "                    sum('HKQuantityTypeIdentifierDistanceWalkingRunning', 'm', 'distanceMeters'),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M43",
+            "description": "A métrica sem permissão derruba a leitura inteira",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                errors.push(error);",
+            "replace": "                throw error;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M44",
+            "description": "Sem nenhuma métrica lida, a leitura devolve vazio em vez de falhar, e a tela não mostra o erro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "            if (errors.length === total) throw errors[0];",
+            "replace": "            if (false) throw errors[0];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M45",
+            "description": "No iPhone, o \"na cama\" conta como sono",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "    1: 'asleep',",
+            "replace": "    0: 'asleep', 1: 'asleep',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M46",
+            "description": "No Android, o \"fora da cama\" conta como acordado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "    4: 'light',",
+            "replace": "    3: 'awake', 4: 'light',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M47",
+            "description": "No Android, o dia sem origem de dado vira zero",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                                (group.result.dataOrigins ?? []).length > 0",
+            "replace": "                                true",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M48",
+            "description": "No Android, só a primeira página das sessões é lida",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                } while (pageToken);",
+            "replace": "                } while (false);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M49",
+            "description": "A primeira conexão não sincroniza na hora",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "            if (answer === 'connected') void sync?.refresh();",
+            "replace": "            if (false) void sync?.refresh();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M50",
+            "description": "O \"Atualizar\" fica habilitado com a sincronização em andamento",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "            <Button variant=\"quiet\" disabled={syncing} onPress={onRefresh}>",
+            "replace": "            <Button variant=\"quiet\" disabled={false} onPress={onRefresh}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M51",
+            "description": "A sincronização aparece sem a conexão feita",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "                        {state === 'connected' && sync ? (",
+            "replace": "                        {sync ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M52",
+            "description": "O provedor desligado sincroniza",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthSyncProvider.tsx",
+            "find": "    if (!enabled) return children;",
+            "replace": "    if (false) return children;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M53",
+            "description": "Ir para o segundo plano sincroniza",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthSyncProvider.tsx",
+            "find": "            if (next === 'active') void sync.syncIfDue();",
+            "replace": "            if (true) void sync.syncIfDue();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M54",
+            "description": "A volta ao app não sincroniza",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthSyncProvider.tsx",
+            "find": "            if (next === 'active') void sync.syncIfDue();",
+            "replace": "            if (false) void sync.syncIfDue();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M55",
+            "description": "A sincronização roda com a área em construção desligada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/ClientArea.tsx",
+            "find": "            <HealthSyncProvider sync={healthSync} enabled={showPreviewFeatures()}>",
+            "replace": "            <HealthSyncProvider sync={healthSync} enabled={true}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M56",
+            "description": "O lote vai sem o envelope days",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "        body: JSON.stringify({ days } satisfies HealthSchemas['HealthDaysRequest']),",
+            "replace": "        body: JSON.stringify(days),",
+            "command": ["pnpm", "--filter", "mobile", "exec", "jest", "src/lib/api.test.ts"]
+        },
+        {
+            "id": "M57",
+            "description": "A FC abaixo de 20 (erro do sensor) vai ao servidor e recusa o lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : undefined;",
+            "replace": "    return rounded <= MAX_HEART_RATE ? rounded : undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M58",
+            "description": "A FC acima de 250 (erro do sensor) vai ao servidor e recusa o lote",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    return rounded >= MIN_HEART_RATE && rounded <= MAX_HEART_RATE ? rounded : undefined;",
+            "replace": "    return rounded >= MIN_HEART_RATE ? rounded : undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M59",
+            "description": "Um total sem valor, NaN ou infinito do app de saúde vira NaN no dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    if (!Number.isFinite(amount) || amount < 0) return current;",
+            "replace": "    if (amount < 0) return current;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M60",
+            "description": "Um total negativo do app de saúde entra na soma do dia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    if (!Number.isFinite(amount) || amount < 0) return current;",
+            "replace": "    if (!Number.isFinite(amount)) return current;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M61",
+            "description": "O intervalo entre dois trechos de sono (o tempo acordado no meio da noite) entra no total",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "        if (start === undefined || from > end) {",
+            "replace": "        if (start === undefined) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M62",
+            "description": "Sem marco na tela, o marco lido do cofre não aparece (\"há N min\" some)",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (marker && (state.lastSyncedAt === undefined || marker > state.lastSyncedAt)) {",
+            "replace": "        if (marker && marker > state.lastSyncedAt) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M63",
+            "description": "Um marco mais novo no cofre não atualiza o \"há N min\" já mostrado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (marker && (state.lastSyncedAt === undefined || marker > state.lastSyncedAt)) {",
+            "replace": "        if (marker && state.lastSyncedAt === undefined) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M64",
+            "description": "Sem marco no cofre, a tela é avisada de uma mudança que não houve",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (marker && (state.lastSyncedAt === undefined || marker > state.lastSyncedAt)) {",
+            "replace": "        if (state.lastSyncedAt === undefined || marker > state.lastSyncedAt) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M65",
+            "description": "Sem tentativa nem marco, a sincronização ao abrir o app nunca roda",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        at === undefined || current - at >= SYNC_INTERVAL_MS;",
+            "replace": "        current - at >= SYNC_INTERVAL_MS;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M66",
+            "description": "Depois da primeira tentativa, a sincronização ao abrir o app nunca mais roda",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        at === undefined || current - at >= SYNC_INTERVAL_MS;",
+            "replace": "        at === undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M67",
+            "description": "O \"Atualizar\" logo depois de uma tentativa nesta abertura não sincroniza",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (!force && !due(lastAttemptAt, startedAt.getTime())) return;",
+            "replace": "        if (!due(lastAttemptAt, startedAt.getTime())) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M68",
+            "description": "O \"Atualizar\" com um envio de menos de 15 minutos não sincroniza",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "        if (!force && !due(marker?.getTime(), startedAt.getTime())) return;",
+            "replace": "        if (!due(marker?.getTime(), startedAt.getTime())) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M69",
+            "description": "A leitura vazia (iPhone sem permissão) move o marco e a próxima perde o histórico de 30 dias",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            if (days.length > 0) await store.write(startedAt).catch(() => undefined);",
+            "replace": "            if (true) await store.write(startedAt).catch(() => undefined);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M70",
+            "description": "Qualquer recusa da API (503) vira \"não aceitou os dados\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof ApiProblemError && error.status === 400) {",
+            "replace": "    if (error instanceof ApiProblemError) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M71",
+            "description": "Um erro de fora da API do FitHub com status 400 vira \"não aceitou os dados\"",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof ApiProblemError && error.status === 400) {",
+            "replace": "    if ((error as ApiProblemError).status === 400) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M72",
+            "description": "Um token sem a conta não falha e o marco vai para uma chave sem conta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (typeof sub !== 'string' || sub === '') throw new Error('O token não traz a conta.');",
+            "replace": "    if (sub === '') throw new Error('O token não traz a conta.');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M73",
+            "description": "Um token com a conta vazia não falha e o marco vai para uma chave sem conta",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (typeof sub !== 'string' || sub === '') throw new Error('O token não traz a conta.');",
+            "replace": "    if (typeof sub !== 'string') throw new Error('O token não traz a conta.');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M74",
+            "description": "Sem marco guardado, a leitura do cofre falha em vez de devolver nenhum marco",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            return at && !Number.isNaN(at.getTime()) ? at : undefined;",
+            "replace": "            return !Number.isNaN((at as Date).getTime()) ? at : undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M75",
+            "description": "No iPhone, o dia sem total vira uma entrada vazia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                            return values && bucket.startDate",
+            "replace": "                            return bucket.startDate",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M76",
+            "description": "No iPhone, um total sem o dia derruba a leitura da métrica inteira",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                            return values && bucket.startDate",
+            "replace": "                            return values",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M77",
+            "description": "No Android, a sessão de sono sem a lista de estágios derruba a leitura do sono",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                            session.stages && session.stages.length > 0",
+            "replace": "                            session.stages.length > 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M78",
+            "description": "No Android, a sessão de sono com a lista de estágios vazia some",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                            session.stages && session.stages.length > 0",
+            "replace": "                            session.stages",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M79",
+            "description": "No Android, um total sem a lista de origens derruba a leitura da métrica inteira",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "                                (group.result.dataOrigins ?? []).length > 0",
+            "replace": "                                group.result.dataOrigins.length > 0",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M80",
+            "description": "Conectado e sem a sincronização ligada, a tela quebra",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "                        {state === 'connected' && sync ? (",
+            "replace": "                        {state === 'connected' ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M81",
+            "description": "Sem erro, a tela mostra um alerta vazio",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/ConnectHealthScreen.tsx",
+            "find": "            {/* Uma sincronização que começa limpa o erro: com ela em andamento, não há erro a mostrar. */}\n            {error ? <Alert>{error}</Alert> : null}",
+            "replace": "            {/* Uma sincronização que começa limpa o erro: com ela em andamento, não há erro a mostrar. */}\n            {true ? <Alert>{error}</Alert> : null}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/connectHealth.test.tsx"
+            ]
+        },
+        {
+            "id": "M82",
+            "description": "Trecho de sono com o fim antes do início entra na soma e deixa o total menor ou negativo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "    const sorted = [...segments]\n        .filter((segment) => segment.end > segment.start)\n",
+            "replace": "    const sorted = [...segments]\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M83",
+            "description": "Atividade com duração negativa envia minutos negativos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthDays.ts",
+            "find": "seconds: total.seconds + Math.max(0, seconds),",
+            "replace": "seconds: total.seconds + seconds,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthDays.test.ts"
+            ]
+        },
+        {
+            "id": "M84",
+            "description": "Sessão encerrada vira a mensagem genérica, sem pedir para entrar de novo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof InvalidSessionError)\n",
+            "replace": "    if (false)\n",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M85",
+            "description": "Sem internet vira a mensagem genérica de servidor fora",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "    if (error instanceof OfflineError) {",
+            "replace": "    if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M86",
+            "description": "Falha no envio é mostrada como falha de leitura do app de saúde",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            phase = 'send';\n",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        },
+        {
+            "id": "M87",
+            "description": "Duração do HealthKit em outra unidade é lida como segundos",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthPlatform.ts",
+            "find": "workout.duration?.unit === 's' ? workout.duration.quantity : undefined",
+            "replace": "workout.duration !== undefined ? workout.duration.quantity : undefined",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthPlatform.test.ts"
+            ]
+        },
+        {
+            "id": "M88",
+            "description": "Leitura sem nenhum dia mostra \"Sincronizado agora\" sem nada enviado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthSync.ts",
+            "find": "            update(days.length > 0 ? { syncing: false, lastSyncedAt: startedAt } : { syncing: false });",
+            "replace": "            update({ syncing: false, lastSyncedAt: startedAt });",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthSync.test.ts"
+            ]
+        }
+    ]
+}

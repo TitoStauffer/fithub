@@ -1,9 +1,11 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { OfflineError, type HealthDayInput } from '../../lib/api';
 import { ConnectHealthScreen } from './ConnectHealthScreen';
+import type { HealthReading } from './healthDays';
 import {
     HEALTH_CONNECT_READ_RECORDS,
     HEALTHKIT_READ_TYPES,
@@ -11,6 +13,11 @@ import {
     type HealthConnection,
     type HealthPlatform,
 } from './healthPlatform';
+import { createHealthSync, type HealthSync, type SyncMarkerStore } from './healthSync';
+import { HealthSyncProvider } from './HealthSyncProvider';
+
+jest.mock('expo-secure-store', () => ({ __esModule: true }));
+jest.mock('expo-auth-session', () => ({ __esModule: true }));
 
 function fakePlatform(overrides: Partial<HealthPlatform> = {}): HealthPlatform {
     return {
@@ -19,6 +26,7 @@ function fakePlatform(overrides: Partial<HealthPlatform> = {}): HealthPlatform {
         status: jest.fn(async (): Promise<HealthConnection> => 'notConnected'),
         requestPermission: jest.fn(async () => 'connected' as const),
         openSettings: jest.fn(async () => undefined),
+        read: jest.fn(async () => ({ daily: [], sleep: [], workouts: [] })),
         ...overrides,
     };
 }
@@ -279,6 +287,201 @@ describe('ConnectHealthScreen', () => {
     });
 });
 
+// DEV-0322: a tela mostra a sincronização com o app conectado; o "Seu dia" (DEV-0323) vai usar o mesmo `useHealthSync`.
+describe('sincronização na tela "Conectar app de saúde"', () => {
+    // O dia lido é o de hoje: com data fixa, ele sairia da janela de 7 dias com o passar do tempo.
+    const now = new Date();
+    const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const READING: HealthReading = {
+        daily: [{ date: TODAY, steps: 8000 }],
+        sleep: [],
+        workouts: [],
+    };
+
+    function memoryStore(marker?: Date): SyncMarkerStore {
+        return { read: jest.fn(async () => marker), write: jest.fn(async () => undefined) };
+    }
+
+    function withSync({
+        platform = fakePlatform({ status: jest.fn(async () => 'connected' as const) }),
+        send = jest.fn(async (_days: HealthDayInput[]) => undefined),
+        store = memoryStore(),
+        enabled = true,
+    }: {
+        platform?: HealthPlatform;
+        send?: jest.Mock<Promise<undefined>, [HealthDayInput[]]>;
+        store?: SyncMarkerStore;
+        enabled?: boolean;
+    } = {}) {
+        const sync = createHealthSync({ platform, send, store });
+        const ui = (
+            <HealthSyncProvider sync={sync} enabled={enabled}>
+                <ConnectHealthScreen platform={platform} onOpenConsents={jest.fn()} />
+            </HealthSyncProvider>
+        );
+        return { sync, platform, send, ui };
+    }
+
+    it('conectado, mostra "Sincronizado há N min" e o "Atualizar", que sincroniza na hora', async () => {
+        const user = userEvent.setup();
+        const store = memoryStore(new Date(Date.now() - 5 * 60_000));
+        const { platform, send, ui } = withSync({ store });
+        (platform.read as jest.Mock).mockResolvedValue(READING);
+        await render(ui);
+
+        expect(await screen.findByText('Sincronizado há 5 min')).toBeOnTheScreen();
+        // Ao abrir, o último envio de há 5 minutos segura a sincronização automática.
+        expect(platform.read).not.toHaveBeenCalled();
+
+        await user.press(screen.getByRole('button', { name: 'Atualizar' }));
+
+        expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
+        expect(send).toHaveBeenCalledWith([{ date: TODAY, steps: 8000 }]);
+    });
+
+    it('o erro aparece em linguagem simples, e o "Atualizar" tenta de novo', async () => {
+        const user = userEvent.setup();
+        const send = jest
+            .fn<Promise<undefined>, [HealthDayInput[]]>()
+            .mockRejectedValueOnce(new OfflineError())
+            .mockResolvedValue(undefined);
+        const { platform, ui } = withSync({ send });
+        (platform.read as jest.Mock).mockResolvedValue(READING);
+        await render(ui);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Sem internet agora. Os dados continuam no Health Connect e vão no próximo envio.',
+        );
+        expect(screen.getByText('Ainda não sincronizado.')).toBeOnTheScreen();
+
+        await user.press(screen.getByRole('button', { name: 'Atualizar' }));
+
+        expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
+        expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('com a sincronização em andamento, o "Atualizar" fica desabilitado', async () => {
+        let finish!: (reading: HealthReading) => void;
+        const platform = fakePlatform({
+            status: jest.fn(async () => 'connected' as const),
+            read: jest.fn(
+                () =>
+                    new Promise<HealthReading>((done) => {
+                        finish = done;
+                    }),
+            ),
+        });
+        const { ui } = withSync({ platform });
+        await render(ui);
+
+        expect(await screen.findByText('Sincronizando…')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Atualizar' })).toBeDisabled();
+        await act(async () => finish(READING));
+
+        expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Atualizar' })).toBeEnabled();
+    });
+
+    it('a primeira conexão sincroniza na hora, com os últimos 30 dias', async () => {
+        const user = userEvent.setup();
+        const status = jest.fn<Promise<HealthConnection>, []>().mockResolvedValue('notConnected');
+        const today = new Date();
+        const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const platform = fakePlatform({
+            status,
+            requestPermission: jest.fn(async () => {
+                status.mockResolvedValue('connected');
+                return 'connected' as const;
+            }),
+            read: jest.fn(async () => ({ daily: [{ date: todayKey, steps: 500 }], sleep: [], workouts: [] })),
+        });
+        const { send, ui } = withSync({ platform });
+        await render(ui);
+        // Ao abrir, sem conexão, nada é lido.
+        await user.press(await screen.findByRole('button', { name: 'Conectar ao Health Connect' }));
+
+        expect(await screen.findByText('Sincronizado agora')).toBeOnTheScreen();
+        expect(platform.read).toHaveBeenCalledTimes(1);
+        const { from } = (platform.read as jest.Mock).mock.calls[0][0] as { from: Date };
+        expect(from).toEqual(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30));
+        expect(send).toHaveBeenCalledWith([{ date: todayKey, steps: 500 }]);
+    });
+
+    it('a leitura sem nenhum dia não envia nada e não diz "Sincronizado agora"', async () => {
+        const { platform, send, ui } = withSync();
+        await render(ui);
+
+        // Depois da leitura, o texto só volta a "Ainda não sincronizado." quando a sincronização termina.
+        await waitFor(() => expect(platform.read).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText('Ainda não sincronizado.')).toBeOnTheScreen();
+        expect(send).not.toHaveBeenCalled();
+        expect(screen.queryByText('Sincronizado agora')).not.toBeOnTheScreen();
+    });
+
+    it('sem conexão, não mostra a sincronização', async () => {
+        const { ui } = withSync({ platform: fakePlatform() });
+        await render(ui);
+
+        expect(await screen.findByText('Não conectado')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Atualizar' })).not.toBeOnTheScreen();
+        expect(screen.queryByText(/Sincroniza/)).not.toBeOnTheScreen();
+    });
+
+    it('com a área em construção desligada, não sincroniza nem mostra o "Atualizar"', async () => {
+        const { platform, ui } = withSync({ enabled: false });
+        await render(ui);
+
+        expect(await screen.findByText('Conectado')).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Atualizar' })).not.toBeOnTheScreen();
+        expect(platform.read).not.toHaveBeenCalled();
+    });
+});
+
+describe('HealthSyncProvider', () => {
+    function stubSync(): HealthSync & { [K in 'load' | 'syncIfDue' | 'syncNow']: jest.Mock } {
+        const state = { syncing: false };
+        return {
+            state: () => state,
+            subscribe: () => () => undefined,
+            load: jest.fn(async () => undefined),
+            syncIfDue: jest.fn(async () => undefined),
+            syncNow: jest.fn(async () => undefined),
+        };
+    }
+
+    it('sincroniza ao abrir e a cada volta ao app, sempre respeitando o intervalo', async () => {
+        const appState = captureAppState();
+        const sync = stubSync();
+        await render(
+            <HealthSyncProvider sync={sync} enabled>
+                <ConnectHealthScreen platform={fakePlatform()} onOpenConsents={jest.fn()} />
+            </HealthSyncProvider>,
+        );
+
+        expect(sync.load).toHaveBeenCalledTimes(1);
+        expect(sync.syncIfDue).toHaveBeenCalledTimes(1);
+        await appState('background');
+        expect(sync.syncIfDue).toHaveBeenCalledTimes(1);
+        await appState('active');
+        expect(sync.syncIfDue).toHaveBeenCalledTimes(2);
+        expect(sync.syncNow).not.toHaveBeenCalled();
+    });
+
+    it('desligado, não sincroniza', async () => {
+        const sync = stubSync();
+        await render(
+            <HealthSyncProvider sync={sync} enabled={false}>
+                <ConnectHealthScreen platform={fakePlatform()} onOpenConsents={jest.fn()} />
+            </HealthSyncProvider>,
+        );
+
+        expect(await screen.findByText('Não conectado')).toBeOnTheScreen();
+        expect(sync.load).not.toHaveBeenCalled();
+        expect(sync.syncIfDue).not.toHaveBeenCalled();
+    });
+});
+
 // Critério 1: sem os módulos nativos (Expo Go, Jest), a camada diz "indisponível" em vez de quebrar.
 describe('nativeHealthPlatform sem os módulos nativos', () => {
     it.each([
@@ -328,7 +531,28 @@ describe('configuração nativa da saúde', () => {
         expect(healthKitOptions?.NSHealthUpdateUsageDescription).toBe(false);
         expect(healthKitOptions?.background).toBe(false);
         expect(JSON.stringify(config.expo.ios ?? {})).not.toContain('NSHealthUpdateUsageDescription');
-        expect(HEALTHKIT_READ_TYPES).toHaveLength(HEALTH_CONNECT_READ_RECORDS.length);
+    });
+
+    // A mesma métrica nos dois aparelhos: no iPhone, a distância vem a pé e de bicicleta (DEV-0322), como a `Distance`
+    // do Health Connect, que já traz as duas. O texto do `NSHealthShareUsageDescription` diz "distância", sem o tipo.
+    it('no iOS, pede a leitura das mesmas métricas do Android, com a distância a pé e de bicicleta', () => {
+        const healthKitTypes: Record<(typeof HEALTH_CONNECT_READ_RECORDS)[number], string[]> = {
+            Steps: ['HKQuantityTypeIdentifierStepCount'],
+            Distance: [
+                'HKQuantityTypeIdentifierDistanceWalkingRunning',
+                'HKQuantityTypeIdentifierDistanceCycling',
+            ],
+            ActiveCaloriesBurned: ['HKQuantityTypeIdentifierActiveEnergyBurned'],
+            SleepSession: ['HKCategoryTypeIdentifierSleepAnalysis'],
+            ExerciseSession: ['HKWorkoutTypeIdentifier'],
+            HeartRate: ['HKQuantityTypeIdentifierHeartRate'],
+            RestingHeartRate: ['HKQuantityTypeIdentifierRestingHeartRate'],
+        };
+
+        expect([...HEALTHKIT_READ_TYPES].sort()).toEqual(
+            HEALTH_CONNECT_READ_RECORDS.flatMap((record) => healthKitTypes[record]).sort(),
+        );
+        expect(healthKitOptions?.NSHealthShareUsageDescription).toEqual(expect.stringContaining('distância'));
     });
 
     it('no Android, declara a leitura de cada métrica que o app pede ao Health Connect, e nenhuma escrita', () => {

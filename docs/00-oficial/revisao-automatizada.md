@@ -120,9 +120,19 @@ nas evidências.
 
   Que o lockfile bate com os manifestos, quem garante é o `install --frozen-lockfile` do CI, não o modelo.
 
+- **Binários** são recusados (o Code Review falha fechado), com duas exceções que chegam ao modelo
+  só como marcador com caminho, tamanho e SHA-256, no contexto de fonte e no diff:
+  - a fonte `woff2` do tema do Keycloak, na pasta `login/resources/fonts`, com a assinatura `wOF2`
+    (DEV-0222);
+  - as imagens do app, só arquivo direto na pasta, nome em minúsculas e com a assinatura do formato:
+    `apps/mobile/assets/*.png`, `apps/web/public/*.png` e `apps/web/public/*.ico` (DEV-0350).
+
+  Imagem em subpasta, em outra pasta, com outra extensão ou sem a assinatura continua recusada.
+  O modelo nunca vê a imagem; quem confere o conteúdo é o teste do app.
+
 - Fonte: [agent-review-inputs.ts](../../tools/github-reviewer/src/agent-review-inputs.ts) —
-  `readPullRequestDiff`, `synthesizeDiffFromFiles`, `MAX_SOURCE_FILES`, `summarizeNpmLockfile` e
-  `summarizePnpmLockfile`; teto do diff em
+  `readPullRequestDiff`, `synthesizeDiffFromFiles`, `MAX_SOURCE_FILES`, `summarizeNpmLockfile`,
+  `summarizePnpmLockfile`, `THEME_FONT_PATH` e `APP_IMAGE_PATHS`; teto do diff em
   [agent-stage-cli.ts](../../tools/github-reviewer/src/agent-stage-cli.ts).
 
 ## Aprovação reaproveitada (DEV-0283)

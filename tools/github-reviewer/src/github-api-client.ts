@@ -32,7 +32,10 @@ export class GitHubApiError extends Error {
 
   constructor(readonly status: number, headers?: Headers) {
     const quota = headers ? describeQuota(status, headers) : undefined;
-    super(`GitHub API request failed (${status}${quota ? `, ${quota}` : ''}).`);
+    // DEV-0350: 3xx só chega aqui nas leituras que não seguem redirect (ex.: `/contents/<pasta>/`).
+    super(isRedirectStatus(status)
+      ? `GitHub API redirected the request (${status}); redirects are not followed.`
+      : `GitHub API request failed (${status}${quota ? `, ${quota}` : ''}).`);
     this.name = 'GitHubApiError';
     this.quota = quota;
   }
@@ -57,6 +60,26 @@ export function describeQuota(status: number, headers: Headers): string | undefi
   if (headers.get('x-ratelimit-remaining') !== null) return `cota ${resource} com ${remaining} restantes: não é cota`;
   // Sem cabeçalho de cota, a mensagem fica como antes: só o status.
   return undefined;
+}
+
+function isRedirectStatus(status: number): boolean {
+  return status >= 300 && status < 400;
+}
+
+/**
+ * DEV-0350: a mensagem do erro e a da causa, para o log da etapa. O `fetch` do Node falha com um `TypeError: fetch
+ * failed` opaco e põe o motivo real (redirect, DNS, conexão) em `cause`. A causa vem de fora, então URL e qualquer
+ * coisa com formato de token do GitHub saem antes de ir para o log.
+ */
+export function describeErrorForLog(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  const cause = error.cause instanceof Error ? error.cause.message : undefined;
+  if (!cause || cause === error.message) return error.message;
+  const safeCause = cause
+    .replace(/https?:\/\/\S+/gi, '[url]')
+    .replace(/\b(?:gh[opsur]_|github_pat_)[A-Za-z0-9_]+/g, '[token]')
+    .slice(0, 300);
+  return `${error.message} (causa: ${safeCause})`;
 }
 
 /** Só letras, números, traço e sublinhado: o valor vem de fora e vai para log. */
@@ -117,7 +140,9 @@ export async function requestGitHubApi<T = Record<string, unknown>>(
           ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         ...(options.body === undefined ? {} : { body: options.body }),
-        ...(options.maxResponseBytes === undefined ? {} : { signal: AbortSignal.timeout(15_000), redirect: 'error' as const }),
+        // DEV-0350: redirect nunca é seguido. Com 'manual' o 3xx volta como resposta e vira um GitHubApiError
+        // explícito, sem repetição; com 'error' o undici lançava um `fetch failed` opaco, repetido três vezes.
+        ...(options.maxResponseBytes === undefined ? {} : { signal: AbortSignal.timeout(15_000), redirect: 'manual' as const }),
       });
     } catch (error) {
       if (!retrySafe || attempt === 3) throw error;

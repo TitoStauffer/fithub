@@ -263,6 +263,31 @@ caso de limite. Sem o mutante, o PR não prova que o teste pega a condição.
   - **Prevenção:** guarda composta em código de tela ou de adaptador (um `&&`, um contador que invalida leitura) lista
     os termos como a consulta lista as condições: um mutante por termo, e por cada lado de um par (o incremento e a
     comparação).
+- **Revisão:** Code Review do PR #668 (MEDIUM) — DEV-0322 (#616) · **PR:** #668
+  - **Impacto:** guardas compostas do app tinham só o mutante da guarda inteira: a faixa de FC (`>= 20` e `<= 250`),
+    o total aceito (finito e não negativo), o `showMarker`, o intervalo de 15 minutos e o `total > 0` da leitura
+    tolerante. A varredura achou mais do mesmo: o `!force`, o status 400 da API, o `sub` do token, o marco ausente no
+    cofre, o dia e a lista de estágios ou de origens da leitura nativa, e o erro na tela. Três termos eram
+    equivalentes (o `at !== undefined` do intervalo, o `total > 0` e o `!syncing` do erro): tirá-los não mudava nada,
+    porque `NaN < x` já é falso, toda leitura embrulha todas as métricas e a sincronização que começa limpa o erro.
+  - **Correção:** o intervalo virou `due` (`at === undefined || ...`), em que tirar o termo trava a sincronização; o
+    `total > 0`, o `!syncing` e o `isFinite` da FC (a faixa já recusa NaN e infinito) saíram, com o motivo no código;
+    casos novos para o status 400 de fora da API, o `sub` vazio, o cofre sem marco, o total sem dia, a sessão com
+    estágios vazios, o total sem origens e o marco mais novo; mutantes M57 a M81 de `mutations/DEV-0322.json`.
+  - **Prevenção:** na tabela de termos, um termo cujo mutante não muda o resultado (comparação com NaN, contador que
+    nunca é zero, estado que outro passo já limpa) é sinal de código morto: ou sai, ou a expressão muda de forma
+    para o termo decidir algo. O termo que só estreita o tipo para o TypeScript (`current &&`, `start === undefined`)
+    fica, e o relatório diz por quê.
+- **Revisão:** Code Review do PR #668, rodada 2 (MEDIUM e LOW) — DEV-0322 (#616) · **PR:** #668
+  - **Impacto:** as guardas de dado inválido do app de saúde não tinham caso nem mutante: o trecho de sono com o fim
+    antes do início (`segment.end > segment.start`) e a atividade com duração negativa (`Math.max(0, seconds)`). Sem
+    elas, o dia sairia com minutos negativos e o servidor recusaria o lote inteiro, com os 31 dias junto. Ramos que já
+    tinham teste também ficaram sem mutante: os `instanceof` da mensagem de erro, a troca da fase para o envio e a
+    unidade da duração do HealthKit. E a leitura vazia mostrava "Sincronizado agora" sem nada enviado.
+  - **Correção:** casos do sono invertido, da atividade negativa, da duração em minutos e da leitura vazia (no
+    `healthSync` e na tela); o "há N min" só anda quando há dias; mutantes M82 a M88 de `mutations/DEV-0322.json`.
+  - **Prevenção:** antes do PR, varrer o diff atrás de `filter`, `Math.max`/`Math.min`, `instanceof` e atribuições de
+    estado novos: cada um é uma guarda e entra na tabela de termos com caso e mutante, como as condições do `if`.
 
 ## nome-com-precisao-de-segundo-colide-no-runner-rapido
 

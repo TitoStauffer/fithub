@@ -623,6 +623,42 @@ export function changeMyHealthConsent(
     );
 }
 
+/** Os totais de um dia de saúde, no fuso do aparelho (DEV-0318); a métrica ausente não muda a guardada. */
+export type HealthDayInput = HealthSchemas['HealthDay'];
+
+/** Grava um lote de 1 a 31 dias (DEV-0318, DEV-0322). Reenviar não duplica: cada métrica presente substitui a guardada. */
+export async function syncMyHealthDays(
+    apiFetch: ApiFetch,
+    days: HealthDayInput[],
+    baseUrl = healthApiUrl(),
+): Promise<void> {
+    const response = await send(apiFetch, `${baseUrl}/me/health/days`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days } satisfies HealthSchemas['HealthDaysRequest']),
+    });
+    if (!response.ok) throw await problem(response);
+}
+
+/** O resumo de saúde do próprio cliente (DEV-0319): os totais por dia da semana, os avisos e o último envio do app. */
+export type HealthSummary = HealthSchemas['HealthSummary'];
+export type HealthSummaryTotals = HealthSchemas['HealthSummaryTotals'];
+export type HealthAlert = HealthSchemas['HealthAlert'];
+
+/**
+ * Os últimos 7 dias, o último sendo hoje em São Paulo (DEV-0319), para o cartão "Seu dia" (DEV-0323). A semana vale em
+ * qualquer plano; os avisos só vêm no Plus (no grátis, `alerts` vem vazio).
+ */
+export async function fetchMyHealthWeek(
+    apiFetch: ApiFetch,
+    baseUrl = healthApiUrl(),
+): Promise<HealthSummary> {
+    const response = await send(apiFetch, `${baseUrl}/me/health/summary?period=week`);
+    // Até o 404 (token sem conta) é falha: o resumo sempre existe, mesmo sem nenhum dia sincronizado.
+    if (!response.ok) throw await problem(response);
+    return (await response.json()) as HealthSummary;
+}
+
 /** A exportação sempre existe: um 404 é falha, não ausência de dados. */
 function required<T>(value: T | null): T {
     if (value === null) throw new ApiProblemError(404, 'A exportação não foi encontrada.', {});

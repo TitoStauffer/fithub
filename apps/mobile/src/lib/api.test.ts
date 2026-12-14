@@ -8,6 +8,7 @@ import {
     fetchMyDietProgress,
     fetchMyHealthConsents,
     fetchMyHealthExport,
+    fetchMyHealthWeek,
     fetchMyTrainingProgress,
     fetchMyProfile,
     fetchSessionHistory,
@@ -16,6 +17,7 @@ import {
     putToPresignedUrl,
     requestMealPhotoUpload,
     saveMyHealth,
+    syncMyHealthDays,
 } from './api';
 import { InvalidSessionError } from '../features/auth/session';
 
@@ -173,6 +175,54 @@ describe('api do nutrition-service', () => {
 });
 
 describe('api do health-service (DEV-0337)', () => {
+    it('envia o lote de dias em PUT /me/health/days e aceita o 204 sem corpo (DEV-0322)', async () => {
+        const calls: { method?: string; url: string; body?: unknown }[] = [];
+        const apiFetch = async (url: string, init?: RequestInit) => {
+            calls.push({ method: init?.method, url, body: JSON.parse(String(init?.body)) as unknown });
+            return new Response(null, { status: 204 });
+        };
+
+        await syncMyHealthDays(apiFetch, [{ date: '2026-12-12', steps: 8000 }], BASE);
+
+        expect(calls).toEqual([
+            {
+                method: 'PUT',
+                url: 'http://api.test/me/health/days',
+                body: { days: [{ date: '2026-12-12', steps: 8000 }] },
+            },
+        ]);
+    });
+
+    // DEV-0323: o cartão "Seu dia" lê a semana do health-service.
+    it('lê o resumo da semana, e a recusa (até o 404) chega como erro da API', async () => {
+        const urls: string[] = [];
+        const summary = { period: 'week', totals: [{ from: '2026-12-13', to: '2026-12-13', steps: 8000 }] };
+        const found = await fetchMyHealthWeek(async (url) => {
+            urls.push(url);
+            return json(200, summary);
+        }, BASE);
+
+        expect(urls).toEqual(['http://api.test/me/health/summary?period=week']);
+        expect(found).toEqual(summary);
+        await expect(
+            fetchMyHealthWeek(async () => json(404, { detail: 'Conta não encontrada.' }), BASE),
+        ).rejects.toBeInstanceOf(ApiProblemError);
+    });
+
+    it('o lote recusado chega como erro da API, e sem rede como "sem conexão"', async () => {
+        const refused = async () => json(400, { detail: 'Um ou mais campos são inválidos.' });
+        const offline = async (): Promise<Response> => {
+            throw new TypeError('Network request failed');
+        };
+
+        await expect(syncMyHealthDays(refused, [{ date: '2026-12-12' }], BASE)).rejects.toBeInstanceOf(
+            ApiProblemError,
+        );
+        await expect(syncMyHealthDays(offline, [{ date: '2026-12-12' }], BASE)).rejects.toBeInstanceOf(
+            OfflineError,
+        );
+    });
+
     it('lê os aceites e a exportação e liga o aceite com a versão, com o id codificado', async () => {
         const calls: { method: string; url: string; body?: unknown }[] = [];
         const apiFetch = async (url: string, init?: RequestInit) => {

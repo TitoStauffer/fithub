@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 
-import type { ClientProfile } from '../../lib/api';
+import { fetchMyHealthWeek, syncMyHealthDays, type ClientProfile, type HealthSummary } from '../../lib/api';
+import { showPreviewFeatures } from '../../lib/previewFeatures';
 import { Alert, Button, Screen, ScreenFooter, Text } from '../../ui';
 import { accountApiFrom, type AccountApi } from '../account/accountApi';
 import { dataExportApiFrom, type DataExportApi } from '../account/dataExport';
@@ -11,6 +12,8 @@ import { expoPhotoSource } from '../assessments/expoPhotoSource';
 import { useSession } from '../auth/SessionProvider';
 import { healthConsentsApiFrom, type HealthConsentsApi } from '../health/healthConsentsApi';
 import { nativeHealthPlatform, type HealthPlatform } from '../health/healthPlatform';
+import { createHealthSync, secureSyncMarkerStore, tokenSubject, type HealthSync } from '../health/healthSync';
+import { HealthSyncProvider } from '../health/HealthSyncProvider';
 import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
@@ -57,6 +60,8 @@ export function ClientArea({
     dataExportApi: injectedExport,
     healthConsentsApi: injectedHealthConsents,
     healthPlatform: injectedHealthPlatform,
+    healthSync: injectedHealthSync,
+    healthWeek: injectedHealthWeek,
     shareText,
     onSignOut,
     statusBanner,
@@ -85,6 +90,10 @@ export function ClientArea({
     healthConsentsApi?: HealthConsentsApi;
     /** O app de saúde do aparelho (DEV-0321); por padrão, o Apple Saúde ou o Health Connect, pelo módulo nativo. */
     healthPlatform?: HealthPlatform;
+    /** A sincronização dos dados de saúde (DEV-0322); por padrão, a do app de saúde acima com o marco no cofre. */
+    healthSync?: HealthSync;
+    /** O resumo de saúde da semana, para o cartão "Seu dia" (DEV-0323); por padrão, o do health-service. */
+    healthWeek?: () => Promise<HealthSummary>;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -111,6 +120,7 @@ export function ClientArea({
             dataExport: injectedExport ?? dataExportApiFrom(apiFetch),
             healthConsents: injectedHealthConsents ?? healthConsentsApiFrom(apiFetch),
             healthPlatform: injectedHealthPlatform ?? nativeHealthPlatform(),
+            healthWeek: injectedHealthWeek ?? (() => fetchMyHealthWeek(apiFetch)),
             shareText,
         }),
         [
@@ -131,8 +141,20 @@ export function ClientArea({
             injectedExport,
             injectedHealthConsents,
             injectedHealthPlatform,
+            injectedHealthWeek,
             shareText,
         ],
+    );
+    // Uma sincronização por área aberta, com o mesmo app de saúde da tela de conexão.
+    const healthSync = useMemo(
+        () =>
+            injectedHealthSync ??
+            createHealthSync({
+                platform: apis.healthPlatform,
+                send: (days) => syncMyHealthDays(apiFetch, days),
+                store: secureSyncMarkerStore(async () => tokenSubject(await session.getAccessToken())),
+            }),
+        [injectedHealthSync, apis.healthPlatform, apiFetch, session],
     );
     const signOut = onSignOut ?? (() => void session.signOut());
     // Token do convite aberto pelo link (DEV-0042): vale depois do perfil, que o aceite exige.
@@ -164,17 +186,21 @@ export function ClientArea({
     }, [linkSource]);
 
     if (profile) {
+        // A sincronização roda com o perfil pronto (o app aberto na área do cliente) e fica atrás da área em construção,
+        // como a conexão com o app de saúde (DEV-0321).
         return (
-            <ClientTabs
-                apis={apis}
-                profile={profile}
-                onProfileSaved={setProfile}
-                invitationToken={invitationToken}
-                onInvitationOpened={invitationOpened}
-                statusBanner={statusBanner}
-                onSignOut={signOut}
-                onAccountDeleted={onAccountDeleted ?? signOut}
-            />
+            <HealthSyncProvider sync={healthSync} enabled={showPreviewFeatures()}>
+                <ClientTabs
+                    apis={apis}
+                    profile={profile}
+                    onProfileSaved={setProfile}
+                    invitationToken={invitationToken}
+                    onInvitationOpened={invitationOpened}
+                    statusBanner={statusBanner}
+                    onSignOut={signOut}
+                    onAccountDeleted={onAccountDeleted ?? signOut}
+                />
+            </HealthSyncProvider>
         );
     }
 

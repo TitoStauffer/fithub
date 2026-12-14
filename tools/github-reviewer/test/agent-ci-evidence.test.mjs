@@ -89,7 +89,7 @@ test('loads verified Actions steps and current-HEAD configuration through review
   // quatro scripts de CI e os manifestos do web, do mobile e do api-types.
   assert.equal(inputs.ciConfiguration.length, 9);
   assert.equal(requests.some(({ url }) => url.pathname.endsWith('/logs')), false);
-  assert.equal(requests.filter(({ url }) => url.pathname.includes('/actions/')).every(({ options }) => options.redirect === 'error' && options.signal), true);
+  assert.equal(requests.filter(({ url }) => url.pathname.includes('/actions/')).every(({ options }) => options.redirect === 'manual' && options.signal), true);
 });
 
 test('omits env values and package dependencies but preserves configured variables, commands, guard and original hash', async () => {

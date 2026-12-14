@@ -137,7 +137,7 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 | Aba      | Pilha                                                                                                         |
 | -------- | ------------------------------------------------------------------------------------------------------------- |
-| Hoje     | Saudação, o resumo do treino (DEV-0251), o aviso de serviço fora do ar e os atalhos do treino e das refeições |
+| Hoje     | Saudação, resumo do treino (DEV-0251), aviso de serviço, atalhos de treino e refeições e "Seu dia" (DEV-0323) |
 | Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes             |
 | Dieta    | Refeições de hoje e o registro da refeição                                                                    |
 | Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo        |
@@ -347,8 +347,11 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - **Quem vê seus dados de saúde** (DEV-0337), também no Perfil e no "Escolher quem vê" da área Saúde (o caminho que o
   bloco "Quem vê" do painel da DEV-0324 vai usar, pela rota `HealthConsents`). Fica atrás da variável enquanto o app não
   lê nada do aparelho (DEV-0321 e DEV-0322) e o termo é o rascunho v1, ainda sem a revisão jurídica.
-- **Conectar app de saúde** (DEV-0321), também no Perfil: pede a leitura ao Apple Saúde ou ao Health Connect. Fica atrás
-  da variável até a sincronização (DEV-0322) e o termo revisado.
+- **Conectar app de saúde** (DEV-0321), também no Perfil: pede a leitura ao Apple Saúde ou ao Health Connect, e a
+  sincronização (DEV-0322). Fica atrás da variável até o painel de saúde (DEV-0324) e o termo revisado; com ela
+  desligada, o app também não sincroniza.
+- **Cartão "Seu dia"** (DEV-0323), no Hoje, também atrás da variável: com ela desligada, o cartão nem consulta o app de
+  saúde.
 
 ## Quem vê seus dados de saúde (DEV-0337)
 
@@ -375,6 +378,11 @@ continua abrindo no Expo Go: ali, a tela "Conectar app de saúde" mostra "Indisp
 - **`eas.json`**, com três perfis. `development` é o build com o `expo-dev-client` (APK no Android). `preview` é o beta
   interno, e `production` é o das lojas. Os dois primeiros ligam as áreas em construção, e `production` as desliga.
   O identificador do app (`bundleIdentifier` e `package`), a URL de produção e o número de build são da DEV-0112.
+- **iOS, distância:** o HealthKit separa a distância a pé (`DistanceWalkingRunning`) da de bicicleta
+  (`DistanceCycling`), e o app pede as duas (DEV-0322) e as soma, porque a `Distance` do Health Connect já traz as duas.
+  Sem a de bicicleta, quem pedala teria a distância só no Android. O `app.json` não lista os tipos do HealthKit (o
+  pedido vai em `HEALTHKIT_READ_TYPES`), e o texto da permissão já diz "distância". Quem conectou antes da DEV-0322
+  aparece como "Não conectado" até tocar em "Conectar" de novo, que pede só o tipo novo.
 - **iOS:** o plugin do `@kingstinct/react-native-healthkit` põe a permissão do HealthKit e o
   `NSHealthShareUsageDescription` em português. Ele não põe o texto de escrita (`NSHealthUpdateUsageDescription: false`),
   porque o FitHub só lê, nem a entrega em segundo plano (`background: false`), que o ADR-019 recusou.
@@ -445,3 +453,76 @@ Num Mac com o Xcode, `npx expo run:ios --device` gera `ios/` (fora do git) e ins
 - O acesso ao módulo nativo fica em `features/health/healthPlatform.ts`, numa interface pequena (`HealthPlatform`): o
   módulo é carregado só na hora do uso, e qualquer falha vira "indisponível". Os testes injetam uma plataforma falsa
   (`healthPlatform` da `ClientArea`).
+- **Conectado**, a tela mostra a sincronização: "Sincronizado há N min" (ou "Ainda não sincronizado."), o erro em
+  linguagem simples e o "Atualizar", desabilitado com uma sincronização em andamento.
+
+## Sincronização dos dados de saúde (DEV-0322)
+
+O app lê o Apple Saúde ou o Health Connect, soma por dia e envia ao health-service em `PUT /me/health/days`
+(`syncMyHealthDays`, lotes de até 31 dias). Nunca em segundo plano (ADR-019, item 4).
+
+- **Quando:** ao abrir a área do cliente (com o perfil) e a cada volta ao app, no máximo uma vez a cada 15 minutos
+  (`HealthSyncProvider`); pelo "Atualizar" e logo depois de conectar, na hora. Só com a conexão feita; sem ela, nada é
+  lido e não conta como tentativa. Uma sincronização por vez.
+- **Quanto:** a primeira (sem marco) lê os últimos 30 dias; as seguintes, os últimos 7, para refletir exclusões feitas
+  no app de saúde. Sem envio há mais de 7 dias, a leitura volta até o dia do último envio, até 30. A leitura começa
+  na véspera do primeiro dia, para a noite que termina nele, e só os dias da janela vão.
+- **Falha não perde nada:** o marco do último envio bem-sucedido só anda com todos os lotes aceitos, e a próxima
+  leitura volta até ele. O intervalo de 15 minutos vale também depois de uma falha (contado da tentativa).
+- **Leitura vazia não anda o marco:** se a leitura não traz nenhum dia, nada é enviado e o marco fica onde estava. No
+  iPhone, o HealthKit não conta a recusa e a leitura sem permissão vem vazia, sem erro: assim, a próxima leitura ainda
+  volta aos 30 dias (ou ao último envio) quando a pessoa liberar o acesso.
+- **Marco:** só o instante do último envio, no `expo-secure-store`, numa chave por conta
+  (`fithub.health.synced-at.<sub do token>`): outra conta no mesmo aparelho começa pelos 30 dias. Nenhum dado de
+  saúde fica no aparelho fora do app de saúde.
+- **Estado:** `useHealthSync()` dá o último envio, o erro e o "Atualizar" para a tela "Conectar app de saúde" e para o
+  cartão "Seu dia" (DEV-0323).
+
+### Cartão "Seu dia" no Hoje (DEV-0323)
+
+`features/health/HealthDayCard.tsx`, no esboço aprovado pelo Tito em 08/12/2026: logo depois do treino e antes das
+refeições. Lê `GET /me/health/summary?period=week` (`fetchMyHealthWeek`) e mostra o último dia, que a API garante ser
+hoje em São Paulo.
+
+- **Cabeçalho numa linha:** "Seu dia" à esquerda; à direita, há quanto tempo foi o último envio ("há 5 min", "agora",
+  "atualizando…", "não sincronizado") e o "Atualizar" como ícone (Lucide `refresh-cw`, nome "Atualizar" para o leitor
+  de tela), desabilitado e esmaecido durante a sincronização. O erro da sincronização aparece logo abaixo, em
+  `role="alert"`.
+- **Com relógio:** grade 2×2 com passos, sono, calorias ativas e "FC repouso", cada número com o nome por extenso para o
+  leitor de tela ("Frequência cardíaca de repouso, 58 batimentos por minuto"). A distância fica fora.
+- **Só o celular** (sem sono e sem FC de repouso no dia): a grade vira passos e distância, com "Sem relógio? Passos e
+  distância vêm só do celular; sono e coração aparecem quando houver dados.". A métrica sem dado sai do cartão, sem zero
+  nem traço; sem nenhum dado hoje, "Ainda sem dados de hoje.".
+- **Avisos** (DEV-0320): logo abaixo da grade, cada um em texto simples no destaque suave, para o próprio cliente ("Você
+  dormiu menos que o normal…"). Só vêm no Plus; no grátis, `alerts` vem vazio. Tipo desconhecido fica de fora, e o
+  valor ausente vira traço.
+- **Sincronização:** o resumo não é lido durante uma sincronização e é relido quando ela termina; a leitura que começou
+  antes dela e chega depois é descartada.
+- **Sem conexão** (não conectado ou permissão negada): só um convite discreto, "Conectar app de saúde", que abre a tela
+  de conexão no Perfil. No aparelho sem app de saúde (e no Expo Go), o cartão não aparece.
+- **Erro** do resumo: a mensagem em `role="alert"` e o "Tentar de novo".
+
+### Regras da soma por dia (`features/health/healthDays.ts`)
+
+O dia é o do calendário do aparelho (o fuso dele). Cada valor sai dentro das regras do `HealthDayRules`, porque um dia
+inválido recusa o lote inteiro.
+
+| Métrica                            | De onde vem                                                                                                                                                                                        | Regra                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passos, distância, calorias ativas | o total por dia que o próprio app de saúde agrega (`queryStatisticsCollectionForQuantity` no HealthKit, `aggregateGroupByPeriod` no Health Connect), sem a duplicidade entre o celular e o relógio | arredondados; passos até 200 mil; no iPhone, a distância a pé e a de bicicleta se somam; valor negativo fica de fora                                                                                                                                                                                                                                                                     |
+| Frequência cardíaca                | média, mínima e máxima do dia, e a média da de repouso, também agregadas pelo app de saúde                                                                                                         | arredondadas; valor fora de 20 a 250 fica de fora, e o resto do dia vai                                                                                                                                                                                                                                                                                                                  |
+| Sono                               | os trechos de sono (estágios do HealthKit; sessões e estágios do Health Connect)                                                                                                                   | trechos com até 1 h de intervalo são a mesma sessão; **a sessão inteira vai para o dia em que a pessoa acorda** (o fim dela), mesmo começando antes da meia-noite; o total é a união dos trechos dormindo (o relógio e o celular na mesma noite não contam duas vezes); cada estágio (leve, profundo, REM, acordado) só aparece se veio; "na cama" e "fora da cama" não contam; até 24 h |
+| Atividades                         | as sessões de exercício                                                                                                                                                                            | no dia em que começaram; por tipo, a duração somada (a ativa, quando o HealthKit a informa) e quantas sessões; até 24 h                                                                                                                                                                                                                                                                  |
+
+- **Dia sem dado não vai**, e métrica que não veio fica fora do JSON (nunca zero): no health-service, a métrica ausente
+  não muda a guardada. Pela mesma razão, o dia sem atividade não leva `activities: []`: o HealthKit não diz se a
+  leitura das atividades foi negada, e a lista vazia afirmaria "nenhuma atividade".
+- **Tipos de atividade** (`normalizeActivityType`): o nome do HealthKit (`traditionalStrengthTraining`) e o do Health
+  Connect (`STRENGTH_TRAINING`) viram minúsculas com sublinhado, os nomes da tabela da web (`healthFormat.ts`,
+  `ACTIVITY_NAMES`). `dance`, `cardioDance` e `socialDance` viram `dancing`; `stairs`, `stair_climbing`;
+  `OTHER_WORKOUT`, `other`. O que não vira `^[a-z][a-z0-9_]{0,63}$` é `other`.
+- **Métrica sem permissão:** vem vazia e não derruba as outras (o Health Connect recusa com erro; o HealthKit devolve
+  vazio). Se nenhuma pôde ser lida, a sincronização mostra o erro de leitura.
+- **O que só o aparelho confirma:** as chamadas aos módulos nativos estão cobertas com os módulos simulados; a resposta
+  de verdade do HealthKit e do Health Connect (unidades, os baldes por dia na virada do horário de verão, a paginação)
+  só aparece no development build, pelo roteiro acima.

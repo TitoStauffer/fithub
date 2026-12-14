@@ -1,0 +1,225 @@
+{
+    "issue": "DEV-0350",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Link do vault terminado em / chega à API em vez de ser recusado como pasta",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/vault-context.ts",
+            "find": "    if (path.endsWith('/')) throw new Error(`Vault context source must reference an exact file, not a directory: ${path}.`);",
+            "replace": "    if (false) throw new Error(`Vault context source must reference an exact file, not a directory: ${path}.`);",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:vault-context"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A leitura limitada volta a usar redirect 'error': fetch failed opaco, repetido três vezes",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "redirect: 'manual' as const",
+            "replace": "redirect: 'error' as const",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O 3xx deixa de dizer que foi redirect",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "    super(isRedirectStatus(status)",
+            "replace": "    super(false",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O log da etapa deixa de mostrar a causa do erro",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": "  return `${error.message} (causa: ${safeCause})`;",
+            "replace": "  return error.message;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A causa vai para o log com a URL",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": ".replace(/https?:\\/\\/\\S+/gi, '[url]')",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A causa vai para o log com o token",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/github-api-client.ts",
+            "find": ".replace(/\\b(?:gh[opsur]_|github_pat_)[A-Za-z0-9_]+/g, '[token]')",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "test"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "PNG em subpasta de apps/mobile/assets passa como imagem do app",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "{ path: /^apps\\/mobile\\/assets\\/[a-z0-9-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "replace": "{ path: /^apps\\/mobile\\/assets\\/[a-z0-9/-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O caminho do mobile passa a ignorar maiúsculas e minúsculas",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "{ path: /^apps\\/mobile\\/assets\\/[a-z0-9-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "replace": "{ path: /^apps\\/mobile\\/assets\\/[a-z0-9-]+\\.png$/i, signature: PNG_SIGNATURE },",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O caminho do mobile perde a âncora do início",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "{ path: /^apps\\/mobile\\/assets\\/[a-z0-9-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "replace": "{ path: /apps\\/mobile\\/assets\\/[a-z0-9-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Outra extensão binária passa em apps/web/public",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "{ path: /^apps\\/web\\/public\\/[a-z0-9-]+\\.png$/, signature: PNG_SIGNATURE },",
+            "replace": "{ path: /^apps\\/web\\/public\\/[a-z0-9-]+\\.(?:png|gif)$/, signature: PNG_SIGNATURE },",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "ICO fora de apps/web/public passa como imagem do app",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "{ path: /^apps\\/web\\/public\\/[a-z0-9-]+\\.ico$/, signature: ICO_SIGNATURE },",
+            "replace": "{ path: /^apps\\/web\\/.+\\.ico$/, signature: ICO_SIGNATURE },",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Um binário num caminho de imagem passa sem a assinatura do formato",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": " && bytes.subarray(0, image.signature.length).equals(image.signature)",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Qualquer binário fora dos caminhos fixos passa como imagem do app",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "const appImage = bytes !== null && isAppImage(path, bytes);",
+            "replace": "const appImage = bytes !== null;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O marcador da imagem deixa de levar o hash dos bytes",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "  return `[app image (binary ${format}) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;",
+            "replace": "  return `[app image (binary ${format}) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${hash(path)}]`;",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O diff da imagem do app chega ao modelo sem o marcador",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/agent-review-inputs.ts",
+            "find": "    if (isAppImagePath(path)) {",
+            "replace": "    if (false) {",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:review-inputs"
+            ]
+        }
+    ]
+}

@@ -17,7 +17,7 @@ import Utensils from 'lucide-react-native/icons/utensils';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
-import type { ClientProfile, MealPlanToday } from '../../lib/api';
+import type { ClientProfile, HealthSummary, MealPlanToday } from '../../lib/api';
 import { showPreviewFeatures } from '../../lib/previewFeatures';
 import {
     Button,
@@ -39,6 +39,7 @@ import { DownloadDataScreen, type ShareText } from '../account/DownloadDataScree
 import { ConnectHealthScreen } from '../health/ConnectHealthScreen';
 import type { HealthConsentsApi } from '../health/healthConsentsApi';
 import { HealthConsentsScreen } from '../health/HealthConsentsScreen';
+import { HealthDayCard } from '../health/HealthDayCard';
 import type { HealthPlatform } from '../health/healthPlatform';
 import { HealthPreviewScreen } from '../health/HealthPreviewScreen';
 import type { AssessmentApi, PhotoSource } from '../assessments/assessmentApi';
@@ -91,6 +92,8 @@ export interface ClientApis {
     healthConsents: HealthConsentsApi;
     /** O app de saúde do aparelho (DEV-0321). */
     healthPlatform: HealthPlatform;
+    /** O resumo de saúde da semana, para o cartão "Seu dia" (DEV-0323). */
+    healthWeek: () => Promise<HealthSummary>;
     shareText?: ShareText;
 }
 
@@ -283,6 +286,19 @@ function TodayTab({
                                 history={apis.history}
                                 progress={apis.progress}
                                 statusBanner={statusBanner}
+                                healthCard={
+                                    <HealthDayCard
+                                        platform={apis.healthPlatform}
+                                        loadWeek={apis.healthWeek}
+                                        onConnect={() =>
+                                            navigation.navigate('ProfileTab', {
+                                                screen: 'ConnectHealth',
+                                                initial: false,
+                                                pop: true,
+                                            })
+                                        }
+                                    />
+                                }
                                 onOpenSession={(sessionId) =>
                                     navigation.navigate('WorkoutTab', {
                                         screen: 'WorkoutSession',
@@ -577,8 +593,8 @@ function ProfileTab({
     // A área "Saúde" em construção (DEV-0339) entra no Perfil, sem mexer nas cinco abas, e só com a configuração ligada.
     // Quando a DEV-0324 entrar, ela vira o painel de saúde. Os aceites dos dados de saúde (DEV-0337) ficam atrás da
     // mesma configuração enquanto não há o que compartilhar (a leitura do aparelho é da DEV-0321 e da DEV-0322) e o
-    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321) também, até a
-    // sincronização (DEV-0322).
+    // termo é o rascunho v1, ainda sem a revisão jurídica. A conexão com o app de saúde (DEV-0321), com a sincronização
+    // (DEV-0322), também, até o painel de saúde (DEV-0324) e o termo revisado.
     const preview = showPreviewFeatures();
     return (
         <Profile.Navigator screenOptions={stackOptions}>
