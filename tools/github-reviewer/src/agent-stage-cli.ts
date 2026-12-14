@@ -1,7 +1,7 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { AgentStageResult } from './agent-orchestrator.js';
-import { gitHubRequestCount, requestGitHubApi } from './github-api-client.js';
+import { describeErrorForLog, gitHubRequestCount, requestGitHubApi } from './github-api-client.js';
 import { createReviewInputsPack, loadReviewInputsReusing } from './agent-review-inputs-pack.js';
 import { extractAcceptanceCriteria, isAgentStageResult, validateAgentResultCompleteness } from './agent-result-validation.js';
 import { computeAgentContentHash, computeAgentContextHash, hasLaterChangeRequest, latestCurrentFormalReview } from './agent-evidence.js';
@@ -17,7 +17,7 @@ import { REVIEW_TRACK_OUTPUT, classifyReviewTrack, type ReviewTrack } from './re
 try {
   await main();
 } catch (error) {
-  const message = error instanceof Error ? error.message : 'Agent stage could not complete.';
+  const message = describeErrorForLog(error, 'Agent stage could not complete.');
   process.stderr.write(`${message}\n`);
   process.exitCode = 2;
 } finally {

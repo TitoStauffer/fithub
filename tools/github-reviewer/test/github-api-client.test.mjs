@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeQuota, GitHubApiError, requestGitHubApi, requestGitHubText } from '../dist/github-api-client.js';
+import { describeErrorForLog, describeQuota, GitHubApiError, requestGitHubApi, requestGitHubText } from '../dist/github-api-client.js';
 
 function response(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), { status, headers });
@@ -85,4 +85,37 @@ test('the request counter adds every attempt', async () => {
   }, '/repos/TitoStauffer/fithub', 'test-token');
   await requestGitHubText(async () => new Response('diff'), '/repos/TitoStauffer/fithub/pulls/1', 'test-token', 'application/vnd.github.diff');
   assert.equal(gitHubRequestCount() - before, 3);
+});
+
+// DEV-0350: o GitHub responde 302 a `/contents/<pasta>/`. Este fetch imita o do Node: com 'manual' devolve o 3xx,
+// com 'error' lança o `fetch failed` opaco (motivo em `cause`) e sem opção segue o redirect.
+function redirectingFetch(calls) {
+  return async (_url, options = {}) => {
+    calls.push(options.redirect);
+    if (options.redirect === 'manual') return new Response('', { status: 302, headers: { location: 'https://api.github.com/elsewhere' } });
+    if (options.redirect === 'error') throw new TypeError('fetch failed', { cause: new Error('unexpected redirect') });
+    return response({ followed: true });
+  };
+}
+
+test('a redirect on a bounded read becomes an explicit error, without following it or retrying', async () => {
+  const calls = [];
+  const error = await requestGitHubApi(redirectingFetch(calls), '/repos/owner/repo/contents/docs/marca/?ref=abc', 'ghs_secret-token', { maxResponseBytes: 1000 })
+    .catch((caught) => caught);
+
+  assert.ok(error instanceof GitHubApiError);
+  assert.equal(error.status, 302);
+  assert.equal(error.message, 'GitHub API redirected the request (302); redirects are not followed.');
+  assert.deepEqual(calls, ['manual']);
+});
+
+test('the stage log carries the cause of an opaque fetch failure, without URL or token', () => {
+  const opaque = new TypeError('fetch failed', { cause: new Error('unexpected redirect') });
+  assert.equal(describeErrorForLog(opaque, 'fallback'), 'fetch failed (causa: unexpected redirect)');
+
+  const leaky = new TypeError('fetch failed', { cause: new Error('connect https://x-access-token:secret@api.github.com/repos/x failed; token ghs_Abc123secret') });
+  assert.equal(describeErrorForLog(leaky, 'fallback'), 'fetch failed (causa: connect [url] failed; token [token])');
+
+  assert.equal(describeErrorForLog(new Error('plain failure'), 'fallback'), 'plain failure');
+  assert.equal(describeErrorForLog('not an error', 'fallback'), 'fallback');
 });
