@@ -137,7 +137,7 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 
 | Aba      | Pilha                                                                                                         |
 | -------- | ------------------------------------------------------------------------------------------------------------- |
-| Hoje     | Saudação, o resumo do treino (DEV-0251), o aviso de serviço fora do ar e os atalhos do treino e das refeições |
+| Hoje     | Saudação, resumo do treino (DEV-0251), aviso de serviço, atalhos de treino e refeições e "Seu dia" (DEV-0323) |
 | Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes             |
 | Dieta    | Refeições de hoje e o registro da refeição                                                                    |
 | Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo        |
@@ -350,6 +350,8 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - **Conectar app de saúde** (DEV-0321), também no Perfil: pede a leitura ao Apple Saúde ou ao Health Connect, e a
   sincronização (DEV-0322). Fica atrás da variável até o painel de saúde (DEV-0324) e o termo revisado; com ela
   desligada, o app também não sincroniza.
+- **Cartão "Seu dia"** (DEV-0323), no Hoje, também atrás da variável: com ela desligada, o cartão nem consulta o app de
+  saúde.
 
 ## Quem vê seus dados de saúde (DEV-0337)
 
@@ -473,8 +475,32 @@ O app lê o Apple Saúde ou o Health Connect, soma por dia e envia ao health-ser
 - **Marco:** só o instante do último envio, no `expo-secure-store`, numa chave por conta
   (`fithub.health.synced-at.<sub do token>`): outra conta no mesmo aparelho começa pelos 30 dias. Nenhum dado de
   saúde fica no aparelho fora do app de saúde.
-- **Estado:** `useHealthSync()` dá o último envio, o erro e o "Atualizar" para a tela "Conectar app de saúde" e, depois,
-  para o cartão "Seu dia" (DEV-0323).
+- **Estado:** `useHealthSync()` dá o último envio, o erro e o "Atualizar" para a tela "Conectar app de saúde" e para o
+  cartão "Seu dia" (DEV-0323).
+
+### Cartão "Seu dia" no Hoje (DEV-0323)
+
+`features/health/HealthDayCard.tsx`, no esboço aprovado pelo Tito em 08/12/2026: logo depois do treino e antes das
+refeições. Lê `GET /me/health/summary?period=week` (`fetchMyHealthWeek`) e mostra o último dia, que a API garante ser
+hoje em São Paulo.
+
+- **Cabeçalho numa linha:** "Seu dia" à esquerda; à direita, há quanto tempo foi o último envio ("há 5 min", "agora",
+  "atualizando…", "não sincronizado") e o "Atualizar" como ícone (Lucide `refresh-cw`, nome "Atualizar" para o leitor
+  de tela), desabilitado e esmaecido durante a sincronização. O erro da sincronização aparece logo abaixo, em
+  `role="alert"`.
+- **Com relógio:** grade 2×2 com passos, sono, calorias ativas e "FC repouso", cada número com o nome por extenso para o
+  leitor de tela ("Frequência cardíaca de repouso, 58 batimentos por minuto"). A distância fica fora.
+- **Só o celular** (sem sono e sem FC de repouso no dia): a grade vira passos e distância, com "Sem relógio? Passos e
+  distância vêm só do celular; sono e coração aparecem quando houver dados.". A métrica sem dado sai do cartão, sem zero
+  nem traço; sem nenhum dado hoje, "Ainda sem dados de hoje.".
+- **Avisos** (DEV-0320): logo abaixo da grade, cada um em texto simples no destaque suave, para o próprio cliente ("Você
+  dormiu menos que o normal…"). Só vêm no Plus; no grátis, `alerts` vem vazio. Tipo desconhecido fica de fora, e o
+  valor ausente vira traço.
+- **Sincronização:** o resumo não é lido durante uma sincronização e é relido quando ela termina; a leitura que começou
+  antes dela e chega depois é descartada.
+- **Sem conexão** (não conectado ou permissão negada): só um convite discreto, "Conectar app de saúde", que abre a tela
+  de conexão no Perfil. No aparelho sem app de saúde (e no Expo Go), o cartão não aparece.
+- **Erro** do resumo: a mensagem em `role="alert"` e o "Tentar de novo".
 
 ### Regras da soma por dia (`features/health/healthDays.ts`)
 

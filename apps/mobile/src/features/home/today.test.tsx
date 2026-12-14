@@ -1,4 +1,5 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { Text } from 'react-native';
 
 import type { ActivePlan, ClientProfile, MealPlanToday, TrainingProgress } from '../../lib/api';
 import { OfflineError } from '../../lib/api';
@@ -320,6 +321,32 @@ describe('TodayScreen (DEV-0197)', () => {
         expect(screen.getAllByTestId('week-today', { includeHiddenElements: true })).toHaveLength(1);
         expect(screen.getByText('Dieta: 80% das refeições feitas')).toBeOnTheScreen();
         expect(deps.progress.diet).toHaveBeenCalledWith('2026-11-23');
+    });
+
+    // DEV-0323: o cartão "Seu dia" fica logo depois do treino e antes das refeições, como no esboço aprovado.
+    it('o cartão "Seu dia" vem depois do treino e antes das refeições e da semana', async () => {
+        await render(
+            <TodayScreen
+                profile={PROFILE}
+                {...apis()}
+                healthCard={<Text>Cartão Seu dia</Text>}
+                onOpenSession={jest.fn()}
+                onOpenWorkout={jest.fn()}
+                onLogMeal={jest.fn()}
+                onBuildOwnPlan={jest.fn()}
+                onAcceptInvitation={jest.fn()}
+                now={() => NOW}
+            />,
+        );
+        expect(await screen.findByRole('header', { name: 'Refeições de hoje' })).toBeOnTheScreen();
+        expect(await screen.findByText(/treinos? na semana/)).toBeOnTheScreen();
+
+        const tree = JSON.stringify(screen.toJSON());
+        const at = (text: string) => tree.indexOf(text);
+        expect(at('Hipertrofia')).toBeGreaterThan(-1);
+        expect(at('Cartão Seu dia')).toBeGreaterThan(at('Hipertrofia'));
+        expect(at('Refeições de hoje')).toBeGreaterThan(at('Cartão Seu dia'));
+        expect(at('Sua semana')).toBeGreaterThan(at('Cartão Seu dia'));
     });
 
     it('sem refeição prescrita na semana, a linha da dieta fica de fora', async () => {

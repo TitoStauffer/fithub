@@ -8,6 +8,7 @@ import {
     fetchMyDietProgress,
     fetchMyHealthConsents,
     fetchMyHealthExport,
+    fetchMyHealthWeek,
     fetchMyTrainingProgress,
     fetchMyProfile,
     fetchSessionHistory,
@@ -190,6 +191,22 @@ describe('api do health-service (DEV-0337)', () => {
                 body: { days: [{ date: '2026-12-12', steps: 8000 }] },
             },
         ]);
+    });
+
+    // DEV-0323: o cartão "Seu dia" lê a semana do health-service.
+    it('lê o resumo da semana, e a recusa (até o 404) chega como erro da API', async () => {
+        const urls: string[] = [];
+        const summary = { period: 'week', totals: [{ from: '2026-12-13', to: '2026-12-13', steps: 8000 }] };
+        const found = await fetchMyHealthWeek(async (url) => {
+            urls.push(url);
+            return json(200, summary);
+        }, BASE);
+
+        expect(urls).toEqual(['http://api.test/me/health/summary?period=week']);
+        expect(found).toEqual(summary);
+        await expect(
+            fetchMyHealthWeek(async () => json(404, { detail: 'Conta não encontrada.' }), BASE),
+        ).rejects.toBeInstanceOf(ApiProblemError);
     });
 
     it('o lote recusado chega como erro da API, e sem rede como "sem conexão"', async () => {
