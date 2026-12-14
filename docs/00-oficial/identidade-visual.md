@@ -144,7 +144,7 @@ No escuro, o texto sobre o destaque é o próprio fundo (6,7:1), e não o branco
 ## Ícone do app
 
 Escolhido pelo Tito em 13/12/2026 (DEV-0348): uma maçã com um halter vazado no meio, que junta a nutrição e o
-treino. Os arquivos ficam em [marca/](marca/), na mesma geometria em quatro variantes:
+treino. Os arquivos ficam na pasta `marca/` (por exemplo, [icone-principal.svg](marca/icone-principal.svg)), na mesma geometria em quatro variantes:
 
 | Variante | Arquivo | Cores | Uso |
 |---|---|---|---|
