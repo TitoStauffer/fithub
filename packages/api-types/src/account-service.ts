@@ -35,6 +35,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/plan-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O catálogo dos planos em vigor e as últimas trocas */
+        get: operations["readAdminPlanCatalog"];
+        /** Troca os números dos planos, sem reiniciar; a troca fica auditada */
+        put: operations["changeAdminPlanCatalog"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/professionals": {
         parameters: {
             query?: never;
@@ -284,6 +302,47 @@ export interface components {
             status?: "CONFIRMED" | "REFUNDED";
             /** @description Valor cobrado, em reais. */
             value?: number;
+        };
+        AdminPlanCatalog: {
+            /** @description As últimas 20 trocas, da mais nova para a mais antiga. */
+            changes?: components["schemas"]["AdminPlanCatalogChange"][];
+            /** @description Os números em vigor. */
+            plans?: components["schemas"]["AdminPlanCatalogTerms"];
+            /**
+             * @description A partir de quando o preço novo vale. NEW_SUBSCRIPTIONS: nos checkouts e nas trocas de plano feitos depois da troca; a assinatura já viva no Asaas mantém o valor que tinha.
+             * @enum {string}
+             */
+            priceChange?: "NEW_SUBSCRIPTIONS";
+        };
+        /** @description Uma troca do catálogo, da auditoria do admin. */
+        AdminPlanCatalogChange: {
+            /** @description O sub do token do admin que trocou. */
+            adminId?: string;
+            /** Format: date-time */
+            changedAt?: string;
+            /** @description Os números que a troca gravou. */
+            current?: components["schemas"]["AdminPlanCatalogTerms"];
+            /** @description Os números de antes da troca. */
+            previous?: components["schemas"]["AdminPlanCatalogTerms"];
+        };
+        /** @description Os números dos três planos do profissional. */
+        AdminPlanCatalogTerms: {
+            /** @description Profissional. */
+            professional: components["schemas"]["AdminPlanTerms"];
+            /** @description Início, grátis. */
+            start: components["schemas"]["AdminPlanTerms"];
+            /** @description Ilimitado. */
+            unlimited: components["schemas"]["AdminPlanTerms"];
+        };
+        /** @description Os números de um plano. */
+        AdminPlanTerms: {
+            /**
+             * Format: int32
+             * @description Quantos clientes ativos o plano permite; nulo é sem limite, e zero é aceito.
+             */
+            maxActiveClients?: number | null;
+            /** @description Preço mensal, em reais, com até duas casas: zero no Início, maior que zero nos pagos. */
+            price: number;
         };
         AdminPlus: {
             /** @description Se o Plus pago vale agora. */
@@ -715,6 +774,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMetrics"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readAdminPlanCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O catálogo e o histórico. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanCatalog"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeAdminPlanCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPlanCatalogTerms"];
+            };
+        };
+        responses: {
+            /** @description O catálogo em vigor depois da troca e o histórico. Repetir o catálogo em vigor não muda nada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanCatalog"];
+                };
+            };
+            /** @description Número fora da regra do catálogo (preço negativo, Início pago, plano pago sem preço, plano maior com menos clientes que o anterior) ou campo inválido; cada erro vem em errors[], com o campo (por exemplo, professional.maxActiveClients). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Sem token válido. */

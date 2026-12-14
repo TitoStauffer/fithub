@@ -89,4 +89,29 @@ class PlanCatalogTest {
         assertThatCode(() -> catalog(terms("0", 15), terms("49.90", 15), terms("99.90", 15)))
                 .doesNotThrowAnyException();
     }
+
+    // DEV-0331: a recusa diz o plano e o número, para a tela do admin mostrar o erro no campo.
+    @Test
+    void theRefusalNamesThePlanAndTheTerm() {
+        assertThatThrownBy(() -> catalog(terms("0", 3), terms("49.90", 2), terms("99.90", null)))
+                .isInstanceOfSatisfying(PlanCatalog.InvalidCatalogException.class, refused -> {
+                    assertThat(refused.plan()).hasValue(Subscription.Plan.PROFESSIONAL);
+                    assertThat(refused.term()).isEqualTo(PlanCatalog.InvalidCatalogException.Term.MAX_ACTIVE_CLIENTS);
+                });
+        assertThatThrownBy(() -> terms("-1", 3))
+                .isInstanceOfSatisfying(PlanCatalog.InvalidCatalogException.class, refused -> {
+                    assertThat(refused.plan()).isEmpty();
+                    assertThat(refused.term()).isEqualTo(PlanCatalog.InvalidCatalogException.Term.PRICE);
+                    assertThat(refused.of(Subscription.Plan.START).plan()).hasValue(Subscription.Plan.START);
+                });
+    }
+
+    // DEV-0331: o texto da auditoria volta aos mesmos termos, com o "sem limite" e o zero.
+    @Test
+    void theDescriptionReadsBackToTheSameTerms() {
+        PlanCatalog catalog = catalog(terms("0.00", 0), terms("49.90", 15), terms("99.90", null));
+
+        assertThat(catalog.describe()).isEqualTo("START=0.00/0;PROFESSIONAL=49.90/15;UNLIMITED=99.90/unlimited;");
+        assertThat(PlanCatalog.parseDescription(catalog.describe())).isEqualTo(catalog.terms());
+    }
 }

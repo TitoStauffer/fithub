@@ -7,17 +7,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.account.application.EditPlanCatalog;
 import com.fithub.account.application.RepublishPlanLimits;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
+import com.fithub.account.domain.subscription.Subscription;
+import com.fithub.account.domain.subscription.SubscriptionEvents;
+import com.fithub.account.domain.subscription.SubscriptionRepository;
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +34,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -45,10 +54,10 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * A assinatura do profissional ponta a ponta (DEV-0099, DEV-0230): nasce no Início no cadastro, o plano em vigor sai das
  * datas, e o evento leva os limites do catálogo. Aqui o Início permite zero clientes, para provar que zero é aceito e
- * chega ao evento como zero, não como "sem limite".
+ * chega ao evento como zero, não como "sem limite". O catálogo fica no banco, dividido com as outras classes (DEV-0331):
+ * cada teste troca o limite do Início e devolve o de antes no fim.
  */
-@TestPropertySource(
-        properties = {"fithub.professional.role-retry.enabled=false", "fithub.plans.start.max-active-clients=0"})
+@TestPropertySource(properties = "fithub.professional.role-retry.enabled=false")
 class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
@@ -104,6 +113,41 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
     TransactionOperations transaction;
+
+    @Autowired
+    EditPlanCatalog editPlanCatalog;
+
+    @Autowired
+    PlanCatalogRepository catalogs;
+
+    @Autowired
+    SubscriptionRepository subscriptions;
+
+    @Autowired
+    SubscriptionEvents subscriptionEventsPort;
+
+    private Integer startLimitBefore;
+
+    @BeforeEach
+    void startPlanWithoutClients() {
+        startLimitBefore = jdbc.sql("select max_active_clients from plan_catalog where plan = 'START'")
+                .query(Integer.class)
+                .single();
+        setStartLimit(0);
+    }
+
+    @AfterEach
+    void restoreTheStartPlan() {
+        setStartLimit(startLimitBefore);
+    }
+
+    /** Troca o limite do Início e já publica, como a troca pelo admin: o teste começa sem limite por publicar. */
+    private void setStartLimit(Integer limit) {
+        jdbc.sql("update plan_catalog set max_active_clients = :limit where plan = 'START'")
+                .param("limit", limit)
+                .update();
+        republishPlanLimits.republishIfChanged();
+    }
 
     private void setPaid(String account, String plan, Instant paidUntil) {
         jdbc.sql("update subscription set plan = :plan, paid_until = :paid where professional_id = :id")
@@ -183,7 +227,8 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.maxActiveClients").value(0));
     }
 
-    // Trocar um limite e reiniciar republica o evento de todos, uma vez; a impressão digital guardada é a do catálogo.
+    // Limites diferentes dos publicados republicam o evento de todos, uma vez; a impressão digital guardada é a do
+    // catálogo.
     @Test
     void aChangeInThePlanLimitsRepublishesTheEventOnce() throws Exception {
         String account = registered();
@@ -288,6 +333,73 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
         String republished = subscriptionEvents(account).getLast();
         assertThat((Integer) JsonPath.read(republished, "$.maxActiveClients")).isEqualTo(15);
         assertThat((String) JsonPath.read(republished, "$.paidUntil")).isNotNull();
+    }
+
+    // Code Review do PR #701: a troca pelo admin chega com um pagamento em andamento, que travou a linha e grava o
+    // evento
+    // com os limites de antes da troca (ela ainda não fez commit). O evento da republicação sai depois e mais novo, com
+    // o
+    // limite novo: os consumidores, em que vale o evento mais novo, ficam com ele.
+    @Test
+    void anAdminChangeDuringAPaymentInProgressPublishesTheNewLimitAsTheNewestEvent() throws Exception {
+        String account = registered();
+        UUID professional = UUID.fromString(account);
+        Integer professionalLimitBefore = jdbc.sql(
+                        "select max_active_clients from plan_catalog where plan = 'PROFESSIONAL'")
+                .query(Integer.class)
+                .single();
+        Map<Subscription.Plan, EditPlanCatalog.Proposal> proposals = new EnumMap<>(Subscription.Plan.class);
+        catalogs.current()
+                .terms()
+                .forEach((plan, terms) -> proposals.put(
+                        plan,
+                        new EditPlanCatalog.Proposal(
+                                terms.price(),
+                                terms.maxActiveClients().isPresent()
+                                        ? terms.maxActiveClients().getAsInt()
+                                        : null)));
+        proposals.put(
+                Subscription.Plan.PROFESSIONAL,
+                new EditPlanCatalog.Proposal(new BigDecimal("49.90"), professionalLimitBefore + 1));
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> payment = pool.submit(() -> transaction.executeWithoutResult(status -> {
+                jdbc.sql("update subscription set plan = 'PROFESSIONAL', paid_until = now() + interval '30 days'"
+                                + " where professional_id = :id")
+                        .param("id", professional)
+                        .update();
+                locked.countDown();
+                await(release);
+                // Como o webhook: o evento do pagamento, com o instante de depois do update e o catálogo que ele lê.
+                subscriptionEventsPort.changed(
+                        subscriptions.findByProfessional(professional).orElseThrow(), Instant.now());
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<?> change = pool.submit(() -> editPlanCatalog.change(proposals, "admin-" + UUID.randomUUID()));
+            // A troca fica parada na linha travada pelo pagamento.
+            Thread.sleep(500);
+            assertThat(change.isDone()).isFalse();
+
+            release.countDown();
+            payment.get(10, TimeUnit.SECONDS);
+            change.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+            jdbc.sql("update plan_catalog set max_active_clients = :limit where plan = 'PROFESSIONAL'")
+                    .param("limit", professionalLimitBefore)
+                    .update();
+        }
+
+        String newest = jdbc.sql("""
+                        select payload::text from fithub_outbox_event
+                         where routing_key = 'account.subscription-changed.v1' and payload ->> 'professionalId' = :id
+                         order by (payload ->> 'occurredAt')::timestamptz desc, sequence desc
+                         limit 1
+                        """).param("id", account).query(String.class).single();
+        assertThat((Integer) JsonPath.read(newest, "$.maxActiveClients")).isEqualTo(professionalLimitBefore + 1);
     }
 
     private static void await(CountDownLatch latch) {

@@ -60,8 +60,9 @@ fithub:
       - /webhooks/asaas
   plans:
     # Planos do profissional por faixa de clientes ativos (DEV-0230, PRD seção 9.2). O preço é o que o checkout cobra
-    # (DEV-0232). Mudar um número é trocar a variável e reiniciar o serviço; a mudança de limite republica o evento de
-    # todos os profissionais. Limite vazio é sem limite, e zero é aceito (nenhum cliente sem assinar).
+    # (DEV-0232). Estes valores só semeiam o catálogo no banco, na primeira subida (DEV-0331); depois, quem muda um
+    # número é o admin (PUT /admin/plan-catalog), sem reiniciar, e trocar a variável não muda mais nada. Limite vazio é
+    # sem limite, e zero é aceito (nenhum cliente sem assinar).
     start:
       price: ${FITHUB_PLAN_START_PRICE:0.00}
       max-active-clients: ${FITHUB_PLAN_START_MAX_CLIENTS:3}
