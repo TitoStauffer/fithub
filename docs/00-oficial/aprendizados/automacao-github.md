@@ -318,6 +318,14 @@ sem conferir, e a quebra só aparece no push da `master`, que roda tudo.
   - **Impacto:** o `infra/keycloak/realm.test.mjs`, do job `Local Infrastructure`, passou a importar `packages/design-tokens/src/index.ts` para conferir as cores e os cantos do tema. Um PR que mudasse só a paleta ligava o `Apps` e deixava o `Local Infrastructure` verde sem rodar a comparação.
   - **Correção:** `DESIGN_TOKENS` no matcher `infra` de `ci-changes.mjs`, com o caso no `ci-scripts.test.mjs` e o mutante M8 da DEV-0218.
   - **Prevenção:** a regra já dizia o que fazer, mas a leitura cruzada entrou por `import()` dentro de um teste, e não por `readFileSync`. Ao revisar um teste próprio, procurar também `import(` e `import ... from` com caminho que sai do módulo (`../`).
+- **Revisão:** Code Review do PR #688, no SHA `e625b2b` (MEDIUM: falso verde entre docs e apps) — DEV-0355 (#686) · **PR:** #688
+  - **Impacto:** a landing (`apps/landing`) importa `docs/00-oficial/legal/politica-de-privacidade.md` e
+    `termos-de-uso.md` para gerar as páginas legais, e o `render.test.tsx` confere o resultado. Um PR que mudasse só
+    um desses textos não ligava o `Apps`: o build e o teste da landing ficariam sem rodar.
+  - **Correção:** `LEGAL_DOCS` no matcher `apps` de `ci-changes.mjs`, com o caso no `ci-scripts.test.mjs` e o mutante
+    M17 da DEV-0355.
+  - **Prevenção:** a leitura cruzada pode sair de `docs/`, que nenhuma área cobre. Ao importar arquivo com `?raw` ou
+    por caminho fora do workspace, procurar o caminho no `ci-changes.mjs` no mesmo PR.
 
 ## cache-de-action-nao-serve-em-runner-persistente
 

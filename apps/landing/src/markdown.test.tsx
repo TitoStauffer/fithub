@@ -57,6 +57,14 @@ describe('Markdown dos textos legais', () => {
         expect(screen.getByRole('link', { name: 'site' })).toHaveAttribute('href', 'https://exemplo.com.br');
     });
 
+    it('liga o e-mail do link mailto:', () => {
+        renderMarkdown('Escreva para o [suporte](mailto:suporte@exemplo.com.br).');
+        expect(screen.getByRole('link', { name: 'suporte' })).toHaveAttribute(
+            'href',
+            'mailto:suporte@exemplo.com.br',
+        );
+    });
+
     it('deixa como texto o documento sem página e o link de esquema perigoso', () => {
         const { container } = renderMarkdown(
             'O [termo](termo-de-consentimento.md) e o [x](javascript:alert(1)).',

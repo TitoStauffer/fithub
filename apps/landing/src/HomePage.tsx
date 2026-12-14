@@ -70,7 +70,7 @@ const FAQ: { question: string; answer: ReactNode }[] = [
     },
     {
         question: 'O que acontece quando o acompanhamento termina?',
-        answer: 'O profissional perde o acesso aos seus dados, e você continua com todo o histórico, inclusive as fichas e os planos que recebeu. Você ainda ganha 30 dias de Plus.',
+        answer: 'O profissional perde o acesso aos seus dados, e você continua com o histórico, inclusive as fichas e os planos que recebeu. Você ainda ganha 30 dias de Plus. Se depois ficar no grátis e passar 6 meses sem entrar no app, as suas fotos são apagadas, com aviso por e-mail 30 dias antes.',
     },
     {
         question: 'Como funciona o plano Início para profissionais?',
@@ -192,7 +192,8 @@ export function HomePage({ config }: { config: LandingConfig }) {
                 <div className="container">
                     <h2 id="titulo-clientes">Para quem treina e cuida da alimentação</h2>
                     <p className="lead">
-                        Com profissional ou por conta própria, o seu histórico fica sempre com você.
+                        Com profissional ou por conta própria, o seu histórico fica com você, não com o
+                        profissional.
                     </p>
                     <ul className="grid">
                         <Feature title="Treino e dieta do seu profissional">
@@ -202,8 +203,9 @@ export function HomePage({ config }: { config: LandingConfig }) {
                         </Feature>
                         <Feature title="O básico grátis, sem profissional">
                             Monte a sua ficha, registre treinos e peso, veja os recordes calculados sozinhos e
-                            a sua evolução dos últimos 90 dias. Tudo o que você registrou continua visível e
-                            exportável.
+                            a sua evolução dos últimos 90 dias. O que você registrou continua visível e
+                            exportável. A exceção são as fotos: se você passar 6 meses sem entrar no app, elas
+                            são apagadas, com aviso por e-mail 30 dias antes.
                         </Feature>
                         <Feature title="Plus, para ir além">
                             Fichas sem limite, medidas e percentual de gordura, fotos de evolução, recordes

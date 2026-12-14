@@ -26,6 +26,12 @@ describe('readLandingConfig', () => {
         });
     });
 
+    it('aceita endereço http:// informado', () => {
+        expect(readLandingConfig({ LANDING_WEB_URL: 'http://192.168.0.10:5173' }).webUrl).toBe(
+            'http://192.168.0.10:5173/',
+        );
+    });
+
     it('mantém o caminho do endereço da web', () => {
         expect(readLandingConfig({ LANDING_WEB_URL: 'https://exemplo.com.br/web' }).webUrl).toBe(
             'https://exemplo.com.br/web/',

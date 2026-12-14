@@ -114,6 +114,20 @@ describe('HomePage', () => {
         expect(faq.querySelectorAll('details summary').length).toBeGreaterThanOrEqual(5);
     });
 
+    // Code Review do PR #688: a guarda do histórico tem a exceção das fotos do grátis (BR-06, BR-16).
+    it('conta a exceção das fotos do grátis onde promete o histórico', () => {
+        renderHome();
+        const free = screen
+            .getByRole('heading', { name: 'O básico grátis, sem profissional' })
+            .closest('li')!;
+        expect(free).toHaveTextContent('A exceção são as fotos: se você passar 6 meses sem entrar no app');
+        const faq = screen.getByText('O que acontece quando o acompanhamento termina?').closest('details')!;
+        expect(faq).toHaveTextContent('passar 6 meses sem entrar no app, as suas fotos são apagadas');
+        expect(document.body).not.toHaveTextContent(
+            /todo o histórico|Tudo o que você registrou|sempre com você/,
+        );
+    });
+
     it('leva o rodapé à política, aos termos e ao contato a definir sem e-mail', () => {
         renderHome();
         const footer = screen.getByRole('contentinfo');
