@@ -27,6 +27,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -45,10 +47,10 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * A assinatura do profissional ponta a ponta (DEV-0099, DEV-0230): nasce no Início no cadastro, o plano em vigor sai das
  * datas, e o evento leva os limites do catálogo. Aqui o Início permite zero clientes, para provar que zero é aceito e
- * chega ao evento como zero, não como "sem limite".
+ * chega ao evento como zero, não como "sem limite". O catálogo fica no banco, dividido com as outras classes (DEV-0331):
+ * cada teste troca o limite do Início e devolve o de antes no fim.
  */
-@TestPropertySource(
-        properties = {"fithub.professional.role-retry.enabled=false", "fithub.plans.start.max-active-clients=0"})
+@TestPropertySource(properties = "fithub.professional.role-retry.enabled=false")
 class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
@@ -104,6 +106,29 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
 
     @Autowired
     TransactionOperations transaction;
+
+    private Integer startLimitBefore;
+
+    @BeforeEach
+    void startPlanWithoutClients() {
+        startLimitBefore = jdbc.sql("select max_active_clients from plan_catalog where plan = 'START'")
+                .query(Integer.class)
+                .single();
+        setStartLimit(0);
+    }
+
+    @AfterEach
+    void restoreTheStartPlan() {
+        setStartLimit(startLimitBefore);
+    }
+
+    /** Troca o limite do Início e já publica, como a troca pelo admin: o teste começa sem limite por publicar. */
+    private void setStartLimit(Integer limit) {
+        jdbc.sql("update plan_catalog set max_active_clients = :limit where plan = 'START'")
+                .param("limit", limit)
+                .update();
+        republishPlanLimits.republishIfChanged();
+    }
 
     private void setPaid(String account, String plan, Instant paidUntil) {
         jdbc.sql("update subscription set plan = :plan, paid_until = :paid where professional_id = :id")
@@ -183,7 +208,8 @@ class SubscriptionApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.maxActiveClients").value(0));
     }
 
-    // Trocar um limite e reiniciar republica o evento de todos, uma vez; a impressão digital guardada é a do catálogo.
+    // Limites diferentes dos publicados republicam o evento de todos, uma vez; a impressão digital guardada é a do
+    // catálogo.
     @Test
     void aChangeInThePlanLimitsRepublishesTheEventOnce() throws Exception {
         String account = registered();

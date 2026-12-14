@@ -12,6 +12,8 @@
   código e da configuração (item 5).
 - **Revisão de 07/12/2026 (DEV-0300):** troca de plano pelo profissional (item 5, "Troca de plano"), pela decisão do
   Tito do mesmo dia.
+- **Revisão de 14/12/2026 (DEV-0331):** o catálogo dos planos sai da configuração para o banco e muda pelo painel de
+  admin, sem reiniciar (item 5, "Catálogo no banco"). O preço novo não muda a assinatura já viva no Asaas.
 
 ## Contexto
 
@@ -78,6 +80,16 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      que a assinatura do Asaas paga fica nela (`payment_subscription.plan`, V13), e a troca muda esse plano e o
      valor no Asaas, com `updatePendingPayments`: a próxima cobrança, já gerada, vem no valor novo. O período pago não
      muda e não há cobrança de diferença.
+   - **Catálogo no banco (DEV-0331):** os números ficam na tabela `plan_catalog` (V17), semeada pela configuração
+     (`fithub.plans.*`) na primeira leitura; daí em diante, só o admin os muda (`PUT /admin/plan-catalog`), com as
+     regras do `PlanCatalog`, auditoria (`PLAN_CATALOG_CHANGED`) e, se os limites mudam, a republicação do
+     `AssinaturaAlterada` de todos na mesma transação. Cada caso de uso lê o catálogo em vigor, sem cache.
+   - **Preço novo e assinatura viva (DEV-0331):** o Asaas cobra sozinho o valor gravado na assinatura recorrente quando
+     o checkout a criou, e o catálogo não muda esse valor. O preço novo vale para o checkout novo e para a troca de
+     plano (que chama `PUT /v3/subscriptions/{id}` com o preço em vigor); o checkout aberto de até 23 h mantém o valor
+     dele, e a assinatura viva continua no valor antigo até o profissional trocar de plano ou assinar de novo. A
+     resposta do admin diz isso (`priceChange: NEW_SUBSCRIPTIONS`). Levar o preço novo às assinaturas vivas na
+     próxima cobrança, uma chamada ao Asaas por assinatura, foi a decisão do Tito em 14/12/2026 (DEV-0361, #700).
      - **Subir** vale na hora: o plano pago passa ao novo, e o `AssinaturaAlterada` leva o limite maior.
      - **Descer** vale no fim do período pago: o plano atual fica, e a primeira cobrança confirmada do valor menor
        estende o período já no plano novo. Como a cobrança vence no último dia do período (o `paid_until` tem 1 dia

@@ -304,9 +304,12 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   Início cumpre o papel do teste sem prazo. Na virada (decisão do Tito em 01/12/2026, DEV-0230), quem estava no
   teste vai para o Início, e quem pagou o plano antigo fica no Ilimitado até o fim do período pago. Até a
   conferência do registro (DEV-0231), o Início valia sem ela; desde a DEV-0231, só com o registro conferido.
-- **Números em configuração (decisão do Tito em 01/12/2026):** preços e limites de clientes ativos de cada plano
-  mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. A edição desses números
-  pelo painel de admin (seção 9.16) é a DEV-0331; até ela, valem a variável de ambiente e o reinício.
+- **Números editáveis (decisão do Tito em 01/12/2026; painel na DEV-0331):** preços e limites de clientes ativos de
+  cada plano mudam sem código; o limite do Início pode ser zero. Desde a DEV-0331, o admin troca esses números pelo
+  painel (seção 9.16), sem reiniciar; a configuração só dá os valores da primeira subida. O limite novo vale na hora
+  para todos. O preço novo vale para o checkout e a troca de plano feitos depois da troca; o período já pago não muda,
+  e a assinatura já viva no Asaas continua cobrando o valor que tinha até a DEV-0361 (#700): por decisão do Tito em 14/12/2026, o preço novo
+  passa a valer na próxima cobrança dessas assinaturas.
 
 **O que é grátis e o que é pago para o cliente:**
 

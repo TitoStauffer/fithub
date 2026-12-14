@@ -18,7 +18,12 @@ public interface AdminAudit {
          * Abriu o detalhe da conta (DEV-0330): a parte do account-service, com a assinatura, o Plus e os pagamentos; o
          * alvo é a conta, e nada muda.
          */
-        ACCOUNT_VIEWED
+        ACCOUNT_VIEWED,
+        /**
+         * Trocou os números do catálogo dos planos (DEV-0331): sem alvo de pessoa, com o catálogo de antes e o novo no
+         * texto do {@code PlanCatalog.describe()}.
+         */
+        PLAN_CATALOG_CHANGED
     }
 
     /**

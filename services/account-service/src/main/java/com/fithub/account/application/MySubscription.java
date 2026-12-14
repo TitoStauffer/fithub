@@ -4,6 +4,7 @@ import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -25,19 +26,19 @@ public class MySubscription {
 
     private final ProfessionalRepository professionals;
     private final SubscriptionRepository subscriptions;
-    private final PlanCatalog catalog;
+    private final PlanCatalogRepository catalogs;
     private final PaymentRecords records;
     private final Clock clock;
 
     public MySubscription(
             ProfessionalRepository professionals,
             SubscriptionRepository subscriptions,
-            PlanCatalog catalog,
+            PlanCatalogRepository catalogs,
             PaymentRecords records,
             Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
-        this.catalog = catalog;
+        this.catalogs = catalogs;
         this.records = records;
         this.clock = clock;
     }
@@ -78,6 +79,7 @@ public class MySubscription {
                         .map(subscription -> {
                             Subscription.Plan plan = subscription.planAt(now);
                             boolean verified = professional.registrationVerified();
+                            PlanCatalog catalog = catalogs.current();
                             List<PlanOption> plans = Arrays.stream(Subscription.Plan.values())
                                     .map(option -> new PlanOption(
                                             option,

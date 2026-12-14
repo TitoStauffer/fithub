@@ -73,17 +73,30 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - Cada leitura grava `ACCOUNT_VIEWED` em `admin_action_log`, com o admin, a conta e o instante, na mesma transação.
   Nome, e-mail, papéis, vínculos e último acesso vêm do client-service; a web junta as duas respostas (ADR-021).
 
+## Catálogo dos planos no admin (DEV-0331)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/plan-catalog` | admin | Os números em vigor (`plans.start`, `plans.professional`, `plans.unlimited`, cada um com `price` e `maxActiveClients`, nulo sem limite), a partir de quando o preço novo vale (`priceChange: NEW_SUBSCRIPTIONS`) e as 20 últimas trocas (`changes`: `adminId`, `changedAt`, `previous` e `current`) |
+| `PUT /admin/plan-catalog` | admin | Troca o catálogo inteiro (o corpo é o `plans`). 200 com a mesma resposta do `GET`; repetir o catálogo em vigor não muda nada. 400 com o campo em `errors[]` (por exemplo `professional.maxActiveClients`) e a mensagem da regra do catálogo, ou com preço de mais de duas casas ou plano faltando |
+
+- A troca, com o catálogo travado, grava o novo, audita `PLAN_CATALOG_CHANGED` em `admin_action_log` (o admin, o
+  instante e o catálogo de antes e o novo, em texto) e, se os limites mudaram, republica o `AssinaturaAlterada` de
+  todos, numa transação só. Vale sem reiniciar: cada caso de uso lê o catálogo em vigor.
+
 ## Assinatura e planos (DEV-0099, DEV-0230)
 
 | Rota | Quem | Resultado |
 |---|---|---|
 | `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) os planos do catálogo (`plans`: plano, preço e limite de cada um, com o limite do Início pela conferência do registro), o plano que a assinatura do Asaas cobra (`billingPlan`, nulo sem assinatura ou depois do cancelamento; diferente do `plan` com descida agendada) (DEV-0301) e o `offer`, obsoleto desde a DEV-0232 e não lido pela web; 404 sem cadastro |
 
-- **Catálogo dos planos** em `fithub.plans.*` (`application.yml`): preço mensal e limite de clientes ativos do
-  Início, do Profissional e do Ilimitado, cada um sobrescrito por variável de ambiente
-  (`FITHUB_PLAN_START_MAX_CLIENTS`, `FITHUB_PLAN_PROFESSIONAL_PRICE` etc.). Limite vazio é sem limite, e zero é
-  aceito. Catálogo incoerente (Início pago, plano pago grátis, plano mais caro com limite menor) impede o serviço de
-  subir. O painel de admin para esses números é a DEV-0245.
+- **Catálogo dos planos** na tabela `plan_catalog` (V17, DEV-0331): preço mensal e limite de clientes ativos do
+  Início, do Profissional e do Ilimitado. A primeira leitura com a tabela vazia grava os valores de `fithub.plans.*`
+  (`application.yml`), cada um sobrescrito por variável de ambiente (`FITHUB_PLAN_START_MAX_CLIENTS`,
+  `FITHUB_PLAN_PROFESSIONAL_PRICE` etc.); depois disso, as variáveis não mudam mais nada, e quem troca os números é
+  o admin (`PUT /admin/plan-catalog`). Limite vazio é sem limite, e zero é aceito. Catálogo incoerente (Início pago,
+  plano pago grátis, plano mais caro com limite menor) é recusado na troca e, na configuração, impede o serviço de
+  subir.
 - Todo profissional novo nasce no Início, sem prazo, na mesma transação do cadastro: o teste de 14 dias saiu. A V9 levou
   quem estava no teste para o Início e quem pagou o plano antigo para o Ilimitado, até o fim do período pago.
 - O plano em vigor não é guardado: sai das datas na leitura. Período pago no futuro vale o plano pago; senão, o Início.
@@ -92,8 +105,9 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   outbox, na mesma transação, com `active: true`, sem `validUntil`, e os limites: o do plano pago até o `paidUntil`
   e o do Início (`freeMaxActiveClients`) depois. Training e nutrition trocam de limite sozinhos quando o período pago
   acaba, sem rotina agendada aqui; o bloqueio pela contagem de clientes é a DEV-0246.
-- Ao subir, se os limites do catálogo não são os já publicados (`plan_catalog_state`), o serviço republica o evento de
-  todos os profissionais, na transação que registra os limites novos: uma vez por mudança, mesmo com duas instâncias.
+- Ao subir e na troca do catálogo pelo admin, se os limites não são os já publicados (`plan_catalog_state`), o serviço
+  republica o evento de todos os profissionais, na transação que registra os limites novos: uma vez por mudança, mesmo
+  com duas instâncias.
   Mudar só o preço não republica nada. A republicação trava as linhas das assinaturas (`for update`): um pagamento
   ou estorno em andamento termina antes e é lido por ela; o que chega depois espera, e o evento dele leva o instante de
   depois do `update`, mais novo que o da republicação (DEV-0247).
@@ -112,7 +126,9 @@ guarda nenhum deles.
 | `POST /webhooks/asaas` | o Asaas | 200; 401 sem o token certo no header `asaas-access-token`; 400 sem o tipo do evento. Fora do JWT e do OpenAPI |
 
 - **Primeira cobrança:** vence hoje (o teste grátis saiu na DEV-0230).
-- **Valor:** o preço do plano no catálogo (`fithub.plans.<plano>.price`). O preço de lançamento saiu (DEV-0232).
+- **Valor:** o preço do plano no catálogo em vigor (`plan_catalog`, DEV-0331). A assinatura do Asaas guarda o valor do
+  checkout que a criou: o preço novo do catálogo não muda a assinatura viva, só o checkout novo e a troca de plano. O
+  preço de lançamento saiu (DEV-0232).
 - **Plano:** o checkout guarda o plano, e cada cobrança confirmada da assinatura estende o período pago com ele. Os
   checkouts anteriores à DEV-0232 valem como o Ilimitado (migration V12).
 - **Webhook:**

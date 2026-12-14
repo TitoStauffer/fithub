@@ -1,0 +1,505 @@
+{
+    "issue": "DEV-0331",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O preço negativo de um plano deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "if (price.signum() < 0) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite negativo de clientes ativos deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "maxActiveClients.getAsInt() < 0) {",
+            "replace": "maxActiveClients.getAsInt() < -1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O limite negativo deixa de conferir se há limite (sem limite quebra)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "if (maxActiveClients.isPresent() && maxActiveClients.getAsInt() < 0) {",
+            "replace": "if (maxActiveClients.getAsInt() < 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O Início pago deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "if (copy.get(Subscription.Plan.START).price().signum() != 0) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O plano pago com preço zero deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "if (copy.get(paid).price().signum() <= 0) {",
+            "replace": "if (copy.get(paid).price().signum() < 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O preço do Profissional deixa de ser conferido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "new Subscription.Plan[] {Subscription.Plan.PROFESSIONAL, Subscription.Plan.UNLIMITED}) {",
+            "replace": "new Subscription.Plan[] {Subscription.Plan.UNLIMITED}) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O preço do Ilimitado deixa de ser conferido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "new Subscription.Plan[] {Subscription.Plan.PROFESSIONAL, Subscription.Plan.UNLIMITED}) {",
+            "replace": "new Subscription.Plan[] {Subscription.Plan.PROFESSIONAL}) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O teto do Profissional abaixo do Início deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "        requireNotBelow(copy, Subscription.Plan.PROFESSIONAL, Subscription.Plan.START);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O teto do Ilimitado abaixo do Profissional deixa de ser recusado",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "        requireNotBelow(copy, Subscription.Plan.UNLIMITED, Subscription.Plan.PROFESSIONAL);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A comparação dos tetos deixa de aceitar o plano maior sem limite",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "boolean below = high.isPresent() && (low.isEmpty() || high.getAsInt() < low.getAsInt());",
+            "replace": "boolean below = (low.isEmpty() || high.getAsInt() < low.getAsInt());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A comparação dos tetos deixa de recusar o plano maior com teto quando o menor não tem limite",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "boolean below = high.isPresent() && (low.isEmpty() || high.getAsInt() < low.getAsInt());",
+            "replace": "boolean below = high.isPresent() && (high.getAsInt() < low.getAsInt());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Tetos iguais entre planos vizinhos passam a ser recusados",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/domain/subscription/PlanCatalog.java",
+            "find": "high.getAsInt() < low.getAsInt());",
+            "replace": "high.getAsInt() <= low.getAsInt());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A troca deixa de ser auditada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "            audit.record(\n                    adminId, AdminAudit.Action.PLAN_CATALOG_CHANGED, null, previous.describe(), next.describe(), now);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A troca deixa de gravar o catálogo novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "            catalogs.replace(next);\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A troca dos limites deixa de republicar o evento",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "            republishPlanLimits.republishIfChanged();\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "Repetir o catálogo em vigor passa a gravar e auditar de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "if (previous.describe().equals(next.describe())) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O preço deixa de ir para duas casas: 49.9 e 49.90 viram preços diferentes",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "proposal.price().setScale(2, RoundingMode.UNNECESSARY),",
+            "replace": "proposal.price(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "O erro de um plano deixa de dizer qual plano",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "throw invalid.of(plan);",
+            "replace": "throw invalid;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A troca deixa de ser uma transação só",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/EditPlanCatalog.java",
+            "find": "        transaction.executeWithoutResult(status -> {",
+            "replace": "        TransactionOperations.withoutTransaction().executeWithoutResult(status -> {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A troca deixa de travar o catálogo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlanCatalogRepository.java",
+            "find": "read(SELECT + \" for update\")",
+            "replace": "read(SELECT)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O banco vazio deixa de ser semeado pela configuração",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlanCatalogRepository.java",
+            "find": "if (terms.size() < Subscription.Plan.values().length) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O histórico deixa de filtrar a ação da troca do catálogo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlanCatalogRepository.java",
+            "find": "where action = :action",
+            "replace": "where :action is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "A gravação deixa de filtrar o plano de cada linha",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPlanCatalogRepository.java",
+            "find": "max_active_clients = :max where plan = :plan",
+            "replace": "max_active_clients = :max where :plan is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O erro deixa de dizer o plano no campo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminPlanCatalogController.java",
+            "find": "plan.name().toLowerCase(Locale.ROOT) + \".\" + term",
+            "replace": "term",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlanCatalogTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A rota deixa de exigir o papel admin no controller",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminPlanCatalogController.java",
+            "find": "@PreAuthorize(\"hasRole('ADMIN')\")\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
