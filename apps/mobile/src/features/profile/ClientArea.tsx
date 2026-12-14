@@ -11,6 +11,7 @@ import { assessmentApiFrom, type AssessmentApi, type PhotoSource } from '../asse
 import { expoPhotoSource } from '../assessments/expoPhotoSource';
 import { useSession } from '../auth/SessionProvider';
 import { healthConsentsApiFrom, type HealthConsentsApi } from '../health/healthConsentsApi';
+import { healthPanelApiFrom, type HealthPanelApi } from '../health/healthPanel';
 import { nativeHealthPlatform, type HealthPlatform } from '../health/healthPlatform';
 import { createHealthSync, secureSyncMarkerStore, tokenSubject, type HealthSync } from '../health/healthSync';
 import { HealthSyncProvider } from '../health/HealthSyncProvider';
@@ -62,6 +63,7 @@ export function ClientArea({
     healthPlatform: injectedHealthPlatform,
     healthSync: injectedHealthSync,
     healthWeek: injectedHealthWeek,
+    healthPanelApi: injectedHealthPanel,
     shareText,
     onSignOut,
     statusBanner,
@@ -94,6 +96,8 @@ export function ClientArea({
     healthSync?: HealthSync;
     /** O resumo de saúde da semana, para o cartão "Seu dia" (DEV-0323); por padrão, o do health-service. */
     healthWeek?: () => Promise<HealthSummary>;
+    /** O resumo de saúde do período e a proteína por dia, para o painel "Saúde" (DEV-0324); por padrão, os das APIs. */
+    healthPanelApi?: HealthPanelApi;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -121,6 +125,7 @@ export function ClientArea({
             healthConsents: injectedHealthConsents ?? healthConsentsApiFrom(apiFetch),
             healthPlatform: injectedHealthPlatform ?? nativeHealthPlatform(),
             healthWeek: injectedHealthWeek ?? (() => fetchMyHealthWeek(apiFetch)),
+            healthPanel: injectedHealthPanel ?? healthPanelApiFrom(apiFetch),
             shareText,
         }),
         [
@@ -142,6 +147,7 @@ export function ClientArea({
             injectedHealthConsents,
             injectedHealthPlatform,
             injectedHealthWeek,
+            injectedHealthPanel,
             shareText,
         ],
     );
