@@ -3,7 +3,7 @@ package com.fithub.account.application;
 import com.fithub.account.domain.payment.PaymentGateway;
 import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.professional.ProfessionalRepository;
-import com.fithub.account.domain.subscription.PlanCatalog;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
 import java.math.BigDecimal;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Checkout da assinatura mensal no Asaas para o profissional da conta autenticada (DEV-0100). O profissional escolhe o
- * plano pago (DEV-0232), e o valor é o do catálogo ({@code fithub.plans.*}); o Início é grátis e não tem checkout. A
+ * plano pago (DEV-0232), e o valor é o do catálogo em vigor (DEV-0331); o Início é grátis e não tem checkout. A
  * primeira cobrança vence hoje, porque o teste grátis saiu (DEV-0230).
  * <ul>
  * <li>Com período pago valendo, ou com uma assinatura do Asaas viva, não há checkout novo: duas assinaturas cobrariam o
@@ -43,7 +43,7 @@ public class StartCheckout {
     private final SubscriptionRepository subscriptions;
     private final PaymentGateway gateway;
     private final PaymentRecords records;
-    private final PlanCatalog catalog;
+    private final PlanCatalogRepository catalogs;
     private final Clock clock;
 
     public StartCheckout(
@@ -51,13 +51,13 @@ public class StartCheckout {
             SubscriptionRepository subscriptions,
             PaymentGateway gateway,
             PaymentRecords records,
-            PlanCatalog catalog,
+            PlanCatalogRepository catalogs,
             Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
         this.gateway = gateway;
         this.records = records;
-        this.catalog = catalog;
+        this.catalogs = catalogs;
         this.clock = clock;
     }
 
@@ -106,7 +106,7 @@ public class StartCheckout {
         LocalDate today = LocalDate.ofInstant(now, ZONE);
         // Sem teste grátis (DEV-0230), a primeira cobrança vence hoje.
         LocalDate firstDueDate = today;
-        BigDecimal value = catalog.of(plan).price();
+        BigDecimal value = catalogs.current().of(plan).price();
         PaymentGateway.Checkout checkout = gateway.createCheckout(professionalId, value, firstDueDate);
         records.addCheckout(checkout.id(), checkout.link(), professionalId, plan, value, now);
         return new Result.Created(checkout.link(), plan, value);

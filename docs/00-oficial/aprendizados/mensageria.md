@@ -19,6 +19,30 @@ acesso (`VinculoEncerrado` antes de `VinculoAtivado` deixaria o acesso aberto).
   - **Correção:** `pg_try_advisory_xact_lock` no início de cada ciclo (quem não obtém o lock sai sem publicar) e coluna `sequence bigserial` como ordem de publicação.
   - **Prevenção:** teste `onlyOnePublisherRunsAtATimeAcrossInstances` (outra conexão segura o lock e nada é publicado) e `eventsArePublishedInTheOrderTheyWereWritten`, provados por mutação.
 
+## instante-do-evento-depois-da-trava
+
+**Regra:** quando o consumidor fica com o evento mais novo (`occurredAt`), o instante de um evento que resume o estado
+de um dono é tirado **depois** da trava que serializa esse dono, nunca antes dela. Um fluxo concorrente que já travou
+a linha grava o evento dele antes; se o instante do segundo foi tirado antes de esperar a trava, ele sai mais velho e
+perde, mesmo trazendo o estado novo. Vale também para o dado lido sem trava no evento do outro fluxo (o catálogo dos
+planos, por exemplo): o evento que leva o valor novo precisa sair depois. O teste segura a trava em outra transação,
+solta, e confere que o evento mais novo pelo `occurredAt` tem o valor novo; o mutante volta o instante para antes da
+trava. A mesma regra para o direito do cliente está em [idempotencia-e-posse.md](idempotencia-e-posse.md) (DEV-0233).
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #701, no SHA `2c65dfad` (MEDIUM) — DEV-0331 (#625) · **PR:** #701
+  - **Impacto:** a troca do catálogo pelo admin republica o `AssinaturaAlterada` de todos com o instante tirado antes
+    de travar as assinaturas. Um pagamento em andamento, com a linha já travada, gravava o evento com os limites
+    antigos (a troca ainda não tinha commit) e instante mais novo; o training e o nutrition ficariam com o limite de
+    clientes ativos antigo do profissional até o próximo evento dele, que pode levar um ciclo de cobrança.
+  - **Correção:** o `RepublishPlanLimits` tira o instante depois de `subscriptions.all()` travar as linhas. O catálogo
+    não é travado no caminho do pagamento (`for share` daria deadlock com a troca, que trava o catálogo e espera a
+    assinatura).
+  - **Prevenção:** esta regra, o teste
+    `SubscriptionApiTest.anAdminChangeDuringAPaymentInProgressPublishesTheNewLimitAsTheNewestEvent` (relógio real) e o
+    mutante M26 de `mutations/DEV-0331.json`.
+
 ## guarda-de-entrada-de-mensagem-tem-teste
 
 **Regra:** toda validação de entrada da mensageria (exchange, routing key, consumidor, id do evento,

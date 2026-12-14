@@ -2,6 +2,7 @@ package com.fithub.account.infrastructure.payment;
 
 import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.account.domain.subscription.PlanCatalog;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import java.math.BigDecimal;
 import java.util.EnumMap;
@@ -14,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Configuração do pagamento (DEV-0100). O acesso ao Asaas fica em {@code fithub.payment.asaas.*}, com a chave e o
  * token do webhook só do ambiente. Os números dos planos do profissional (DEV-0230), inclusive o preço que o checkout
- * cobra (DEV-0232), ficam em {@code fithub.plans.*}, cada um sobrescrito por variável de ambiente; um catálogo
- * incoerente impede o serviço de subir.
+ * cobra (DEV-0232), começam em {@code fithub.plans.*}, cada um sobrescrito por variável de ambiente, e daí em diante
+ * ficam no banco (DEV-0331); um catálogo incoerente na configuração impede o serviço de subir.
  */
 @Configuration(proxyBeanMethods = false)
 class PaymentSettings {
@@ -72,7 +73,15 @@ class PaymentSettings {
      */
     record PlanTerms(BigDecimal price, Integer maxActiveClients) {}
 
+    /**
+     * O catálogo da configuração só semeia o banco vazio, na primeira subida (DEV-0331); depois, quem muda os números é
+     * o admin, e as regras leem do banco pelo {@link PlanCatalogRepository}. Incoerente, o serviço não sobe.
+     */
     @Bean
+    PlanCatalogRepository.Seed planCatalogSeed(Plans plans) {
+        return new PlanCatalogRepository.Seed(planCatalog(plans));
+    }
+
     PlanCatalog planCatalog(Plans plans) {
         Map<Subscription.Plan, PlanCatalog.Terms> terms = new EnumMap<>(Subscription.Plan.class);
         put(terms, Subscription.Plan.START, plans.start());

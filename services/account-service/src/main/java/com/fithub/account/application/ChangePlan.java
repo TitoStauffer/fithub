@@ -5,6 +5,7 @@ import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
@@ -42,7 +43,7 @@ public class ChangePlan {
     private final PaymentRecords records;
     private final PaymentGateway gateway;
     private final SubscriptionEvents events;
-    private final PlanCatalog catalog;
+    private final PlanCatalogRepository catalogs;
     private final Clock clock;
 
     public ChangePlan(
@@ -51,14 +52,14 @@ public class ChangePlan {
             PaymentRecords records,
             PaymentGateway gateway,
             SubscriptionEvents events,
-            PlanCatalog catalog,
+            PlanCatalogRepository catalogs,
             Clock clock) {
         this.professionals = professionals;
         this.subscriptions = subscriptions;
         this.records = records;
         this.gateway = gateway;
         this.events = events;
-        this.catalog = catalog;
+        this.catalogs = catalogs;
         this.clock = clock;
     }
 
@@ -94,6 +95,7 @@ public class ChangePlan {
         Instant now = clock.instant();
         boolean paid = subscription.status(now) == Subscription.Status.ACTIVE;
         Optional<PaymentRecords.SubscriptionRecord> live = records.liveSubscription(professionalId);
+        PlanCatalog catalog = catalogs.current();
         OptionalInt max = catalog.maxActiveClients(plan, professional.get().registrationVerified());
         Instant endOfPeriod = paid ? subscription.paidUntil() : now;
 

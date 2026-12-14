@@ -23,7 +23,12 @@ public interface AdminAudit {
          * A conta apareceu numa página da lista de contas (DEV-0354), com o plano em vigor, a próxima cobrança e o
          * atraso; o alvo é a conta, e nada muda.
          */
-        ACCOUNT_LISTED
+        ACCOUNT_LISTED,
+        /**
+         * Trocou os números do catálogo dos planos (DEV-0331): sem alvo de pessoa, com o catálogo de antes e o novo no
+         * texto do {@code PlanCatalog.describe()}.
+         */
+        PLAN_CATALOG_CHANGED
     }
 
     /**

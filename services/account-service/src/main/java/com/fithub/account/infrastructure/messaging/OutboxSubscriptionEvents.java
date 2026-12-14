@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRepository;
 import com.fithub.account.domain.subscription.PlanCatalog;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.commons.messaging.OutboxWriter;
@@ -23,12 +24,13 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
     static final String CHANGED = "account.subscription-changed.v1";
 
     private final OutboxWriter outbox;
-    private final PlanCatalog catalog;
+    private final PlanCatalogRepository catalogs;
     private final ProfessionalRepository professionals;
 
-    OutboxSubscriptionEvents(OutboxWriter outbox, PlanCatalog catalog, ProfessionalRepository professionals) {
+    OutboxSubscriptionEvents(
+            OutboxWriter outbox, PlanCatalogRepository catalogs, ProfessionalRepository professionals) {
         this.outbox = outbox;
-        this.catalog = catalog;
+        this.catalogs = catalogs;
         this.professionals = professionals;
     }
 
@@ -54,6 +56,8 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
                 .findById(subscription.professionalId())
                 .map(Professional::registrationVerified)
                 .orElse(false);
+        // O catálogo em vigor, lido na transação de quem chama: na troca pelo admin, já o novo (DEV-0331).
+        PlanCatalog catalog = catalogs.current();
         outbox.append(
                 CHANGED,
                 new Changed(
@@ -61,11 +65,11 @@ class OutboxSubscriptionEvents implements SubscriptionEvents {
                         true,
                         now,
                         paid ? subscription.paidUntil() : null,
-                        paid ? limitOf(subscription.plan(), verified) : null,
-                        limitOf(Subscription.Plan.START, verified)));
+                        paid ? limitOf(catalog, subscription.plan(), verified) : null,
+                        limitOf(catalog, Subscription.Plan.START, verified)));
     }
 
-    private Integer limitOf(Subscription.Plan plan, boolean verified) {
+    private static Integer limitOf(PlanCatalog catalog, Subscription.Plan plan, boolean verified) {
         var max = catalog.maxActiveClients(plan, verified);
         return max.isPresent() ? max.getAsInt() : null;
     }

@@ -172,6 +172,84 @@
         },
         "type" : "object"
       },
+      "AdminPlanCatalog" : {
+        "properties" : {
+          "changes" : {
+            "description" : "As últimas 20 trocas, da mais nova para a mais antiga.",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminPlanCatalogChange"
+            },
+            "type" : "array"
+          },
+          "plans" : {
+            "$ref" : "#/components/schemas/AdminPlanCatalogTerms",
+            "description" : "Os números em vigor."
+          },
+          "priceChange" : {
+            "description" : "A partir de quando o preço novo vale. NEW_SUBSCRIPTIONS: nos checkouts e nas trocas de plano feitos depois da troca; a assinatura já viva no Asaas mantém o valor que tinha.",
+            "enum" : [ "NEW_SUBSCRIPTIONS" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminPlanCatalogChange" : {
+        "description" : "Uma troca do catálogo, da auditoria do admin.",
+        "properties" : {
+          "adminId" : {
+            "description" : "O sub do token do admin que trocou.",
+            "type" : "string"
+          },
+          "changedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/AdminPlanCatalogTerms",
+            "description" : "Os números que a troca gravou."
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/AdminPlanCatalogTerms",
+            "description" : "Os números de antes da troca."
+          }
+        },
+        "type" : "object"
+      },
+      "AdminPlanCatalogTerms" : {
+        "description" : "Os números dos três planos do profissional.",
+        "properties" : {
+          "professional" : {
+            "$ref" : "#/components/schemas/AdminPlanTerms",
+            "description" : "Profissional."
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/AdminPlanTerms",
+            "description" : "Início, grátis."
+          },
+          "unlimited" : {
+            "$ref" : "#/components/schemas/AdminPlanTerms",
+            "description" : "Ilimitado."
+          }
+        },
+        "required" : [ "professional", "start", "unlimited" ],
+        "type" : "object"
+      },
+      "AdminPlanTerms" : {
+        "description" : "Os números de um plano.",
+        "properties" : {
+          "maxActiveClients" : {
+            "description" : "Quantos clientes ativos o plano permite; nulo é sem limite, e zero é aceito.",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "price" : {
+            "description" : "Preço mensal, em reais, com até duas casas: zero no Início, maior que zero nos pagos.",
+            "type" : "number"
+          }
+        },
+        "required" : [ "price" ],
+        "type" : "object"
+      },
       "AdminPlus" : {
         "properties" : {
           "active" : {
@@ -918,6 +996,102 @@
           }
         },
         "summary" : "Números do negócio do account-service, só contagens e somas",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/plan-catalog" : {
+      "get" : {
+        "operationId" : "readAdminPlanCatalog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPlanCatalog"
+                }
+              }
+            },
+            "description" : "O catálogo e o histórico."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "O catálogo dos planos em vigor e as últimas trocas",
+        "tags" : [ "Admin" ]
+      },
+      "put" : {
+        "operationId" : "changeAdminPlanCatalog",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPlanCatalogTerms"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPlanCatalog"
+                }
+              }
+            },
+            "description" : "O catálogo em vigor depois da troca e o histórico. Repetir o catálogo em vigor não muda nada."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Número fora da regra do catálogo (preço negativo, Início pago, plano pago sem preço, plano maior com menos clientes que o anterior) ou campo inválido; cada erro vem em errors[], com o campo (por exemplo, professional.maxActiveClients)."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Troca os números dos planos, sem reiniciar; a troca fica auditada",
         "tags" : [ "Admin" ]
       }
     },

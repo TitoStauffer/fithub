@@ -289,7 +289,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   "alunos ou pacientes ativos". A regra de escrita está no [guia](identidade-visual.md#quem-o-profissional-acompanha).
 - **O plano profissional não libera nada para a própria conta:** o uso pessoal de quem também é cliente
   segue o plano de cliente.
-- **Valores em configuração:** mudar o preço não exige mudar código e vale para as próximas cobranças.
+- **Valores sem código:** mudar o preço não exige mudar código; onde os números ficam e quando o preço novo vale
+  estão no item **Números editáveis**, abaixo.
 - **Meio de pagamento:** Asaas, pelo checkout hospedado dele, só com cartão de crédito em cobrança recorrente
   automática (decisão de 26/11/2026). O Asaas coleta os dados do pagador, inclusive o CPF ou CNPJ, e o
   FitHub não pede nem guarda esse dado. Pix e boleto ficam para depois do MVP.
@@ -304,9 +305,12 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   Início cumpre o papel do teste sem prazo. Na virada (decisão do Tito em 01/12/2026, DEV-0230), quem estava no
   teste vai para o Início, e quem pagou o plano antigo fica no Ilimitado até o fim do período pago. Até a
   conferência do registro (DEV-0231), o Início valia sem ela; desde a DEV-0231, só com o registro conferido.
-- **Números em configuração (decisão do Tito em 01/12/2026):** preços e limites de clientes ativos de cada plano
-  mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. A edição desses números
-  pelo painel de admin (seção 9.16) é a DEV-0331; até ela, valem a variável de ambiente e o reinício.
+- **Números editáveis (decisão do Tito em 01/12/2026; painel na DEV-0331):** preços e limites de clientes ativos de
+  cada plano mudam sem código; o limite do Início pode ser zero. Desde a DEV-0331, o admin troca esses números pelo
+  painel (seção 9.16), sem reiniciar; a configuração só dá os valores da primeira subida. O limite novo vale na hora
+  para todos. O preço novo vale para o checkout e a troca de plano feitos depois da troca; o período já pago não muda,
+  e a assinatura já viva no Asaas continua cobrando o valor que tinha até a DEV-0361 (#700): por decisão do Tito em 14/12/2026, o preço novo
+  passa a valer na próxima cobrança dessas assinaturas.
 
 **O que é grátis e o que é pago para o cliente:**
 
