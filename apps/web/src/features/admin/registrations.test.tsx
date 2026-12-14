@@ -220,50 +220,15 @@ describe('admin confere os registros (DEV-0269)', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Só o admin confere os registros.');
     });
 
+    // A rota escondida, o menu da área e a entrada do admin ficam em adminArea.test.tsx (DEV-0245).
     it.each([[['personal']], [['nutritionist']], [['client']]] as const)(
-        'sem o papel admin (%j), a rota nega o acesso e não lê a fila',
+        'sem o papel admin (%j), a fila não abre nem é lida',
         async (roles) => {
             renderAt('/admin/registros', ...roles);
 
-            expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
+            expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
             expect(sent(QUEUE)).toHaveLength(0);
             expect(screen.queryByRole('link', { name: 'Registros a conferir' })).not.toBeInTheDocument();
         },
     );
-
-    it('o admin tem o link no cabeçalho e, se também é profissional, no menu da área', async () => {
-        replies.set(QUEUE, [{ status: 200, body: [] }]);
-        const { unmount } = renderAt('/admin/registros', 'admin');
-        expect(await screen.findByRole('link', { name: 'Registros a conferir' })).toHaveAttribute(
-            'href',
-            '/admin/registros',
-        );
-        unmount();
-
-        // O profissional sem o papel admin não vê o link no menu.
-        const professional = renderAt('/app/convites', 'personal');
-        expect(
-            within(await screen.findByRole('complementary'))
-                .getAllByRole('link')
-                .map((link) => link.textContent),
-        ).not.toContain('Registros a conferir');
-        professional.unmount();
-
-        renderAt('/app/convites', 'personal', 'admin');
-        const sidebar = await screen.findByRole('complementary');
-        expect(within(sidebar).getByRole('link', { name: 'Registros a conferir' })).toHaveAttribute(
-            'href',
-            '/admin/registros',
-        );
-    });
-
-    it('na entrada, quem é só admin vai para a fila; o admin que é profissional vai para a área', async () => {
-        replies.set(QUEUE, [{ status: 200, body: [] }]);
-        const { unmount } = renderAt('/', 'admin');
-        expect(await screen.findByText('Nenhum registro a conferir.')).toBeInTheDocument();
-        unmount();
-
-        renderAt('/', 'nutritionist', 'admin');
-        expect(await screen.findByText('Área do profissional')).toBeInTheDocument();
-    });
 });

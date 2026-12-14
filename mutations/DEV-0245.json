@@ -1,0 +1,255 @@
+{
+    "issue": "DEV-0245",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O filtro da java-commons deixa qualquer conta autenticada entrar em /admin/**",
+            "area": "java",
+            "file": "libs/java-commons/src/main/java/com/fithub/commons/security/FithubSecurityAutoConfiguration.java",
+            "find": ".hasRole(ADMIN_ROLE)",
+            "replace": ".authenticated()",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-commons",
+                "test",
+                "-Dtest=JavaCommonsIntegrationTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A regra ArchUnit aceita qualquer @PreAuthorize numa rota de admin, inclusive outro papel",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/architecture/HexagonalArchitecture.java",
+            "find": "boolean admin = expression.filter(ADMIN_EXPRESSION::equals).isPresent();",
+            "replace": "boolean admin = expression.isPresent();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "test",
+                "-Dtest=HexagonalArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A regra ArchUnit não reconhece nenhuma rota como de admin",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/architecture/HexagonalArchitecture.java",
+            "find": "return normalized.equals(\"/admin\") || normalized.equals(\"/admin/\") || normalized.startsWith(\"/admin/\");",
+            "replace": "return false;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "test",
+                "-Dtest=HexagonalArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A regra ArchUnit ignora o /admin do @RequestMapping da classe",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/architecture/HexagonalArchitecture.java",
+            "find": ".map(HexagonalArchitecture::paths)",
+            "replace": ".map(mapping -> List.of(\"\"))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "test",
+                "-Dtest=HexagonalArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A conferência do registro passa a aceitar o papel de cliente no controller",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminProfessionalController.java",
+            "find": "@PreAuthorize(\"hasRole('ADMIN')\")",
+            "replace": "@PreAuthorize(\"hasRole('CLIENT')\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A conferência do registro perde o @PreAuthorize e fica só com o filtro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminProfessionalController.java",
+            "find": "@PreAuthorize(\"hasRole('ADMIN')\")",
+            "replace": "@PreAuthorize(\"permitAll()\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=ArchitectureTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "A conferência do registro deixa de gravar a auditoria do admin",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "audit.record(",
+            "replace": "if (false) audit.record(",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A auditoria grava a situação nova no lugar da anterior",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ReviewRegistration.java",
+            "find": "current.situation().name(),",
+            "replace": "changed.situation().name(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=RegistrationReviewTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O realm volta ao login do navegador padrão, sem o OTP obrigatório do admin",
+            "area": "tools",
+            "file": "infra/keycloak/realm-fithub.json",
+            "find": "\"browserFlow\": \"fithub browser\",",
+            "replace": "\"browserFlow\": \"browser\",",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A condição do OTP obrigatório passa a valer para quem não é admin",
+            "area": "tools",
+            "file": "infra/keycloak/realm-fithub.json",
+            "find": "\"negate\": \"false\"",
+            "replace": "\"negate\": \"true\"",
+            "command": [
+                "node",
+                "--test",
+                "infra/keycloak/realm.test.mjs"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A área do admin abre também para o cliente",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "roles={['admin']}",
+            "replace": "roles={['admin', 'client']}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/adminArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "Sem o papel, a rota do admin deixa de se passar por endereço inexistente",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "                                        <NotFoundPage />",
+            "replace": "                                        <p>Acesso negado</p>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/adminArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O item Administração aparece no menu do profissional sem o papel admin",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{user?.roles.includes('admin') ? <MenuLink",
+            "replace": "{true ? <MenuLink",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/adminArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O link Administração aparece no cabeçalho de quem não é admin",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "{user.roles.includes('admin') ? (",
+            "replace": "{true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/adminArea.test.tsx"
+            ]
+        }
+    ]
+}

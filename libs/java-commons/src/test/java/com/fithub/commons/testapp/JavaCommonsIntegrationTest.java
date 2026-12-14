@@ -80,6 +80,18 @@ class JavaCommonsIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Acesso negado"));
     }
 
+    // DEV-0245, ADR-021: todo /admin/** exige o papel admin no filtro, mesmo sem @PreAuthorize no controller.
+    @Test
+    void adminPathsRequireTheAdminRoleEvenWithoutAnnotation() throws Exception {
+        mvc.perform(get("/admin/unannotated").header("Authorization", "Bearer " + TestApplication.CLIENT_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Acesso negado"));
+        mvc.perform(get("/admin/unannotated")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/unannotated").header("Authorization", "Bearer " + TestApplication.ADMIN_TOKEN))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void healthIsPublicByDefault() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());

@@ -41,6 +41,7 @@ si podem ser feitas em paralelo.
 | E15 | Dados de saúde | O cliente conecta o Apple Saúde ou o Health Connect e vê passos, sono, atividade e coração cruzados com o treino e a dieta; os profissionais veem com o aceite dele | E2, E10, E17 |
 | E16 | Mídia dos exercícios | Catálogo do exercises-dataset em português, com o GIF de cada exercício no app e na web | E4 |
 | E17 | Planos e vínculo | Vínculo com data de renovação e troca em um passo; planos do profissional por faixa de clientes e do cliente (grátis, Plus e acompanhado) | E2, E11 |
+| E20 | Painel de admin | O admin vê os números do negócio, busca contas e age no suporte (planos, Plus de cortesia, bloqueio), sem nunca ver dado de saúde e com toda ação auditada | E11, E17 |
 
 ### Dependências e trilhas paralelas
 
@@ -396,6 +397,26 @@ vínculo, acesso e renovação); a DEV-0240 leva a data aos eventos e às proje�
 faz o encerramento automático; a DEV-0244 manda os avisos por e-mail, que saíram da DEV-0241 porque o client-service não
 conhece o e-mail das contas e a origem dele é decisão do Tito; a DEV-0242 publica a versão nova do termo de consentimento, que diz a data
 e a renovação. Até a DEV-0240, o training e o nutrition seguem autorizando pelo vínculo sem a data.
+
+---
+
+## E20 — Painel de admin
+
+Refinamento da DEV-0245 com o Tito em 08/12/2026 (PRD seção 9.16, [ADR-021](adr/ADR-021-painel-de-admin.md)). A
+primeira versão tem os números do negócio, a busca e a lista de contas, a edição dos números dos planos e as ações de
+suporte. Regra do painel: o admin nunca vê dado de saúde; vê conta, plano, assinatura, vínculo e números agregados, e
+toda ação dele fica auditada.
+
+| ID | Tarefa | Tam. | Depende |
+|---|---|---|---|
+| DEV-0245 | Admin: papel com OTP obrigatório, área `/admin` na web, guardas de `/admin/**` e auditoria do admin | M | DEV-0231 |
+| DEV-0329 | Admin: números do negócio | M | DEV-0245 |
+| DEV-0330 | Admin: busca de usuários e detalhe da conta | M | DEV-0245 |
+| DEV-0331 | Admin: catálogo dos planos no banco, editável sem reiniciar | M | DEV-0245 |
+| DEV-0332 | Web admin: tela de edição dos números dos planos | M | DEV-0245, DEV-0331 |
+| DEV-0333 | Admin: Plus de cortesia | M | DEV-0245, DEV-0330 |
+| DEV-0334 | Admin: bloquear conta e reenviar convite | M | DEV-0245, DEV-0330 |
+| DEV-0354 | Admin: lista filtrável de usuários | M | DEV-0245, DEV-0330 |
 
 ---
 

@@ -225,6 +225,45 @@ test('política de senha e proteção contra força bruta', () => {
   assert.ok(realm.failureFactor > 0 && realm.failureFactor <= 10);
 });
 
+test('o login do navegador exige OTP de quem tem o papel admin e só pede dos outros quando o configuraram (DEV-0245)', () => {
+  const flows = new Map(realm.authenticationFlows.map((flow) => [flow.alias, flow]));
+  const configs = new Map(realm.authenticatorConfig.map((config) => [config.alias, config.config]));
+  const steps = (alias) =>
+    flows.get(alias).authenticationExecutions.map((step) => [step.authenticator ?? step.flowAlias, step.requirement]);
+
+  assert.equal(realm.browserFlow, 'fithub browser', 'o realm precisa usar o fluxo com o OTP do admin');
+  assert.equal(flows.get('fithub browser').topLevel, true);
+  // Só a sessão já aberta, o redirecionamento a um provedor (DEV-0025) e os formulários entram: nenhum atalho sem senha.
+  assert.deepEqual(steps('fithub browser'), [
+    ['auth-cookie', 'ALTERNATIVE'],
+    ['identity-provider-redirector', 'ALTERNATIVE'],
+    ['fithub forms', 'ALTERNATIVE'],
+  ]);
+  assert.deepEqual(steps('fithub forms'), [
+    ['auth-username-password-form', 'REQUIRED'],
+    ['fithub admin otp', 'CONDITIONAL'],
+    ['fithub optional otp', 'CONDITIONAL'],
+  ]);
+  // Com o papel admin, o OTP é obrigatório; sem OTP configurado, o Keycloak manda configurar no login.
+  assert.deepEqual(steps('fithub admin otp'), [
+    ['conditional-user-role', 'REQUIRED'],
+    ['auth-otp-form', 'REQUIRED'],
+  ]);
+  const adminRole = flows.get('fithub admin otp').authenticationExecutions[0].authenticatorConfig;
+  assert.deepEqual(configs.get(adminRole), { condUserRole: 'admin', negate: 'false' });
+  // Os demais (o admin fica de fora, para não pedir o código duas vezes) só passam pelo OTP que configuraram.
+  assert.deepEqual(steps('fithub optional otp'), [
+    ['conditional-user-role', 'REQUIRED'],
+    ['conditional-user-configured', 'REQUIRED'],
+    ['auth-otp-form', 'ALTERNATIVE'],
+  ]);
+  const notAdmin = flows.get('fithub optional otp').authenticationExecutions[0].authenticatorConfig;
+  assert.deepEqual(configs.get(notAdmin), { condUserRole: 'admin', negate: 'true' });
+  // A ação de configurar o OTP fica com o padrão do Keycloak (ligada), e nenhum client tem login por senha direta,
+  // que passaria por outro fluxo sem o OTP (teste dos clients acima).
+  assert.equal(realm.requiredActions, undefined);
+});
+
 test('telas e e-mails em pt-BR', () => {
   assert.equal(realm.internationalizationEnabled, true);
   assert.equal(realm.defaultLocale, 'pt-BR');

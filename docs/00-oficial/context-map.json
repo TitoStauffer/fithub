@@ -145,6 +145,21 @@
     },
     {
       "paths": [
+        "apps/web/src/features/admin/**",
+        "services/account-service/src/main/java/com/fithub/account/domain/admin/**",
+        "infra/keycloak/**",
+        "libs/java-commons/src/main/java/com/fithub/commons/security/**",
+        "libs/java-testing/src/main/java/com/fithub/testing/architecture/**"
+      ],
+      "documents": [
+        "docs/00-oficial/adr/ADR-021-painel-de-admin.md",
+        "docs/00-oficial/adr/ADR-007-papeis-e-clients-do-realm.md",
+        "docs/00-oficial/adr/ADR-019-dados-de-saude.md",
+        "docs/00-oficial/aprendizados/auditoria.md"
+      ]
+    },
+    {
+      "paths": [
         "apps/web/**",
         "apps/mobile/**"
       ],

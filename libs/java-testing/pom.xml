@@ -64,5 +64,11 @@
       <artifactId>jakarta.persistence-api</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- O @PreAuthorize dos fixtures da regra das rotas de admin (DEV-0245); a regra lê a anotação pelo nome. -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-core</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

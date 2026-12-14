@@ -1,7 +1,8 @@
 # PRD — FitHub
 
 **Versão:** 1.2.0
-**Data:** 2026-11-21 (planos e vínculo revistos em 2026-11-30; dados de saúde em 2026-12-09)
+**Data:** 2026-11-21 (planos e vínculo revistos em 2026-11-30; dados de saúde em 2026-12-09; painel de admin em
+2026-12-14)
 **Dono:** Tito Stauffer
 **Status:** Em revisão
 
@@ -157,7 +158,7 @@ histórico, continua usando no grátis ou no Plus e traz o próximo profissional
 ### Administrador da plataforma
 - **Contexto:** Tito / operação.
 - **Necessidade:** gerenciar contas, assinaturas e a base de exercícios e
-  alimentos.
+  alimentos, pelo painel de admin (seção 9.16), sem nunca ver dado de saúde.
 
 ---
 
@@ -300,8 +301,8 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
   teste vai para o Início, e quem pagou o plano antigo fica no Ilimitado até o fim do período pago. Até a
   conferência do registro (DEV-0231), o Início valia sem ela; desde a DEV-0231, só com o registro conferido.
 - **Números em configuração (decisão do Tito em 01/12/2026):** preços e limites de clientes ativos de cada plano
-  mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. Um painel de admin para
-  esses números fica para depois do MVP (DEV-0245).
+  mudam por variável de ambiente e reinício, sem código; o limite do Início pode ser zero. A edição desses números
+  pelo painel de admin (seção 9.16) é a DEV-0331; até ela, valem a variável de ambiente e o reinício.
 
 **O que é grátis e o que é pago para o cliente:**
 
@@ -523,6 +524,25 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
   web, o painel de saúde na evolução do cliente, um para o personal e outro para a nutricionista, cada um com o que
   ele pode ver.
 
+### 9.16 Painel de admin (E20)
+
+Refinamento da DEV-0245 com o Tito em 08/12/2026. A arquitetura está no [ADR-021](adr/ADR-021-painel-de-admin.md).
+
+- **FR-74** — O painel de admin é a área `/admin` da web, só para quem tem o papel `admin` do Keycloak. O papel é dado
+  à mão (roteiro no `infra/README.md`), e o login de quem o tem exige o segundo fator (OTP por aplicativo
+  autenticador): sem ele configurado, o próprio login manda configurar. Quem não tem o papel não vê o item no menu, e o
+  endereço se passa por inexistente.
+- **FR-75** — O admin vê conta, plano, assinatura, pagamentos, vínculo e números agregados. Ele **nunca** vê dado de
+  saúde: fotos, medidas, avaliações, perfil de saúde, treino, dieta, refeições e os dados do app Saúde (seção 9.15).
+  Número do negócio é sempre contagem ou soma, sem linha de pessoa.
+- **FR-76** — Toda ação do admin fica auditada no serviço que a executa: quem fez, quando, o quê, em quem e o valor
+  anterior e o novo, quando houver. As consultas com dado pessoal (o detalhe de uma conta e a lista de usuários)
+  também ficam registradas. A conferência do registro (FR-60) é a primeira ação auditada.
+- **FR-77** — A primeira versão tem, além da conferência do registro: os números do negócio (DEV-0329), a busca e o
+  detalhe da conta (DEV-0330), a lista de usuários (DEV-0354), a edição dos números dos planos sem reiniciar (DEV-0331 e
+  DEV-0332), o Plus de cortesia (DEV-0333) e o bloqueio de conta com o reenvio de convite (DEV-0334). O Plus de
+  cortesia e o bloqueio pedem um motivo, que entra na auditoria.
+
 ---
 
 ## 10. Regras de negócio
@@ -690,6 +710,7 @@ está no [ADR-019](adr/ADR-019-dados-de-saude.md).
 - Exportação e exclusão dos dados do cliente (LGPD)
 - Dados de saúde lidos do app de saúde do aparelho, com aceite por profissional (E15, seção 9.15; desenvolvido agora,
   testado no iPhone quando houver a conta Apple Developer)
+- Painel de admin: números do negócio, contas, planos e ações de suporte, sem dado de saúde (E20, seção 9.16)
 
 ### Fora do MVP
 - Academias com vários personais

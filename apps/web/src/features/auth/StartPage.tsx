@@ -22,11 +22,11 @@ export function StartPage() {
         );
     }
     if (status === 'authenticated') {
-        // Quem é só admin vai para a fila de registros (DEV-0269); quem é profissional, para a área dele.
+        // Quem é só admin vai para a área do admin (DEV-0245); quem é profissional, para a área dele.
         const onlyAdmin =
             user?.roles.includes('admin') &&
             !user.roles.some((role) => role === 'personal' || role === 'nutritionist');
-        return <Navigate to={onlyAdmin ? '/admin/registros' : '/app'} replace />;
+        return <Navigate to={onlyAdmin ? '/admin' : '/app'} replace />;
     }
 
     return (

@@ -1,9 +1,10 @@
 package com.fithub.commons.testapp;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -17,9 +18,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 
 /** Aplicação mínima que usa a java-commons como um serviço usaria. */
 @SpringBootApplication
@@ -48,8 +46,8 @@ public class TestApplication {
                 .build();
     }
 
-    record CreateRequest(@NotBlank(message = "é obrigatório") String name) {
-    }
+    record CreateRequest(
+            @NotBlank(message = "é obrigatório") String name) {}
 
     @RestController
     static class TestController {
@@ -64,6 +62,12 @@ public class TestApplication {
         @GetMapping("/admin")
         @PreAuthorize("hasRole('ADMIN')")
         Map<String, String> admin() {
+            return Map.of("ok", "true");
+        }
+
+        /** Caminho do painel sem {@code @PreAuthorize}: só o filtro da java-commons o protege (DEV-0245). */
+        @GetMapping("/admin/unannotated")
+        Map<String, String> adminWithoutAnnotation() {
             return Map.of("ok", "true");
         }
 

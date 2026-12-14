@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Confere no Keycloak de pé que o realm fithub foi importado e que os clients recusam o que não é
-// Authorization Code + PKCE (DEV-0024), além do cadastro em duas etapas (DEV-0145). Roda no job Local Infrastructure,
-// depois do compose subir.
+// Authorization Code + PKCE (DEV-0024), além do cadastro em duas etapas (DEV-0145) e do OTP obrigatório do admin
+// (DEV-0245). Roda no job Local Infrastructure, depois do compose subir.
 //
 //   node infra/keycloak/check-live-realm.mjs [http://localhost:8080] [http://localhost:8025]
 //
@@ -11,6 +11,8 @@
 // compose) para conferir que ele faz só o que precisa (DEV-0029, ADR-008). Para provar as permissões finas (DEV-0147),
 // cria com o admin do compose (KEYCLOAK_ADMIN/KEYCLOAK_ADMIN_PASSWORD, padrão admin) uma conta só para a checagem, que
 // o próprio client apaga no fim. O cadastro em duas etapas (DEV-0145) também cria uma conta, que o admin apaga no fim.
+import { createHmac } from 'node:crypto';
+
 const base = (process.argv[2] ?? 'http://localhost:8080').replace(/\/$/, '');
 const mailpit = (process.argv[3] ?? 'http://localhost:8025').replace(/\/$/, '');
 const realm = `${base}/realms/fithub`;
@@ -186,6 +188,7 @@ async function checkAdminAccountUntouchable(service) {
 }
 
 await checkTwoStepRegistration();
+await checkAdminOtp();
 
 /**
  * Cadastro em duas etapas (DEV-0145, ENGENHARIA.md §4): com a verificação de e-mail ligada, a tela de cadastro não pede
@@ -267,8 +270,135 @@ async function waitForMail(address) {
   return undefined;
 }
 
+/**
+ * OTP do admin (DEV-0245, ADR-021): quem tem o papel admin não entra só com a senha. Sem OTP, o login manda configurar;
+ * com ele, pede o código. Quem não é admin e não configurou OTP entra só com a senha. As contas são da checagem e saem
+ * no fim.
+ */
+async function checkAdminOtp() {
+  const password = `Checagem-${Date.now()}`;
+  const account = async (admin) => {
+    const email = `checagem-otp-${admin ? 'admin' : 'comum'}-${Date.now()}@checagem.test`;
+    const created = await asAdmin('/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: email,
+        email,
+        firstName: 'Checagem',
+        lastName: 'OTP',
+        enabled: true,
+        emailVerified: true,
+        credentials: [{ type: 'password', value: password, temporary: false }],
+      }),
+    });
+    const id = created?.headers.get('location')?.split('/').pop();
+    check(created?.status === 201 && Boolean(id), `a conta ${admin ? 'admin' : 'comum'} da checagem do OTP foi criada`);
+    if (id && admin) {
+      const role = await (await asAdmin('/roles/admin')).json();
+      const granted = await asAdmin(`/users/${id}/role-mappings/realm`, { method: 'POST', body: JSON.stringify([role]) });
+      check(granted.status === 204, `a conta da checagem do OTP recebeu o papel admin (${granted.status})`);
+    }
+    return { id, email };
+  };
+  const common = await account(false);
+  const admin = await account(true);
+  try {
+    if (!common.id || !admin.id) return;
+    const plain = await passwordLogin(common.email, password);
+    check(
+      plain.response.status === 302 && (plain.response.headers.get('location') ?? '').includes('code='),
+      'quem não é admin e não configurou OTP entra só com a senha',
+    );
+
+    const first = await passwordLogin(admin.email, password);
+    const setupUrl = first.response.headers.get('location') ?? '';
+    check(setupUrl.includes('execution=CONFIGURE_TOTP'), 'o admin sem OTP é levado a configurar o OTP no login');
+    if (!setupUrl.includes('execution=CONFIGURE_TOTP')) return;
+    const setup = await fetch(setupUrl, { redirect: 'manual', headers: { cookie: first.cookies.header } });
+    first.cookies.add(setup);
+    const page = await setup.text();
+    const secret = /<input[^>]*\bname="totpSecret"[^>]*\bvalue="([^"]+)"/.exec(page)?.[1];
+    const action = formAction(page, 'kc-totp-settings-form');
+    check(Boolean(secret && action), 'a tela de configurar o OTP traz o segredo e o formulário');
+    if (!secret || !action) return;
+    const configured = await fetch(action, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { cookie: first.cookies.header },
+      body: new URLSearchParams({ totp: totpCode(secret), totpSecret: secret, userLabel: 'checagem' }),
+    });
+    check(
+      configured.status === 302 && (configured.headers.get('location') ?? '').includes('code='),
+      'com o OTP configurado, o primeiro login do admin termina',
+    );
+
+    const second = await passwordLogin(admin.email, password);
+    const otpPage = second.response.status === 200 ? await second.response.text() : '';
+    check(/\bid="kc-otp-login-form"/.test(otpPage), 'no login seguinte, o admin passa pelo código do OTP depois da senha');
+  } finally {
+    for (const { id } of [common, admin]) if (id) await asAdmin(`/users/${id}`, { method: 'DELETE' });
+  }
+}
+
+/** Abre o login da web com PKCE e manda e-mail e senha; devolve a resposta e os cookies da sessão do login. */
+async function passwordLogin(email, password) {
+  const cookies = cookieJar();
+  const query = new URLSearchParams({
+    client_id: 'fithub-web',
+    redirect_uri: 'http://localhost:5173/callback',
+    scope: 'openid',
+    state: 'check',
+    response_type: 'code',
+    code_challenge: CHALLENGE,
+    code_challenge_method: 'S256',
+  });
+  const form = await fetch(`${realm}/protocol/openid-connect/auth?${query}`, { redirect: 'manual' });
+  cookies.add(form);
+  const action = formAction(await form.text(), 'kc-form-login');
+  check(Boolean(action), 'a tela de login tem o formulário kc-form-login');
+  const response = await fetch(action ?? `${realm}/login-actions/authenticate`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { cookie: cookies.header },
+    body: new URLSearchParams({ username: email, password }),
+  });
+  cookies.add(response);
+  return { response, cookies };
+}
+
+/** Action do formulário com o id dado, com o &amp; do HTML desfeito. */
+function formAction(page, id) {
+  const tag = new RegExp(`<form\\b[^>]*\\bid="${id}"[^>]*>`).exec(page)?.[0] ?? '';
+  return /\baction="([^"]+)"/.exec(tag)?.[1]?.replaceAll('&amp;', '&');
+}
+
+/** Cookies do login, atualizados a cada resposta. */
+function cookieJar() {
+  const values = new Map();
+  return {
+    add(response) {
+      for (const cookie of response.headers.getSetCookie()) {
+        const [pair] = cookie.split(';');
+        values.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1));
+      }
+    },
+    get header() {
+      return [...values].map(([name, value]) => `${name}=${value}`).join('; ');
+    },
+  };
+}
+
+/** Código TOTP da política padrão do realm (HmacSHA1, 6 dígitos, 30 s); o Keycloak usa o segredo como bytes. */
+function totpCode(secret) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac('sha1', Buffer.from(secret)).update(counter).digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} verificação(ões) do realm falharam.`);
   process.exit(1);
 }
-console.log('\nRealm fithub importado, clients restritos a Authorization Code + PKCE e cadastro em duas etapas.');
+console.log('\nRealm fithub importado, clients restritos a Authorization Code + PKCE, cadastro em duas etapas e OTP do admin.');

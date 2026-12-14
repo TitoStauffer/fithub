@@ -79,7 +79,7 @@
       },
       {
         "name": "admin",
-        "description": "Administração da plataforma. Atribuído manualmente."
+        "description": "Administração da plataforma. Atribuído manualmente; o login de quem o tem exige OTP (ADR-021)."
       },
       {
         "name": "offline_access",
@@ -478,5 +478,139 @@
       }
     ]
   },
+  "browserFlow": "fithub browser",
+  "authenticationFlows": [
+    {
+      "alias": "fithub browser",
+      "description": "Login do navegador: o do Keycloak, com o OTP obrigatório para o papel admin (DEV-0245, ADR-021)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "flowAlias": "fithub forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "fithub forms",
+      "description": "E-mail e senha e, depois, o segundo fator",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "fithub admin otp",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "flowAlias": "fithub optional otp",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "fithub admin otp",
+      "description": "Quem tem o papel admin passa sempre pelo OTP; sem OTP configurado, configura no login",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "fithub has admin role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "fithub optional otp",
+      "description": "Os demais passam pelo OTP só quando o configuraram",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "fithub not admin role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "fithub has admin role",
+      "config": {
+        "condUserRole": "admin",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "fithub not admin role",
+      "config": {
+        "condUserRole": "admin",
+        "negate": "true"
+      }
+    }
+  ],
   "adminPermissionsEnabled": true
 }

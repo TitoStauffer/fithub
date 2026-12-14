@@ -26,7 +26,7 @@ Código, migrations, workflows e testes continuam sendo a evidência executável
 | [BACKLOG.md](BACKLOG.md) | Épicos e tarefas `DEV-NNNN` |
 | [estado-atual.md](estado-atual.md) | O que já existe e o que ainda não |
 | [identidade-visual.md](identidade-visual.md) | Identidade visual da web e do app: paleta, tipografia, espaço, ícones, tom de voz e as abas do app |
-| [adr/](adr/README.md) | Decisões de arquitetura (ADR-001 a ADR-017: microsserviços, Java 25/Boot 4, RabbitMQ + outbox, Keycloak, deploy e as seguintes) |
+| [adr/](adr/README.md) | Decisões de arquitetura (ADR-001 a ADR-021: microsserviços, Java 25/Boot 4, RabbitMQ + outbox, Keycloak, deploy e as seguintes, até o painel de admin) |
 | [revisao-automatizada.md](revisao-automatizada.md) | Como os bots decidem trilho, contexto e merge, com links para o código |
 | [aprendizados/](aprendizados/README.md) | Problemas confirmados em Code Review e como evitá-los |
 | [legal/](legal/README.md) | Termos de uso, política de privacidade e termo de consentimento, versionados (rascunho para revisão jurídica) |

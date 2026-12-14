@@ -286,6 +286,13 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
   - Papéis de realm: `client`, `personal`, `nutritionist` e `admin`. Conta
     nova recebe só `client`. O papel de profissional é atribuído pelo
     `account-service` no cadastro do profissional; `admin`, manualmente.
+  - **Painel de admin** ([ADR-021](adr/ADR-021-painel-de-admin.md), DEV-0245):
+    o fluxo de login `fithub browser` exige OTP de quem tem o papel `admin`
+    (quem não o configurou é levado a configurar no login). Toda rota
+    `/admin/**` exige o papel no filtro da `java-commons` e no
+    `@PreAuthorize("hasRole('ADMIN')")` do controller, que a regra ArchUnit
+    `adminRoutesRequireTheAdminRole` cobra em todo serviço. O admin nunca vê
+    dado de saúde, e cada ação dele é auditada no serviço que a executa.
   - Clients públicos `fithub-web` e `fithub-mobile`: só Authorization Code
     com PKCE S256. Fluxo implícito e login por senha direta ficam desligados.
   - Cadastro e login por e-mail, verificação de e-mail, recuperação de

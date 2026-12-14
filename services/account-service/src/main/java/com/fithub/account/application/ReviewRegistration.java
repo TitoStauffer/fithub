@@ -1,5 +1,6 @@
 package com.fithub.account.application;
 
+import com.fithub.account.domain.admin.AdminAudit;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalEvents;
 import com.fithub.account.domain.professional.ProfessionalRepository;
@@ -17,7 +18,8 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * Conferência do registro no conselho pelo admin (DEV-0231, FR-60): ele consulta o CREF ou o CRN na consulta pública do
  * conselho, sem API oficial, e marca conferido ou recusado. A mudança vai, na mesma transação, para o
- * {@code RegistroConferido} e para o {@code AssinaturaAlterada}, que leva o limite do Início já com a conferência.
+ * {@code RegistroConferido} e para o {@code AssinaturaAlterada}, que leva o limite do Início já com a conferência, e
+ * para a auditoria do admin (DEV-0245), com a situação anterior e a nova.
  */
 @Service
 public class ReviewRegistration {
@@ -29,6 +31,7 @@ public class ReviewRegistration {
     private final ProfessionalEvents events;
     private final SubscriptionRepository subscriptions;
     private final SubscriptionEvents subscriptionEvents;
+    private final AdminAudit audit;
     private final TransactionOperations transaction;
     private final Clock clock;
 
@@ -37,12 +40,14 @@ public class ReviewRegistration {
             ProfessionalEvents events,
             SubscriptionRepository subscriptions,
             SubscriptionEvents subscriptionEvents,
+            AdminAudit audit,
             TransactionOperations transaction,
             Clock clock) {
         this.professionals = professionals;
         this.events = events;
         this.subscriptions = subscriptions;
         this.subscriptionEvents = subscriptionEvents;
+        this.audit = audit;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -69,8 +74,8 @@ public class ReviewRegistration {
     }
 
     /**
-     * Grava o resultado da conferência. Repetir o mesmo resultado não muda nada nem publica de novo; trocar o resultado
-     * (correção do admin) publica os dois eventos outra vez.
+     * Grava o resultado da conferência. Repetir o mesmo resultado não muda nada, nem publica nem audita de novo; trocar o
+     * resultado (correção do admin) publica os dois eventos e audita outra vez.
      */
     public Professional review(UUID professionalId, Professional.ReviewResult result, String adminAccount) {
         if (professionalId.toString().equals(adminAccount)) {
@@ -87,6 +92,13 @@ public class ReviewRegistration {
                     .review(professionalId, result.situation(), adminAccount, now)
                     .map(changed -> {
                         events.registrationReviewed(changed, now);
+                        audit.record(
+                                adminAccount,
+                                AdminAudit.Action.REGISTRATION_REVIEWED,
+                                professionalId,
+                                current.situation().name(),
+                                changed.situation().name(),
+                                now);
                         subscription.ifPresent(locked -> subscriptionEvents.changed(locked, now));
                         return changed;
                     })
