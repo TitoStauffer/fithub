@@ -10,6 +10,17 @@ import { TrainingHistoryChoice } from './TrainingHistoryChoice';
 
 type Target = { token: string } | { code: string };
 
+/**
+ * O 409 do aceite que oferece a troca: o cliente já tem outro profissional do mesmo tipo (DEV-0227). Decide pelo
+ * `reason` (DEV-0346); sem ele (servidor de antes), vale o 409 com o nome, como antes.
+ */
+function currentProfessionalOf(failure: unknown): string | undefined {
+    if (!(failure instanceof ApiProblemError) || failure.status !== 409) return undefined;
+    if (failure.reason !== null && failure.reason !== 'CURRENT_LINK_EXISTS') return undefined;
+    const name = failure.properties.currentProfessionalName;
+    return typeof name === 'string' ? name : undefined;
+}
+
 /** Mensagem certa para cada recusa da API na consulta do convite. */
 function lookupMessage(error: unknown): string {
     if (error instanceof ApiProblemError && error.status === 404) {
@@ -77,11 +88,8 @@ export function AcceptInvitationScreen({
             });
             onDone(true);
         } catch (failure) {
-            const name =
-                failure instanceof ApiProblemError && failure.status === 409
-                    ? failure.properties.currentProfessionalName
-                    : undefined;
-            if (typeof name === 'string' && !replaceCurrent) {
+            const name = currentProfessionalOf(failure);
+            if (name !== undefined && !replaceCurrent) {
                 setCurrent(name);
                 return;
             }

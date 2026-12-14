@@ -99,7 +99,36 @@
         "docs/00-oficial/adr/ADR-001-microsservicos.md",
         "docs/00-oficial/adr/ADR-003-rabbitmq-outbox.md",
         "docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md",
-        "docs/00-oficial/aprendizados/mensageria.md"
+        "docs/00-oficial/aprendizados/mensageria.md",
+        "docs/00-oficial/legal/termo-dados-de-saude.md",
+        "docs/00-oficial/lojas/dados-de-saude.md"
+      ]
+    },
+    {
+      "paths": [
+        "docs/00-oficial/legal/**",
+        "docs/00-oficial/lojas/**",
+        "apps/mobile/app.json",
+        "apps/mobile/eas.json",
+        "apps/mobile/plugins/**"
+      ],
+      "documents": [
+        "docs/00-oficial/legal/README.md",
+        "docs/00-oficial/aprendizados/documentacao-legal.md",
+        "docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md",
+        "docs/00-oficial/adr/ADR-019-dados-de-saude.md",
+        "docs/00-oficial/lojas/dados-de-saude.md"
+      ]
+    },
+    {
+      "paths": [
+        "apps/mobile/src/features/plan/**",
+        "apps/mobile/app.json",
+        "apps/mobile/assets/**"
+      ],
+      "documents": [
+        "docs/00-oficial/adr/ADR-020-icone-alternativo-do-app.md",
+        "docs/00-oficial/identidade-visual.md"
       ]
     },
     {

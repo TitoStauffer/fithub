@@ -1,0 +1,433 @@
+{
+    "issue": "DEV-0346",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O limite do grátis da avaliação sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AssessmentController.java",
+            "find": "ProblemReason.FREE_PLAN_LIMIT,",
+            "replace": "ProblemReason.PROFILE_REQUIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=FreePlanLimitsTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite do grátis das fotos sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/PhotoController.java",
+            "find": "ProblemReason.FREE_PLAN_LIMIT,",
+            "replace": "ProblemReason.PROFILE_REQUIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=PhotoApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O termo de saúde desatualizado sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/HealthProfileController.java",
+            "find": "ProblemReason.TERMS_OUTDATED,",
+            "replace": "ProblemReason.PROFILE_REQUIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=HealthConsentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Os dados de saúde sem perfil saem com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/HealthProfileController.java",
+            "find": "ProblemReason.PROFILE_REQUIRED,",
+            "replace": "ProblemReason.TERMS_OUTDATED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=HealthProfileApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O convite sem validade na consulta sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InvitationController.java",
+            "find": "ProblemReason.INVITATION_EXPIRED,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Cancelar convite aceito sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InvitationController.java",
+            "find": "ProblemReason.INVITATION_ALREADY_ACCEPTED,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Convite de profissional fora da projeção sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InvitationController.java",
+            "find": "ProblemReason.PROFESSIONAL_NOT_READY,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "Código pessoal de profissional fora da projeção sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/InviteCodeController.java",
+            "find": "ProblemReason.PROFESSIONAL_NOT_READY,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "Renovar vínculo sem renovação sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.LINK_RENEWAL_CLOSED,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkFollowUpTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Novo aceite em vínculo encerrado sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.LINK_ENDED,",
+            "replace": "ProblemReason.LINK_RENEWAL_CLOSED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkConsentRenewalTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O convite sem validade no aceite sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.INVITATION_EXPIRED,",
+            "replace": "ProblemReason.LINK_ENDED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkAcceptanceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O vínculo atual do mesmo tipo sai como vínculo não permitido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.CURRENT_LINK_EXISTS,",
+            "replace": "ProblemReason.LINK_NOT_ALLOWED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkSwitchTest,LinkAcceptanceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Vínculo consigo mesmo ou repetido sai como vínculo atual",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.LINK_NOT_ALLOWED,",
+            "replace": "ProblemReason.CURRENT_LINK_EXISTS,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkAcceptanceTest,LinkSwitchTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O termo do vínculo desatualizado sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.TERMS_OUTDATED,",
+            "replace": "ProblemReason.PROFILE_REQUIRED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkAcceptanceTest,LinkConsentRenewalTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Aceitar sem perfil sai com outro código",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/LinkController.java",
+            "find": "ProblemReason.PROFILE_REQUIRED,",
+            "replace": "ProblemReason.TERMS_OUTDATED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=LinkAcceptanceTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "O app ignora o reason da resposta",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "this.reason = typeof properties.reason === 'string' ? properties.reason : null;",
+            "replace": "this.reason = null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/links/links.test.tsx",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "O aceite oferece a troca em qualquer 409 com o nome",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "if (failure.reason !== null && failure.reason !== 'CURRENT_LINK_EXISTS') return undefined;",
+            "replace": "if (failure.reason === 'symbol') return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "Servidor sem reason: o aceite deixa de oferecer a troca",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "if (failure.reason !== null && failure.reason !== 'CURRENT_LINK_EXISTS') return undefined;",
+            "replace": "if (failure.reason !== 'CURRENT_LINK_EXISTS') return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O aceite oferece a troca no código errado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/links/AcceptInvitationScreen.tsx",
+            "find": "if (failure.reason !== null && failure.reason !== 'CURRENT_LINK_EXISTS') return undefined;",
+            "replace": "if (failure.reason !== null && failure.reason !== 'LINK_NOT_ALLOWED') return undefined;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/links/links.test.tsx"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "Todo 409 do perfil de saúde volta a pedir o termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/HealthFormScreen.tsx",
+            "find": "return error.status === 409 && (error.reason === null || error.reason === 'TERMS_OUTDATED');",
+            "replace": "return error.status === 409;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Servidor sem reason: o 409 do perfil de saúde deixa de pedir o termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/HealthFormScreen.tsx",
+            "find": "return error.status === 409 && (error.reason === null || error.reason === 'TERMS_OUTDATED');",
+            "replace": "return error.status === 409 && error.reason === 'TERMS_OUTDATED';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O TERMS_OUTDATED do perfil de saúde deixa de pedir o termo",
+            "area": "apps",
+            "file": "apps/mobile/src/features/profile/HealthFormScreen.tsx",
+            "find": "return error.status === 409 && (error.reason === null || error.reason === 'TERMS_OUTDATED');",
+            "replace": "return error.status === 409 && error.reason === null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/profile/ClientArea.test.tsx"
+            ]
+        }
+    ]
+}

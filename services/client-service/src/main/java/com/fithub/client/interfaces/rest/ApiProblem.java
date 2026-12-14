@@ -22,7 +22,14 @@ record ApiProblem(
         @Schema(nullable = true) String instance,
 
         @Schema(nullable = true, description = "Campos inválidos; presente só nas respostas 400.")
-        List<FieldError> errors) {
+        List<FieldError> errors,
+
+        @Schema(
+                nullable = true,
+                description = "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do"
+                        + " convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode"
+                        + " surgir: trate valor desconhecido como ausente.")
+        ProblemReason reason) {
 
     @Schema(name = "ProblemFieldError")
     record FieldError(String field, String message) {}

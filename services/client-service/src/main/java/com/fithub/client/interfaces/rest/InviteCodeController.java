@@ -3,6 +3,7 @@ package com.fithub.client.interfaces.rest;
 import com.fithub.client.application.AccountContacts;
 import com.fithub.client.application.ManageInviteCode;
 import com.fithub.client.application.ProfessionalNotReadyException;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -109,6 +110,10 @@ class InviteCodeController {
 
     @ExceptionHandler(ProfessionalNotReadyException.class)
     ProblemDetail notReady(ProfessionalNotReadyException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Cadastro em processamento", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PROFESSIONAL_NOT_READY,
+                "Cadastro em processamento",
+                exception.getMessage());
     }
 }

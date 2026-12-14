@@ -72,6 +72,7 @@ class FreePlanLimitsTest extends ServiceIntegrationTest {
     private void expectFreePlanLimit(ResultActions result) throws Exception {
         result.andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                 .andExpect(jsonPath("$.detail").value(containsString("só o peso")));
     }
 
@@ -179,6 +180,7 @@ class FreePlanLimitsTest extends ServiceIntegrationTest {
     private void expectSeriesLimit(ResultActions result) throws Exception {
         result.andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                 .andExpect(jsonPath("$.detail").value(containsString("últimos 90 dias")));
     }
 

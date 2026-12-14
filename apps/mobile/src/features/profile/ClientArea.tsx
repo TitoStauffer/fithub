@@ -19,6 +19,7 @@ import type { LinkSource } from '../links/invitationLink';
 import { linksApiFrom, tokenFromUrl, type LinksApi } from '../links/linksApi';
 import { expoMealPhotoSource, type MealPhotoSource } from '../meals/mealPhotoSource';
 import { mealsApiFrom, type MealsApi } from '../meals/mealsApi';
+import { nativeAppIconPlatform, type AppIconPlatform } from '../plan/appIcon';
 import { planApiFrom, type PlanApi } from '../plan/plan';
 import { progressApiFrom, type ProgressApi } from '../progress/progressApi';
 import { ownPlanApiFrom, type OwnPlanApi } from '../workouts/ownPlanForm';
@@ -64,6 +65,7 @@ export function ClientArea({
     healthSync: injectedHealthSync,
     healthWeek: injectedHealthWeek,
     healthPanelApi: injectedHealthPanel,
+    appIconPlatform: injectedAppIcon,
     shareText,
     onSignOut,
     statusBanner,
@@ -98,6 +100,8 @@ export function ClientArea({
     healthWeek?: () => Promise<HealthSummary>;
     /** O resumo de saúde do período e a proteína por dia, para o painel "Saúde" (DEV-0324); por padrão, os das APIs. */
     healthPanelApi?: HealthPanelApi;
+    /** O ícone do app, alternativo no Plus (DEV-0349); por padrão, o do módulo nativo. */
+    appIconPlatform?: AppIconPlatform;
     /** Compartilhamento do arquivo de dados (DEV-0168); por padrão, o do sistema. */
     shareText?: ShareText;
     /** "Sair", no Perfil e no fim das telas de antes das abas; por padrão, encerra a sessão. */
@@ -126,6 +130,7 @@ export function ClientArea({
             healthPlatform: injectedHealthPlatform ?? nativeHealthPlatform(),
             healthWeek: injectedHealthWeek ?? (() => fetchMyHealthWeek(apiFetch)),
             healthPanel: injectedHealthPanel ?? healthPanelApiFrom(apiFetch),
+            appIcon: injectedAppIcon ?? nativeAppIconPlatform(),
             shareText,
         }),
         [
@@ -148,6 +153,7 @@ export function ClientArea({
             injectedHealthPlatform,
             injectedHealthWeek,
             injectedHealthPanel,
+            injectedAppIcon,
             shareText,
         ],
     );

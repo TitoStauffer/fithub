@@ -184,6 +184,27 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
   ou se a leitura falha, nada é travado pela tela: a API continua recusando o que é do Plus, com a explicação dela.
 - **Sem preço nem link de pagamento em lugar nenhum do app:** o Plus é vendido só pela web, pelas regras das lojas.
 
+## Ícone alternativo do Plus (DEV-0349)
+
+- **No Perfil, logo depois do tema:** quem tem o Plus escolhe o ícone do app entre "Principal", "Escuro" e "Preto e
+  branco" (as variantes da pasta `docs/00-oficial/marca/`), e a troca vale sem reinstalar. No grátis, o cartão
+  "Disponível no Plus" diz o que a opção faz, sem preço nem link. Sem a leitura do plano, a escolha não aparece: o ícone
+  não passa pela API, então só o Plus confirmado libera.
+- **Ao perder o Plus:** o `AppIconReset`, dentro do `PlanProvider`, volta o ícone para a principal assim que o plano
+  grátis chega, na abertura seguinte do app, sem precisar abrir o Perfil. Com a principal em uso, não pede nada (o
+  iPhone mostraria o aviso do sistema a cada abertura), e sem a leitura do plano o ícone fica.
+- **Módulo nativo:** o [`expo-alternate-app-icons`](https://github.com/pchalupa/expo-alternate-app-icons)
+  ([ADR-020](../../docs/00-oficial/adr/ADR-020-icone-alternativo-do-app.md)), com o config plugin no `app.json` (ícones
+  `Dark` e `Mono`: PNG de 1024 do iPhone e, no Android, a frente do ícone adaptativo, a cor de fundo e a versão
+  monocromática). A tela fala só com a `AppIconPlatform` (`features/plan/appIcon.ts`), que carrega o módulo por
+  `require` no uso: no Expo Go, no Jest, num build anterior ao da DEV-0349 e no aparelho sem suporte, a escolha some.
+- **iPhone:** o sistema mostra o próprio aviso de que o ícone mudou; o app não consegue escondê-lo.
+- **Android:** cada ícone é um `activity-alias` da `MainActivity`, e a troca liga um e desliga os outros. Alguns
+  launchers fecham o app na troca, e o atalho fixado na tela inicial pode sumir e precisar ser adicionado de novo pela
+  lista de apps; o Perfil avisa isso no Android. O link `fithub://` continua na `MainActivity`, que nunca é desligada.
+- **Para ver no aparelho:** gere um build novo (`eas build --profile development`, roteiro abaixo); o ícone novo não
+  chega por atualização do JavaScript.
+
 ## Avaliação online e fotos (DEV-0050)
 
 - **Passo a passo:** peso e sexo para as fórmulas, depois uma tela por circunferência com a instrução de como medir

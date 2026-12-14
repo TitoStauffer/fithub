@@ -66,6 +66,8 @@ import { HealthFormScreen } from './HealthFormScreen';
 import type { ProfileApi } from './profileApi';
 import { fromProfile } from './profileForm';
 import { navigationTheme, stackOptionsFor, tabBarOptionsFor } from './navigationTheme';
+import type { AppIconPlatform } from '../plan/appIcon';
+import { AppIconChoice, AppIconReset } from '../plan/AppIconChoice';
 import { PlanCard } from '../plan/PlanCard';
 import type { PlanApi } from '../plan/plan';
 import { PlanProvider } from '../plan/PlanProvider';
@@ -97,6 +99,8 @@ export interface ClientApis {
     healthWeek: () => Promise<HealthSummary>;
     /** O resumo de saúde do período e a proteína por dia, para o painel "Saúde" da Evolução (DEV-0324). */
     healthPanel: HealthPanelApi;
+    /** O ícone do app, alternativo no Plus (DEV-0349). */
+    appIcon: AppIconPlatform;
     shareText?: ShareText;
 }
 
@@ -219,6 +223,7 @@ export function ClientTabs({
     // O plano é lido uma vez para todas as abas: o cartão do Perfil e os avisos dos recursos travados (DEV-0237).
     return (
         <PlanProvider api={apis.plan}>
+            <AppIconReset platform={apis.appIcon} />
             <NavigationContainer ref={navigation} theme={navTheme} onReady={() => setReady(true)}>
                 <Tab.Navigator screenOptions={tabBarOptions}>
                     {TABS.map(({ name, label, Icon }, index) => (
@@ -639,6 +644,7 @@ function ProfileTab({
                         <ProfileHeader profile={profile} />
                         <PlanCard />
                         <ThemeChoice />
+                        <AppIconChoice platform={apis.appIcon} />
                         <Card style={styles.list}>
                             {(
                                 [

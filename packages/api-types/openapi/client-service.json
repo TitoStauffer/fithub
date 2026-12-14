@@ -624,6 +624,11 @@
           "instance" : {
             "type" : [ "string", "null" ]
           },
+          "reason" : {
+            "description" : "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
+            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED" ],
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "format" : "int32",
             "type" : "integer"
@@ -1033,6 +1038,11 @@
             "type" : [ "array", "null" ]
           },
           "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "description" : "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
+            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED" ],
             "type" : [ "string", "null" ]
           },
           "status" : {

@@ -147,6 +147,60 @@ describe('ClientArea', () => {
         expect(planApi.fetchEntitlement).toHaveBeenCalledTimes(1);
     });
 
+    describe('ícone do app (DEV-0349)', () => {
+        function iconPlatform(start: 'main' | 'dark' | 'mono') {
+            let icon = start;
+            return {
+                current: jest.fn(async () => icon),
+                change: jest.fn(async (next: typeof icon) => {
+                    icon = next;
+                    return icon;
+                }),
+            };
+        }
+
+        it('com o Plus, o Perfil mostra a escolha do ícone, e o ícone escolhido fica ao abrir', async () => {
+            const user = userEvent.setup();
+            const platform = iconPlatform('mono');
+            await render(
+                <ClientArea
+                    api={fakeApi({ fetchProfile: jest.fn(async () => PROFILE) })}
+                    planApi={{
+                        fetchEntitlement: jest.fn(async () => ({
+                            plan: 'PLUS' as const,
+                            reason: 'PAID' as const,
+                            linkedUntil: null,
+                        })),
+                    }}
+                    appIconPlatform={platform}
+                    linkSource={NO_LINK}
+                />,
+            );
+
+            await openTab(user, 'Perfil', 5);
+
+            expect(await screen.findByRole('radio', { name: 'Preto e branco' })).toBeChecked();
+            expect(platform.change).not.toHaveBeenCalled();
+        });
+
+        it('sem o Plus, o ícone alternativo volta para a principal ao abrir o app, sem passar pelo Perfil', async () => {
+            const platform = iconPlatform('dark');
+            await render(
+                <ClientArea
+                    api={fakeApi({ fetchProfile: jest.fn(async () => PROFILE) })}
+                    planApi={{
+                        fetchEntitlement: jest.fn(async () => ({ plan: 'FREE' as const, linkedUntil: null })),
+                    }}
+                    appIconPlatform={platform}
+                    linkSource={NO_LINK}
+                />,
+            );
+
+            expect(await screen.findByText(GREETING)).toBeOnTheScreen();
+            await waitFor(() => expect(platform.change).toHaveBeenCalledWith('main'));
+        });
+    });
+
     it('edita o perfil começando pelo que já foi cadastrado', async () => {
         const user = userEvent.setup();
         await render(
@@ -308,6 +362,50 @@ describe('HealthFormScreen', () => {
             screen.getByRole('checkbox', { name: 'Li e aceito o termo do perfil de saúde' }),
         ).not.toBeChecked();
     });
+
+    it.each([
+        ['o termo mudou (TERMS_OUTDATED)', 'TERMS_OUTDATED', true],
+        ['sem reason (servidor de antes dele)', undefined, true],
+        ['o perfil ainda não existe (PROFILE_REQUIRED)', 'PROFILE_REQUIRED', false],
+    ])(
+        'no 409 em que %s, a tela decide se volta a pedir o aceite (DEV-0346)',
+        async (_title, reason, asksAgain) => {
+            const user = userEvent.setup();
+            const fetchHealthTerms = jest
+                .fn()
+                .mockResolvedValueOnce({ termsVersion: 'v1', termsText: TERMS_TEXT, accepted: true })
+                .mockResolvedValue({
+                    termsVersion: 'v2',
+                    termsText: 'Termo novo do perfil de saúde.',
+                    accepted: false,
+                });
+            const api = fakeApi({
+                fetchProfile: jest.fn(async () => PROFILE),
+                fetchHealthTerms,
+                saveHealth: jest.fn(async () => {
+                    throw new ApiProblemError(
+                        409,
+                        'Não foi possível salvar agora.',
+                        {},
+                        reason ? { reason } : {},
+                    );
+                }),
+            });
+            await render(<ClientArea api={api} linkSource={NO_LINK} />);
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
+
+            await user.press(await screen.findByRole('button', { name: 'Salvar saúde' }));
+
+            expect(await screen.findByText('Não foi possível salvar agora.')).toBeOnTheScreen();
+            if (asksAgain) {
+                expect(await screen.findByText('Termo novo do perfil de saúde.')).toBeOnTheScreen();
+            } else {
+                expect(screen.queryByText('Termo novo do perfil de saúde.')).not.toBeOnTheScreen();
+            }
+            expect(fetchHealthTerms).toHaveBeenCalledTimes(asksAgain ? 2 : 1);
+        },
+    );
 
     it('com o termo já aceito não mostra o termo nem manda o aceite', async () => {
         const user = userEvent.setup();

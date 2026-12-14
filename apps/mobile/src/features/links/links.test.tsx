@@ -257,6 +257,48 @@ describe('aceite do convite', () => {
         await expectHeader('Paula Personal quer acompanhar você');
     });
 
+    it.each([
+        ['sem reason (servidor de antes dele), o 409 com o nome oferece a troca', undefined, true],
+        [
+            'com reason de outro bloqueio, o 409 não oferece a troca mesmo com o nome',
+            'LINK_NOT_ALLOWED',
+            false,
+        ],
+    ])('%s (DEV-0346)', async (_title, reason, offers) => {
+        const user = userEvent.setup();
+        const accept = jest.fn(async () => {
+            throw new ApiProblemError(
+                409,
+                'Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro.',
+                {},
+                { currentProfessionalName: 'Rui', ...(reason ? { reason } : {}) },
+            );
+        });
+        await render(
+            <ClientArea
+                api={profileApi}
+                linksApi={links({ accept })}
+                linkSource={source(`fithub://convite/${TOKEN}`)}
+            />,
+        );
+
+        await user.press(
+            await screen.findByRole('checkbox', { name: 'Li e concordo em compartilhar esses dados' }),
+        );
+        await chooseHistory(user, 'Compartilhar meu histórico');
+        await user.press(screen.getByRole('button', { name: 'Aceitar' }));
+
+        if (offers) {
+            expect(await screen.findByText('Você já tem um personal ativo: Rui.')).toBeOnTheScreen();
+            expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+        } else {
+            expect(await screen.findByRole('alert')).toHaveTextContent(
+                'Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro.',
+            );
+            expect(screen.queryByText('Você já tem um personal ativo: Rui.')).not.toBeOnTheScreen();
+        }
+    });
+
     it('com outro personal ativo, a tela oferece a troca e só troca depois da confirmação (DEV-0227)', async () => {
         const user = userEvent.setup();
         const accept = jest.fn(async (body: { replaceCurrent?: boolean }) => {
@@ -265,7 +307,7 @@ describe('aceite do convite', () => {
                 409,
                 'Você já tem um personal ativo. Encerre o vínculo atual antes de aceitar outro.',
                 {},
-                { currentProfessionalName: 'Rui' },
+                { currentProfessionalName: 'Rui', reason: 'CURRENT_LINK_EXISTS' },
             );
         });
         await render(

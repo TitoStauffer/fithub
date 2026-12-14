@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
+import com.fithub.health.domain.consent.HealthDataTerms;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -44,7 +45,7 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 class HealthConsentApiTest extends ServiceIntegrationTest {
 
-    private static final String TERMS = "v1";
+    private static final String TERMS = HealthDataTerms.CURRENT_VERSION;
 
     @Autowired
     MockMvc mvc;
@@ -239,11 +240,12 @@ class HealthConsentApiTest extends ServiceIntegrationTest {
 
         assertThat(history(link)).containsExactly("true CLIENT", "false CLIENT");
         assertThat(jdbc.sql("""
-                        select client_id = :c and professional_id = :p and terms_version = 'v1'
+                        select client_id = :c and professional_id = :p and terms_version = :v
                           from health_consent_history where link_id = :id order by occurred_at limit 1
                         """)
                         .param("c", client)
                         .param("p", professional)
+                        .param("v", TERMS)
                         .param("id", link)
                         .query(Boolean.class)
                         .single())
@@ -292,8 +294,11 @@ class HealthConsentApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Termo desatualizado"))
                 .andExpect(jsonPath("$.reason").value("TERMS_OUTDATED"));
+        // A versão anterior do termo (v1, antes da DEV-0328) também é recusada: quem liga lê o texto vigente.
+        change(client, professional, "{\"granted\": true, \"termsVersion\": \"v1\"}")
+                .andExpect(status().isConflict());
         change(client, professional, "{\"granted\": true}").andExpect(status().isConflict());
-        change(client, professional, "{\"termsVersion\": \"v1\"}").andExpect(status().isBadRequest());
+        change(client, professional, "{\"termsVersion\": \"" + TERMS + "\"}").andExpect(status().isBadRequest());
 
         assertThat(history(link)).isEmpty();
         list(client).andExpect(jsonPath("$.consents[0].granted").value(false));

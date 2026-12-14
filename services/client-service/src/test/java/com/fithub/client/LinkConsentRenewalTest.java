@@ -184,7 +184,10 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
 
         renew("conta-" + client, linkId, "false", ConsentTerms.CURRENT_VERSION).andExpect(status().isBadRequest());
         renew("conta-" + client, linkId, "null", ConsentTerms.CURRENT_VERSION).andExpect(status().isBadRequest());
-        renew("conta-" + client, linkId, "true", "v1").andExpect(status().isConflict());
+        renew("conta-" + client, linkId, "true", "v1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Termo desatualizado"))
+                .andExpect(jsonPath("$.reason").value("TERMS_OUTDATED"));
 
         assertThat(consents(linkId)).isEqualTo(1);
     }
@@ -244,7 +247,10 @@ class LinkConsentRenewalTest extends ServiceIntegrationTest {
         mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
                 .andExpect(status().isOk());
 
-        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION).andExpect(status().isConflict());
+        renew("conta-" + client, linkId, "true", ConsentTerms.CURRENT_VERSION)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Vínculo encerrado"))
+                .andExpect(jsonPath("$.reason").value("LINK_ENDED"));
         // Encerrado, ele não aparece como desatualizado: não há o que aceitar.
         mine(client).andExpect(jsonPath("$[0].consentOutdated").value(false));
         assertThat(consents(linkId)).isEqualTo(1);
