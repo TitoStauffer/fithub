@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
 import { ApiProblemError, OfflineError, type ClientProfile, type HealthProfile } from '../../lib/api';
 import { Text } from 'react-native';
@@ -518,39 +518,63 @@ describe('abas (DEV-0196)', () => {
             else process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = original;
         });
 
-        it('com a configuração ligada, o Perfil abre a área com o aviso de "Em construção" e o que vem aí', async () => {
-            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
-            const user = userEvent.setup();
-            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
-
-            await openTab(user, 'Perfil', 5);
-            await user.press(await screen.findByRole('button', { name: 'Saúde, Em construção' }));
-
-            expect(await screen.findByText('Em construção')).toBeOnTheScreen();
-            expect(screen.getByRole('header', { name: 'O que vem aí' })).toBeOnTheScreen();
-            expect(screen.getByText(/passos, seu sono e sua frequência cardíaca/)).toBeOnTheScreen();
-            expect(screen.getByText(/Apple Saúde ou do Health Connect/)).toBeOnTheScreen();
-            expect(screen.getByText(/só vê esses dados se você aceitar/)).toBeOnTheScreen();
-            expect(screen.getByText(/ainda está em construção/)).toBeOnTheScreen();
-            await waitFor(() => expect(headerTitles()).toContain('Saúde'));
+        // DEV-0324: o painel de saúde é a seção "Saúde" da Evolução, atrás da mesma configuração; o aviso "Em construção"
+        // do Perfil saiu.
+        const healthPanelApi = () => ({
+            summary: jest.fn(async () => ({
+                period: 'week' as const,
+                grouping: 'DAY' as const,
+                alerts: [],
+                lastSyncedAt: '2026-12-13T12:00:00Z',
+                totals: [{ from: '2026-12-13', to: '2026-12-13', steps: 4321 }],
+                averages: { steps: 4321 },
+            })),
+            nutrition: jest.fn(async () => ({ days: [] })),
         });
 
-        it('com a configuração desligada, o Perfil não mostra a área', async () => {
+        it('com a configuração ligada, a Evolução ganha a seção "Saúde", no fim, com o painel', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            const panel = healthPanelApi();
+            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} healthPanelApi={panel} />);
+
+            await openTab(user, 'Evolução', 4);
+            await screen.findByRole('tab', { name: 'Treino', selected: true });
+            const tabs = screen.getAllByRole('tab').map((tab) => within(tab).getByText(/./).props.children);
+            expect(tabs).toEqual(['Treino', 'Dieta', 'Corpo', 'Saúde']);
+            await user.press(screen.getByRole('tab', { name: 'Saúde' }));
+
+            expect(await screen.findByRole('header', { name: 'Passos por dia' })).toBeOnTheScreen();
+            expect(screen.getByRole('header', { name: 'Cruzando com o FitHub' })).toBeOnTheScreen();
+            expect(screen.getByRole('header', { name: 'Quem vê' })).toBeOnTheScreen();
+            expect(panel.summary).toHaveBeenCalledWith('week');
+            expect(headerTitles()).toContain('Evolução');
+            // O aviso "Em construção" do Perfil saiu: o painel está na Evolução.
+            await openTab(user, 'Perfil', 5);
+            expect(await screen.findByRole('button', { name: 'Conectar app de saúde' })).toBeOnTheScreen();
+            expect(screen.queryByRole('button', { name: 'Saúde, Em construção' })).not.toBeOnTheScreen();
+        });
+
+        it('com a configuração desligada, a Evolução não tem a seção "Saúde" nem o Perfil as telas de saúde', async () => {
             process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'false';
             const user = userEvent.setup();
-            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} />);
+            const panel = healthPanelApi();
+            await render(<ClientArea api={withProfile()} linkSource={NO_LINK} healthPanelApi={panel} />);
 
+            await openTab(user, 'Evolução', 4);
+            expect(await screen.findByRole('tab', { name: 'Corpo' })).toBeOnTheScreen();
+            expect(screen.queryByRole('tab', { name: 'Saúde' })).not.toBeOnTheScreen();
+            expect(panel.summary).not.toHaveBeenCalled();
             await openTab(user, 'Perfil', 5);
 
             expect(await screen.findByRole('button', { name: 'Perfil de saúde' })).toBeOnTheScreen();
-            expect(screen.queryByRole('button', { name: 'Saúde, Em construção' })).not.toBeOnTheScreen();
             expect(screen.queryByText('Em construção')).not.toBeOnTheScreen();
             expect(
                 screen.queryByRole('button', { name: 'Quem vê seus dados de saúde' }),
             ).not.toBeOnTheScreen();
         });
 
-        // DEV-0337: os aceites dos dados de saúde abrem pelo Perfil e pela área "Saúde" (o bloco "Quem vê" da DEV-0324).
+        // DEV-0337: os aceites dos dados de saúde abrem pelo Perfil e pelo bloco "Quem vê" do painel de saúde (DEV-0324).
         const healthConsentsApi = () => ({
             consents: jest.fn(async () => ({
                 termsVersion: 'v1',
@@ -593,7 +617,7 @@ describe('abas (DEV-0196)', () => {
             await waitFor(() => expect(headerTitles()).toContain('Quem vê seus dados de saúde'));
         });
 
-        it('a área "Saúde" leva aos aceites pelo "Escolher quem vê"', async () => {
+        it('o "Escolher quem vê" do painel de saúde abre os aceites no Perfil', async () => {
             process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
             const user = userEvent.setup();
             await render(
@@ -601,14 +625,41 @@ describe('abas (DEV-0196)', () => {
                     api={withProfile()}
                     linkSource={NO_LINK}
                     healthConsentsApi={healthConsentsApi()}
+                    healthPanelApi={healthPanelApi()}
                 />,
             );
 
-            await openTab(user, 'Perfil', 5);
-            await user.press(await screen.findByRole('button', { name: 'Saúde, Em construção' }));
-            await user.press(await screen.findByRole('button', { name: 'Escolher quem vê' }));
+            await openTab(user, 'Evolução', 4);
+            await user.press(await screen.findByRole('tab', { name: 'Saúde' }));
+            // O bloco "Quem vê" lista o profissional com o aceite antes de levar à tela.
+            expect(await screen.findByText('desligado')).toBeOnTheScreen();
+            await user.press(screen.getByRole('button', { name: 'Escolher quem vê' }));
 
             expect(await screen.findByRole('header', { name: 'Paula Personal' })).toBeOnTheScreen();
+            await waitFor(() => expect(headerTitles()).toContain('Quem vê seus dados de saúde'));
+        });
+
+        it('o "Conectar app de saúde" do painel sem dados abre a tela de conexão no Perfil', async () => {
+            process.env.EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES = 'true';
+            const user = userEvent.setup();
+            const panel = {
+                ...healthPanelApi(),
+                summary: jest.fn(async () => ({ period: 'week' as const, alerts: [], totals: [] })),
+            };
+            await render(
+                <ClientArea
+                    api={withProfile()}
+                    linkSource={NO_LINK}
+                    healthPlatform={healthPlatform()}
+                    healthPanelApi={panel}
+                />,
+            );
+
+            await openTab(user, 'Evolução', 4);
+            await user.press(await screen.findByRole('tab', { name: 'Saúde' }));
+            await user.press(await screen.findByRole('button', { name: 'Conectar app de saúde' }));
+
+            expect(await screen.findByRole('button', { name: 'Conectar ao Apple Saúde' })).toBeOnTheScreen();
         });
 
         // DEV-0321: "Conectar app de saúde" fica no Perfil, atrás da mesma configuração, com a sincronização (DEV-0322).

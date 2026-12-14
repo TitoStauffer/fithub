@@ -5,9 +5,11 @@ import {
     confirmMealPhoto,
     fetchMealPlanToday,
     fetchMyBodySeries,
+    fetchMyDailyNutrition,
     fetchMyDietProgress,
     fetchMyHealthConsents,
     fetchMyHealthExport,
+    fetchMyHealthSummary,
     fetchMyHealthWeek,
     fetchMyTrainingProgress,
     fetchMyProfile,
@@ -207,6 +209,29 @@ describe('api do health-service (DEV-0337)', () => {
         await expect(
             fetchMyHealthWeek(async () => json(404, { detail: 'Conta não encontrada.' }), BASE),
         ).rejects.toBeInstanceOf(ApiProblemError);
+    });
+
+    // DEV-0324: o painel "Saúde" lê o resumo do período escolhido e a proteína por dia do nutrition.
+    it('lê o resumo e a proteína por dia do período escolhido, e o limite do grátis chega como erro da API', async () => {
+        const urls: string[] = [];
+        const capture = async (url: string) => {
+            urls.push(url);
+            return json(200, { period: '12w' });
+        };
+        await fetchMyHealthSummary(capture, '12w', BASE);
+        await fetchMyDailyNutrition(capture, 'month', BASE);
+
+        expect(urls).toEqual([
+            'http://api.test/me/health/summary?period=12w',
+            'http://api.test/me/progress/nutrition/daily?period=month',
+        ]);
+        const limit = async () =>
+            json(403, { title: 'Limite do plano grátis', detail: 'Só a semana no grátis.' });
+        await expect(fetchMyHealthSummary(limit, 'month', BASE)).rejects.toMatchObject({
+            status: 403,
+            message: 'Só a semana no grátis.',
+        });
+        await expect(fetchMyDailyNutrition(limit, 'month', BASE)).rejects.toMatchObject({ status: 403 });
     });
 
     it('o lote recusado chega como erro da API, e sem rede como "sem conexão"', async () => {

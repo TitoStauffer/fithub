@@ -135,13 +135,13 @@ tela de antes; as abas entram no topo dela pelo contexto `ScreenTop` do `Screen`
 "Treino". Abre em Hoje e lembra a última seção enquanto a sessão estiver aberta. Os atalhos de outras abas (Hoje,
 Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como aba, com o estado de selecionada.
 
-| Aba      | Pilha                                                                                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------- |
-| Hoje     | Saudação, resumo do treino (DEV-0251), aviso de serviço, atalhos de treino e refeições e "Seu dia" (DEV-0323) |
-| Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes             |
-| Dieta    | Refeições de hoje e o registro da refeição                                                                    |
-| Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo        |
-| Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"    |
+| Aba      | Pilha                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hoje     | Saudação, resumo do treino (DEV-0251), aviso de serviço, atalhos de treino e refeições e "Seu dia" (DEV-0323)                               |
+| Treino   | Abas no topo (DEV-0249): Hoje (e a sessão), Minha ficha, Histórico (e o treino aberto) e Recordes                                           |
+| Dieta    | Refeições de hoje e o registro da refeição                                                                                                  |
+| Evolução | Abas no topo (DEV-0250): Treino, Dieta e Corpo, cada uma com o seu período; avaliação e fotos no Corpo; Saúde (DEV-0324), atrás da variável |
+| Perfil   | Menu: editar perfil, perfil de saúde, vínculos, aceitar convite, baixar meus dados, excluir conta e "Sair"                                  |
 
 - O link de convite abre o aceite na aba Perfil. Se chegar antes do cadastro do perfil, abre depois dele.
 - O treino de hoje e as refeições de hoje remontam quando voltam a ficar visíveis, para reler a API depois da sessão,
@@ -340,13 +340,11 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 - **Nunca vai para a revisão das lojas.** O build enviado à App Store ou à Google Play (e ao TestFlight externo, que
   também passa pela revisão da Apple) é feito sem a variável ou com `false`. A Apple recusa app com função incompleta
   ou "em construção" (regra 2.1 das diretrizes da App Store).
-- Hoje a única área é a **Saúde**, no Perfil (`features/health/HealthPreviewScreen.tsx`): um item "Saúde" com o
-  apoio "Em construção", que abre o aviso do que vem aí (passos, sono e frequência cardíaca do Apple Saúde ou do
-  Health Connect, compartilhados com o profissional só com aceite). Fica no Perfil para não mexer nas cinco abas.
-  Quando a DEV-0324 entrar, a tela vira o painel de saúde e sai de trás da variável.
-- **Quem vê seus dados de saúde** (DEV-0337), também no Perfil e no "Escolher quem vê" da área Saúde (o caminho que o
-  bloco "Quem vê" do painel da DEV-0324 vai usar, pela rota `HealthConsents`). Fica atrás da variável enquanto o app não
-  lê nada do aparelho (DEV-0321 e DEV-0322) e o termo é o rascunho v1, ainda sem a revisão jurídica.
+- **Painel "Saúde"** (DEV-0324): a quarta seção da Evolução, depois de Corpo, só com a variável ligada (detalhes em
+  "Painel Saúde na Evolução"). O aviso "Saúde, Em construção" que ficava no Perfil (DEV-0339) saiu com ele.
+- **Quem vê seus dados de saúde** (DEV-0337), no Perfil e no "Escolher quem vê" do bloco "Quem vê" do painel, pela rota
+  `HealthConsents` da pilha do Perfil. Fica atrás da variável enquanto o termo é o rascunho v1, ainda sem a revisão
+  jurídica.
 - **Conectar app de saúde** (DEV-0321), também no Perfil: pede a leitura ao Apple Saúde ou ao Health Connect, e a
   sincronização (DEV-0322). Fica atrás da variável até o painel de saúde (DEV-0324) e o termo revisado; com ela
   desligada, o app também não sincroniza.
@@ -526,3 +524,49 @@ inválido recusa o lote inteiro.
 - **O que só o aparelho confirma:** as chamadas aos módulos nativos estão cobertas com os módulos simulados; a resposta
   de verdade do HealthKit e do Health Connect (unidades, os baldes por dia na virada do horário de verão, a paginação)
   só aparece no development build, pelo roteiro acima.
+
+## Painel Saúde na Evolução (DEV-0324)
+
+A seção **Saúde** da Evolução (`features/health/HealthPanelScreen.tsx`, regras em `features/health/healthPanel.ts`), no
+esboço aprovado pelo Tito em 08/12/2026, atrás de `EXPO_PUBLIC_FITHUB_SHOW_PREVIEW_FEATURES`. O período (Semana, Mês e
+12 semanas) fica na aba, como o das outras seções, e começa na semana.
+
+- **Composto no app** (ADR-019, item 7), cada leitura pelo endpoint do próprio serviço, sem um chamar o outro:
+
+    | Bloco                         | Endpoint                                                     |
+    | ----------------------------- | ------------------------------------------------------------ |
+    | Passos, sono, FC e atividades | health: `GET /me/health/summary?period=`                     |
+    | Dieta seguida e proteína      | nutrition: `GET /me/progress/nutrition/daily?period=`        |
+    | Treinos feitos                | training: `GET /me/progress/training?from=` (o da Evolução)  |
+    | Peso                          | client: `GET /clients/me/assessments/series` (o da Evolução) |
+    | Quem vê                       | health: `GET /me/health/consents` e client: `GET /links`     |
+
+    Cada leitura é um bloco: carregando, ele diz que carrega; com erro, diz que não foi possível, sem derrubar os outros,
+    e o "Tentar de novo" relê todos. A resposta de um período trocado antes de chegar é descartada (`useBlock`).
+
+- **Passos e sono** em gráficos de barras de `View`, sem biblioteca: uma barra por dia (semana e mês) ou por bloco de 7
+  dias (12 semanas, "Passos por semana"), no destaque (passos) e no texto do destaque suave (sono), dos tokens do tema
+  claro ou escuro. A média do período, que a API calcula, vai no título ("média de 8.210 por dia"); o dia sem dado é um
+  traço no divisor, nunca uma barra de zero. Cada gráfico é uma imagem com nome para o leitor de tela ("Gráfico de
+  passos por dia") e tem embaixo o resumo em texto: a média, o maior dia (ou semana) e quantos dias tiveram dados.
+- **Distância** (média por dia) embaixo dos passos, e **frequência cardíaca** num cartão próprio: repouso, média,
+  mínima e máxima do período, só as que vieram (decisão do Tito em 13/12/2026).
+- **Atividades do período** por tipo, somadas: sessões e duração, em português pela mesma tabela da web
+  (`activityName`), da que teve mais minutos para a que teve menos; tipo sem tradução é "Outra atividade", nunca o
+  código.
+- **Só o celular** (nenhum dia com sono nem coração): sem o gráfico de sono e sem o cartão do coração, com o texto
+  "Sem relógio? Passos e distância vêm só do celular; sono e coração aparecem quando houver dados.".
+- **Sem dados** no período: "Ainda sem dados de saúde" com o "Conectar app de saúde" (que abre a tela de conexão no
+  Perfil) quando o app nunca sincronizou; "Sem dados de saúde no período", sem o botão, quando já sincronizou.
+- **Cruzando com o FitHub:** treinos feitos sobre os esperados ("3 de 4"; "Sem ficha no período"; com a ficha
+  publicada há pouco, só os feitos); dieta seguida, a média da adesão dos dias com plano; proteína (estimada), a média
+  dos dias com refeição marcada, em g/dia; e o peso, a variação entre a primeira e a última pesagem do período, pela
+  data ("−1,2 kg"), ou a única pesagem. Dia sem o valor não entra como zero.
+- **Quem vê:** cada profissional vinculado com "ligado" ou "desligado" (o nome do `GET /links`; sem ele, o tipo) e o
+  "Escolher quem vê", que abre os aceites no Perfil. A falha dos nomes não derruba o bloco.
+- **Grátis** (o plano do `PlanProvider`): Mês e 12 semanas mostram só o cartão "Disponível no Plus" ("Mês e 12
+  semanas: veja a tendência do seu sono e da sua atividade ao longo do tempo."), sem preço nem link (DEV-0237), e não
+  leem nada. Com o plano ainda desconhecido, o painel lê, e o 403 "Limite do plano grátis" aparece com o `detail` da
+  API. Os avisos por regra ficam no cartão "Seu dia" do Hoje, não no painel.
+- **Atualização:** o painel lê ao abrir a seção e ao trocar o período; ele não acompanha a sincronização em andamento
+  (o cartão "Seu dia" acompanha).
