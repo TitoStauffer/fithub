@@ -187,6 +187,39 @@
                 "run",
                 "src/features/clients/clients.test.tsx"
             ]
+        },
+        {
+            "id": "M12",
+            "description": "O termo do convite volta a colar na palavra seguinte (alunoaté renovar)",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/InvitationsPage.tsx",
+            "find": "{terms.one} até renovar.",
+            "replace": "{terms.one}\n                            até renovar.",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A entrada do app volta a chamar a pessoa de cliente, e a varredura do app não pega",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/SignInScreen.tsx",
+            "find": "Seu treino, sua dieta e sua evolução, junto com quem te acompanha.",
+            "replace": "Área do cliente: seu treino, sua dieta e sua evolução.",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/noClientWording.test.ts"
+            ]
         }
     ]
 }

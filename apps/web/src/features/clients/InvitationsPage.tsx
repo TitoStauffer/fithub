@@ -100,8 +100,7 @@ export function InvitationsPage() {
                         </Select>
                         <span className="block text-xs text-muted-foreground">
                             Conta a partir do aceite. Depois da data, você deixa de ver os dados do{' '}
-                            {terms.one}
-                            até renovar.
+                            {terms.one} até renovar.
                         </span>
                     </Label>
                     <div className="flex gap-2">

@@ -177,6 +177,20 @@ describe('convites', () => {
         expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ followUpMonths: 6 });
     });
 
+    // DEV-0356: o termo da profissão entra no meio da frase sem colar na palavra seguinte.
+    it.each([
+        { role: 'personal' as const, one: 'aluno' },
+        { role: 'nutritionist' as const, one: 'paciente' },
+    ])('a duração do convite de $role explica o prazo com o termo da profissão', async ({ role, one }) => {
+        renderAt('/app/convites', role);
+
+        expect(
+            await screen.findByText(
+                `Conta a partir do aceite. Depois da data, você deixa de ver os dados do ${one} até renovar.`,
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('e-mail inválido não é enviado', async () => {
         const user = userEvent.setup();
         renderAt('/app/convites');

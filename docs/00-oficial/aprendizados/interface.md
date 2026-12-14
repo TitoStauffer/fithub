@@ -163,6 +163,36 @@ teste. Achado LOW do Code Review que toca um critério explícito não espera o 
     adaptativo), e o mutante M8 aponta o ícone para um PNG de 432.
   - **Prevenção:** número afirmado no critério sobre um arquivo (tamanho, dimensão, formato) tem asserção sobre o
     conteúdo do arquivo, não só sobre o nome.
+- **Revisão:** Code Review e QA do PR #699, no SHA `09b927d4` (LOW no Code Review; o QA reprovou o critério 1 e deu
+  INCONCLUSIVE no 3) — DEV-0356 · **PR:** #699
+  - **Impacto:** a troca de "cliente" pelo termo da profissão quebrou a frase da duração do convite (ver
+    `texto-com-expressao-no-jsx-guarda-o-espaco`), e nenhum teste conferia a frase. O critério 3 ("o app não diz
+    cliente") tinha como prova só o inventário declarado no PR, sem nada que o QA pudesse reproduzir.
+  - **Correção:** asserção da frase inteira por profissão no `clients.test.tsx` (mutante M12) e a varredura
+    `apps/mobile/src/noClientWording.test.ts`, que reprova "cliente" nos textos do app fora dos comentários (mutante
+    M13), em `mutations/DEV-0356.json`.
+  - **Prevenção:** critério escrito como ausência ("nenhum texto diz X") tem um teste que varre o código e um mutante
+    que reintroduz o X; um inventário feito à mão não é evidência.
+
+## texto-com-expressao-no-jsx-guarda-o-espaco
+
+**Regra:** no JSX, a quebra de linha entre texto e expressão (`{x}`) some junto com o espaço: `do{' '}` / `{termo}` /
+`até` vira "do termoaté". Quando a expressão entra no meio da frase, a frase fica na mesma linha (`{termo} até`) ou o
+espaço é explícito (`{' '}`), e o teste confere a frase inteira, não só o termo.
+
+### Ocorrências
+
+- **Revisão:** Code Review e QA do PR #699, no SHA `09b927d4` (LOW no Code Review; o QA reprovou o critério 1) —
+  DEV-0356 · **PR:** #699
+  - **Impacto:** a tela de convites mostrava "você deixa de ver os dados do alunoaté renovar." (ou "pacienteaté"). A
+    varredura do PR procurava só "cliente" e não via a palavra colada.
+  - **Correção:** `{terms.one} até renovar.` na mesma linha em `InvitationsPage.tsx`; o `clients.test.tsx` confere a
+    frase inteira para o personal e a nutricionista, e o mutante M12 de `mutations/DEV-0356.json` devolve a quebra de
+    linha. Os outros arquivos do PR foram conferidos pela árvore do TypeScript (texto e expressão vizinhos com quebra
+    no meio): só sobraram rótulos ao lado de campo em `flex` com `gap`, que não formam frase.
+  - **Prevenção:** ao trocar uma palavra fixa por uma expressão no meio de uma frase de JSX, conferir o texto
+    renderizado com a frase inteira no teste; o Prettier pode quebrar a linha depois da expressão, então a frase vai
+    na mesma linha da expressão ou o espaço é explícito.
 
 ## leitura-assincrona-nao-vence-a-escolha
 
