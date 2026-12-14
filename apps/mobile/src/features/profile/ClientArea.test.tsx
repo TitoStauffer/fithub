@@ -309,6 +309,50 @@ describe('HealthFormScreen', () => {
         ).not.toBeChecked();
     });
 
+    it.each([
+        ['o termo mudou (TERMS_OUTDATED)', 'TERMS_OUTDATED', true],
+        ['sem reason (servidor de antes dele)', undefined, true],
+        ['o perfil ainda não existe (PROFILE_REQUIRED)', 'PROFILE_REQUIRED', false],
+    ])(
+        'no 409 em que %s, a tela decide se volta a pedir o aceite (DEV-0346)',
+        async (_title, reason, asksAgain) => {
+            const user = userEvent.setup();
+            const fetchHealthTerms = jest
+                .fn()
+                .mockResolvedValueOnce({ termsVersion: 'v1', termsText: TERMS_TEXT, accepted: true })
+                .mockResolvedValue({
+                    termsVersion: 'v2',
+                    termsText: 'Termo novo do perfil de saúde.',
+                    accepted: false,
+                });
+            const api = fakeApi({
+                fetchProfile: jest.fn(async () => PROFILE),
+                fetchHealthTerms,
+                saveHealth: jest.fn(async () => {
+                    throw new ApiProblemError(
+                        409,
+                        'Não foi possível salvar agora.',
+                        {},
+                        reason ? { reason } : {},
+                    );
+                }),
+            });
+            await render(<ClientArea api={api} linkSource={NO_LINK} />);
+            await openTab(user, 'Perfil', 5);
+            await user.press(await screen.findByRole('button', { name: 'Perfil de saúde' }));
+
+            await user.press(await screen.findByRole('button', { name: 'Salvar saúde' }));
+
+            expect(await screen.findByText('Não foi possível salvar agora.')).toBeOnTheScreen();
+            if (asksAgain) {
+                expect(await screen.findByText('Termo novo do perfil de saúde.')).toBeOnTheScreen();
+            } else {
+                expect(screen.queryByText('Termo novo do perfil de saúde.')).not.toBeOnTheScreen();
+            }
+            expect(fetchHealthTerms).toHaveBeenCalledTimes(asksAgain ? 2 : 1);
+        },
+    );
+
     it('com o termo já aceito não mostra o termo nem manda o aceite', async () => {
         const user = userEvent.setup();
         const api = fakeApi({ fetchProfile: jest.fn(async () => PROFILE) });

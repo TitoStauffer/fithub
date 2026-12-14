@@ -12,6 +12,7 @@ import com.fithub.client.domain.link.LinkRepository;
 import com.fithub.client.domain.link.LinkRuleException;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.client.domain.profile.ProfileRequiredException;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -397,7 +398,8 @@ class LinkController {
 
     @ExceptionHandler(Link.RenewalClosedException.class)
     ProblemDetail renewalClosed(Link.RenewalClosedException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Vínculo sem renovação", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.LINK_RENEWAL_CLOSED, "Vínculo sem renovação", exception.getMessage());
     }
 
     @ExceptionHandler(Link.InvalidFollowUpException.class)
@@ -410,7 +412,8 @@ class LinkController {
 
     @ExceptionHandler(ManageLinks.EndedLinkException.class)
     ProblemDetail endedLink(ManageLinks.EndedLinkException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Vínculo encerrado", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.LINK_ENDED, "Vínculo encerrado", exception.getMessage());
     }
 
     @ExceptionHandler(ManageLinks.NotFoundException.class)
@@ -433,13 +436,14 @@ class LinkController {
 
     @ExceptionHandler(ManageInvitations.GoneException.class)
     ProblemDetail gone(ManageInvitations.GoneException exception) {
-        return InvitationController.problem(HttpStatus.GONE, "Convite sem validade", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.GONE, ProblemReason.INVITATION_EXPIRED, "Convite sem validade", exception.getMessage());
     }
 
     @ExceptionHandler(AcceptInvitation.CurrentLinkException.class)
     ProblemDetail currentLink(AcceptInvitation.CurrentLinkException exception) {
-        ProblemDetail problem =
-                InvitationController.problem(HttpStatus.CONFLICT, "Vínculo não permitido", exception.getMessage());
+        ProblemDetail problem = RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.CURRENT_LINK_EXISTS, "Vínculo não permitido", exception.getMessage());
         // Só o nome, para a tela oferecer a troca (DEV-0227); nada do vínculo nem do cliente.
         problem.setProperty("currentProfessionalName", exception.currentProfessionalName());
         return problem;
@@ -447,16 +451,19 @@ class LinkController {
 
     @ExceptionHandler(LinkRuleException.class)
     ProblemDetail rule(LinkRuleException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Vínculo não permitido", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.LINK_NOT_ALLOWED, "Vínculo não permitido", exception.getMessage());
     }
 
     @ExceptionHandler(AcceptInvitation.TermsOutdatedException.class)
     ProblemDetail terms(AcceptInvitation.TermsOutdatedException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Termo desatualizado", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.TERMS_OUTDATED, "Termo desatualizado", exception.getMessage());
     }
 
     @ExceptionHandler(ProfileRequiredException.class)
     ProblemDetail profileRequired(ProfileRequiredException exception) {
-        return InvitationController.problem(HttpStatus.CONFLICT, "Perfil ainda não criado", exception.getMessage());
+        return RuleProblems.of(
+                HttpStatus.CONFLICT, ProblemReason.PROFILE_REQUIRED, "Perfil ainda não criado", exception.getMessage());
     }
 }

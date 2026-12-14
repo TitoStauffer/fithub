@@ -324,8 +324,11 @@ class LinkFollowUpTest extends ServiceIntegrationTest {
 
         renew("personal-" + personal, tooLate, "2027-01-31")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Vínculo sem renovação"));
-        renew("personal-" + personal, ended, "2027-01-31").andExpect(status().isConflict());
+                .andExpect(jsonPath("$.title").value("Vínculo sem renovação"))
+                .andExpect(jsonPath("$.reason").value("LINK_RENEWAL_CLOSED"));
+        renew("personal-" + personal, ended, "2027-01-31")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("LINK_RENEWAL_CLOSED"));
         readClient(personal, ana, "profile").andExpect(status().isNotFound());
     }
 

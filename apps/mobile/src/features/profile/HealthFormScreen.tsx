@@ -15,6 +15,11 @@ import {
 
 const FIELDS = ['conditions', 'notes', 'consent'] as const;
 
+/** O 409 do termo mudado (DEV-0346); sem `reason` (servidor de antes dele), todo 409 conta, como antes. */
+function termsChanged(error: ApiProblemError): boolean {
+    return error.status === 409 && (error.reason === null || error.reason === 'TERMS_OUTDATED');
+}
+
 /**
  * Perfil de saúde do cliente (DEV-0041, FR-08). Dado sensível: vive só no estado desta tela, nunca no
  * armazenamento do aparelho. Enquanto a conta não aceitou o termo vigente do perfil de saúde (DEV-0179), a tela mostra
@@ -107,12 +112,10 @@ export function HealthFormScreen({ api, onDone }: { api: ProfileApi; onDone: () 
             const { fieldErrors, formError: general } = splitErrors(error, FIELDS);
             setErrors(fieldErrors);
             setFormError(general);
-            // O termo mudou com a tela aberta (409) ou a API pede o aceite (400 em consent): a tela busca o termo
-            // vigente e volta a pedir o aceite, com a caixa desmarcada.
-            if (
-                error instanceof ApiProblemError &&
-                (error.status === 409 || 'consent' in error.fieldErrors)
-            ) {
+            // O termo mudou com a tela aberta (409 TERMS_OUTDATED) ou a API pede o aceite (400 em consent): a tela
+            // busca o termo vigente e volta a pedir o aceite, com a caixa desmarcada. O 409 sem reason (servidor de
+            // antes dele) vale como termo mudado; o PROFILE_REQUIRED só mostra a mensagem (DEV-0346).
+            if (error instanceof ApiProblemError && (termsChanged(error) || 'consent' in error.fieldErrors)) {
                 setAgreed(false);
                 api.fetchHealthTerms().then(setTerms, () => undefined);
             }

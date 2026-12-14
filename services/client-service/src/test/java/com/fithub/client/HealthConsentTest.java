@@ -87,7 +87,8 @@ class HealthConsentTest extends ServiceIntegrationTest {
 
         save(account, ", \"consent\": true, \"termsVersion\": \"v0\"")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Termo desatualizado"));
+                .andExpect(jsonPath("$.title").value("Termo desatualizado"))
+                .andExpect(jsonPath("$.reason").value("TERMS_OUTDATED"));
 
         assertThat(rows("client_health", account)).isZero();
         assertThat(rows("health_consent", account)).isZero();

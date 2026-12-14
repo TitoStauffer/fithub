@@ -362,9 +362,9 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 
 | Código | Status | Serviços | Quando | Situação |
 |---|---|---|---|---|
-| `FREE_PLAN_LIMIT` | 403 | health, nutrition, training, client | O pedido fica fora do plano grátis (E17, PRD 9.2) | health, nutrition e training; client na fatia seguinte |
+| `FREE_PLAN_LIMIT` | 403 | health, nutrition, training, client | O pedido fica fora do plano grátis (E17, PRD 9.2) | implementado |
 | `HEALTH_CONSENT_REQUIRED` | 403 | health | O cliente não liberou os dados de saúde ao profissional | implementado |
-| `TERMS_OUTDATED` | 409 | health, client | O termo aceito mudou depois que a tela o mostrou | health; client na fatia seguinte |
+| `TERMS_OUTDATED` | 409 | health, client | O termo aceito mudou depois que a tela o mostrou | implementado |
 | `SUBSCRIPTION_EXPIRED` | 403 | nutrition, training | A assinatura do profissional venceu (BR-14) | implementado |
 | `ACTIVE_CLIENT_LIMIT` | 403 | nutrition, training | Mais clientes ativos que o plano permite (DEV-0246) | implementado |
 | `MEAL_PLAN_STATE_CONFLICT` | 409 | nutrition | Operação fora do estado do plano alimentar (já publicado, substituído) | implementado |
@@ -376,14 +376,14 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `EXERCISE_ARCHIVED` | 409 | training | Exercício arquivado | implementado |
 | `SESSION_CLOSED` | 409 | training | Série registrada fora do prazo do treino | implementado |
 | `SESSION_CONFLICT` | 409 | training | Treino em andamento ou id repetido de treino ou série | implementado |
-| `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado | fatia seguinte |
-| `INVITATION_ALREADY_ACCEPTED` | 409 | client | Cancelar convite já aceito | fatia seguinte |
-| `PROFESSIONAL_NOT_READY` | 409 | client | Cadastro do profissional ainda em processamento | fatia seguinte |
-| `LINK_RENEWAL_CLOSED` | 409 | client | Renovar vínculo sem renovação | fatia seguinte |
-| `LINK_ENDED` | 409 | client | Operação em vínculo encerrado | fatia seguinte |
-| `CURRENT_LINK_EXISTS` | 409 | client | Já há vínculo ativo do mesmo tipo (traz `currentProfessionalName`) | fatia seguinte |
-| `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo ou repetido | fatia seguinte |
-| `INVITATION_EXPIRED` | 410 | client | Convite sem validade | fatia seguinte |
+| `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado | implementado |
+| `INVITATION_ALREADY_ACCEPTED` | 409 | client | Cancelar convite já aceito | implementado |
+| `PROFESSIONAL_NOT_READY` | 409 | client | Cadastro do profissional ainda em processamento | implementado |
+| `LINK_RENEWAL_CLOSED` | 409 | client | Renovar vínculo sem renovação | implementado |
+| `LINK_ENDED` | 409 | client | Operação em vínculo encerrado | implementado |
+| `CURRENT_LINK_EXISTS` | 409 | client | Já há vínculo ativo do mesmo tipo (traz `currentProfessionalName`) | implementado |
+| `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo, repetido ou perdido na corrida de dois aceites | implementado |
+| `INVITATION_EXPIRED` | 410 | client | Convite sem validade | implementado |
 | `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | fatia seguinte |
 | `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | fatia seguinte |
 | `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | fatia seguinte |
@@ -411,7 +411,8 @@ Inventário da fatia health + nutrition (conferido em 13/12/2026 com
   `status` (`HealthConsentsScreen`, `HealthFormScreen`, `MealLogScreen`,
   `AcceptInvitationScreen`, `SignInScreen`) ou mostram o `detail` da API
   (`OwnPlanScreen`). Passar o app a ler o `reason` fica para quando ele precisar
-  distinguir dois bloqueios de mesmo status.
+  distinguir dois bloqueios de mesmo status (na DEV-0346, o
+  `AcceptInvitationScreen` e o `HealthFormScreen` passaram a ler).
 
 Inventário da fatia training (DEV-0345, conferido em 14/12/2026 com
 `grep "@ExceptionHandler"` em `services/training-service/src/main`):
@@ -440,6 +441,33 @@ Inventário da fatia training (DEV-0345, conferido em 14/12/2026 com
   `reason` cai no aviso comum, e o 403 sem `reason` (servidor de antes dele)
   continua valendo pelo status. O `ApiProblemError` carrega o `reason` lido em
   `problem()` (`lib/api.ts`).
+
+Inventário da fatia client (DEV-0346, conferido em 14/12/2026 com
+`grep "@ExceptionHandler"` em `services/client-service/src/main`):
+
+- Os únicos handlers de 403, 409 de regra e 410 são estes, e todos montam a
+  resposta com `RuleProblems.of` (o `title` de cada um não mudou):
+  - `AssessmentController` e `PhotoController` (`FREE_PLAN_LIMIT`);
+  - `HealthProfileController` (`TERMS_OUTDATED`, `PROFILE_REQUIRED`);
+  - `InvitationController` (`INVITATION_EXPIRED` no 410,
+    `INVITATION_ALREADY_ACCEPTED`, `PROFESSIONAL_NOT_READY`) e
+    `InviteCodeController` (`PROFESSIONAL_NOT_READY`);
+  - `LinkController` (`LINK_RENEWAL_CLOSED`, `LINK_ENDED`,
+    `INVITATION_EXPIRED` no 410, `CURRENT_LINK_EXISTS` com o
+    `currentProfessionalName`, `LINK_NOT_ALLOWED`, `TERMS_OUTDATED`,
+    `PROFILE_REQUIRED`). `CURRENT_LINK_EXISTS` e `LINK_NOT_ALLOWED` têm o
+    mesmo `title` ("Vínculo não permitido"); só o `reason` os distingue. Quando dois aceites
+    do mesmo tipo correm, o perdedor recebe `LINK_NOT_ALLOWED` sem o nome, como
+    antes.
+- O `reason` entra no schema `Problem` e no `CurrentLinkProblem` do OpenAPI.
+- Os demais handlers do serviço são 400 de validação ou 404 de não encontrado,
+  sem `reason`: `ClientProfileController`, `ProfessionalClientsController` e os
+  400/404 dos controllers acima.
+- No app, o `ApiProblemError` (`apps/mobile/src/lib/api.ts`) expõe o `reason`.
+  O `AcceptInvitationScreen` só oferece a troca no 409 com
+  `CURRENT_LINK_EXISTS` e o nome; o `HealthFormScreen` só volta a pedir o termo
+  no 409 com `TERMS_OUTDATED` (o `PROFILE_REQUIRED` só mostra a mensagem). Nos
+  dois, o 409 sem `reason` (servidor de antes dele) vale como antes.
 
 ### Bibliotecas compartilhadas
 Somente **técnicas**, nunca de domínio:

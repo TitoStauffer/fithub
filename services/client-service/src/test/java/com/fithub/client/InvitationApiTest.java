@@ -152,9 +152,16 @@ class InvitationApiTest extends ServiceIntegrationTest {
 
     @Test
     void aProfessionalNotYetInTheProjectionGets409() throws Exception {
-        create("personal-" + UUID.randomUUID(), "{}")
+        String account = UUID.randomUUID().toString();
+        create("personal-" + account, "{}")
                 .andExpect(status().isConflict())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Cadastro em processamento"))
+                .andExpect(jsonPath("$.reason").value("PROFESSIONAL_NOT_READY"));
+        mvc.perform(get("/professionals/me/invite-code").header("Authorization", "Bearer personal-" + account))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Cadastro em processamento"))
+                .andExpect(jsonPath("$.reason").value("PROFESSIONAL_NOT_READY"));
     }
 
     @Test
@@ -305,7 +312,9 @@ class InvitationApiTest extends ServiceIntegrationTest {
 
         lookup("{\"token\": \"%s\"}".formatted(tokenOf(expired)))
                 .andExpect(status().isGone())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Convite sem validade"))
+                .andExpect(jsonPath("$.reason").value("INVITATION_EXPIRED"));
         lookup("{\"code\": \"%s\"}".formatted(accepted.get("code").asString())).andExpect(status().isGone());
     }
 
@@ -347,7 +356,9 @@ class InvitationApiTest extends ServiceIntegrationTest {
 
         mvc.perform(delete("/invitations/" + invitation.get("id").asString())
                         .header("Authorization", "Bearer personal-" + account))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Convite já aceito"))
+                .andExpect(jsonPath("$.reason").value("INVITATION_ALREADY_ACCEPTED"));
     }
 
     @Test
