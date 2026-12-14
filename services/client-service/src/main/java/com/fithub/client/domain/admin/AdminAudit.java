@@ -1,0 +1,30 @@
+package com.fithub.client.domain.admin;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Auditoria das ações do admin no client-service (DEV-0330, ADR-021), no formato da do account-service: quem fez,
+ * quando, o quê, em quem e o valor anterior e o novo. Grava na mesma transação da ação. Só ids, nunca dado de saúde nem
+ * o termo que o admin buscou.
+ */
+public interface AdminAudit {
+
+    /** O que o admin fez. Cada ação nova do painel no client-service entra aqui. */
+    enum Action {
+        /** A conta apareceu no resultado de uma busca do admin (nome e e-mail); o alvo é a conta. */
+        ACCOUNT_FOUND,
+        /** Abriu o detalhe da conta: a parte do client-service, com papéis, vínculos e último acesso. */
+        ACCOUNT_VIEWED
+    }
+
+    /**
+     * Registra a ação.
+     *
+     * @param adminId o {@code sub} do token do admin
+     * @param targetId a conta que a ação leu ou mudou; nulo quando não há alvo de pessoa
+     * @param previousValue o valor antes da ação; nulo quando não havia
+     * @param newValue o valor depois da ação; nulo quando a ação não deixa valor
+     */
+    void record(String adminId, Action action, UUID targetId, String previousValue, String newValue, Instant at);
+}

@@ -536,8 +536,8 @@ Refinamento da DEV-0245 com o Tito em 08/12/2026. A arquitetura está no [ADR-02
   saúde: fotos, medidas, avaliações, perfil de saúde, treino, dieta, refeições e os dados do app Saúde (seção 9.15).
   Número do negócio é sempre contagem ou soma, sem linha de pessoa.
 - **FR-76** — Toda ação do admin fica auditada no serviço que a executa: quem fez, quando, o quê, em quem e o valor
-  anterior e o novo, quando houver. As consultas com dado pessoal (o detalhe de uma conta e a lista de usuários)
-  também ficam registradas. A conferência do registro (FR-60) é a primeira ação auditada.
+  anterior e o novo, quando houver. As consultas com dado pessoal (a busca de contas, o detalhe de uma conta e a lista
+  de usuários) também ficam registradas, com quem viu, qual conta e quando. A conferência do registro (FR-60) é a primeira ação auditada.
 - **FR-77** — A primeira versão tem, além da conferência do registro: os números do negócio (DEV-0329), a busca e o
   detalhe da conta (DEV-0330), a lista de usuários (DEV-0354), a edição dos números dos planos sem reiniciar (DEV-0331 e
   DEV-0332), o Plus de cortesia (DEV-0333) e o bloqueio de conta com o reenvio de convite (DEV-0334). O Plus de

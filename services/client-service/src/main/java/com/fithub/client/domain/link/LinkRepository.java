@@ -44,6 +44,20 @@ public interface LinkRepository {
     List<WithProfessional> listByClient(UUID clientId);
 
     /**
+     * Vínculo com o nome da outra parte, para o detalhe da conta do admin (DEV-0330).
+     *
+     * @param otherPartyName o nome do profissional, quando a conta é o cliente, ou o do perfil do cliente, quando a conta
+     *     é o profissional; nulo se o cliente não tem mais o perfil
+     */
+    record WithOtherParty(Link link, String otherPartyName) {}
+
+    /**
+     * Todos os vínculos da conta, como cliente e como profissional, ativos, vencidos e encerrados, do mais novo para o
+     * mais antigo.
+     */
+    List<WithOtherParty> listByAccount(UUID accountId);
+
+    /**
      * Vínculos do profissional que não foram encerrados e estão ativos ou ainda podem ser renovados neste dia, do mais
      * novo para o mais antigo.
      */

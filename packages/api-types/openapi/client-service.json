@@ -31,6 +31,166 @@
         },
         "type" : "object"
       },
+      "AdminAccount" : {
+        "description" : "Nome, e-mail, papéis, vínculos e último acesso de uma conta.",
+        "properties" : {
+          "client" : {
+            "$ref" : "#/components/schemas/AdminAccountClient",
+            "description" : "O lado cliente da conta; ausente se ela não tem o perfil de cliente."
+          },
+          "email" : {
+            "description" : "Ausente se o serviço ainda não guardou o e-mail da conta.",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "links" : {
+            "description" : "Os vínculos, como cliente e como profissional, do mais novo para o mais antigo.",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminAccountLink"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "O nome do perfil de cliente ou do profissional; ausente se só há o e-mail.",
+            "type" : "string"
+          },
+          "professional" : {
+            "$ref" : "#/components/schemas/AdminAccountProfessional",
+            "description" : "O lado profissional da conta; ausente se ela não é profissional."
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountClient" : {
+        "properties" : {
+          "createdAt" : {
+            "description" : "Quando o perfil de cliente foi criado.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lastAccessOn" : {
+            "description" : "O dia do último acesso como cliente (São Paulo); ausente se nunca foi registrado.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "plan" : {
+            "description" : "O plano do cliente agora.",
+            "enum" : [ "FREE", "PLUS" ],
+            "type" : "string"
+          },
+          "plusReason" : {
+            "description" : "Por que o cliente tem o Plus; ausente no grátis.",
+            "enum" : [ "LINKED", "AFTER_LINK", "PAID" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountLink" : {
+        "properties" : {
+          "endedAt" : {
+            "description" : "Quando foi encerrado; ausente se não foi.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "followUpUntil" : {
+            "description" : "O último dia do acompanhamento.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "otherPartyId" : {
+            "description" : "A outra parte do vínculo.",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "otherPartyName" : {
+            "description" : "O nome da outra parte; ausente se o cliente não tem mais o perfil.",
+            "type" : "string"
+          },
+          "professionalType" : {
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : "string"
+          },
+          "side" : {
+            "description" : "CLIENT se a conta é o cliente do vínculo; PROFESSIONAL se é o profissional.",
+            "enum" : [ "CLIENT", "PROFESSIONAL" ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "ACTIVE, EXPIRED (passou da data do acompanhamento) ou ENDED, no dia da leitura.",
+            "enum" : [ "ACTIVE", "EXPIRED", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountProfessional" : {
+        "properties" : {
+          "lastAccessOn" : {
+            "description" : "O dia do último acesso como profissional; ausente se nunca foi registrado.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "registeredAt" : {
+            "description" : "Quando o cadastro de profissional chegou ao serviço.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountSearchRequest" : {
+        "properties" : {
+          "query" : {
+            "description" : "O e-mail completo (com @, sem diferenciar maiúsculas) ou pelo menos 2 letras do nome.",
+            "maxLength" : 320,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountSummary" : {
+        "description" : "Uma conta no resultado da busca.",
+        "properties" : {
+          "client" : {
+            "description" : "Se a conta tem o perfil de cliente.",
+            "type" : "boolean"
+          },
+          "email" : {
+            "description" : "Ausente se o serviço ainda não guardou o e-mail da conta.",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "O nome do perfil de cliente ou do profissional; ausente se só há o e-mail.",
+            "type" : "string"
+          },
+          "professionalType" : {
+            "description" : "O tipo do profissional; ausente se a conta não é profissional.",
+            "enum" : [ "PERSONAL_TRAINER", "NUTRITIONIST" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AdminActiveLinks" : {
         "description" : "Vínculos ativos agora, dentro da data do acompanhamento.",
         "properties" : {
@@ -1223,6 +1383,126 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/admin/accounts/search" : {
+      "post" : {
+        "operationId" : "searchAdminAccounts",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAccountSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminAccountSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "As contas achadas, em ordem de nome; até 20."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Termo vazio, com menos de 2 letras de nome ou com mais de 320 caracteres."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Busca contas por e-mail exato ou trecho do nome (até 20), com cada conta achada auditada",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/accounts/{accountId}" : {
+      "get" : {
+        "operationId" : "readAdminAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccount"
+                }
+              }
+            },
+            "description" : "A parte do client-service no detalhe da conta."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "O serviço não conhece a conta: sem perfil, sem cadastro de profissional e sem e-mail."
+          }
+        },
+        "summary" : "Nome, e-mail, papéis, vínculos e último acesso de uma conta, com a leitura auditada",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/admin/metrics" : {
       "get" : {
         "operationId" : "readClientAdminMetrics",

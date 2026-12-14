@@ -62,6 +62,7 @@ describe('área do admin (DEV-0245)', () => {
         expect(adminMenu()).toEqual([
             ['Início', '/admin'],
             ['Números', '/admin/numeros'],
+            ['Usuários', '/admin/usuarios'],
             ['Registros a conferir', '/admin/registros'],
         ]);
         expect(screen.getByRole('link', { name: 'Início' })).toHaveClass('bg-accent');

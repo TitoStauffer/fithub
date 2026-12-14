@@ -61,6 +61,15 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   negócio"). A receita sai das cobranças já gravadas pelo webhook, sem consultar o Asaas. A web junta estes números com
   os do client-service.
 
+## Detalhe da conta no admin (DEV-0330)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/accounts/{accountId}` | admin | A parte do account-service no detalhe da conta: o cadastro de profissional (tipo, situação do registro, data) com o plano em vigor, o estado, até quando vale o período pago e o plano da assinatura viva do Asaas; o Plus pago (se vale, até quando, ciclo que renova); e as 10 últimas cobranças confirmadas, do plano e do Plus (valor, vencimento, data e `CONFIRMED` ou `REFUNDED`). Os campos que não se aplicam não vêm; a conta desconhecida responde só `payments: []` |
+
+- Cada leitura grava `ACCOUNT_VIEWED` em `admin_action_log`, com o admin, a conta e o instante, na mesma transação.
+  Nome, e-mail, papéis, vínculos e último acesso vêm do client-service; a web junta as duas respostas (ADR-021).
+
 ## Assinatura e planos (DEV-0099, DEV-0230)
 
 | Rota | Quem | Resultado |

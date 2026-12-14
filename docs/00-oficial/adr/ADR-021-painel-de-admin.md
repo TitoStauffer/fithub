@@ -3,7 +3,8 @@
 - **Status:** aceita (escopo e regra do painel decididos pelo Tito no refinamento de 08/12/2026; a forma do OTP, a
   tabela da auditoria e as guardas são decisões do Agent, para revisão do Tito)
 - **Data:** 14/12/2026
-- **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
+- **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
+  e o detalhe da conta (item 8) na DEV-0330 (#624); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
   DEV-0354 (#685)
 
 ## Contexto
@@ -65,10 +66,13 @@ ainda não existe (ADR-007).
      registro (`REGISTRATION_REVIEWED`, da situação anterior para a nova), gravada só quando a situação muda.
    - As ações seguintes acrescentam a sua: a edição do catálogo dos planos (DEV-0331), o Plus de cortesia (DEV-0333) e
      o bloqueio (DEV-0334), que trazem o motivo obrigatório com a coluna que precisarem. As consultas com dado pessoal
-     também ficam registradas: o detalhe da conta (DEV-0330) e a lista de usuários com os filtros usados (DEV-0354). O reenvio do convite (DEV-0334) roda no client-service e grava lá, numa tabela
-     dele com o mesmo formato.
+     também ficam registradas: a busca e o detalhe da conta (DEV-0330, item 8) e a lista de usuários com os filtros
+     usados (DEV-0354). A leitura fica auditada no serviço que a serve: o client-service tem a sua `admin_action_log`
+     (V30), no mesmo formato, criada na DEV-0330, e o reenvio do convite (DEV-0334), que roda lá, grava nela também.
    - A auditoria do admin não tem expurgo nesta versão: são poucos registros e sem dado pessoal além dos ids. O prazo
-     de guarda entra com a revisão jurídica.
+     de guarda entra com a revisão jurídica. Ela é o registro do controlador sobre o uso do painel, não dado do
+     titular: não entra na exportação nem sai na exclusão da conta, que deixam só o id, sem nada que o ligue a uma
+     pessoa depois da exclusão (decisão do Agent na DEV-0330, para revisão do Tito).
 
 7. **Números do negócio (DEV-0329, decisões do Tito em 14/12/2026 para "ativo" e as análises mensais; as demais
    regras são do Agent, para revisão do Tito).** Cada serviço expõe `GET /admin/metrics` com só contagens e somas do que
@@ -104,6 +108,35 @@ ainda não existe (ADR-007).
    ativos, o plano em vigor, o vínculo ativo (estado, data e tipo), o estorno, a conversão e o cancelamento. As consultas
    mensais não filtram a data no SQL: o mês fora dos 12 já fica de fora na montagem da resposta.
 
+8. **Busca e detalhe da conta (DEV-0330; decisões do Agent, para revisão do Tito).** A tela "Usuários" busca uma conta
+   e abre o detalhe dela, juntando duas respostas, sem chamada entre serviços:
+   - **De onde vêm nome e e-mail:** do client-service, que já guarda os dois sem chamar o Keycloak. O nome é o do perfil
+     de cliente (`client_profile`) ou, sem ele, o da projeção do profissional (`professional`, do
+     `ProfissionalCadastrado`); o e-mail é o `account_email` (DEV-0244), lido do token no perfil, no aceite, no código
+     pessoal e no convite. A busca não consulta o Keycloak: nenhuma credencial nova e nenhuma chamada por tecla. A conta
+     que nunca passou por esses pontos (sem perfil de cliente, sem cadastro de profissional e sem e-mail guardado) não
+     aparece; é a conta que só fez login.
+   - **Busca:** `POST /admin/accounts/search` no client-service, com o termo no corpo, para o e-mail e o nome não ficarem
+     na URL (logs de acesso, histórico do navegador). Com `@`, o e-mail exato, sem diferenciar maiúsculas; sem `@`, pelo
+     menos 2 letras de um trecho do nome, com `%` e `_` valendo como letras. Até 20 contas, em ordem de nome. A web só
+     busca no "Buscar", nunca a cada tecla.
+   - **Detalhe:** `GET /admin/accounts/{id}` nos dois serviços. O client-service manda nome, e-mail, o lado cliente
+     (criação do perfil, último acesso, plano e o motivo do Plus), o lado profissional (tipo, chegada do cadastro,
+     último acesso) e os vínculos, como cliente e como profissional (com quem, desde quando, até quando e o estado no
+     dia: ativo, vencido ou encerrado). O account-service manda o cadastro de profissional com o plano em vigor, o
+     período pago e a assinatura viva do Asaas, o Plus pago e as 10 últimas cobranças (valor, data e confirmada ou
+     estornada). "Quando a conta foi criada" é a criação de cada lado no FitHub (o perfil de cliente e o cadastro de
+     profissional); a criação do login no Keycloak não é guardada em nenhum serviço.
+   - **Nada de saúde:** os dois detalhes e a busca só têm os campos acima; do perfil de cliente sai só o nome (nem a
+     data de nascimento, o gênero, a altura ou o objetivo). Os testes de integração conferem as chaves de cada objeto da
+     resposta (`containsOnlyKeys`), com o perfil de saúde gravado no caso de teste.
+   - **Auditoria:** cada serviço audita o que serve, na mesma transação da leitura: o client-service grava
+     `ACCOUNT_FOUND` para cada conta que aparece numa busca (o nome e o e-mail dela foram vistos) e `ACCOUNT_VIEWED`
+     para o detalhe; o account-service grava `ACCOUNT_VIEWED` para a parte dele. O termo buscado não é gravado, para a
+     auditoria não guardar e-mail nem nome. A conta que o client-service não conhece responde 404 sem auditoria; o
+     account-service não sabe se a conta existe e sempre responde (vazio quando não tem nada dela) e audita.
+   - A lista filtrável (DEV-0354) reaproveita o detalhe: a linha leva a `/admin/usuarios/{id}`.
+
 ## Alternativas consideradas
 
 - **OTP exigido para todo o realm:** protege também o admin, mas obriga profissionais e clientes a um segundo fator
@@ -123,6 +156,14 @@ ainda não existe (ADR-007).
   registro ficaria incompleto. O client-service já registrava o acesso do cliente no mesmo ponto.
 - **Ativo por evento de acesso:** um evento por pessoa por dia, consumido por quem conta, só para mover uma data. O
   registro local no serviço que recebe o acesso é mais simples e não cria contrato.
+- **Busca pela API de administração do Keycloak:** é onde nascem nome e e-mail de toda conta, inclusive a que só fez
+  login, e a conta de serviço do account-service já pode ler os usuários (permissões finas, `view`), sem credencial
+  nova. Mas cada busca viraria uma chamada síncrona ao Keycloak no caminho da tela, a busca ficaria no account-service
+  sem o perfil de cliente nem os vínculos, e o resultado ainda dependeria do client-service para o nome do perfil. O
+  client-service já tem nome e e-mail de quem usa o produto; fica como evolução se a conta que só fez login precisar
+  aparecer.
+- **Busca por `GET` com o termo na query:** mais simples, mas o e-mail buscado ficaria nos logs de acesso da borda e
+  no histórico do navegador.
 - **Só o `@PreAuthorize` em cada controller (o que existia):** depende de ninguém esquecer a anotação; o filtro e a
   regra ArchUnit tornam o esquecimento impossível de chegar à `master`.
 

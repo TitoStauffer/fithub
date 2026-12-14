@@ -8,6 +8,8 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { AdminHomePage } from '@/features/admin/AdminHomePage';
 import { MetricsPage } from '@/features/admin/MetricsPage';
 import { RegistrationsPage } from '@/features/admin/RegistrationsPage';
+import { UserDetailPage } from '@/features/admin/UserDetailPage';
+import { UsersPage } from '@/features/admin/UsersPage';
 import { StartPage } from '@/features/auth/StartPage';
 import { AssessmentFormPage } from '@/features/assessments/AssessmentFormPage';
 import { ClientDetailPage } from '@/features/clients/ClientDetailPage';
@@ -284,6 +286,7 @@ function AdminArea() {
                         Início
                     </MenuLink>
                     <MenuLink to="/admin/numeros">Números</MenuLink>
+                    <MenuLink to="/admin/usuarios">Usuários</MenuLink>
                     <MenuLink to="/admin/registros">Registros a conferir</MenuLink>
                     {professional ? <MenuLink to="/app">Área do profissional</MenuLink> : null}
                 </nav>
@@ -299,6 +302,8 @@ function AdminArea() {
                 <Routes>
                     <Route index element={<AdminHomePage />} />
                     <Route path="numeros" element={<MetricsPage />} />
+                    <Route path="usuarios" element={<UsersPage />} />
+                    <Route path="usuarios/:accountId" element={<UserDetailPage />} />
                     <Route path="registros" element={<RegistrationsPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Routes>

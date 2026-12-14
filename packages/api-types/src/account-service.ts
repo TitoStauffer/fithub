@@ -1,6 +1,23 @@
 // Gerado por scripts/generate.mjs a partir de openapi/account-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assinatura, Plus e últimas cobranças de uma conta, com a leitura auditada */
+        get: operations["readAdminAccountBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/metrics": {
         parameters: {
             query?: never;
@@ -199,6 +216,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Assinatura, Plus e cobranças de uma conta. */
+        AdminAccountBilling: {
+            /** @description As últimas cobranças confirmadas (até 10), da mais nova para a mais antiga. */
+            payments?: components["schemas"]["AdminPayment"][];
+            /** @description O Plus pago pelo cliente; ausente se ele nunca pagou nem tem assinatura viva. */
+            plus?: components["schemas"]["AdminPlus"];
+            /** @description O cadastro de profissional e a assinatura; ausente se a conta não é profissional. */
+            professional?: components["schemas"]["AdminProfessionalPlan"];
+        };
         AdminMetrics: {
             /** @description Os últimos 12 meses do calendário de São Paulo, do mais antigo ao atual (em curso). */
             months?: components["schemas"]["AdminMonth"][];
@@ -244,6 +270,35 @@ export interface components {
             /** @description Soma das cobranças confirmadas no mês e não estornadas, em reais. */
             revenue?: number;
         };
+        AdminPayment: {
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            product?: "PROFESSIONAL_PLAN" | "PLUS";
+            /**
+             * @description CONFIRMED, ou REFUNDED se houve estorno ou chargeback.
+             * @enum {string}
+             */
+            status?: "CONFIRMED" | "REFUNDED";
+            /** @description Valor cobrado, em reais. */
+            value?: number;
+        };
+        AdminPlus: {
+            /** @description Se o Plus pago vale agora. */
+            active?: boolean;
+            /**
+             * Format: date-time
+             * @description Até quando o Plus está pago; ausente se nunca foi pago.
+             */
+            paidUntil?: string;
+            /**
+             * @description O ciclo da assinatura viva do Asaas; ausente sem assinatura ou depois de cancelar.
+             * @enum {string}
+             */
+            renewingCycle?: "MONTHLY" | "YEARLY";
+        };
         AdminProfessional: {
             /** Format: date-time */
             createdAt?: string;
@@ -253,6 +308,40 @@ export interface components {
             registration?: components["schemas"]["ProfessionalRegistration"];
             /** @enum {string} */
             situation?: "DECLARED" | "VERIFIED" | "REJECTED";
+            /** @enum {string} */
+            type?: "PERSONAL" | "NUTRITIONIST";
+        };
+        AdminProfessionalPlan: {
+            /**
+             * @description O plano que a assinatura viva do Asaas cobra; ausente sem assinatura viva.
+             * @enum {string}
+             */
+            billingPlan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /**
+             * Format: date-time
+             * @description Quando o cadastro de profissional foi feito.
+             */
+            createdAt?: string;
+            /**
+             * Format: date-time
+             * @description Até quando vale o período pago; ausente se nada foi pago.
+             */
+            paidUntil?: string;
+            /**
+             * @description O plano em vigor agora.
+             * @enum {string}
+             */
+            plan?: "START" | "PROFESSIONAL" | "UNLIMITED";
+            /**
+             * @description A situação do registro no conselho.
+             * @enum {string}
+             */
+            registration?: "DECLARED" | "VERIFIED" | "REJECTED";
+            /**
+             * @description ACTIVE com o período pago valendo; FREE no Início.
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "FREE";
             /** @enum {string} */
             type?: "PERSONAL" | "NUTRITIONIST";
         };
@@ -570,6 +659,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readAdminAccountBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A parte do account-service; vazia se a conta não tem cadastro, Plus nem cobrança. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountBilling"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readAccountAdminMetrics: {
         parameters: {
             query?: never;
