@@ -144,9 +144,12 @@ async function loadChangedSourceFiles(
     const bytes = rawLockfile === null ? Buffer.from(String(payload.content).replace(/\s/g, ''), 'base64') : null;
     const content = rawLockfile ?? (bytes as Buffer).toString('utf8');
     const themeFont = bytes !== null && isThemeFont(path, bytes);
-    if (!themeFont && content.includes('\0')) throw new Error(`Pull Request includes a binary file that cannot be reviewed as source: ${path}.`);
+    const appImage = bytes !== null && isAppImage(path, bytes);
+    if (!themeFont && !appImage && content.includes('\0')) throw new Error(`Pull Request includes a binary file that cannot be reviewed as source: ${path}.`);
     const reviewContent = themeFont
       ? themeFontMarker(path, bytes as Buffer)
+      : appImage
+      ? appImageMarker(path, bytes as Buffer)
       : isEncodedReviewFixture(path)
       ? encodedFixtureMarker(path, content)
       : isGeneratedApiContract(path)
@@ -186,6 +189,9 @@ export function sanitizeAgentDiff(diff: string): string {
     if (THEME_FONT_PATH.test(path)) {
       return `${header}\n[Keycloak theme font diff section omitted from model context; the source context carries its size and SHA-256; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
     }
+    if (isAppImagePath(path)) {
+      return `${header}\n[app image diff section omitted from model context; the source context carries its size and SHA-256; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
+    }
     if (isNpmLockfile(path)) {
       return `${header}\n[npm lockfile diff section omitted from model context; the source context carries its deterministic summary; diffSectionBytes=${bytes}; diffSectionSha256=${hash(section)}]\n`;
     }
@@ -197,9 +203,9 @@ export function sanitizeAgentDiff(diff: string): string {
 }
 
 // A fonte do tema do Keycloak (DEV-0218) é binária: o Keycloak não tem build, e a fonte tem que vir do
-// próprio tema. Ela é a única exceção à recusa de binário (DEV-0222): só `woff2` da pasta de fontes do
+// próprio tema. Ela foi a primeira exceção à recusa de binário (DEV-0222): só `woff2` da pasta de fontes do
 // tema e só com a assinatura `wOF2` nos primeiros bytes. O modelo recebe o caminho, o tamanho e o SHA-256
-// dos bytes; o realm.test.mjs fixa o hash de cada arquivo, e qualquer outro binário continua recusado.
+// dos bytes; o realm.test.mjs fixa o hash de cada arquivo. Fora dela e das imagens do app abaixo, binário é recusado.
 const THEME_FONT_PATH = /^infra\/keycloak\/themes\/fithub\/login\/resources\/fonts\/[a-z0-9-]+\.woff2$/;
 const WOFF2_SIGNATURE = Buffer.from('wOF2', 'latin1');
 
@@ -209,6 +215,32 @@ function isThemeFont(path: string, bytes: Buffer): boolean {
 
 function themeFontMarker(path: string, bytes: Buffer): string {
   return `[Keycloak theme font (binary woff2) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;
+}
+
+// Imagens do app (DEV-0350): o ícone e as imagens do Expo e da web são binários que o app precisa ter no
+// repositório. Elas são a segunda exceção à recusa de binário, com a mesma regra da fonte do tema: só nos
+// caminhos fixos abaixo (arquivo direto na pasta, nome em minúsculas, sem subpasta) e só com a assinatura do
+// formato nos primeiros bytes. O modelo recebe o caminho, o tamanho e o SHA-256, nunca a imagem; qualquer
+// outro binário, inclusive imagem em outra pasta ou com outra extensão, continua recusado.
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const ICO_SIGNATURE = Buffer.from([0x00, 0x00, 0x01, 0x00]);
+const APP_IMAGE_PATHS: ReadonlyArray<{ path: RegExp; signature: Buffer }> = [
+  { path: /^apps\/mobile\/assets\/[a-z0-9-]+\.png$/, signature: PNG_SIGNATURE },
+  { path: /^apps\/web\/public\/[a-z0-9-]+\.png$/, signature: PNG_SIGNATURE },
+  { path: /^apps\/web\/public\/[a-z0-9-]+\.ico$/, signature: ICO_SIGNATURE },
+];
+
+function isAppImagePath(path: string): boolean {
+  return APP_IMAGE_PATHS.some((image) => image.path.test(path));
+}
+
+function isAppImage(path: string, bytes: Buffer): boolean {
+  return APP_IMAGE_PATHS.some((image) => image.path.test(path) && bytes.subarray(0, image.signature.length).equals(image.signature));
+}
+
+function appImageMarker(path: string, bytes: Buffer): string {
+  const format = path.slice(path.lastIndexOf('.') + 1);
+  return `[app image (binary ${format}) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;
 }
 
 function isEncodedReviewFixture(path: string): boolean {

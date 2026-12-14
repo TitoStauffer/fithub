@@ -298,6 +298,13 @@ test('fails closed for unsafe local paths, directories and invalid context maps'
     });
     await assert.rejects(loadVaultContext(fakeFetch(files), repository, [{ filename: 'docs/00-oficial/note.md', status: 'added' }], headSha, baseSha, 'token'), /exact file, not a directory/);
   });
+  // DEV-0350: com barra final a API responde 302 (e não a lista); a recusa sai antes de qualquer requisição à pasta.
+  await t.test('directory source with a trailing slash', async () => {
+    const requests = [];
+    const files = baseVault({ 'docs/00-oficial/note.md': { value: '[Dir](source/)\n' } });
+    await assert.rejects(loadVaultContext(fakeFetch(files, {}, requests), repository, [{ filename: 'docs/00-oficial/note.md', status: 'added' }], headSha, baseSha, 'token'), /exact file, not a directory: docs\/00-oficial\/source\/\./);
+    assert.equal(requests.some(({ pathname }) => pathname.endsWith('/')), false);
+  });
   await t.test('invalid context map', async () => {
     const files = baseVault({ 'docs/00-oficial/context-map.json': { value: '{invalid' } });
     await assert.rejects(loadVaultContext(fakeFetch(files), repository, [], headSha, baseSha, 'token'), /not valid JSON/);

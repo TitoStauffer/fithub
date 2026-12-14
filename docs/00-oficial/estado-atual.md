@@ -22,8 +22,11 @@
 - **Reviewer** em `tools/github-reviewer`, portado do CashIn e adaptado: sem SonarQube, sem
   proteção de branch, checks do FitHub (`src/repository-policy.ts`), vault nesta pasta. Resume
   `package-lock.json` e `pnpm-lock.yaml` em vez de mandá-los crus ao modelo (DEV-0142). Recusa arquivo
-  binário, com uma exceção: o `woff2` da pasta de fontes do tema do Keycloak, com a assinatura `wOF2`, chega ao
-  modelo como caminho, tamanho e SHA-256 (DEV-0222).
+  binário, com duas exceções que chegam ao modelo só como caminho, tamanho e SHA-256: o `woff2` da pasta de fontes
+  do tema do Keycloak, com a assinatura `wOF2` (DEV-0222), e as imagens do app em caminhos fixos
+  (`apps/mobile/assets/*.png`, `apps/web/public/*.png` e `*.ico`, sem subpasta e com a assinatura do formato,
+  DEV-0350). Link do vault para pasta, com ou sem barra final, é recusado com mensagem clara; redirect da API vira
+  erro com o status, sem nova tentativa, e o log da etapa mostra a causa do erro (DEV-0350).
 - **Runner self-hosted** `fithub-agents-windows` na máquina do Tito (`tools/github-runner`). Só atende PR de branch do próprio repositório com o CI disparado pelo dono, e disparo manual só pelo dono (DEV-0152), preparando o repositório para ficar público.
 - **Código da primeira versão** em `legacy/` (monólito modular), só como referência.
 - **Documentação da primeira versão** removida da árvore (DEV-0010); recuperável pelo histórico do git

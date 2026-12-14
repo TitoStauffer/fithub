@@ -217,6 +217,65 @@ test('replaces the Keycloak theme font diff section with verifiable metadata', (
   assert.match(sanitized, /export const value = 2/);
 });
 
+// DEV-0350: as imagens do app em caminhos fixos são a segunda exceção à recusa de binário.
+const png = () => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])]);
+const ico = () => Buffer.from([0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0]);
+const appImageMarker = (path, bytes) => `[app image (binary ${path.slice(path.lastIndexOf('.') + 1)}) omitted from model context; path=${path}; sourceBytes=${bytes.length}; sourceSha256=${createHash('sha256').update(bytes).digest('hex')}]`;
+
+for (const [path, bytes] of [
+  ['apps/mobile/assets/icon.png', png()],
+  ['apps/mobile/assets/adaptive-icon-foreground.png', png()],
+  ['apps/web/public/apple-touch-icon.png', png()],
+  ['apps/web/public/favicon.ico', ico()],
+]) {
+  test(`represents the app image ${path} by size and hash of its bytes`, async () => {
+    const inputs = await loadBinary(path, bytes);
+
+    assert.deepEqual(inputs.sourceFiles, [{ path, revision: 'head', content: appImageMarker(path, bytes) }]);
+  });
+}
+
+for (const [path, bytes] of [
+  ['apps/mobile/assets/sub/icon.png', png()],
+  ['apps/mobile/assets/Icon.PNG', png()],
+  ['legacy/apps/mobile/assets/icon.png', png()],
+  ['apps/web/public/favicon.png.ico', ico()],
+  ['apps/mobile/assets/favicon.ico', ico()],
+  ['apps/web/public/sub/favicon.ico', ico()],
+  ['apps/web/src/favicon.ico', ico()],
+  ['apps/web/public/animation.gif', png()],
+  ['docs/00-oficial/marca/icon.png', png()],
+]) {
+  test(`still refuses a binary image outside the fixed app image paths: ${path}`, async () => {
+    await assert.rejects(loadBinary(path, bytes), /binary file that cannot be reviewed as source/);
+  });
+}
+
+test('still refuses a binary in an app image path without the format signature', async () => {
+  await assert.rejects(loadBinary('apps/mobile/assets/icon.png', ico()), /binary file that cannot be reviewed as source/);
+  await assert.rejects(loadBinary('apps/web/public/favicon.ico', png()), /binary file that cannot be reviewed as source/);
+});
+
+test('replaces the app image diff sections with verifiable metadata', () => {
+  const diff = [
+    'diff --git a/apps/mobile/assets/icon.png b/apps/mobile/assets/icon.png',
+    'new file mode 100644',
+    'Binary files /dev/null and b/apps/mobile/assets/icon.png differ',
+    'diff --git a/apps/web/public/favicon.ico b/apps/web/public/favicon.ico',
+    'new file mode 100644',
+    'Binary files /dev/null and b/apps/web/public/favicon.ico differ',
+    'diff --git a/src/example.ts b/src/example.ts',
+    '@@ -1 +1 @@',
+    '+export const value = 2;',
+  ].join('\n');
+
+  const sanitized = sanitizeAgentDiff(diff);
+
+  assert.equal(sanitized.match(/app image diff section omitted from model context; the source context carries its size and SHA-256; diffSectionBytes=\d+; diffSectionSha256=[a-f0-9]{64}/g)?.length, 2);
+  assert.doesNotMatch(sanitized, /Binary files/);
+  assert.match(sanitized, /export const value = 2/);
+});
+
 // DEV-152 — npm lockfiles reach the model as a deterministic summary of where packages come from.
 function lockfileWith(packageCount, overrides = {}) {
   const packages = { '': { name: 'mobile', version: '1.0.0' } };

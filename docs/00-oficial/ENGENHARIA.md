@@ -539,7 +539,13 @@ teste pulado sem `DEV-xxxx` na justificativa derruba o job (DEV-0016; detalhes e
    testes do serviço ou app afetado (unitários, ArchUnit, integração com
    Testcontainers), lint e typecheck no front. Precisa estar verde para merge.
    Depois do CI verde rodam Code Review, QA, Coordinator e Merge Readiness
-   (AGENTS.md).
+   (AGENTS.md). O Code Review recusa arquivo binário, com duas exceções que
+   chegam ao modelo só como caminho, tamanho e SHA-256: a fonte `woff2` do
+   tema do Keycloak (DEV-0222) e as imagens do app em caminhos fixos,
+   `apps/mobile/assets/*.png`, `apps/web/public/*.png` e `*.ico`, sem
+   subpasta e com a assinatura do formato (DEV-0350). Imagem nova fora
+   desses caminhos precisa mudar o reviewer antes (detalhes em
+   [revisao-automatizada.md](revisao-automatizada.md)).
 2. **Merge na master:** gera a imagem Docker de cada serviço e a da web
    (`fithub-web`, DEV-0176) e publica no GHCR com a tag do commit
    (`ghcr.io/<dono>/fithub-<servico>:<sha>`), no job `Publish Images`,
