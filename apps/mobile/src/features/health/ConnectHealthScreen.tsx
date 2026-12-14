@@ -3,6 +3,8 @@ import { AppState, StyleSheet, View } from 'react-native';
 
 import { Alert, Badge, Button, Card, Screen, Skeleton, space, Text } from '../../ui';
 import type { HealthConnection, HealthPlatform } from './healthPlatform';
+import { syncedAgo } from './healthSync';
+import { useHealthSync } from './HealthSyncProvider';
 
 /** O que o FitHub lê do app de saúde (PRD FR-66), na ordem da tela. */
 const READ_ITEMS = [
@@ -35,7 +37,10 @@ function merge(shown: HealthConnection | undefined, read: HealthConnection): Hea
  * ao Health Connect e mostra o estado (conectado, negado ou indisponível no aparelho). Negado leva aos ajustes. Ao voltar
  * dos ajustes, a tela relê o estado.
  *
- * Fica atrás das áreas em construção (`showPreviewFeatures`) até a sincronização (DEV-0322) e o termo revisado.
+ * Conectado, mostra a sincronização (DEV-0322): "Sincronizado há N min", o erro em linguagem simples e o "Atualizar".
+ * A primeira conexão já sincroniza os últimos 30 dias.
+ *
+ * Fica atrás das áreas em construção (`showPreviewFeatures`) até o painel de saúde (DEV-0324) e o termo revisado.
  */
 export function ConnectHealthScreen({
     platform,
@@ -48,6 +53,7 @@ export function ConnectHealthScreen({
     const [state, setState] = useState<HealthConnection>();
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
+    const sync = useHealthSync();
     const requesting = useRef(false);
     // Conta as leituras e os pedidos: só a leitura mais recente muda o estado (aprendizado
     // leitura-assincrona-nao-vence-a-escolha).
@@ -78,7 +84,10 @@ export function ConnectHealthScreen({
         setBusy(true);
         setError(undefined);
         try {
-            setState(await platform.requestPermission());
+            const answer = await platform.requestPermission();
+            setState(answer);
+            // A primeira conexão sincroniza na hora, sem esperar a próxima abertura do app.
+            if (answer === 'connected') void sync?.refresh();
         } catch {
             setError('Não deu para pedir a permissão agora. Tente de novo.');
         } finally {
@@ -141,11 +150,51 @@ export function ConnectHealthScreen({
                             onConnect={() => void connect()}
                             onOpenSettings={openSettings}
                         />
+                        {state === 'connected' && sync ? (
+                            <SyncStatus {...sync.state} onRefresh={() => void sync.refresh()} />
+                        ) : null}
                     </>
                 )}
                 {error ? <Alert>{error}</Alert> : null}
             </Card>
         </Screen>
+    );
+}
+
+/** O último envio, o erro e o "Atualizar". O "há N min" se atualiza a cada minuto com a tela aberta. */
+function SyncStatus({
+    lastSyncedAt,
+    error,
+    syncing,
+    onRefresh,
+}: {
+    lastSyncedAt?: Date;
+    error?: string;
+    syncing: boolean;
+    onRefresh: () => void;
+}) {
+    // Um envio mais novo que o relógio da tela aparece como "agora" (`syncedAgo` não conta tempo negativo).
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 60_000);
+        return () => clearInterval(timer);
+    }, []);
+
+    return (
+        <>
+            <Text accessibilityLiveRegion="polite" color="textSecondary">
+                {syncing
+                    ? 'Sincronizando…'
+                    : lastSyncedAt
+                      ? syncedAgo(lastSyncedAt, now)
+                      : 'Ainda não sincronizado.'}
+            </Text>
+            {/* Uma sincronização que começa limpa o erro: com ela em andamento, não há erro a mostrar. */}
+            {error ? <Alert>{error}</Alert> : null}
+            <Button variant="quiet" disabled={syncing} onPress={onRefresh}>
+                Atualizar
+            </Button>
+        </>
     );
 }
 
