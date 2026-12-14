@@ -311,9 +311,12 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(set(0, 1, "50", 10)))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Registro fora do prazo ou repetido"))
+                .andExpect(jsonPath("$.reason").value("SESSION_CLOSED"))
                 .andExpect(jsonPath("$.detail").value(Matchers.containsString("prazo")));
         mvc.perform(delete("/me/sessions/" + session + "/sets/" + kept).header("Authorization", clientToken()))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("SESSION_CLOSED"));
         mvc.perform(get("/me/sessions/" + session).header("Authorization", clientToken()))
                 .andExpect(jsonPath("$.correctable").value(false))
                 .andExpect(jsonPath("$.items[0].recorded[0].loadKg").value(40.0));
@@ -421,6 +424,8 @@ class SessionSetsApiTest extends ServiceIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(set(0, 1, "200", 1)))
                     .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.title").value("Registro fora do prazo ou repetido"))
+                    .andExpect(jsonPath("$.reason").value("SESSION_CONFLICT"))
                     .andExpect(jsonPath("$.detail").value("Esse id já é de uma série de outro treino."));
             mvc.perform(delete("/me/sessions/" + attempt.session() + "/sets/" + setId)
                             .header("Authorization", attempt.token()))

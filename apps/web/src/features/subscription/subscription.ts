@@ -36,10 +36,16 @@ export function changeTakesEffect(subscription: Subscription, target: Profession
     return down && paid ? new Date(subscription.paidUntil as string) : null;
 }
 
+/** Os códigos do bloqueio da assinatura nos editores de ficha e de plano alimentar (DEV-0341, DEV-0345). */
+const SUBSCRIPTION_REASONS: ReadonlySet<string> = new Set(['SUBSCRIPTION_EXPIRED', 'ACTIVE_CLIENT_LIMIT']);
+
 /**
- * O 403 de criar, editar ou publicar ficha e plano alimentar: nos editores, a rota já exige o papel, então a recusa é
- * da assinatura (BR-14, Code Review do PR #286); desde a DEV-0230, do limite de clientes do plano.
+ * O 403 de criar, editar ou publicar ficha e plano alimentar que vem da assinatura vencida (BR-14) ou do limite de
+ * clientes do plano (DEV-0230). Decide pelo `reason` (DEV-0345): outro 403 de regra não é da assinatura. Sem `reason`
+ * (servidor de antes dele), vale o status, como antes: nos editores a rota já exige o papel, então o 403 era da
+ * assinatura (Code Review do PR #286).
  */
 export function isSubscriptionExpired(error: unknown): error is ApiProblemError {
-    return error instanceof ApiProblemError && error.status === 403;
+    if (!(error instanceof ApiProblemError) || error.status !== 403) return false;
+    return error.reason === null || SUBSCRIPTION_REASONS.has(error.reason);
 }

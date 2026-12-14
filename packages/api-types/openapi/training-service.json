@@ -538,6 +538,11 @@
           "instance" : {
             "type" : [ "string", "null" ]
           },
+          "reason" : {
+            "description" : "Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
+            "enum" : [ "FREE_PLAN_LIMIT", "SUBSCRIPTION_EXPIRED", "ACTIVE_CLIENT_LIMIT", "PLAN_EDIT_CONFLICT", "PLAN_STATE_CONFLICT", "OWN_PLAN_LOCKED", "EXERCISE_ARCHIVED", "SESSION_CLOSED", "SESSION_CONFLICT" ],
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "format" : "int32",
             "type" : "integer"
