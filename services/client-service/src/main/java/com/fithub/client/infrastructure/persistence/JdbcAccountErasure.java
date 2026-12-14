@@ -79,6 +79,13 @@ class JdbcAccountErasure implements AccountErasure {
         jdbc.sql("delete from client_paid_plus where client_id = :clientId")
                 .param("clientId", clientId)
                 .update();
+        // O plano pago do profissional projetado do account-service (DEV-0359). A conta que também é de profissional
+        // fica com ele: o lado profissional continua, e o account-service mantém a assinatura (ADR-012).
+        jdbc.sql("""
+                        delete from professional_paid_plan
+                         where professional_id = :clientId
+                           and not exists (select 1 from professional where id = :clientId)
+                        """).param("clientId", clientId).update();
         // Os avisos das fotos por inatividade (DEV-0298); as fotos já saíram com as avaliações, em cascata.
         jdbc.sql("delete from inactive_photos_notice where client_id = :clientId")
                 .param("clientId", clientId)

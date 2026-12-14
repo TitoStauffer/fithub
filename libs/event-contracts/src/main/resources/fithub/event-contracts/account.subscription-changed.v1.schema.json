@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:fithub:event:account.subscription-changed.v1",
   "title": "AssinaturaAlterada v1",
-  "description": "A assinatura do profissional mudou: o que ele pode prescrever (FR-05, FR-06, BR-14). Planos, preço e meio de pagamento ficam no account-service. Desde a DEV-0230, a assinatura não bloqueia por si: o limite é a quantidade de clientes ativos do plano em vigor, o do plano pago até o paidUntil e o do Início (freeMaxActiveClients) depois. Origem: account-service (exchange fithub.account). Consumidores: training-service e nutrition-service.",
+  "description": "A assinatura do profissional mudou: o que ele pode prescrever (FR-05, FR-06, BR-14). Planos, preço e meio de pagamento ficam no account-service. Desde a DEV-0230, a assinatura não bloqueia por si: o limite é a quantidade de clientes ativos do plano em vigor, o do plano pago até o paidUntil e o do Início (freeMaxActiveClients) depois. Origem: account-service (exchange fithub.account). Consumidores: training-service e nutrition-service (o limite) e client-service (só o paidUntil, para a lista do admin; DEV-0359).",
   "type": "object",
   "additionalProperties": false,
   "required": ["professionalId", "active", "occurredAt"],

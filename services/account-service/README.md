@@ -50,6 +50,9 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   recusada não grava nada. As próximas ações do painel usam a mesma porta (`AdminAudit`).
 - A V11 deixa os cadastros existentes como declarados e apaga `plan_catalog_state`: a subida republica o
   `AssinaturaAlterada` de todos, já com o limite do Início em zero até a conferência.
+- A V16 (DEV-0359) apaga `plan_catalog_state` de novo: a subida republica o `AssinaturaAlterada` de todos uma vez,
+  para o consumidor novo do client-service (o plano pago na lista do admin) receber quem já existe. Training e
+  nutrition recebem os mesmos valores, com um `occurredAt` mais novo.
 
 ## Números do negócio (DEV-0329)
 

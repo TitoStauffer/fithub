@@ -16,7 +16,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * A migration V5 (DEV-0099) dá o teste grátis aos profissionais cadastrados antes dela, e a V9 (DEV-0230) os leva aos
- * planos novos; a V12 (DEV-0232) põe o plano nos checkouts e a V13 (DEV-0300) nas assinaturas do Asaas. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
+ * planos novos; a V12 (DEV-0232) põe o plano nos checkouts e a V13 (DEV-0300) nas assinaturas do Asaas; a V11 (DEV-0231) e a V16
+ * (DEV-0359) forçam a republicação do {@code AssinaturaAlterada}. Roda as migrations num schema separado: grava os dados como existiam antes da migration e então a
  * aplica.
  */
 class SubscriptionMigrationTest extends ServiceIntegrationTest {
@@ -125,6 +126,27 @@ class SubscriptionMigrationTest extends ServiceIntegrationTest {
                 .update();
 
         migrate(schema, "11");
+
+        assertThat(jdbc.sql("select count(*) from " + schema + ".plan_catalog_state")
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        jdbc.sql("drop schema " + schema + " cascade").update();
+    }
+
+    // DEV-0359: o client-service ganha um consumidor do AssinaturaAlterada; apagar os limites publicados faz a subida
+    // republicar o evento de todos, para a fila nova receber quem já existe.
+    @Test
+    void theClientServiceConsumerMigrationForcesTheRepublicationOfTheSubscriptions() {
+        String schema =
+                "migracao_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        migrate(schema, "15");
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        jdbc.sql("insert into " + schema + ".plan_catalog_state (id, fingerprint, published_at)"
+                        + " values (1, 'START=3;PROFESSIONAL=15;UNLIMITED=unlimited;', now())")
+                .update();
+
+        migrate(schema, "16");
 
         assertThat(jdbc.sql("select count(*) from " + schema + ".plan_catalog_state")
                         .query(Integer.class)
