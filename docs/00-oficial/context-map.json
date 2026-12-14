@@ -122,6 +122,17 @@
     },
     {
       "paths": [
+        "apps/mobile/src/features/plan/**",
+        "apps/mobile/app.json",
+        "apps/mobile/assets/**"
+      ],
+      "documents": [
+        "docs/00-oficial/adr/ADR-020-icone-alternativo-do-app.md",
+        "docs/00-oficial/identidade-visual.md"
+      ]
+    },
+    {
+      "paths": [
         "libs/java-commons/**",
         "libs/event-contracts/**",
         "libs/java-testing/**"

@@ -150,13 +150,17 @@ treino. Os arquivos ficam na pasta `marca/` (por exemplo, `marca/icone-principal
 |---|---|---|---|
 | Principal | [icone-principal.svg](marca/icone-principal.svg) | símbolo areia `#F4EEE6` sobre o destaque `#B85A1E` | ícone do app, das lojas e favicon da web |
 | Clara | [icone-light.svg](marca/icone-light.svg) | símbolo no destaque sobre a areia | reserva, sem uso hoje |
-| Escura | [icone-dark.svg](marca/icone-dark.svg) | pêssego `#E08A4F` sobre o espresso `#1C1714` | ícone alternativo do Plus (futuro) |
-| Mono | [icone-mono.svg](marca/icone-mono.svg) | preto sobre branco | ícone alternativo do Plus (futuro) |
+| Escura | [icone-dark.svg](marca/icone-dark.svg) | pêssego `#E08A4F` sobre o espresso `#1C1714` | ícone alternativo do Plus ("Escuro" no Perfil) |
+| Mono | [icone-mono.svg](marca/icone-mono.svg) | preto sobre branco | ícone alternativo do Plus ("Preto e branco" no Perfil) |
 
 - O [símbolo sem fundo](marca/simbolo.svg) serve para quando o fundo vem de outro lugar.
 - No app, o `app.json` usa a principal: `icon` de 1024 e o ícone adaptativo do Android, com frente, fundo
   `#B85A1E` e versão monocromática (ícone temático do Android 13 em diante). Na web, `favicon.svg`, `favicon.ico`
   e `apple-touch-icon.png` em `apps/web/public`.
+- Quem tem o Plus troca o ícone do app no Perfil entre o principal, o escuro e o preto e branco (DEV-0349,
+  [ADR-020](adr/ADR-020-icone-alternativo-do-app.md)); no grátis, a opção aparece como vantagem do Plus, e quem perde o
+  Plus volta para a principal na abertura seguinte do app. No Android, o ícone adaptativo das duas usa a frente do
+  pacote de marca, o fundo da variante (`#1C1714` e `#FFFFFF`) e a mesma versão monocromática da principal.
 - Os PNGs de loja vão sem cantos arredondados: o sistema aplica a máscara.
 - A busca de anterioridade da marca ainda não foi feita (aviso do próprio pacote); fica antes do lançamento.
 
