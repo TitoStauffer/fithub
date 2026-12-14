@@ -1,0 +1,192 @@
+{
+    "issue": "DEV-0356",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O personal deixa de ver aluno e cai no texto comum",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/professionalTerms.ts",
+            "find": "    if (personal && !nutritionist) return terms('aluno', 'alunos');",
+            "replace": "    if (false) return terms('aluno', 'alunos');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/professionalTerms.test.ts"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A nutricionista deixa de ver paciente e cai no texto comum",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/professionalTerms.ts",
+            "find": "    if (nutritionist && !personal) return terms('paciente', 'pacientes');",
+            "replace": "    if (false) return terms('paciente', 'pacientes');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/professionalTerms.test.ts"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Quem tem as duas profissões vê só aluno no texto comum",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/professionalTerms.ts",
+            "find": "    return terms('aluno ou paciente', 'alunos e pacientes');",
+            "replace": "    return terms('aluno', 'alunos');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/professionalTerms.test.ts"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Quem tem as duas profissões cai no ramo do personal",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/professionalTerms.ts",
+            "find": "    if (personal && !nutritionist) return terms('aluno', 'alunos');",
+            "replace": "    if (personal) return terms('aluno', 'alunos');",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/professionalTerms.test.ts"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O menu volta a dizer Clientes",
+            "area": "apps",
+            "file": "apps/web/src/App.tsx",
+            "find": "<MenuLink to=\"/app/clientes\">{terms.Many}</MenuLink>",
+            "replace": "<MenuLink to=\"/app/clientes\">Clientes</MenuLink>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/auth.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A coluna da lista volta a dizer Cliente",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "<TableHead>{terms.One}</TableHead>",
+            "replace": "<TableHead>Cliente</TableHead>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O limite do plano volta a falar em clientes",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/subscription.ts",
+            "find": "`com até ${max} ${terms.many} ativos`",
+            "replace": "`com até ${max} clientes ativos`",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "A contagem da assinatura volta a dizer Clientes ativos",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "<span className=\"font-medium\">{terms.Many} ativos:</span>",
+            "replace": "<span className=\"font-medium\">Clientes ativos:</span>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O indicador da home volta a dizer Clientes ativos",
+            "area": "apps",
+            "file": "apps/web/src/features/home/HomePage.tsx",
+            "find": "label={`${terms.Many} ativos`}",
+            "replace": "label=\"Clientes ativos\"",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/home/home.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A entrada volta a chamar quem treina de cliente, e a varredura da web não pega",
+            "area": "apps",
+            "file": "apps/web/src/features/auth/StartPage.tsx",
+            "find": "É aluno ou paciente? Use o app no celular.",
+            "replace": "É cliente? Use o app no celular.",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/auth/professionalTerms.test.ts"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A lista da nutricionista volta a dizer Nenhum cliente vinculado",
+            "area": "apps",
+            "file": "apps/web/src/features/clients/ClientsPage.tsx",
+            "find": "<CardTitle>Nenhum {terms.one} vinculado ainda</CardTitle>",
+            "replace": "<CardTitle>Nenhum cliente vinculado ainda</CardTitle>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        }
+    ]
+}

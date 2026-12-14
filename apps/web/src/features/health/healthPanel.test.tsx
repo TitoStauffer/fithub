@@ -333,7 +333,7 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
 
         const notice = await screen.findByRole('note');
         expect(notice).toHaveTextContent(
-            'O cliente não compartilhou os dados de saúde com você. Quando ele ligar o compartilhamento no app, o resumo aparece aqui.',
+            'O aluno não compartilhou os dados de saúde com você. Quando o compartilhamento for ligado no app, o resumo aparece aqui.',
         );
         expect(notice).toHaveClass('rounded-lg', 'bg-background');
         expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -398,7 +398,7 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
         });
         renderPanel();
 
-        expect(await screen.findByText('O cliente ainda não sincronizou.')).toBeInTheDocument();
+        expect(await screen.findByText('O aluno ainda não sincronizou.')).toBeInTheDocument();
         expect(screen.queryByText(/Atualizado/)).not.toBeInTheDocument();
         expect(metricCard('Passos')).toHaveTextContent('Passos—Sem dado no período.');
         expect(metricCard('FC de repouso')).toHaveTextContent('FC de repouso—Sem dado no período.');
@@ -442,7 +442,7 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
             'Sono abaixo do normal: 6 h 10 min por noite nos últimos 3 dias (normal: 7 h 30 min).',
             'Menos passos que o normal: 4.100 por dia na última semana (normal: 8.200).',
             'Frequência cardíaca de repouso acima do normal: 66 bpm nos últimos 3 dias (normal: 58 bpm).',
-            'Sem dados há 4 dias. Vale perguntar ao cliente se o app continua sincronizando.',
+            'Sem dados há 4 dias. Vale perguntar ao aluno se o app continua sincronizando.',
         ]);
         // O aviso fica no destaque suave, lido como nota: sem alarme.
         expect(notes[0]).toHaveClass('bg-accent');
@@ -496,21 +496,22 @@ describe('painel de saúde do cliente para o personal (DEV-0326)', () => {
 
 describe('textos do painel de saúde (DEV-0326)', () => {
     it('a última sincronização em minutos, horas ou dias', () => {
-        expect(syncText('2026-12-13T15:00:00-03:00', NOW)).toBe('Atualizado há 1 minuto.');
-        expect(syncText('2026-12-13T14:55:00-03:00', NOW)).toBe('Atualizado há 5 minutos.');
-        expect(syncText('2026-12-13T14:01:00-03:00', NOW)).toBe('Atualizado há 59 minutos.');
-        expect(syncText('2026-12-13T14:00:00-03:00', NOW)).toBe('Atualizado há 1 hora.');
-        expect(syncText('2026-12-12T15:01:00-03:00', NOW)).toBe('Atualizado há 23 horas.');
-        expect(syncText('2026-12-12T15:00:00-03:00', NOW)).toBe('Atualizado há 1 dia.');
-        expect(syncText(undefined, NOW)).toBe('O cliente ainda não sincronizou.');
+        expect(syncText('2026-12-13T15:00:00-03:00', NOW, 'aluno')).toBe('Atualizado há 1 minuto.');
+        expect(syncText('2026-12-13T14:55:00-03:00', NOW, 'aluno')).toBe('Atualizado há 5 minutos.');
+        expect(syncText('2026-12-13T14:01:00-03:00', NOW, 'aluno')).toBe('Atualizado há 59 minutos.');
+        expect(syncText('2026-12-13T14:00:00-03:00', NOW, 'aluno')).toBe('Atualizado há 1 hora.');
+        expect(syncText('2026-12-12T15:01:00-03:00', NOW, 'aluno')).toBe('Atualizado há 23 horas.');
+        expect(syncText('2026-12-12T15:00:00-03:00', NOW, 'aluno')).toBe('Atualizado há 1 dia.');
+        expect(syncText(undefined, NOW, 'aluno')).toBe('O aluno ainda não sincronizou.');
+        expect(syncText(undefined, NOW, 'paciente')).toBe('O paciente ainda não sincronizou.');
     });
 
     it('aviso sem o valor mostra um traço, e dados parados sem a data não inventam os dias', () => {
-        expect(alertText({ type: 'SLEEP_BELOW_NORMAL', baseline: 450 }, undefined, NOW)).toBe(
+        expect(alertText({ type: 'SLEEP_BELOW_NORMAL', baseline: 450 }, undefined, NOW, 'aluno')).toBe(
             'Sono abaixo do normal: — por noite nos últimos 3 dias (normal: 7 h 30 min).',
         );
-        expect(alertText({ type: 'DATA_STALE' }, undefined, NOW)).toBe(
-            'Sem dados recentes. Vale perguntar ao cliente se o app continua sincronizando.',
+        expect(alertText({ type: 'DATA_STALE' }, undefined, NOW, 'aluno')).toBe(
+            'Sem dados recentes. Vale perguntar ao aluno se o app continua sincronizando.',
         );
     });
 

@@ -275,9 +275,12 @@ export function chartSummary(metric: HealthMetric, summary: HealthSummary, block
     return seriesSummary(metric, summary.totals ?? [], metric.average(summary), block);
 }
 
-/** "Atualizado há …" a partir do último envio do app, ou que o cliente ainda não sincronizou. */
-export function syncText(lastSyncedAt: string | undefined, now: Date): string {
-    if (!lastSyncedAt) return 'O cliente ainda não sincronizou.';
+/**
+ * "Atualizado há …" a partir do último envio do app, ou que a pessoa ainda não sincronizou. `one` é o termo da
+ * profissão ("aluno", "paciente", DEV-0356).
+ */
+export function syncText(lastSyncedAt: string | undefined, now: Date, one: string): string {
+    if (!lastSyncedAt) return `O ${one} ainda não sincronizou.`;
     const minutes = Math.max(1, Math.floor((now.getTime() - new Date(lastSyncedAt).getTime()) / MINUTE_MS));
     if (minutes < 60) return `Atualizado ${RELATIVE.format(-minutes, 'minute')}.`;
     const hours = Math.floor(minutes / 60);
@@ -292,9 +295,14 @@ function amount(value: number | undefined, format: (value: number) => string): s
 
 /**
  * O texto de cada aviso por regra (DEV-0320), em tom de conversa, sem alarme: são dados de saúde, não diagnóstico.
- * Tipo que a web ainda não conhece fica de fora (`null`).
+ * Tipo que a web ainda não conhece fica de fora (`null`). `one` é o termo da profissão (DEV-0356).
  */
-export function alertText(alert: HealthAlert, lastSyncedAt: string | undefined, now: Date): string | null {
+export function alertText(
+    alert: HealthAlert,
+    lastSyncedAt: string | undefined,
+    now: Date,
+    one: string,
+): string | null {
     switch (alert.type) {
         case 'SLEEP_BELOW_NORMAL':
             return (
@@ -314,8 +322,8 @@ export function alertText(alert: HealthAlert, lastSyncedAt: string | undefined, 
         case 'DATA_STALE':
             return lastSyncedAt
                 ? `Sem dados há ${Math.floor((now.getTime() - new Date(lastSyncedAt).getTime()) / DAY_MS)} dias. ` +
-                      'Vale perguntar ao cliente se o app continua sincronizando.'
-                : 'Sem dados recentes. Vale perguntar ao cliente se o app continua sincronizando.';
+                      `Vale perguntar ao ${one} se o app continua sincronizando.`
+                : `Sem dados recentes. Vale perguntar ao ${one} se o app continua sincronizando.`;
         default:
             return null;
     }

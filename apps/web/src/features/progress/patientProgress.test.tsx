@@ -175,7 +175,7 @@ describe('evolução do paciente (DEV-0095)', () => {
 
         expect(
             await screen.findAllByText(
-                'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+                'O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
             ),
         ).toHaveLength(2);
         expect(screen.queryByText('Nenhuma alternativa usada no período.')).not.toBeInTheDocument();

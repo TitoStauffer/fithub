@@ -348,7 +348,7 @@ describe('editor de ficha', () => {
 
         const notice = await screen.findByText(/Você tem 4 clientes ativos, e o seu plano permite até 3\./);
         expect(notice).toHaveAttribute('role', 'alert');
-        expect(notice).toHaveTextContent(/O que já foi entregue continua com o cliente\./);
+        expect(notice).toHaveTextContent(/O que já foi entregue continua com o aluno\./);
         expect(screen.getByRole('link', { name: 'Ver o plano e a assinatura' })).toHaveAttribute(
             'href',
             '/app/assinatura',

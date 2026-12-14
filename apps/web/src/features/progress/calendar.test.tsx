@@ -211,7 +211,7 @@ describe('calendário de adesão à dieta (DEV-0263)', () => {
         await user.click(await screen.findByRole('button', { name: '2 de novembro, parcial' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+            'O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
         );
     });
 
@@ -220,7 +220,7 @@ describe('calendário de adesão à dieta (DEV-0263)', () => {
         renderCalendar();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+            'O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
         );
         expect(screen.queryByRole('group')).not.toBeInTheDocument();
     });

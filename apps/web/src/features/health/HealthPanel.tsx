@@ -2,6 +2,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { useProfessionalTerms } from '@/features/auth/professionalTerms';
 import { messageOf } from '@/features/clients/messages';
 import { HealthAccessError, type HealthAlert, type HealthPeriod, type HealthSummary } from '@/lib/healthApi';
 import { cn } from '@/lib/utils';
@@ -29,9 +30,10 @@ const PERIODS: { id: HealthPeriod; label: string }[] = [
     { id: '12w', label: '12 semanas' },
 ];
 
-/** O aviso de quando o cliente não ligou o compartilhamento dos dados de saúde para o profissional. */
-const NOT_SHARED_TEXT =
-    'O cliente não compartilhou os dados de saúde com você. Quando ele ligar o compartilhamento no app, o resumo aparece aqui.';
+/** O aviso de quando a pessoa não ligou o compartilhamento dos dados de saúde para o profissional (termo: DEV-0356). */
+function notSharedText(one: string): string {
+    return `O ${one} não compartilhou os dados de saúde com você. Quando o compartilhamento for ligado no app, o resumo aparece aqui.`;
+}
 
 /** Um aviso em cartão interno, lido como nota, sem interromper o leitor de tela. */
 export function Notice({ children }: { children: string }) {
@@ -188,14 +190,15 @@ function HealthSummaryView({
     showAlert: (alert: HealthAlert) => boolean;
     extraCards?: ReactNode;
 }) {
+    const { one } = useProfessionalTerms();
     const block = healthBlock(summary);
     const alerts = (summary.alerts ?? [])
         .filter(showAlert)
-        .map((alert) => alertText(alert, summary.lastSyncedAt, now))
+        .map((alert) => alertText(alert, summary.lastSyncedAt, now, one))
         .filter((text): text is string => text !== null);
     return (
         <>
-            <p className="text-sm text-muted-foreground">{syncText(summary.lastSyncedAt, now)}</p>
+            <p className="text-sm text-muted-foreground">{syncText(summary.lastSyncedAt, now, one)}</p>
             {alerts.length > 0 ? (
                 <section aria-label="Avisos" className="space-y-2">
                     <ul className="space-y-2">
@@ -206,7 +209,7 @@ function HealthSummaryView({
                         ))}
                     </ul>
                     <p className="text-xs text-muted-foreground">
-                        Os avisos comparam a última semana com as 4 semanas anteriores do próprio cliente. São
+                        Os avisos comparam a última semana com as 4 semanas anteriores do próprio {one}. São
                         um ponto de conversa, não um diagnóstico.
                     </p>
                 </section>
@@ -267,11 +270,12 @@ export function HealthSummaryPart({
     showAlert: (alert: HealthAlert) => boolean;
     extraCards?: ReactNode;
 }) {
+    const { one } = useProfessionalTerms();
     const refusal = refusalOf(read.error);
     return (
         <>
             {read.isPending ? <p role="status">Carregando os dados de saúde…</p> : null}
-            {refusal?.kind === 'NOT_SHARED' ? <Notice>{NOT_SHARED_TEXT}</Notice> : null}
+            {refusal?.kind === 'NOT_SHARED' ? <Notice>{notSharedText(one)}</Notice> : null}
             {refusal?.kind === 'FREE_PLAN_LIMIT' ? <Notice>{refusal.message}</Notice> : null}
             {read.isError && !refusal ? <Alert>{messageOf(read.error)}</Alert> : null}
             {read.data ? (
@@ -298,6 +302,7 @@ const showEveryAlert = () => true;
  */
 export function HealthPanel({ clientId, now = new Date() }: { clientId: string; now?: Date }) {
     const api = useHealthApi();
+    const { one } = useProfessionalTerms();
     const [period, setPeriod] = useState<HealthPeriod>('week');
     const summary = useQuery({
         queryKey: ['personal', 'client', clientId, 'health-summary', period],
@@ -309,7 +314,7 @@ export function HealthPanel({ clientId, now = new Date() }: { clientId: string; 
         <div className="space-y-4">
             <h5 className="text-sm font-medium">Saúde</h5>
             {refusalOf(summary.error)?.kind === 'NOT_SHARED' ? (
-                <Notice>{NOT_SHARED_TEXT}</Notice>
+                <Notice>{notSharedText(one)}</Notice>
             ) : (
                 <>
                     <PeriodChoice period={period} onChange={setPeriod} />

@@ -416,7 +416,7 @@ describe('evolução do aluno em painel (DEV-0094, DEV-0265)', () => {
         replies.set(HEALTH, ended);
         renderSection();
 
-        const message = 'O acesso a este cliente acabou: o vínculo foi encerrado ou o acompanhamento venceu.';
+        const message = 'O acesso acabou: o vínculo foi encerrado ou o acompanhamento venceu.';
         expect(await screen.findByText(message)).toBeInTheDocument();
         // Os cartões não afirmam que falta dado: a leitura falhou (o motivo fica na aba).
         await waitFor(() => expect(card('Treinos no mês')).toHaveTextContent('—Não foi possível carregar.'));

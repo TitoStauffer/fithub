@@ -173,7 +173,7 @@ describe('comparativo de fotos', () => {
         await chooseBoth(user);
 
         const alerts = await screen.findAllByRole('alert');
-        expect(alerts[0]).toHaveTextContent('O acesso a este cliente acabou');
+        expect(alerts[0]).toHaveTextContent('O acesso acabou');
         expect(screen.queryByRole('img')).toBeNull();
     });
 });

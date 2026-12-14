@@ -184,6 +184,28 @@ culpa. Trata por "você" e escreve em português do Brasil.
 - Nada de "por favor", "simplesmente", "fácil" ou ponto de exclamação no texto do sistema.
 - Dado de saúde nunca aparece em notificação nem em texto que outra pessoa possa ver por cima do ombro.
 
+### Quem o profissional acompanha
+
+"Cliente" é o nome interno; ele não aparece no texto (decisão do Tito em 14/12/2026, DEV-0356). Rota, API e eventos
+continuam `client` e `/app/clientes`: só o texto exibido muda.
+
+| Quem lê | Termo |
+|---|---|
+| Personal | "aluno", "alunos" |
+| Nutricionista | "paciente", "pacientes" |
+| Personal e nutricionista | "aluno ou paciente" no singular, "alunos e pacientes" no plural, no texto comum às duas |
+| Página pública e planos, sem profissão conhecida | "alunos e pacientes"; nos planos, "alunos ou pacientes ativos" |
+| A própria pessoa, no app | "você" |
+
+- **Concordância:** "paciente" é comum de dois; o texto usa o masculino genérico, que serve às duas palavras e às
+  duas profissões: "o aluno", "o paciente", "nenhum paciente", "alunos ativos". Evite "ele" ou "ela" para quem é
+  acompanhado: repita o termo ou reescreva ("quem aceitar aparece aqui", "quando o compartilhamento for ligado").
+- **Na web**, o termo vem de `useProfessionalTerms()` (`apps/web/src/features/auth/professionalTerms.ts`), pelos papéis
+  do token: `one`, `many` e as formas com maiúscula (`One`, `Many`). Nenhum texto escreve o termo à mão; a varredura do
+  `professionalTerms.test.ts` reprova "cliente" no código da web, fora das rotas e das exceções listadas nele.
+- **A área do admin** continua dizendo "cliente": lá é o papel da conta na plataforma, não quem o profissional
+  acompanha.
+
 ## App do cliente: estrutura
 
 Abas embaixo, nesta ordem, cada uma com a própria pilha de telas e o gesto de voltar do sistema:
