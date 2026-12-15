@@ -9,7 +9,7 @@ import { useNutritionApi } from '@/features/foods/useNutritionApi';
 import { ApiProblemError } from '@/lib/api';
 import { isSubscriptionExpired } from '@/features/subscription/subscription';
 import { SubscriptionExpiredNotice } from '@/features/subscription/SubscriptionExpiredNotice';
-import type { Food, MealPlan } from '@/lib/nutritionApi';
+import type { Food, MealPlan, NutritionProblemReason } from '@/lib/nutritionApi';
 
 import { DaySummary } from './DaySummary';
 import { FoodPicker } from './FoodPicker';
@@ -38,6 +38,12 @@ function todayIso(now: Date): string {
 }
 
 const mealPlanKey = (planId: string) => ['nutritionist', 'meal-plan', planId] as const;
+
+/**
+ * O `reason` do 409 da edição concorrente: só ele (ou o 409 sem `reason`, de servidor antigo) recarrega o plano. O
+ * outro 409, `MEAL_PLAN_STATE_CONFLICT` (publicar o já publicado, editar o substituído), mostra o `detail` (DEV-0366).
+ */
+const MEAL_PLAN_EDIT_CONFLICT: NutritionProblemReason = 'MEAL_PLAN_EDIT_CONFLICT';
 
 /**
  * Editor do plano alimentar do paciente vinculado (DEV-0085): `/app/clientes/:clientId/planos/novo` ou
@@ -151,7 +157,12 @@ function MealPlanEditor({
             setAccessEnded(error);
             return;
         }
-        if (error instanceof ApiProblemError && error.status === 409 && current?.id) {
+        if (
+            error instanceof ApiProblemError &&
+            error.status === 409 &&
+            (error.reason === null || error.reason === MEAL_PLAN_EDIT_CONFLICT) &&
+            current?.id
+        ) {
             setNotice('O plano mudou desde que você o abriu. Ele foi recarregado com o que está salvo.');
             await queryClient.invalidateQueries({ queryKey: mealPlanKey(current.id) });
             return;

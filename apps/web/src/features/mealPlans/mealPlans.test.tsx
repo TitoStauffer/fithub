@@ -408,6 +408,78 @@ describe('planos alimentares do paciente', () => {
         ).toBeInTheDocument();
     });
 
+    // DEV-0366: o 409 da edição concorrente (ou o sem `reason`, de servidor antigo) recarrega o plano; o de estado
+    // mostra o `detail` da API e mantém o que a pessoa editou.
+    describe('conflito ao salvar decidido pelo reason', () => {
+        const CHANGED = 'O plano mudou desde que você o abriu. Ele foi recarregado com o que está salvo.';
+
+        async function saveWithConflict(body: Record<string, unknown>) {
+            const user = userEvent.setup();
+            replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan({ status: 'PUBLISHED' }) });
+            replies.set(`PUT /meal-plans/${PLAN}`, { status: 409, body });
+            renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+            await user.clear(await screen.findByLabelText('Nome do plano'));
+            await user.type(screen.getByLabelText('Nome do plano'), 'Plano revisado');
+            replies.set(`GET /meal-plans/${PLAN}`, {
+                status: 200,
+                body: plan({ status: 'PUBLISHED', version: 2, name: 'Plano da colega' }),
+            });
+            await user.click(screen.getByRole('button', { name: 'Salvar plano' }));
+            await waitFor(() => expect(sent(`PUT /meal-plans/${PLAN}`)).toHaveLength(1));
+        }
+
+        it('MEAL_PLAN_EDIT_CONFLICT avisa que o plano mudou e recarrega', async () => {
+            await saveWithConflict({
+                detail: 'Outra pessoa salvou antes.',
+                reason: 'MEAL_PLAN_EDIT_CONFLICT',
+            });
+
+            expect(await screen.findByDisplayValue('Plano da colega')).toBeInTheDocument();
+            expect(screen.getByRole('status')).toHaveTextContent(CHANGED);
+            expect(sent(`GET /meal-plans/${PLAN}`)).toHaveLength(2);
+        });
+
+        it('sem reason, de servidor antigo, avisa que o plano mudou e recarrega', async () => {
+            await saveWithConflict({ detail: 'O plano mudou.' });
+
+            expect(await screen.findByDisplayValue('Plano da colega')).toBeInTheDocument();
+            expect(screen.getByRole('status')).toHaveTextContent(CHANGED);
+            expect(sent(`GET /meal-plans/${PLAN}`)).toHaveLength(2);
+        });
+
+        it('MEAL_PLAN_STATE_CONFLICT mostra o detail da API sem recarregar nem perder a edição', async () => {
+            await saveWithConflict({
+                detail: 'Plano substituído não pode ser editado.',
+                reason: 'MEAL_PLAN_STATE_CONFLICT',
+            });
+
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                'Plano substituído não pode ser editado.',
+            );
+            expect(screen.getByLabelText('Nome do plano')).toHaveValue('Plano revisado');
+            expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+            expect(sent(`GET /meal-plans/${PLAN}`)).toHaveLength(1);
+        });
+
+        it('MEAL_PLAN_STATE_CONFLICT ao publicar mostra o detail da API sem recarregar', async () => {
+            const user = userEvent.setup();
+            replies.set(`GET /meal-plans/${PLAN}`, { status: 200, body: plan() });
+            replies.set(`POST /meal-plans/${PLAN}/publish`, {
+                status: 409,
+                body: { detail: 'O plano já foi publicado.', reason: 'MEAL_PLAN_STATE_CONFLICT' },
+            });
+            renderAt(`/app/clientes/${CLIENT}/planos/${PLAN}`);
+
+            await user.click(await screen.findByRole('button', { name: 'Publicar' }));
+            await user.click(screen.getByRole('button', { name: 'Confirmar publicação' }));
+
+            expect(await screen.findByRole('status')).toHaveTextContent('O plano já foi publicado.');
+            expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+            expect(sent(`GET /meal-plans/${PLAN}`)).toHaveLength(1);
+        });
+    });
+
     it('usa a medida caseira, ordena os itens e remove a alternativa', async () => {
         const user = userEvent.setup();
         replies.set(`GET /meal-plans/${PLAN}`, {
