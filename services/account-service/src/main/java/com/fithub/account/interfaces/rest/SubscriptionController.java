@@ -72,7 +72,21 @@ class SubscriptionController {
                             + " quando a descida está agendada para o fim do período; nulo sem assinatura viva,"
                             + " inclusive depois de voltar ao Início.",
                     nullable = true)
-            Subscription.Plan billingPlan) {
+            Subscription.Plan billingPlan,
+
+            @Schema(
+                    description = "O valor mensal que a assinatura do Asaas cobra hoje (DEV-0361); nulo sem assinatura"
+                            + " viva ou com o valor ainda desconhecido (assinatura anterior à DEV-0361, até a próxima"
+                            + " cobrança confirmada).",
+                    nullable = true)
+            BigDecimal billingValue,
+
+            @Schema(
+                    description = "O preço que a assinatura passa a cobrar (DEV-0361): o do plano dela no catálogo,"
+                            + " quando o admin o mudou. A assinatura passa a ele quando a próxima cobrança confirmar, e"
+                            + " a cobrança seguinte vem nele. Nulo sem assinatura viva ou sem mudança de preço.",
+                    nullable = true)
+            BigDecimal nextBillingValue) {
 
         static SubscriptionResponse of(MySubscription.View view) {
             Subscription subscription = view.subscription();
@@ -93,7 +107,9 @@ class SubscriptionController {
                                             ? option.maxActiveClients().getAsInt()
                                             : null))
                             .toList(),
-                    view.billingPlan().orElse(null));
+                    view.billingPlan().orElse(null),
+                    view.billingValue().orElse(null),
+                    view.nextBillingValue().orElse(null));
         }
     }
 

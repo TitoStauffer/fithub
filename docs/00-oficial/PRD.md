@@ -308,9 +308,11 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 - **Números editáveis (decisão do Tito em 01/12/2026; painel na DEV-0331):** preços e limites de clientes ativos de
   cada plano mudam sem código; o limite do Início pode ser zero. Desde a DEV-0331, o admin troca esses números pelo
   painel (seção 9.16), sem reiniciar; a configuração só dá os valores da primeira subida. O limite novo vale na hora
-  para todos. O preço novo vale para o checkout e a troca de plano feitos depois da troca; o período já pago não muda,
-  e a assinatura já viva no Asaas continua cobrando o valor que tinha até a DEV-0361 (#700): por decisão do Tito em 14/12/2026, o preço novo
-  passa a valer na próxima cobrança dessas assinaturas.
+  para todos. O preço novo vale para o checkout e a troca de plano feitos depois da troca; o período já pago não muda.
+  Na assinatura já viva no Asaas, por decisão do Tito em 14/12/2026 (DEV-0361), o preço novo vale na próxima
+  cobrança: quando a próxima cobrança dela confirma, a assinatura passa ao preço novo, e a cobrança seguinte vem nele.
+  A assinatura do profissional informa o valor que ele paga hoje e o preço novo, quando houver. O preço do Plus do
+  cliente continua na configuração e só vale para assinatura nova.
 
 **O que é grátis e o que é pago para o cliente:**
 

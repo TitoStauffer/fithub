@@ -129,8 +129,10 @@ class AdminPlanCatalogController {
 
             @Schema(
                     description =
-                            "A partir de quando o preço novo vale. NEW_SUBSCRIPTIONS: nos checkouts e nas trocas"
-                                    + " de plano feitos depois da troca; a assinatura já viva no Asaas mantém o valor que tinha.")
+                            "A partir de quando o preço novo vale. NEXT_CHARGE: nos checkouts e nas trocas de plano"
+                                    + " feitos depois da troca e, na assinatura já viva no Asaas, na próxima cobrança:"
+                                    + " quando ela confirma, a assinatura passa ao preço novo, e a cobrança seguinte vem"
+                                    + " nele (DEV-0361).")
             EditPlanCatalog.PriceChange priceChange,
 
             @Schema(description = "As últimas 20 trocas, da mais nova para a mais antiga.")

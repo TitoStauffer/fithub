@@ -1,0 +1,505 @@
+{
+    "issue": "DEV-0361",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A cobrança confirmada deixa de pedir a conferência do valor",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "        records.requestValueSync(subscription.get().id(), now);\n",
+            "replace": "\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A conferência deixa de travar a assinatura do profissional (cruza com a troca de plano)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "        subscriptions.lockByProfessional(known.professionalId());\n",
+            "replace": "\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A conferência roda sem transação: a trava não segura a troca de plano durante a chamada ao Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "transaction.executeWithoutResult(status -> sync(subscriptionId));",
+            "replace": "sync(subscriptionId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A falha no Asaas escapa e derruba quem chamou, em vez de ficar contada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "} catch (RuntimeException failure) {",
+            "replace": "} catch (IllegalArgumentException failure) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A conferência sem pedido segue adiante",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "        if (pending.isEmpty()) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A assinatura terminada também tem o valor trocado no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "        if (!pending.get().live()) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O valor desconhecido deixa de contar como diferente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "if (subscription.value() == null || subscription.value().compareTo(price) != 0) {",
+            "replace": "if (subscription.value() != null && subscription.value().compareTo(price) != 0) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O valor igual ao do catálogo também chama o Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "if (subscription.value() == null || subscription.value().compareTo(price) != 0) {",
+            "replace": "if (subscription.value() == null || true) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "A conferência não troca o valor no Asaas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "            gateway.changeValue(subscriptionId, price);\n",
+            "replace": "\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A conferência grava o valor antigo em vez do preço do catálogo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/SyncSubscriptionValue.java",
+            "find": "        records.finishValueSync(subscriptionId, price);",
+            "replace": "        records.finishValueSync(subscriptionId, subscription.value());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A troca de plano deixa de gravar o valor novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ChangePlan.java",
+            "find": "records.changeSubscriptionPlan(live.get().id(), plan, price);",
+            "replace": "records.changeSubscriptionPlan(live.get().id(), plan, live.get().value());",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A ligação deixa de gravar o valor do checkout",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "                        checkout.value(),\n",
+            "replace": "                        null,\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O pedido novo não zera as tentativas falhas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "set value_sync_requested_at = ?, value_sync_attempts = 0 where id = ?",
+            "replace": "set value_sync_requested_at = ? where id = ?",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A rodada agendada pega assinatura sem pedido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\" where value_sync_requested_at is not null and value_sync_attempts < ?\"",
+            "replace": "\" where value_sync_attempts < ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A rodada agendada pega o pedido que já esgotou as tentativas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "value_sync_attempts < ?\"",
+            "replace": "value_sync_attempts <= ?\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M16",
+            "description": "A conferência acha pedido onde não há",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "\" where id = ? and value_sync_requested_at is not null\")",
+            "replace": "\" where id = ?\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A assinatura terminada conta como viva na conferência",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "ended_at is null as live",
+            "replace": "true as live",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A conferência terminada não tira o pedido",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "set value = ?, value_sync_requested_at = null, value_sync_attempts = 0\"",
+            "replace": "set value = ?, value_sync_attempts = 0\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "A conferência terminada não zera as tentativas",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "set value = ?, value_sync_requested_at = null, value_sync_attempts = 0\"",
+            "replace": "set value = ?, value_sync_requested_at = null\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "A falha não soma tentativa",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcPaymentRecords.java",
+            "find": "value_sync_attempts = value_sync_attempts + 1",
+            "replace": "value_sync_attempts = value_sync_attempts + 0",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "O GET deixa de mostrar o valor que a assinatura cobra",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MySubscription.java",
+            "find": "live.map(PaymentRecords.SubscriptionRecord::value),",
+            "replace": "Optional.empty(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "O GET deixa de tratar o valor desconhecido como diferente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MySubscription.java",
+            "find": ".filter(price -> live.get().value() == null\n",
+            "replace": ".filter(price -> live.get().value() != null\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O GET mostra o próximo preço mesmo igual ao valor de hoje",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/MySubscription.java",
+            "find": "|| live.get().value().compareTo(price) != 0));",
+            "replace": "|| true));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "O GET deixa de mandar o próximo preço",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/SubscriptionController.java",
+            "find": "view.nextBillingValue().orElse(null));",
+            "replace": "null);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M25",
+            "description": "A CHECK aceita o valor zero",
+            "area": "java",
+            "file": "services/account-service/src/main/resources/db/migration/V18__valor_da_assinatura.sql",
+            "find": "check (value > 0)",
+            "replace": "check (value >= 0)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}

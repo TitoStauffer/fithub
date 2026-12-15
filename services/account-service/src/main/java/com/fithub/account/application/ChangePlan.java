@@ -9,6 +9,7 @@ import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.account.domain.subscription.Subscription;
 import com.fithub.account.domain.subscription.SubscriptionEvents;
 import com.fithub.account.domain.subscription.SubscriptionRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -117,8 +118,10 @@ public class ChangePlan {
         if (live.get().plan() == plan) {
             return new Result.Changed(plan, effectiveAt, max, false);
         }
-        gateway.changeValue(live.get().id(), catalog.of(plan).price());
-        records.changeSubscriptionPlan(live.get().id(), plan);
+        BigDecimal price = catalog.of(plan).price();
+        gateway.changeValue(live.get().id(), price);
+        // O valor gravado é o que o Asaas passa a cobrar: a conferência da próxima cobrança compara com ele (DEV-0361).
+        records.changeSubscriptionPlan(live.get().id(), plan, price);
         if (paid && plan.ordinal() > subscription.plan().ordinal()) {
             subscriptions
                     .changePlan(professionalId, plan)
