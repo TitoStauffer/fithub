@@ -28,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <li><b>Assinatura inativada ou apagada:</b> registra o fim; o profissional pode assinar de novo.</li>
  * <li><b>Cobrança confirmada:</b> conta uma vez só, pelo id dela (o Asaas entrega pelo menos uma vez), e estende o
  * período pago até o vencimento seguinte, com 1 dia de folga para a próxima cobrança confirmar. O período vale como o
- * plano da assinatura, o do checkout que a gerou (DEV-0232).</li>
+ * plano da assinatura, o do checkout que a gerou (DEV-0232). Ela também pede a conferência do valor da assinatura
+ * contra o preço do catálogo (DEV-0361), que o {@link SyncSubscriptionValue} faz fora desta transação: a confirmação
+ * nunca falha por causa do Asaas.</li>
  * <li><b>Cobrança estornada ou com chargeback (DEV-0182, decisão do Tito em 27/11/2026):</b> o período pago termina no
  * momento do evento, nunca depois do que já estava. Conta uma vez só por cobrança, e a cobrança desconhecida é
  * ignorada com aviso. O que já foi entregue ao cliente continua com ele (BR-14).</li>
@@ -197,6 +199,9 @@ public class HandlePaymentEvent {
                         subscription.get().plan())
                 // O instante do evento é o de depois do update, pelo mesmo motivo do estorno (DEV-0247).
                 .ifPresent(changed -> events.changed(changed, clock.instant()));
+        // Depois do update da assinatura do FitHub, que trava a linha dela: a conferência do valor trava as duas linhas
+        // na mesma ordem (DEV-0361), e as transações nunca se esperam em ciclo.
+        records.requestValueSync(subscription.get().id(), now);
     }
 
     /** Cobrança confirmada do Plus: grava uma vez e estende o Plus pago até o vencimento seguinte do ciclo. */

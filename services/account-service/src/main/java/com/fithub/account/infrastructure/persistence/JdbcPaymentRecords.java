@@ -8,12 +8,13 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migrations V7, V12 e V13). */
+/** Checkouts, assinaturas do Asaas e cobranças confirmadas no Postgres (migrations V7, V12, V13 e V18). */
 @Repository
 class JdbcPaymentRecords implements PaymentRecords {
 
@@ -39,12 +40,13 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public Optional<CheckoutRecord> findCheckout(String checkoutId) {
-        return jdbc.sql("select id, professional_id, plan from payment_checkout where id = ?")
+        return jdbc.sql("select id, professional_id, plan, value from payment_checkout where id = ?")
                 .param(checkoutId)
                 .query((row, index) -> new CheckoutRecord(
                         row.getString("id"),
                         row.getObject("professional_id", UUID.class),
-                        Subscription.Plan.valueOf(row.getString("plan"))))
+                        Subscription.Plan.valueOf(row.getString("plan")),
+                        row.getBigDecimal("value")))
                 .optional();
     }
 
@@ -83,18 +85,21 @@ class JdbcPaymentRecords implements PaymentRecords {
 
     @Override
     public void linkSubscription(String subscriptionId, CheckoutRecord checkout, Instant now) {
-        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, plan, created_at)"
-                        + " values (?, ?, ?, ?, ?) on conflict do nothing")
+        // A assinatura nasce cobrando o valor do checkout que a gerou (DEV-0361).
+        jdbc.sql("insert into payment_subscription (id, checkout_id, professional_id, plan, value, created_at)"
+                        + " values (?, ?, ?, ?, ?, ?) on conflict do nothing")
                 .params(
                         subscriptionId,
                         checkout.id(),
                         checkout.professionalId(),
                         checkout.plan().name(),
+                        checkout.value(),
                         Timestamp.from(now))
                 .update();
     }
 
-    private static final String SUBSCRIPTION_COLUMNS = "select id, professional_id, plan from payment_subscription";
+    private static final String SUBSCRIPTION_COLUMNS =
+            "select id, professional_id, plan, value from payment_subscription";
 
     @Override
     public Optional<SubscriptionRecord> findSubscription(String subscriptionId) {
@@ -115,17 +120,62 @@ class JdbcPaymentRecords implements PaymentRecords {
     }
 
     @Override
-    public void changeSubscriptionPlan(String subscriptionId, Subscription.Plan plan) {
-        jdbc.sql("update payment_subscription set plan = ? where id = ?")
-                .params(plan.name(), subscriptionId)
+    public void changeSubscriptionPlan(String subscriptionId, Subscription.Plan plan, BigDecimal value) {
+        jdbc.sql("update payment_subscription set plan = ?, value = ? where id = ?")
+                .params(plan.name(), value, subscriptionId)
                 .update();
+    }
+
+    @Override
+    public void requestValueSync(String subscriptionId, Instant requestedAt) {
+        jdbc.sql("update payment_subscription set value_sync_requested_at = ?, value_sync_attempts = 0 where id = ?")
+                .params(Timestamp.from(requestedAt), subscriptionId)
+                .update();
+    }
+
+    @Override
+    public List<String> valueSyncsDue(int maxAttempts, int limit) {
+        return jdbc.sql("select id from payment_subscription"
+                        + " where value_sync_requested_at is not null and value_sync_attempts < ?"
+                        + " order by value_sync_requested_at limit ?")
+                .params(maxAttempts, limit)
+                .query(String.class)
+                .list();
+    }
+
+    @Override
+    public Optional<PendingValueSync> pendingValueSync(String subscriptionId) {
+        return jdbc.sql("select id, professional_id, plan, value, ended_at is null as live from payment_subscription"
+                        + " where id = ? and value_sync_requested_at is not null")
+                .param(subscriptionId)
+                .query((row, index) -> new PendingValueSync(subscription(row, index), row.getBoolean("live")))
+                .optional();
+    }
+
+    @Override
+    public void finishValueSync(String subscriptionId, BigDecimal value) {
+        jdbc.sql("update payment_subscription set value = ?, value_sync_requested_at = null, value_sync_attempts = 0"
+                        + " where id = ?")
+                .params(value, subscriptionId)
+                .update();
+    }
+
+    @Override
+    public int valueSyncFailed(String subscriptionId) {
+        return jdbc.sql("update payment_subscription set value_sync_attempts = value_sync_attempts + 1 where id = ?"
+                        + " returning value_sync_attempts")
+                .param(subscriptionId)
+                .query(Integer.class)
+                .optional()
+                .orElse(0);
     }
 
     private static SubscriptionRecord subscription(ResultSet row, int index) throws SQLException {
         return new SubscriptionRecord(
                 row.getString("id"),
                 row.getObject("professional_id", UUID.class),
-                Subscription.Plan.valueOf(row.getString("plan")));
+                Subscription.Plan.valueOf(row.getString("plan")),
+                row.getBigDecimal("value"));
     }
 
     @Override

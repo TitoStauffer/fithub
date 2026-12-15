@@ -14,6 +14,8 @@
   Tito do mesmo dia.
 - **Revisão de 14/12/2026 (DEV-0331):** o catálogo dos planos sai da configuração para o banco e muda pelo painel de
   admin, sem reiniciar (item 5, "Catálogo no banco"). O preço novo não muda a assinatura já viva no Asaas.
+- **Revisão de 14/12/2026 (DEV-0361):** pela decisão do Tito do mesmo dia, o preço novo chega à assinatura viva na
+  próxima cobrança (item 5, "Preço novo e assinatura viva").
 
 ## Contexto
 
@@ -84,12 +86,35 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      (`fithub.plans.*`) na primeira leitura; daí em diante, só o admin os muda (`PUT /admin/plan-catalog`), com as
      regras do `PlanCatalog`, auditoria (`PLAN_CATALOG_CHANGED`) e, se os limites mudam, a republicação do
      `AssinaturaAlterada` de todos na mesma transação. Cada caso de uso lê o catálogo em vigor, sem cache.
-   - **Preço novo e assinatura viva (DEV-0331):** o Asaas cobra sozinho o valor gravado na assinatura recorrente quando
-     o checkout a criou, e o catálogo não muda esse valor. O preço novo vale para o checkout novo e para a troca de
-     plano (que chama `PUT /v3/subscriptions/{id}` com o preço em vigor); o checkout aberto de até 23 h mantém o valor
-     dele, e a assinatura viva continua no valor antigo até o profissional trocar de plano ou assinar de novo. A
-     resposta do admin diz isso (`priceChange: NEW_SUBSCRIPTIONS`). Levar o preço novo às assinaturas vivas na
-     próxima cobrança, uma chamada ao Asaas por assinatura, foi a decisão do Tito em 14/12/2026 (DEV-0361, #700).
+   - **Preço novo e assinatura viva (DEV-0331, DEV-0361):** o Asaas cobra sozinho o valor gravado na assinatura
+     recorrente, e o catálogo não muda esse valor lá. O preço novo vale para o checkout novo e para a troca de plano
+     (que chama `PUT /v3/subscriptions/{id}` com o preço em vigor); o checkout aberto de até 23 h mantém o valor dele.
+     Na assinatura viva, pela decisão do Tito em 14/12/2026 (DEV-0361), o preço novo vale na próxima cobrança, e a
+     resposta do admin diz isso (`priceChange: NEXT_CHARGE`):
+     - `payment_subscription.value` (V18) guarda o valor que a assinatura cobra: o do checkout na ligação, o do
+       catálogo na troca de plano e em cada atualização. As assinaturas ligadas antes da V18 ficam com o valor nulo,
+       porque o FitHub nunca gravou o que o Asaas cobra delas depois de uma troca de plano; o desconhecido conta como
+       diferente, e a primeira cobrança confirmada depois da entrega as leva ao preço do catálogo, com uma chamada.
+     - A cobrança confirmada pela primeira vez grava só o pedido de conferência (`value_sync_requested_at`), na
+       transação do webhook, depois do update da assinatura do FitHub (a mesma ordem de travas da conferência e da
+       troca de plano). O webhook nunca chama o Asaas por isso, então a confirmação não falha nem demora por causa
+       dele; a reentrega da mesma cobrança não pede de novo.
+     - O `SyncSubscriptionValue`, rodado a cada 5 min (`fithub.payment.value-sync.interval`), confere cada pedido na
+       sua transação, com a trava da linha da assinatura do profissional (a da troca de plano: as duas nunca se cruzam
+       no Asaas). Valor diferente do preço do plano no catálogo, ou desconhecido, vira o `PUT` com
+       `updatePendingPayments`, e a cobrança seguinte, já gerada ou não, vem no preço novo; valor igual não chama; a
+       assinatura terminada só sai do pedido.
+     - Falha no Asaas desfaz a conferência e soma uma tentativa (`value_sync_attempts`); cada rodada tenta de novo,
+       até 24 tentativas (2 h), e depois a próxima cobrança confirmada pede de novo, do zero. Repetir é seguro: o `PUT`
+       grava o valor, não cobra nem soma.
+     - **Quando vale:** o preço que o admin troca hoje chega à assinatura na próxima cobrança confirmada dela, e é a
+       cobrança seguinte a essa que vem no preço novo. A que já confirmou foi no valor antigo; se a próxima já estava
+       gerada, o `updatePendingPayments` a atualiza. A alternativa de trocar todas as assinaturas no momento da troca
+       do catálogo cobraria o preço novo na cobrança já agendada, sem o aviso de um ciclo.
+     - `GET /professionals/me/subscription` traz `billingValue` (o valor que a assinatura cobra hoje, nulo se
+       desconhecido) e `nextBillingValue` (o preço do catálogo, quando difere).
+     - **Plus do cliente:** fica de fora. O preço dele continua em `fithub.plus.price.*` e muda só com reinício, para os
+       checkouts novos; se passar a ser editável, segue a mesma regra.
      - **Subir** vale na hora: o plano pago passa ao novo, e o `AssinaturaAlterada` leva o limite maior.
      - **Descer** vale no fim do período pago: o plano atual fica, e a primeira cobrança confirmada do valor menor
        estende o período já no plano novo. Como a cobrança vence no último dia do período (o `paid_until` tem 1 dia

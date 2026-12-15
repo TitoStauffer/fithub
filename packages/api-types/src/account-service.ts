@@ -309,10 +309,10 @@ export interface components {
             /** @description Os números em vigor. */
             plans?: components["schemas"]["AdminPlanCatalogTerms"];
             /**
-             * @description A partir de quando o preço novo vale. NEW_SUBSCRIPTIONS: nos checkouts e nas trocas de plano feitos depois da troca; a assinatura já viva no Asaas mantém o valor que tinha.
+             * @description A partir de quando o preço novo vale. NEXT_CHARGE: nos checkouts e nas trocas de plano feitos depois da troca e, na assinatura já viva no Asaas, na próxima cobrança: quando ela confirma, a assinatura passa ao preço novo, e a cobrança seguinte vem nele (DEV-0361).
              * @enum {string}
              */
-            priceChange?: "NEW_SUBSCRIPTIONS";
+            priceChange?: "NEXT_CHARGE";
         };
         /** @description Uma troca do catálogo, da auditoria do admin. */
         AdminPlanCatalogChange: {
@@ -633,11 +633,15 @@ export interface components {
              * @enum {string|null}
              */
             billingPlan?: "START" | "PROFESSIONAL" | "UNLIMITED" | null;
+            /** @description O valor mensal que a assinatura do Asaas cobra hoje (DEV-0361); nulo sem assinatura viva ou com o valor ainda desconhecido (assinatura anterior à DEV-0361, até a próxima cobrança confirmada). */
+            billingValue?: number | null;
             /**
              * Format: int32
              * @description Limite de clientes ativos do plano em vigor; nulo é sem limite.
              */
             maxActiveClients?: number | null;
+            /** @description O preço que a assinatura passa a cobrar (DEV-0361): o do plano dela no catálogo, quando o admin o mudou. A assinatura passa a ele quando a próxima cobrança confirmar, e a cobrança seguinte vem nele. Nulo sem assinatura viva ou sem mudança de preço. */
+            nextBillingValue?: number | null;
             /**
              * @deprecated
              * @description A oferta do checkout sem plano escolhido, o Ilimitado. Obsoleto: o preço de cada plano vem do catálogo (DEV-0232), e a tela de planos (DEV-0301) deixa de usar este campo.

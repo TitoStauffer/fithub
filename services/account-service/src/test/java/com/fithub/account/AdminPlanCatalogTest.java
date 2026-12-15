@@ -181,7 +181,7 @@ class AdminPlanCatalogTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.plans.professional.maxActiveClients").value(15))
                 .andExpect(jsonPath("$.plans.unlimited.price").value(99.90))
                 .andExpect(jsonPath("$.plans.unlimited.maxActiveClients").value(Matchers.nullValue()))
-                .andExpect(jsonPath("$.priceChange").value("NEW_SUBSCRIPTIONS"))
+                .andExpect(jsonPath("$.priceChange").value("NEXT_CHARGE"))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -225,7 +225,7 @@ class AdminPlanCatalogTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.plans.start.maxActiveClients").value(5))
                 .andExpect(jsonPath("$.plans.professional.price").value(59.90))
                 .andExpect(jsonPath("$.plans.unlimited.maxActiveClients").value(20))
-                .andExpect(jsonPath("$.priceChange").value("NEW_SUBSCRIPTIONS"));
+                .andExpect(jsonPath("$.priceChange").value("NEXT_CHARGE"));
 
         String changed = "START=0.00/5;PROFESSIONAL=59.90/20;UNLIMITED=109.90/20;";
         assertThat(catalogs.current().describe()).isEqualTo(changed);

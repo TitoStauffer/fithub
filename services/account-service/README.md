@@ -77,7 +77,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /admin/plan-catalog` | admin | Os números em vigor (`plans.start`, `plans.professional`, `plans.unlimited`, cada um com `price` e `maxActiveClients`, nulo sem limite), a partir de quando o preço novo vale (`priceChange: NEW_SUBSCRIPTIONS`) e as 20 últimas trocas (`changes`: `adminId`, `changedAt`, `previous` e `current`) |
+| `GET /admin/plan-catalog` | admin | Os números em vigor (`plans.start`, `plans.professional`, `plans.unlimited`, cada um com `price` e `maxActiveClients`, nulo sem limite), a partir de quando o preço novo vale (`priceChange: NEXT_CHARGE`: nos checkouts e trocas de plano seguintes e, na assinatura viva, a partir da próxima cobrança confirmada, DEV-0361) e as 20 últimas trocas (`changes`: `adminId`, `changedAt`, `previous` e `current`) |
 | `PUT /admin/plan-catalog` | admin | Troca o catálogo inteiro (o corpo é o `plans`). 200 com a mesma resposta do `GET`; repetir o catálogo em vigor não muda nada. 400 com o campo em `errors[]` (por exemplo `professional.maxActiveClients`) e a mensagem da regra do catálogo, ou com preço de mais de duas casas ou plano faltando |
 
 - A troca, com o catálogo travado, grava o novo, audita `PLAN_CATALOG_CHANGED` em `admin_action_log` (o admin, o
@@ -88,7 +88,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) os planos do catálogo (`plans`: plano, preço e limite de cada um, com o limite do Início pela conferência do registro), o plano que a assinatura do Asaas cobra (`billingPlan`, nulo sem assinatura ou depois do cancelamento; diferente do `plan` com descida agendada) (DEV-0301) e o `offer`, obsoleto desde a DEV-0232 e não lido pela web; 404 sem cadastro |
+| `GET /professionals/me/subscription` | profissional | Plano em vigor (`START`, `PROFESSIONAL`, `UNLIMITED`), estado (`ACTIVE` com período pago, `FREE` no Início), período pago, limite de clientes ativos do plano em vigor (`maxActiveClients`, nulo é sem limite) os planos do catálogo (`plans`: plano, preço e limite de cada um, com o limite do Início pela conferência do registro), o plano que a assinatura do Asaas cobra (`billingPlan`, nulo sem assinatura ou depois do cancelamento; diferente do `plan` com descida agendada) (DEV-0301), o valor mensal que a assinatura do Asaas cobra (`billingValue`, nulo sem assinatura viva ou com o valor ainda desconhecido) e o preço que ela passa a cobrar quando o catálogo mudou (`nextBillingValue`, nulo sem mudança) (DEV-0361) e o `offer`, obsoleto desde a DEV-0232 e não lido pela web; 404 sem cadastro |
 
 - **Catálogo dos planos** na tabela `plan_catalog` (V17, DEV-0331): preço mensal e limite de clientes ativos do
   Início, do Profissional e do Ilimitado. A primeira leitura com a tabela vazia grava os valores de `fithub.plans.*`
@@ -128,9 +128,23 @@ guarda nenhum deles.
 | `POST /webhooks/asaas` | o Asaas | 200; 401 sem o token certo no header `asaas-access-token`; 400 sem o tipo do evento. Fora do JWT e do OpenAPI |
 
 - **Primeira cobrança:** vence hoje (o teste grátis saiu na DEV-0230).
-- **Valor:** o preço do plano no catálogo em vigor (`plan_catalog`, DEV-0331). A assinatura do Asaas guarda o valor do
-  checkout que a criou: o preço novo do catálogo não muda a assinatura viva, só o checkout novo e a troca de plano. O
-  preço de lançamento saiu (DEV-0232).
+- **Valor:** o preço do plano no catálogo em vigor (`plan_catalog`, DEV-0331). O preço de lançamento saiu (DEV-0232).
+- **Preço novo na próxima cobrança (DEV-0361, decisão do Tito em 14/12/2026):**
+  - `payment_subscription.value` (V18) guarda o valor que a assinatura do Asaas cobra: o do checkout na ligação, o do
+    catálogo na troca de plano e em cada atualização. As assinaturas ligadas antes da V18 ficam com o valor nulo
+    (desconhecido), e a primeira cobrança confirmada depois dela as leva ao preço do catálogo;
+  - a cobrança confirmada (gravada pela primeira vez) só pede a conferência (`value_sync_requested_at`), na transação
+    do webhook, que nunca chama o Asaas por isso;
+  - o `SubscriptionValueSyncJob` roda a cada `fithub.payment.value-sync.interval` (padrão 5 min,
+    `FITHUB_PAYMENT_VALUE_SYNC_INTERVAL`), até 50 assinaturas por rodada, cada uma na sua transação e com a trava da
+    troca de plano: valor diferente do preço do plano no catálogo (ou desconhecido) vira um
+    `PUT /v3/subscriptions/{id}` com `updatePendingPayments`, e a cobrança seguinte vem no preço novo; valor igual não
+    chama o Asaas; a assinatura terminada só sai do pedido;
+  - a falha no Asaas desfaz a conferência e fica contada (`value_sync_attempts`); a rodada seguinte tenta de novo, até
+    24 tentativas, e depois a próxima cobrança confirmada pede de novo, do zero. Repetir é seguro: a troca grava o
+    valor, não cobra;
+  - `fithub.payment.value-sync.enabled=false` desliga a rodada (os testes a chamam direto);
+  - o Plus do cliente fica de fora: o preço dele continua em `fithub.plus.price.*` e só vale para checkout novo.
 - **Plano:** o checkout guarda o plano, e cada cobrança confirmada da assinatura estende o período pago com ele. Os
   checkouts anteriores à DEV-0232 valem como o Ilimitado (migration V12).
 - **Webhook:**
