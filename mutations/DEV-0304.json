@@ -1,0 +1,65 @@
+{
+    "issue": "DEV-0304",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A cobrança confirmada deixa de travar a assinatura do profissional antes de ler o plano",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "        subscriptions.lockByProfessional(known.professionalId());\n",
+            "replace": "\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aConfirmationDuringAPlanChangeWaitsAndExtendsThePeriodWithTheNewPlan",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O plano da assinatura do Asaas é lido antes da trava da assinatura do profissional",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "        subscriptions.lockByProfessional(known.professionalId());\n        Optional<PaymentRecords.SubscriptionRecord> subscription = records.findSubscription(known.id());\n",
+            "replace": "        Optional<PaymentRecords.SubscriptionRecord> subscription = records.findSubscription(known.id());\n        subscriptions.lockByProfessional(known.professionalId());\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aConfirmationDuringAPlanChangeWaitsAndExtendsThePeriodWithTheNewPlan",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A cobrança confirmada usa o plano lido antes da trava, sem reler depois dela",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/HandlePaymentEvent.java",
+            "find": "records.findSubscription(known.id());",
+            "replace": "Optional.of(known);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionPaymentTest#aConfirmationDuringAPlanChangeWaitsAndExtendsThePeriodWithTheNewPlan",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        }
+    ]
+}
