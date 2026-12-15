@@ -6,8 +6,9 @@ export const ACTIONS_APP_ID = 15368;
 const WORKFLOW_PATH = CI_WORKFLOW_PATH;
 const MAX_RESPONSE_BYTES = 100_000;
 const MAX_JOB_STEPS = 40;
-const EMPTY_STEPS_ATTEMPTS = 4;
-const EMPTY_STEPS_DELAY_MS = 3_000;
+const STEPS_ATTEMPTS = 6;
+const STEPS_DELAY_MS = 5_000;
+const COMPLETE_JOB_STEP = 'Complete job';
 const MAX_SNAPSHOT_BYTES = 32_000;
 const STATES = new Set(['queued', 'in_progress', 'completed', 'waiting', 'pending', 'requested']);
 const CONCLUSIONS = new Set(['success', 'failure', 'neutral', 'cancelled', 'skipped', 'timed_out', 'action_required', 'stale', 'startup_failure']);
@@ -25,8 +26,8 @@ export type AgentActionsEvidence = { availability: 'unavailable'; reason: string
   steps: Array<{ number: number; name: string; status: string; conclusion: string | null }>;
 };
 
-/** Injection point for tests: real waiting would make the empty-step cases slow instead of fast. */
-export interface EmptyStepsRetry {
+/** Injection point for tests: real waiting would make the step-publication cases slow instead of fast. */
+export interface StepsRetry {
   attempts?: number;
   delayMs?: number;
   wait?: (ms: number) => Promise<void>;
@@ -50,7 +51,7 @@ export function unavailableActionsEvidence(): AgentActionsEvidence {
 
 export async function loadActionsEvidence(
   fetchImpl: typeof fetch, repository: string, pullRequestNumber: number, headSha: string,
-  check: Record<string, unknown>, token: string, retry: EmptyStepsRetry = {},
+  check: Record<string, unknown>, token: string, retry: StepsRetry = {},
 ): Promise<AgentActionsEvidence> {
   // Never follow the check's URL: validate it, then construct API paths ourselves.
   const details = typeof check.details_url === 'string' ? new URL(check.details_url, 'https://invalid.test') : undefined;
@@ -88,6 +89,10 @@ export async function loadActionsEvidence(
     return { number: step.number, name: step.name, status: state(step.status), conclusion: conclusion(step.conclusion) };
   });
   if (new Set(steps.map(({ number }) => number)).size !== steps.length) throw new Error('GitHub Actions returned duplicate step evidence.');
+  // DEV-0307: a partial step list would enter the fingerprint as it is and differ from the next read.
+  if (completedJobWithOpenSteps(job)) {
+    throw new Error(`GitHub Actions job is completed but its step list is still settling after every retry (a step not completed or no "${COMPLETE_JOB_STEP}" step).`);
+  }
   return {
     availability: 'available', repository, headSha, workflowPath: WORKFLOW_PATH, runId, jobId, detailsUrl: details.href,
     runStatus: state(run.status), runConclusion: conclusion(run.conclusion), steps,
@@ -100,22 +105,41 @@ export async function loadActionsEvidence(
 // turned that race into a review aborted before any analysis and a gate left INCONCLUSIVE waiting for
 // a report that would never come, recoverable only by dispatching the orchestration by hand.
 //
-// So re-read before deciding — and keep failing closed afterwards: a list that is still empty once the
-// attempts run out stays a refusal, because evidence that never arrives must never become an approval.
-// Only an empty array is retried. An absent or non-array `steps` is a malformed payload rather than a
-// publication delay, and retrying it would only postpone the same refusal.
+// DEV-0307: the same race has a second shape. The job is already `completed`/`success`, but its steps
+// are still a partial picture: `Set up job` alone `in_progress`, or `Build` `in_progress` with the
+// `Post …` steps `pending` and no `Complete job` (PR #594). The steps enter the review fingerprint, so
+// the Code Review approved one picture and the Merge Readiness, reading the settled list minutes later,
+// computed another fingerprint and blocked a green PR. A completed job's step list is settled only
+// when every step is completed and the runner's closing `Complete job` step is there.
+//
+// So re-read before deciding — and keep failing closed afterwards: a list that is still empty or still
+// settling once the attempts run out stays a refusal (INCONCLUSIVE upstream), because evidence that
+// never settles must never become an approval. A job that is not completed yet is left as it is: its
+// open steps are the truth of that moment, and its own status already keeps the checks from passing.
+// An absent or non-array `steps` is a malformed payload rather than a publication delay, and retrying
+// it would only postpone the same refusal.
 async function readJobUntilStepsPublished(
-  read: (path: string) => Promise<Record<string, unknown>>, jobId: number, retry: EmptyStepsRetry,
+  read: (path: string) => Promise<Record<string, unknown>>, jobId: number, retry: StepsRetry,
 ): Promise<Record<string, unknown>> {
-  const attempts = retry.attempts ?? EMPTY_STEPS_ATTEMPTS;
-  const delayMs = retry.delayMs ?? EMPTY_STEPS_DELAY_MS;
+  const attempts = retry.attempts ?? STEPS_ATTEMPTS;
+  const delayMs = retry.delayMs ?? STEPS_DELAY_MS;
   const wait = retry.wait ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }));
   let job = await read(`/actions/jobs/${jobId}`);
-  for (let attempt = 1; attempt < attempts && Array.isArray(job.steps) && job.steps.length === 0; attempt += 1) {
+  for (let attempt = 1; attempt < attempts && stepsStillPublishing(job); attempt += 1) {
     await wait(delayMs);
     job = await read(`/actions/jobs/${jobId}`);
   }
   return job;
+}
+
+function stepsStillPublishing(job: Record<string, unknown>): boolean {
+  return (Array.isArray(job.steps) && job.steps.length === 0) || completedJobWithOpenSteps(job);
+}
+
+function completedJobWithOpenSteps(job: Record<string, unknown>): boolean {
+  if (job.status !== 'completed' || !Array.isArray(job.steps) || job.steps.length === 0) return false;
+  const steps = job.steps.map(record);
+  return steps.some((step) => step?.status !== 'completed') || !steps.some((step) => step?.name === COMPLETE_JOB_STEP);
 }
 
 export async function loadCiSnapshots(fetchImpl: typeof fetch, repository: string, headSha: string, token: string): Promise<AgentCiSnapshot[]> {

@@ -16,7 +16,7 @@ const check = {
 const job = {
   id: 20, run_id: 10, head_sha: sha, name: 'Java Services', status: 'completed', conclusion: 'success',
   html_url: check.details_url, check_run_url: 'https://api.github.com/repos/owner/repo/check-runs/20',
-  steps: ['Wait for PostgreSQL', 'Test with coverage (unit + integration)', 'Ensure no test was skipped'].map((name, index) => ({ number: index + 1, name, status: 'completed', conclusion: 'success' })),
+  steps: ['Wait for PostgreSQL', 'Test with coverage (unit + integration)', 'Ensure no test was skipped', 'Complete job'].map((name, index) => ({ number: index + 1, name, status: 'completed', conclusion: 'success' })),
 };
 const run = {
   id: 10, head_sha: sha, repository: { full_name: 'owner/repo' }, head_repository: { full_name: 'owner/repo' },
@@ -128,6 +128,7 @@ test('verifies all four CI jobs and supplies Automation Tools test steps and the
       'Build and test GitHub integration tools',
       'Install Jira dispatcher dependencies',
       'Verify Jira dispatcher',
+      'Complete job',
     ].map((name, index) => ({ number: index + 1, name, status: 'completed', conclusion: 'success' })) } : {}),
   }));
   const inputs = await loadAgentReviewInputs(fakeFetch({ checkValues, jobValues }), 'owner/repo', 7, { head: { sha }, base: { sha: baseSha } }, 'not-a-real-token');
@@ -143,7 +144,7 @@ test('verifies all four CI jobs and supplies Automation Tools test steps and the
   assert.ok(inputs.ciConfiguration.some(({ path }) => path === '.github/workflows/ci.yml'));
   assert.deepEqual(
     inputs.checkRuns.find(({ name }) => name === 'Automation Tools').actions.steps.map(({ name }) => name),
-    ['Build and test GitHub integration tools', 'Install Jira dispatcher dependencies', 'Verify Jira dispatcher'],
+    ['Build and test GitHub integration tools', 'Install Jira dispatcher dependencies', 'Verify Jira dispatcher', 'Complete job'],
   );
   const originalFingerprint = JSON.stringify(fingerprintAgentReviewInputs(inputs));
   inputs.checkRuns.find(({ name }) => name === 'Automation Tools').actions.steps[0].conclusion = 'failure';
@@ -206,7 +207,7 @@ for (const [field, patch] of [
 }
 
 test('preserves failed and skipped step results instead of claiming test success', async () => {
-  const steps = [{ number: 1, name: 'Test with coverage', status: 'completed', conclusion: 'failure' }, { number: 2, name: 'Ensure no test was skipped', status: 'completed', conclusion: 'skipped' }];
+  const steps = [{ number: 1, name: 'Test with coverage', status: 'completed', conclusion: 'failure' }, { number: 2, name: 'Ensure no test was skipped', status: 'completed', conclusion: 'skipped' }, { number: 3, name: 'Complete job', status: 'completed', conclusion: 'success' }];
   assert.deepEqual((await read(fakeFetch({ jobValue: { ...job, steps } }))).steps, steps);
 });
 
@@ -245,20 +246,88 @@ test('re-reads an empty step list and accepts the steps published on the next re
 
   assert.deepEqual(evidence.steps, job.steps);
   assert.equal(state.reads, 2);
-  assert.deepEqual(waits, [3_000]);
+  assert.deepEqual(waits, [5_000]);
 });
 
 test('keeps refusing a step list that is still empty once the attempts run out', async () => {
   const state = countingFetch({ rest: { ...job, steps: [] } });
 
   await assert.rejects(read(state.fetch), /empty step list after every retry/);
-  assert.equal(state.reads, 4);
+  assert.equal(state.reads, 6);
 });
 
 test('does not re-read an absent step list, which is a malformed payload and not a publication delay', async () => {
   const state = countingFetch({ rest: { ...job, steps: undefined } });
 
   await assert.rejects(read(state.fetch), /carries no step list/);
+  assert.equal(state.reads, 1);
+});
+
+// DEV-0307 (PR #594): the job and the run were already `completed`/`success` while the step list was still a
+// partial picture. The steps enter the review fingerprint, so the Code Review approved one picture and the
+// Merge Readiness, reading the settled list later, blocked the PR as stale. These are the two shapes seen there.
+const step = (number, name, status, conclusion = status === 'completed' ? 'success' : null) => ({ number, name, status, conclusion });
+const lateSteps = {
+  'Local Infrastructure': [step(1, 'Set up job', 'in_progress')],
+  Apps: [
+    step(1, 'Set up job', 'completed'), step(2, 'Build', 'in_progress'), step(3, 'Mutation (apps)', 'in_progress'),
+    step(4, 'Post Build', 'pending'), step(5, 'Post Run actions/checkout', 'pending'),
+  ],
+};
+const settledSteps = [
+  step(1, 'Set up job', 'completed'), step(2, 'Build', 'completed'), step(3, 'Mutation (apps)', 'completed'),
+  step(4, 'Post Build', 'completed'), step(5, 'Post Run actions/checkout', 'completed'), step(6, 'Complete job', 'completed'),
+];
+
+for (const [label, steps] of Object.entries(lateSteps)) {
+  test(`re-reads a completed job whose steps are still late (${label}) and keeps the settled list`, async () => {
+    const state = countingFetch({ first: { ...job, steps }, rest: { ...job, steps: settledSteps } });
+    const waits = [];
+    const evidence = await read(state.fetch, check, { wait: async (ms) => { waits.push(ms); } });
+
+    assert.deepEqual(evidence.steps, settledSteps);
+    assert.equal(state.reads, 2);
+    assert.deepEqual(waits, [5_000]);
+  });
+}
+
+test('does not re-read a completed job whose steps are already settled', async () => {
+  const state = countingFetch({ rest: { ...job, steps: settledSteps } });
+  const waits = [];
+
+  assert.deepEqual((await read(state.fetch, check, { wait: async (ms) => { waits.push(ms); } })).steps, settledSteps);
+  assert.equal(state.reads, 1);
+  assert.deepEqual(waits, []);
+});
+
+for (const [label, steps] of [
+  ['a step still in progress', lateSteps.Apps],
+  ['a step still pending', [...settledSteps.slice(0, 5), step(6, 'Complete job', 'pending')]],
+  ['no Complete job step', settledSteps.slice(0, 5)],
+]) {
+  test(`refuses a completed job with ${label} once the attempts run out, instead of fingerprinting it`, async () => {
+    const state = countingFetch({ rest: { ...job, steps } });
+
+    await assert.rejects(read(state.fetch), /completed but its step list is still settling after every retry/);
+    assert.equal(state.reads, 6);
+  });
+}
+
+test('the settled read and the late read of the same job never share a fingerprint, so only the settled one is used', async () => {
+  // A prova de que a guarda importa: a lista parcial muda a impressão. Sem a releitura, a aprovação ficaria presa a ela.
+  const late = await read(countingFetch({ first: { ...job, steps: lateSteps.Apps }, rest: { ...job, steps: settledSteps } }).fetch);
+  const settled = await read(countingFetch({ rest: { ...job, steps: settledSteps } }).fetch);
+  const fingerprint = (actions) => JSON.stringify(fingerprintAgentReviewInputs({ diff: '', repositoryInstructions: '', sourceFiles: [], checks: {}, checkRuns: [{ name: 'Apps', appId: 15368, headSha: sha, status: 'completed', conclusion: 'success', actions }] }));
+  assert.equal(fingerprint(late), fingerprint(settled));
+  assert.notEqual(fingerprint({ ...settled, steps: lateSteps.Apps }), fingerprint(settled));
+});
+
+test('leaves the open steps of a job that is not completed yet as they are, without waiting', async () => {
+  const steps = [step(1, 'Set up job', 'completed'), step(2, 'Build', 'in_progress')];
+  const state = countingFetch({ rest: { ...job, status: 'in_progress', conclusion: null, steps } });
+
+  const evidence = await read(state.fetch, { ...check, status: 'in_progress', conclusion: null });
+  assert.deepEqual(evidence.steps, steps);
   assert.equal(state.reads, 1);
 });
 

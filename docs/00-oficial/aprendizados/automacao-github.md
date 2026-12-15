@@ -539,3 +539,26 @@ do check exigido, e mostra o tempo no resumo do job para a tendência aparecer a
     `ci-scripts.test.mjs` e `agent-ci-evidence.test.mjs`, e mutantes em `mutations/DEV-0363.json`.
   - **Prevenção:** cada fragmento escreve mutantes e tempo no resumo do job. Quando um fragmento passar de metade do
     `timeout-minutes` dele, aumente a lista do matrix (1..n) antes de mexer no limite.
+
+## evidencia-do-actions-assenta-depois-da-conclusao
+
+**Regra:** a API do Actions publica a conclusão do job antes de publicar as etapas finais. Evidência que entra numa
+impressão (hash que prende a aprovação às entradas) só é lida de um job concluído quando as etapas também
+assentaram: todas `completed` e com o `Complete job` do runner. Até lá, releia com espera limitada; se não assentar,
+recuse (`INCONCLUSIVE`) em vez de aprovar ou imprimir o retrato parcial.
+
+### Ocorrências
+
+- **Revisão:** bug de validação — PR #594 (DEV-0237), HEAD `7b5f5f45`, que deu origem à DEV-0307 (#595) · **PR:** o da DEV-0307
+  - **Impacto:** o Code Review, o QA e o Quality Gate aprovaram com a impressão lida logo depois do CI, quando o
+    `Local Infrastructure` tinha só `Set up job` em `in_progress` e o `Apps` tinha `Build` e `Mutation (apps)` em
+    `in_progress`, os `Post …` em `pending` e nenhum `Complete job`, com o job e o run já `completed`/`success`. O
+    Merge Readiness leu as etapas já assentadas, calculou outra impressão e publicou `BLOCKED` por metadados
+    desatualizados; a reexecução repetiu o bloqueio. Qualquer PR podia ficar preso no mesmo SHA até rodar o modelo de novo.
+  - **Correção:** `loadActionsEvidence` (`agent-ci-evidence.ts`) relê o job concluído com etapa não `completed` ou
+    sem `Complete job`, como já fazia com a lista vazia, até 6 leituras com 5 s entre elas; a lista que não assenta
+    lança erro, e a etapa ou o Merge Readiness terminam em `INCONCLUSIVE`. A impressão continua com as etapas
+    inteiras. Job ainda não concluído fica como está.
+  - **Prevenção:** testes com os dois retratos do PR #594 em `agent-ci-evidence.test.mjs` (relê e fica com a lista
+    assentada; recusa a que não assenta; não espera a já assentada) e mutantes em `mutations/DEV-0307.json`. Ao pôr
+    um dado novo da API numa impressão, pergunte se ele ainda muda depois do evento que dispara a leitura.
