@@ -9,11 +9,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.nutrition.domain.access.ClientEntitlement;
+import com.fithub.nutrition.domain.access.ClientEntitlementProjection;
 import com.fithub.nutrition.domain.food.Food;
 import com.fithub.nutrition.domain.food.FoodRepository;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,8 +35,13 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Registro de refeição com Postgres real (DEV-0087): hoje, idempotência, prazo do dia, versão, acesso e as CHECKs. */
+/**
+ * Registro de refeição com Postgres real (DEV-0087): hoje, idempotência, prazo do dia, versão, acesso, as CHECKs e o
+ * limite do plano grátis (DEV-0309).
+ */
 class MealLogApiTest extends ServiceIntegrationTest {
+
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
 
     @Autowired
     JdbcClient jdbc;
@@ -42,6 +51,9 @@ class MealLogApiTest extends ServiceIntegrationTest {
 
     @Autowired
     FoodRepository foods;
+
+    @Autowired
+    ClientEntitlementProjection entitlements;
 
     private UUID nutritionist;
     private UUID client;
@@ -84,6 +96,8 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 .param("client", client)
                 .param("professional", nutritionist)
                 .update();
+        // Acompanhado, o paciente está no Plus e registra refeição (DEV-0309).
+        entitlement(TODAY.plusDays(30), null);
         rice = food("Arroz, tipo 1, cozido", "128", "2.5");
         beans = food("Feijão, carioca, cozido", "76", "4.8");
         pasta = food("Macarrão, trigo, cozido", "102", "3.4");
@@ -105,6 +119,11 @@ class MealLogApiTest extends ServiceIntegrationTest {
                 Instant.now());
         foods.save(food);
         return food;
+    }
+
+    /** O direito como o consumidor do {@code DireitoDoClienteAlterado} o grava; o mais novo vence. */
+    private void entitlement(LocalDate linkedUntil, Instant plusUntil) {
+        entitlements.update(client, new ClientEntitlement(linkedUntil, plusUntil), Instant.now());
     }
 
     private String nutri() {
@@ -316,6 +335,51 @@ class MealLogApiTest extends ServiceIntegrationTest {
         mvc.perform(get("/me/meal-plan/today").header("Authorization", patient()))
                 .andExpect(jsonPath("$.plan.id").value(draft))
                 .andExpect(jsonPath("$.logs.length()").value(0));
+    }
+
+    @Test
+    void aFreeClientCannotLogANewMealButKeepsCorrectingSeeingAndExportingTheLogs() throws Exception {
+        UUID logId = UUID.randomUUID();
+        log(patient(), logId, body(planId, 0, "DONE", "[]")).andExpect(status().isOk());
+        // O acompanhamento acabou ontem e os 30 dias de Plus também já passaram: grátis.
+        entitlement(TODAY.minusDays(1), Instant.now().minusSeconds(60));
+
+        log(patient(), UUID.randomUUID(), body(planId, 1, "DONE", "[]"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
+                .andExpect(jsonPath("$.detail")
+                        .value("O registro de refeições faz parte do Plus. No plano grátis, você continua vendo e"
+                                + " exportando as refeições que já registrou."));
+        // O que já foi registrado hoje continua corrigível, visível e na exportação (FR-62).
+        log(patient(), logId, body(planId, 0, "PARTIAL", "[]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PARTIAL"));
+        mvc.perform(get("/me/meal-plan/today").header("Authorization", patient()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logs.length()").value(1))
+                .andExpect(jsonPath("$.logs[0].id").value(logId.toString()));
+        mvc.perform(get("/me/export").header("Authorization", patient()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logs.length()").value(1))
+                .andExpect(jsonPath("$.logs[0].id").value(logId.toString()));
+
+        // Sem direito nenhum recebido, também é grátis.
+        jdbc.sql("delete from client_entitlement where client_id = :client")
+                .param("client", client)
+                .update();
+        log(patient(), UUID.randomUUID(), body(planId, 1, "DONE", "[]")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void thePlusOutsideTheLinkAndTheLastDayOfTheFollowUpLogNewMeals() throws Exception {
+        // O Plus pago, o de cortesia e os 30 dias depois do vínculo chegam como plusUntil.
+        entitlement(null, Instant.now().plusSeconds(3600));
+        log(patient(), UUID.randomUUID(), body(planId, 0, "DONE", "[]")).andExpect(status().isOk());
+
+        // O último dia do acompanhamento ainda é acompanhado.
+        entitlement(TODAY, null);
+        log(patient(), UUID.randomUUID(), body(planId, 1, "DONE", "[]")).andExpect(status().isOk());
     }
 
     @Test

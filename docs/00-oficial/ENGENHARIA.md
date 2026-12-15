@@ -417,9 +417,11 @@ Inventário da fatia health + nutrition (conferido em 13/12/2026 com
     `HEALTH_CONSENT_REQUIRED`) e `HealthConsentController` (`TERMS_OUTDATED`);
   - nutrition: `MealPlanController` (`SUBSCRIPTION_EXPIRED`,
     `ACTIVE_CLIENT_LIMIT`, `MEAL_PLAN_STATE_CONFLICT`,
-    `MEAL_PLAN_EDIT_CONFLICT`), `MyMealLogController` (`MEAL_LOG_CONFLICT`) e
-    `DietProgressController` e `MyDietProgressController` (`FREE_PLAN_LIMIT`,
-    pelo `DietProgressResponses.freePlanLimit`).
+    `MEAL_PLAN_EDIT_CONFLICT`), `MyMealLogController` (`MEAL_LOG_CONFLICT`
+    e, desde a DEV-0309, `FREE_PLAN_LIMIT`) e `DietProgressController` e
+    `MyDietProgressController` (`FREE_PLAN_LIMIT`); os três com
+    `FREE_PLAN_LIMIT` montam a resposta pelo
+    `DietProgressResponses.freePlanLimit`.
 - Os demais handlers desses serviços são 400 de validação ou 404 de não
   encontrado, sem `reason`: `HealthDayController`, `ClientController`,
   `FoodController`, `FoodRestrictionController`, `MyMealPlanController` e os
