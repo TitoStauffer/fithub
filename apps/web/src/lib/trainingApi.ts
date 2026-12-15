@@ -25,6 +25,8 @@ export type TrainingProgress = Schemas['TrainingProgress'];
 export type ExerciseRecords = Schemas['ExerciseRecords'];
 export type ClientActivity = Schemas['ClientActivity'];
 export type ClientTrainingAdherence = Schemas['ClientTrainingAdherence'];
+/** Os códigos estáveis dos bloqueios de regra (403 e 409) do training-service (DEV-0345). */
+export type TrainingProblemReason = NonNullable<Schemas['Problem']['reason']>;
 
 /** Filtros da busca (DEV-0055); campo vazio não filtra. */
 export interface ExerciseSearch {
