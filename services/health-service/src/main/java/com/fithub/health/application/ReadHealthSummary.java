@@ -58,17 +58,20 @@ public class ReadHealthSummary {
         }
     }
 
-    /** Não há vínculo ativo entre o profissional e o cliente; a resposta não diz se o cliente existe. */
+    /**
+     * Não há vínculo ativo entre o profissional e o cliente; a resposta não diz se o cliente existe. Sem vínculo não há
+     * o tipo dele, e o texto fica no termo comum às duas profissões (DEV-0360).
+     */
     public static class ClientNotFoundException extends RuntimeException {
         public ClientNotFoundException() {
-            super("Cliente não encontrado.");
+            super("Aluno ou paciente não encontrado.");
         }
     }
 
     /** Há vínculo ativo, mas o cliente não ligou o aceite dos dados de saúde para este profissional. */
     public static class ConsentNotGrantedException extends RuntimeException {
-        public ConsentNotGrantedException() {
-            super("O cliente não liberou os dados de saúde para você. Ele liga o aceite no app.");
+        public ConsentNotGrantedException(String followed) {
+            super("O " + followed + " não liberou os dados de saúde para você. O aceite é ligado no app.");
         }
     }
 
@@ -95,16 +98,24 @@ public class ReadHealthSummary {
         HealthConsents.LinkConsent link =
                 consents.activeLink(clientId, professionalId).orElseThrow(ClientNotFoundException::new);
         if (!link.granted()) {
-            throw new ConsentNotGrantedException();
+            throw new ConsentNotGrantedException(followedTerm(link.professionalType()));
         }
         boolean plus = plusNow(clientId);
         if (blockedByFreePlan(chosen, plus)) {
-            throw FreePlanLimitException.clientSummaryPeriod();
+            throw FreePlanLimitException.clientSummaryPeriod(followedTerm(link.professionalType()));
         }
         HealthSummary summary = summary(clientId, chosen, plus);
         recordRead(professionalId, clientId, chosen);
         // Só o personal vê tudo; qualquer outro tipo recebe o corte da nutricionista (ADR-019, item 6).
         return link.professionalType() == ProfessionalType.PERSONAL_TRAINER ? summary : summary.forNutritionist();
+    }
+
+    /**
+     * O termo de quem é acompanhado, pelo tipo do vínculo (DEV-0360, PRD "Termo por profissão"): o personal acompanha
+     * alunos; a nutricionista, pacientes.
+     */
+    private static String followedTerm(ProfessionalType type) {
+        return type == ProfessionalType.PERSONAL_TRAINER ? "aluno" : "paciente";
     }
 
     /** Quem leu, de quem, o período e quando; nunca o valor lido (NFR-03). */

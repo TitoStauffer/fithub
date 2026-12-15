@@ -352,9 +352,11 @@ Mantém o que já existe no código atual:
 
 Todo 403 e 409 de **regra de negócio** (e o 410 do convite vencido) traz, além de `title` e `detail`, a
 propriedade `reason`: um código estável em inglês e MAIÚSCULAS. A web e o app
-decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
-(400), não encontrado (404) e a recusa por papel ("Acesso negado", do
-`@PreAuthorize`) ficam sem `reason`.
+decidem por ele; o `title` e o `detail` são só texto para a pessoa e podem mudar
+(nenhuma tela reconhece um erro pelo texto, DEV-0360). Validação (400), não
+encontrado (404) e a recusa por papel ("Acesso negado", do `@PreAuthorize`)
+ficam sem `reason`. A exceção é o 404 que a tela precisa separar de outro 404 da
+mesma rota: hoje só o `HEALTH_PROFILE_NOT_INFORMED`.
 
 - Cada serviço declara os seus códigos no enum `ProblemReason` de
   `interfaces/rest`, que vira o `enum` do campo `reason` do schema `Problem` no
@@ -393,6 +395,7 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo, repetido ou perdido na corrida de dois aceites | implementado |
 | `INVITATION_EXPIRED` | 410 | client | Convite sem validade | implementado |
 | `PLUS_COURTESY_NOT_ACTIVE` | 409 | client | Encerrar o Plus de cortesia sem cortesia valendo (DEV-0333) | implementado |
+| `HEALTH_PROFILE_NOT_INFORMED` | 404 | client | O profissional tem vínculo ativo, mas a saúde ainda não foi informada; o outro 404 da rota é o acesso que acabou (DEV-0360) | implementado |
 | `INVITATION_NOT_PENDING` | 409 | client | O admin reenvia um convite aceito, vencido ou cancelado (DEV-0364) | implementado |
 | `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | implementado |
 | `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | implementado |
@@ -479,7 +482,11 @@ Inventário da fatia client (DEV-0346, conferido em 14/12/2026 com
 - O `reason` entra no schema `Problem` e no `CurrentLinkProblem` do OpenAPI.
 - Os demais handlers do serviço são 400 de validação ou 404 de não encontrado,
   sem `reason`: `ClientProfileController`, `ProfessionalClientsController` e os
-  400/404 dos controllers acima.
+  400/404 dos controllers acima. A exceção é o 404 da saúde ainda não informada
+  em `GET /professionals/me/clients/{id}/health` (`ProfessionalClientsController`,
+  `HEALTH_PROFILE_NOT_INFORMED`, DEV-0360): a web (`clientHealth` em
+  `lib/clientApi.ts`) mostra "ainda não informou" só com ele, e o 404 sem ele é
+  o acesso que acabou.
 - No app, o `ApiProblemError` (`apps/mobile/src/lib/api.ts`) expõe o `reason`.
   O `AcceptInvitationScreen` só oferece a troca no 409 com
   `CURRENT_LINK_EXISTS` e o nome; o `HealthFormScreen` só volta a pedir o termo

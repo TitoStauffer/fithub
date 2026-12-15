@@ -17,9 +17,12 @@ public class FreePlanLimitException extends RuntimeException {
                 "No plano grátis, o resumo de saúde mostra a última semana. O mês e as 12 semanas fazem parte do Plus.");
     }
 
-    /** O profissional pediu o mês ou as 12 semanas de um cliente do grátis. */
-    public static FreePlanLimitException clientSummaryPeriod() {
-        return new FreePlanLimitException("O cliente está no plano grátis: o resumo de saúde dele mostra a última"
+    /**
+     * O profissional pediu o mês ou as 12 semanas de um cliente do grátis; {@code followed} é o termo da profissão dele
+     * ("aluno" ou "paciente", DEV-0360).
+     */
+    public static FreePlanLimitException clientSummaryPeriod(String followed) {
+        return new FreePlanLimitException("O " + followed + " está no plano grátis: o resumo de saúde mostra a última"
                 + " semana. O mês e as 12 semanas fazem parte do Plus.");
     }
 }

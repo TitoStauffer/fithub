@@ -562,7 +562,7 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
 
         asPersonal(personal, client, "week")
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Cliente não encontrado."));
+                .andExpect(jsonPath("$.detail").value("Aluno ou paciente não encontrado."));
         asPersonal(expiredPersonal, client, "week").andExpect(status().isNotFound());
         asPersonal(UUID.randomUUID(), client, "week").andExpect(status().isNotFound());
         // O cliente que nem existe responde igual.
@@ -581,14 +581,19 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
         // O aceite ligado de outro profissional não vale para estes.
         linkedWithConsent(client, UUID.randomUUID(), "PERSONAL_TRAINER");
 
+        // O termo é o do tipo do vínculo (DEV-0360): aluno para o personal, paciente para a nutricionista.
         asPersonal(personal, client, "week")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"))
-                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"));
+                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"))
+                .andExpect(jsonPath("$.detail")
+                        .value("O aluno não liberou os dados de saúde para você. O aceite é ligado no app."));
         asNutritionist(nutritionist, client, "week")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Dados de saúde não liberados"))
-                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"));
+                .andExpect(jsonPath("$.reason").value("HEALTH_CONSENT_REQUIRED"))
+                .andExpect(jsonPath("$.detail")
+                        .value("O paciente não liberou os dados de saúde para você. O aceite é ligado no app."));
         assertThat(audited(client)).isEmpty();
     }
 
@@ -607,8 +612,8 @@ class HealthSummaryApiTest extends ServiceIntegrationTest {
                     .andExpect(jsonPath("$.title").value(FREE_PLAN))
                     .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
                     .andExpect(jsonPath("$.detail")
-                            .value("O cliente está no plano grátis: o resumo de saúde dele mostra a última semana. O"
-                                    + " mês e as 12 semanas fazem parte do Plus."));
+                            .value("O aluno está no plano grátis: o resumo de saúde mostra a última semana. O mês"
+                                    + " e as 12 semanas fazem parte do Plus."));
         }
         assertThat(audited(client)).isEmpty();
         asPersonal(personal, client, "week").andExpect(status().isOk());

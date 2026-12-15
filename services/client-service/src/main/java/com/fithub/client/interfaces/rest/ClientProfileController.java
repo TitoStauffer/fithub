@@ -166,7 +166,7 @@ class ClientProfileController {
     /** 404 em Problem Details, como os outros erros (aprendizado contratos-api.md). */
     private static ErrorResponseException noProfile() {
         ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Esta conta ainda não tem perfil de cliente.");
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Você ainda não criou o seu perfil.");
         problem.setTitle("Perfil não encontrado");
         return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
     }

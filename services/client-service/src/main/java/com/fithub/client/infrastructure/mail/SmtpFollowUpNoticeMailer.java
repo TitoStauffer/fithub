@@ -51,16 +51,18 @@ class SmtpFollowUpNoticeMailer implements FollowUpNoticeMailer {
                     """.formatted(
                     notice.professionalName(), label(notice.professionalType()), until, notice.professionalName()));
         } else {
-            String client = notice.clientName() == null ? "um cliente seu" : notice.clientName();
+            // O termo é o do tipo do vínculo, que é a profissão de quem recebe (DEV-0360, PRD "Termo por profissão").
+            String term = followedTerm(notice.professionalType());
+            String client = notice.clientName() == null ? "um %s seu".formatted(term) : notice.clientName();
             message.setSubject("O acompanhamento de %s vai até %s".formatted(client, until));
             message.setText("""
                     Olá, %s!
 
                     O acompanhamento de %s vai até %s.
 
-                    Depois dessa data, você deixa de ver os dados do cliente no FitHub até renovar. Para continuar,
+                    Depois dessa data, você deixa de ver os dados do %s no FitHub até renovar. Para continuar,
                     renove o acompanhamento no FitHub antes dessa data.
-                    """.formatted(notice.professionalName(), client, until));
+                    """.formatted(notice.professionalName(), client, until, term));
         }
         try {
             sender.send(message);
@@ -76,5 +78,10 @@ class SmtpFollowUpNoticeMailer implements FollowUpNoticeMailer {
 
     private static String label(ProfessionalType type) {
         return type == ProfessionalType.NUTRITIONIST ? "nutricionista" : "personal trainer";
+    }
+
+    /** Quem a nutricionista acompanha é paciente; quem o personal acompanha, aluno. */
+    private static String followedTerm(ProfessionalType type) {
+        return type == ProfessionalType.NUTRITIONIST ? "paciente" : "aluno";
     }
 }

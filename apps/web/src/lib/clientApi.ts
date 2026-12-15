@@ -29,6 +29,9 @@ export class AccessEndedError extends Error {
     }
 }
 
+/** O `reason` do 404 da saúde ainda não informada; o outro 404 da rota é o acesso que acabou (DEV-0360). */
+const HEALTH_NOT_INFORMED: NonNullable<Schemas['Problem']['reason']> = 'HEALTH_PROFILE_NOT_INFORMED';
+
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
 async function json<T>(response: Response): Promise<T> {
@@ -107,8 +110,8 @@ export function clientApi(apiFetch: ApiFetch, baseUrl: string) {
             );
             if (response.status === 404) {
                 const error = await problem(response);
-                // 404 sem vínculo (acesso acabou) ou sem saúde informada: a API diz qual no detail.
-                if (error.message.startsWith('O cliente ainda não informou')) return null;
+                // 404 sem vínculo (acesso acabou) ou sem saúde informada: a API diz qual no `reason` (DEV-0360).
+                if (error.reason === HEALTH_NOT_INFORMED) return null;
                 throw new AccessEndedError();
             }
             return json(response);

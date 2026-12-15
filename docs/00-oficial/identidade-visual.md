@@ -203,6 +203,10 @@ continuam `client` e `/app/clientes`: só o texto exibido muda.
 - **Na web**, o termo vem de `useProfessionalTerms()` (`apps/web/src/features/auth/professionalTerms.ts`), pelos papéis
   do token: `one`, `many` e as formas com maiúscula (`One`, `Many`). Nenhum texto escreve o termo à mão; a varredura do
   `professionalTerms.test.ts` reprova "cliente" no código da web, fora das rotas e das exceções listadas nele.
+- **Nas mensagens da API e nos e-mails** (DEV-0360), o serviço usa o termo do tipo do vínculo quando o tem (o aviso
+  do fim do acompanhamento, os bloqueios do resumo de saúde); sem ele, "aluno ou paciente" ou uma frase sem o termo
+  ("Os dados de saúde ainda não foram informados."). A tela nunca reconhece um erro pelo texto: decide pelo `status`
+  e pelo `reason`. A varredura `ClientWording` (`libs/java-testing`) reprova "cliente" nos textos de cada serviço.
 - **A área do admin** continua dizendo "cliente": lá é o papel da conta na plataforma, não quem o profissional
   acompanha.
 
