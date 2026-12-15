@@ -165,7 +165,9 @@ guarda nenhum deles.
   - `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED` de uma cobrança da assinatura gravam o pagamento uma vez só, pelo id
     dela;
   - cada pagamento estende o `paid_until` até o vencimento seguinte, com 1 dia de folga, e grava o
-    `AssinaturaAlterada`;
+    `AssinaturaAlterada`. Antes de gravar, ele trava a assinatura do profissional (a trava da troca de plano) e só
+    então lê o plano da assinatura do Asaas: a confirmação que chega durante uma troca espera e estende no plano novo
+    (DEV-0304). As travas seguem a ordem `subscription` → `payment_subscription` da troca e da conferência do valor;
   - `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED` e `PAYMENT_CHARGEBACK_DISPUTE` de uma cobrança gravada
     marcam a cobrança como estornada uma vez só e encerram o `paid_until` no momento do evento, nunca depois do que já
     estava, com o `AssinaturaAlterada` (DEV-0182). A assinatura do Asaas continua viva: a próxima cobrança dela reabre o

@@ -1178,6 +1178,40 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(subscriptionValue(subscription)).isEqualByComparingTo("99.90");
     }
 
+    // DEV-0304: a confirmação que chega durante a troca de plano (segura na chamada ao Asaas, com a assinatura do
+    // profissional travada) espera a troca e lê o plano da assinatura do Asaas depois dela: o período seguinte é do
+    // plano novo. Lido antes da trava, o plano seria o Ilimitado que a assinatura pagava antes da descida.
+    @Test
+    void aConfirmationDuringAPlanChangeWaitsAndExtendsThePeriodWithTheNewPlan() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "UNLIMITED");
+        LocalDate next = LocalDate.now(ZONE).plusDays(10).plusMonths(1);
+        CountDownLatch release = new CountDownLatch(1);
+        asaas.holdNextValueChange = release;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> change = pool.submit(() -> {
+                changePlan(account, "PROFESSIONAL").andExpect(status().isOk());
+                return null;
+            });
+            assertThat(asaas.valueChangeEntered.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<String> confirmation = pool.submit(() -> confirm(subscription, next));
+            Thread.sleep(500);
+            assertThat(confirmation.isDone()).isFalse();
+            release.countDown();
+            change.get(10, TimeUnit.SECONDS);
+            confirmation.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+
+        assertThat(subscriptionPlan(account)).isEqualTo("PROFESSIONAL");
+        assertThat(paidUntil(account))
+                .isEqualTo(next.plusMonths(1).plusDays(1).atStartOfDay(ZONE).toInstant());
+        assertThat(lastEventLimit(account)).isEqualTo("15");
+    }
+
     /** Troca o preço do plano no catálogo, como o admin; o {@link #restorePrices()} volta o original. */
     private void changePrice(String plan, String price) {
         catalogs.current();

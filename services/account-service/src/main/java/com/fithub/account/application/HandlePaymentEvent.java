@@ -28,9 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <li><b>Assinatura inativada ou apagada:</b> registra o fim; o profissional pode assinar de novo.</li>
  * <li><b>Cobrança confirmada:</b> conta uma vez só, pelo id dela (o Asaas entrega pelo menos uma vez), e estende o
  * período pago até o vencimento seguinte, com 1 dia de folga para a próxima cobrança confirmar. O período vale como o
- * plano da assinatura, o do checkout que a gerou (DEV-0232). Ela também pede a conferência do valor da assinatura
- * contra o preço do catálogo (DEV-0361), que o {@link SyncSubscriptionValue} faz fora desta transação: a confirmação
- * nunca falha por causa do Asaas.</li>
+ * plano da assinatura, o do checkout que a gerou (DEV-0232), lido depois da trava da assinatura do profissional, a mesma
+ * da troca de plano: a confirmação que chega durante a troca espera e estende no plano novo (DEV-0304). Ela também
+ * pede a conferência do valor da assinatura contra o preço do catálogo (DEV-0361), que o {@link SyncSubscriptionValue}
+ * faz fora desta transação: a confirmação nunca falha por causa do Asaas.</li>
  * <li><b>Cobrança estornada ou com chargeback (DEV-0182, decisão do Tito em 27/11/2026):</b> o período pago termina no
  * momento do evento, nunca depois do que já estava. Conta uma vez só por cobrança, e a cobrança desconhecida é
  * ignorada com aviso. O que já foi entregue ao cliente continua com ele (BR-14).</li>
@@ -172,9 +173,9 @@ public class HandlePaymentEvent {
             log.warn("Cobrança {} sem id, assinatura, valor ou vencimento; ignorada", payment.id());
             return;
         }
-        Optional<PaymentRecords.SubscriptionRecord> subscription;
+        PaymentRecords.SubscriptionRecord known;
         switch (ownerOf(payment.subscriptionId(), now)) {
-            case Owner.Professional professional -> subscription = Optional.of(professional.subscription());
+            case Owner.Professional professional -> known = professional.subscription();
             case Owner.Plus owner -> {
                 confirmPlus(payment, owner.subscription(), now);
                 return;
@@ -187,6 +188,11 @@ public class HandlePaymentEvent {
                 return;
             }
         }
+        // A trava da troca de plano (DEV-0304): lido depois dela, o plano da assinatura do Asaas é o que vale, e uma
+        // troca em andamento termina antes. Ela vem antes de toda gravação abaixo, na ordem subscription →
+        // payment_subscription da troca e da conferência do valor (DEV-0361). A assinatura do Asaas nunca é apagada.
+        subscriptions.lockByProfessional(known.professionalId());
+        Optional<PaymentRecords.SubscriptionRecord> subscription = records.findSubscription(known.id());
         if (!records.addPayment(payment.id(), subscription.get(), payment.value(), payment.dueDate(), now)) {
             return;
         }
