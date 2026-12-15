@@ -5,6 +5,7 @@ import type {
     ClientProfile,
     HealthExport,
     NutritionExport,
+    PlusExport,
     TrainingExport,
 } from '../../lib/api';
 import { ClientArea, type LinkSource } from '../profile/ClientArea';
@@ -35,6 +36,22 @@ const HEALTH_EXPORT = {
     days: [],
     accessLog: [],
 };
+const PLUS_EXPORT = {
+    paidUntil: '2026-12-26T10:00:00Z',
+    updatedAt: '2026-11-26T10:00:00Z',
+    checkouts: [{ id: 'chk-1', cycle: 'MONTHLY', value: 19.9, createdAt: '2026-11-26T09:00:00Z' }],
+    subscriptions: [{ id: 'sub-1', cycle: 'MONTHLY', linkedAt: '2026-11-26T09:05:00Z', endedAt: null }],
+    payments: [
+        {
+            id: 'pay-1',
+            subscriptionId: 'sub-1',
+            value: 19.9,
+            dueDate: '2026-11-26',
+            confirmedAt: '2026-11-26T09:10:00Z',
+            refundedAt: '2026-11-28T15:00:00Z',
+        },
+    ],
+};
 
 function exportApi(overrides: Partial<DataExportApi> = {}): DataExportApi {
     return {
@@ -42,6 +59,7 @@ function exportApi(overrides: Partial<DataExportApi> = {}): DataExportApi {
         training: jest.fn(async () => TRAINING_EXPORT as TrainingExport),
         nutrition: jest.fn(async () => NUTRITION_EXPORT as NutritionExport),
         health: jest.fn(async () => HEALTH_EXPORT as HealthExport),
+        plus: jest.fn(async () => PLUS_EXPORT as PlusExport),
         ...overrides,
     };
 }
@@ -49,7 +67,7 @@ function exportApi(overrides: Partial<DataExportApi> = {}): DataExportApi {
 const failing = () => Promise.reject(new Error('fora do ar'));
 
 describe('collectExport', () => {
-    it('junta as quatro exportações, com a do health, e a data em que o arquivo foi gerado', async () => {
+    it('junta as cinco exportações, com a do health e a do Plus, e a data em que o arquivo foi gerado', async () => {
         const result = await collectExport(exportApi(), () => new Date('2026-11-26T12:00:00Z'));
 
         expect(result.complete).toBe(true);
@@ -60,6 +78,7 @@ describe('collectExport', () => {
             training: TRAINING_EXPORT,
             nutrition: NUTRITION_EXPORT,
             health: HEALTH_EXPORT,
+            plus: PLUS_EXPORT,
         });
     });
 
@@ -67,6 +86,13 @@ describe('collectExport', () => {
         expect(await collectExport(exportApi({ health: failing }))).toEqual({
             complete: false,
             missing: ['health'],
+        });
+    });
+
+    it('com o account-service fora do ar, não entrega o arquivo e diz que faltou o Plus (DEV-0306)', async () => {
+        expect(await collectExport(exportApi({ plus: failing }))).toEqual({
+            complete: false,
+            missing: ['plus'],
         });
     });
 
@@ -98,6 +124,7 @@ describe('DownloadDataScreen', () => {
             profile: PROFILE_EXPORT,
             nutrition: NUTRITION_EXPORT,
             health: HEALTH_EXPORT,
+            plus: PLUS_EXPORT,
         });
         expect(await screen.findByText('Pronto: seus dados foram entregues.')).toBeOnTheScreen();
     });
@@ -129,6 +156,23 @@ describe('DownloadDataScreen', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Não foi possível baixar: aceites e dados de saúde do aparelho. Nada foi entregue; tente de novo.',
+        );
+        expect(share).not.toHaveBeenCalled();
+    });
+});
+
+describe('DownloadDataScreen sem o Plus', () => {
+    it('com o Plus fora do ar, diz qual parte faltou e não abre o compartilhamento (DEV-0306)', async () => {
+        const user = userEvent.setup();
+        const share = jest.fn(async () => true);
+        await render(
+            <DownloadDataScreen api={exportApi({ plus: failing })} share={share} onDone={jest.fn()} />,
+        );
+
+        await user.press(screen.getByRole('button', { name: 'Baixar meus dados' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Não foi possível baixar: Plus. Nada foi entregue; tente de novo.',
         );
         expect(share).not.toHaveBeenCalled();
     });

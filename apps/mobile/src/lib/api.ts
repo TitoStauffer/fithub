@@ -1,4 +1,5 @@
 import type {
+    AccountServiceComponents,
     ClientServiceComponents,
     HealthServiceComponents,
     NutritionServiceComponents,
@@ -6,10 +7,17 @@ import type {
     TrainingServiceComponents,
 } from '@fithub/api-types';
 
-import { clientApiUrl, healthApiUrl, nutritionApiUrl, trainingApiUrl } from '../features/auth/authConfig';
+import {
+    accountApiUrl,
+    clientApiUrl,
+    healthApiUrl,
+    nutritionApiUrl,
+    trainingApiUrl,
+} from '../features/auth/authConfig';
 import { InvalidSessionError } from '../features/auth/session';
 import type { ApiFetch } from './apiFetch';
 
+type AccountSchemas = AccountServiceComponents['schemas'];
 type Schemas = ClientServiceComponents['schemas'];
 type TrainingSchemas = TrainingServiceComponents['schemas'];
 type NutritionSchemas = NutritionServiceComponents['schemas'];
@@ -601,6 +609,13 @@ export async function fetchMyHealthExport(
     baseUrl = healthApiUrl(),
 ): Promise<HealthExport> {
     return required(await read<HealthExport>(apiFetch, `${baseUrl}/me/export`));
+}
+
+export type PlusExport = AccountSchemas['PlusExport'];
+
+/** Tudo o que o account-service guarda do Plus da conta: período pago, checkouts, assinaturas e cobranças (DEV-0306). */
+export async function fetchMyPlusExport(apiFetch: ApiFetch, baseUrl = accountApiUrl()): Promise<PlusExport> {
+    return required(await read<PlusExport>(apiFetch, `${baseUrl}/clients/me/plus/export`));
 }
 
 /** O termo vigente dos dados de saúde e o aceite de cada vínculo ativo (DEV-0317). */

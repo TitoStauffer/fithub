@@ -9,6 +9,7 @@ import {
     fetchMyDietProgress,
     fetchMyHealthConsents,
     fetchMyHealthExport,
+    fetchMyPlusExport,
     fetchMyHealthSummary,
     fetchMyHealthWeek,
     fetchMyTrainingProgress,
@@ -269,6 +270,22 @@ describe('api do health-service (DEV-0337)', () => {
             'GET http://api.test/me/export',
         ]);
         expect(calls[1]?.body).toEqual({ granted: true, termsVersion: 'v1' });
+    });
+
+    it('lê a exportação do Plus no account-service (DEV-0306)', async () => {
+        const urls: string[] = [];
+        const apiFetch = async (url: string) => {
+            urls.push(url);
+            return json(200, { paidUntil: null, checkouts: [], subscriptions: [], payments: [] });
+        };
+
+        expect(await fetchMyPlusExport(apiFetch, BASE)).toEqual({
+            paidUntil: null,
+            checkouts: [],
+            subscriptions: [],
+            payments: [],
+        });
+        expect(urls).toEqual(['http://api.test/clients/me/plus/export']);
     });
 
     it('o 409 do termo desatualizado chega como erro da API, com o status', async () => {
