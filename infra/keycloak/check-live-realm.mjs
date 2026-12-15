@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Confere no Keycloak de pé que o realm fithub foi importado e que os clients recusam o que não é
-// Authorization Code + PKCE (DEV-0024), além do cadastro em duas etapas (DEV-0145) e do OTP obrigatório do admin
-// (DEV-0245). Roda no job Local Infrastructure, depois do compose subir.
+// Authorization Code + PKCE (DEV-0024), além do cadastro em duas etapas (DEV-0145), do OTP obrigatório do admin
+// (DEV-0245) e da conta bloqueada (DEV-0334). Roda no job Local Infrastructure, depois do compose subir.
 //
 //   node infra/keycloak/check-live-realm.mjs [http://localhost:8080] [http://localhost:8025]
 //
@@ -150,6 +150,18 @@ async function checkProfessionalRolesOnly(service) {
     ).status;
     check(status === 403, `fithub-account-service não atribui ${name} do realm-management (${status})`);
   }
+  // DEV-0334: o bloqueio pelo admin desativa o login só com o enabled no corpo, sem apagar os outros campos, encerra as
+  // sessões e reativa depois.
+  const disabled = await service(`/users/${userId}`, { method: 'PUT', body: JSON.stringify({ enabled: false }) });
+  const loggedOut = await service(`/users/${userId}/logout`, { method: 'POST' });
+  const blocked = await (await asAdmin(`/users/${userId}`)).json();
+  check(
+    disabled.status === 204 && loggedOut.status === 204 && blocked.enabled === false && blocked.email === `${username}@checagem.test`,
+    `fithub-account-service desativa o login e encerra as sessões, sem apagar o e-mail (${disabled.status}, ${loggedOut.status})`,
+  );
+  const enabled = await service(`/users/${userId}`, { method: 'PUT', body: JSON.stringify({ enabled: true }) });
+  const unblocked = await (await asAdmin(`/users/${userId}`)).json();
+  check(enabled.status === 204 && unblocked.enabled === true, `fithub-account-service reativa o login (${enabled.status})`);
   const removed = await service(`/users/${userId}`, { method: 'DELETE' });
   check(removed.status === 204, `fithub-account-service apaga a conta (${removed.status})`);
   if (removed.status !== 204) await asAdmin(`/users/${userId}`, { method: 'DELETE' });
@@ -182,6 +194,11 @@ async function checkAdminAccountUntouchable(service) {
     check(rejoined.status === 403, `fithub-account-service não põe a conta admin no grupo app-accounts (${rejoined.status})`);
     const deleted = await service(`/users/${userId}`, { method: 'DELETE' });
     check(deleted.status === 403, `fithub-account-service não apaga uma conta admin (${deleted.status})`);
+    // DEV-0334: o painel não bloqueia uma conta admin; o account-service responde ACCOUNT_NOT_BLOCKABLE.
+    const disabled = await service(`/users/${userId}`, { method: 'PUT', body: JSON.stringify({ enabled: false }) });
+    check(disabled.status === 403, `fithub-account-service não desativa uma conta admin (${disabled.status})`);
+    const loggedOut = await service(`/users/${userId}/logout`, { method: 'POST' });
+    check(loggedOut.status === 403, `fithub-account-service não encerra as sessões de uma conta admin (${loggedOut.status})`);
   } finally {
     await asAdmin(`/users/${userId}`, { method: 'DELETE' });
   }
@@ -189,6 +206,7 @@ async function checkAdminAccountUntouchable(service) {
 
 await checkTwoStepRegistration();
 await checkAdminOtp();
+await checkBlockedLogin();
 
 /**
  * Cadastro em duas etapas (DEV-0145, ENGENHARIA.md §4): com a verificação de e-mail ligada, a tela de cadastro não pede
@@ -340,6 +358,38 @@ async function checkAdminOtp() {
   }
 }
 
+/**
+ * Conta bloqueada pelo admin (DEV-0334, ADR-021): com o login desativado, a senha certa não entra, e a tela de login (a
+ * mesma da web e do app) mostra a mensagem de conta bloqueada do tema, com o caminho do suporte. A conta sai no fim.
+ */
+async function checkBlockedLogin() {
+  const password = `Checagem-${Date.now()}`;
+  const email = `checagem-bloqueio-${Date.now()}@checagem.test`;
+  const created = await asAdmin('/users', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: email,
+      email,
+      firstName: 'Checagem',
+      lastName: 'Bloqueio',
+      enabled: false,
+      emailVerified: true,
+      credentials: [{ type: 'password', value: password, temporary: false }],
+    }),
+  });
+  const id = created?.headers.get('location')?.split('/').pop();
+  check(created?.status === 201 && Boolean(id), 'a conta bloqueada da checagem foi criada');
+  if (!id) return;
+  try {
+    const login = await passwordLogin(email, password);
+    const page = login.response.status === 200 ? await login.response.text() : '';
+    check(!(login.response.headers.get('location') ?? '').includes('code='), 'a conta bloqueada não entra com a senha certa');
+    check(page.includes('Sua conta do FitHub está bloqueada.'), 'a tela de login mostra a mensagem de conta bloqueada');
+  } finally {
+    await asAdmin(`/users/${id}`, { method: 'DELETE' });
+  }
+}
+
 /** Abre o login da web com PKCE e manda e-mail e senha; devolve a resposta e os cookies da sessão do login. */
 async function passwordLogin(email, password) {
   const cookies = cookieJar();
@@ -401,4 +451,4 @@ if (failures.length > 0) {
   console.error(`\n${failures.length} verificação(ões) do realm falharam.`);
   process.exit(1);
 }
-console.log('\nRealm fithub importado, clients restritos a Authorization Code + PKCE, cadastro em duas etapas e OTP do admin.');
+console.log('\nRealm fithub importado, clients restritos a Authorization Code + PKCE, cadastro em duas etapas, OTP do admin e conta bloqueada.');

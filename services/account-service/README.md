@@ -83,6 +83,31 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   assinatura viva sem período pago valendo (ADR-021 item 10).
 - Cada conta pedida grava `ACCOUNT_LISTED` em `admin_action_log`, tenha algo aqui ou não, na mesma transação.
 
+## Bloqueio da conta no admin (DEV-0334)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `GET /admin/accounts/{accountId}/block` | admin | `blocked`, o `reason` do bloqueio em vigor, `changedAt` e `pending` (o estado ainda não chegou ao Keycloak). A conta nunca bloqueada vem `blocked: false`. Leitura sem auditoria: só mostra o que o admin escreveu |
+| `POST /admin/accounts/{accountId}/block` | admin | `{"reason": "..."}` (1 a 200 caracteres, sem espaços nas pontas): desativa o login no Keycloak e encerra todas as sessões da conta. 200 com o estado; 400 sem motivo; 403 `SELF_BLOCK` na própria conta; 409 `ACCOUNT_ALREADY_BLOCKED`, ou `ACCOUNT_NOT_BLOCKABLE` quando o Keycloak recusa a conta (admin, fora do grupo `app-accounts`, ou sem login); 503 se o Keycloak não responder. No 409 do Keycloak e no 503, nada é gravado |
+| `POST /admin/accounts/{accountId}/unblock` | admin | `{"reason": "..."}`: reativa o login. 200 com o estado (`pending: true` se o Keycloak não respondeu: a retentativa reativa depois); 400 sem motivo; 409 `ACCOUNT_NOT_BLOCKED` |
+
+- Bloquear não é excluir: nenhum dado da conta sai, em nenhum serviço. O estado fica em `account_block` (V19), uma
+  linha por conta, e o histórico em `admin_action_log`: `ACCOUNT_BLOCKED` (`blocked=false` para
+  `blocked=true;reason=...`) e `ACCOUNT_UNBLOCKED` (o bloqueio que valia para `blocked=false;reason=...`), na mesma
+  transação do estado.
+- O estado nunca diz "bloqueada" com o login liberado: o bloqueio grava e desativa o login no Keycloak na mesma
+  transação, com a linha da conta travada, e desfaz tudo se o Keycloak falhar. O desbloqueio grava primeiro e reativa
+  depois; se o Keycloak não responder, a mesma tarefa da retentativa dos papéis (`fithub.professional.role-retry.*`)
+  reativa o login a cada rodada até conseguir. Se o Keycloak recusar a reativação (403: a conta saiu do grupo
+  `app-accounts`), a retentativa desiste da conta, com aviso no log, e o login volta pela administração do Keycloak.
+- Se o Keycloak desativar o login e falhar ao encerrar as sessões, o bloqueio responde 503 e nada é gravado: o login
+  fica desativado com o painel dizendo "não bloqueada". Bloquear de novo resolve (ADR-021, item 13).
+- O bloqueio, com o motivo, sai na exclusão da conta (`ContaExcluida`) junto com o login, também na reaplicação
+  depois de uma restauração; quando a conta também é de profissional, o login e o bloqueio ficam (ADR-012, item 1).
+- O access token já emitido vale até vencer (5 minutos, `accessTokenLifespan` do realm): os serviços validam o token
+  sem consultar o Keycloak. Com as sessões encerradas, o refresh falha, e o próximo login mostra a mensagem de conta
+  bloqueada do tema (`accountDisabledMessage`), na web e no app.
+
 ## Catálogo dos planos no admin (DEV-0331)
 
 | Rota | Quem | Resultado |

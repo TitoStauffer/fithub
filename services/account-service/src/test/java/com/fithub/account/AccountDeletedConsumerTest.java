@@ -38,8 +38,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Consumo do {@code ContaExcluida} (DEV-0161, ADR-012): o login sai do Keycloak, exceto quando a conta também é de
- * profissional; reentrega não apaga de novo; falha do Keycloak volta para a fila. O Keycloak é um falso que registra as
- * chamadas.
+ * profissional; reentrega não apaga de novo; falha do Keycloak volta para a fila. O bloqueio do admin (DEV-0334), com o
+ * motivo, sai junto com o login e fica quando o login fica. O Keycloak é um falso que registra as chamadas.
  */
 @Import(AccountDeletedConsumerTest.Fakes.class)
 @TestPropertySource(properties = "fithub.professional.role-retry.enabled=false")
@@ -145,9 +145,25 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
         throw new AssertionError("O evento não foi processado.");
     }
 
+    /** A conta bloqueada pelo admin, com o motivo em vigor (DEV-0334). */
+    private void blocked(UUID account) {
+        jdbc.sql("insert into account_block (account_id, blocked, reason, changed_at, applied)"
+                        + " values (?, true, 'Fraude', now(), true)")
+                .param(account)
+                .update();
+    }
+
+    private int blockRows(UUID account) {
+        return jdbc.sql("select count(*) from account_block where account_id = ?")
+                .param(account)
+                .query(Integer.class)
+                .single();
+    }
+
     @Test
     void aClientOnlyAccountHasTheLoginDeletedOnceEvenWithRedelivery() throws Exception {
         UUID client = UUID.randomUUID();
+        blocked(client);
         String eventId = UUID.randomUUID().toString();
 
         publish(eventId, client);
@@ -160,6 +176,8 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
         assertThat(logins.deleted).containsOnlyOnce(client);
         // O id entra na lista de logins apagados com a data do evento (DEV-0173).
         assertThat(listedAt(client)).containsExactly(occurredAt);
+        // O bloqueio sai com o login, e o motivo escrito pelo admin com ele (Code Review do PR #711).
+        assertThat(blockRows(client)).isZero();
     }
 
     private List<Instant> listedAt(UUID id) {
@@ -184,6 +202,7 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
                                  "registrationState": "sp"}
                                 """))
                 .andExpect(status().isCreated());
+        blocked(account);
         String eventId = UUID.randomUUID().toString();
 
         publish(eventId, account);
@@ -191,6 +210,8 @@ class AccountDeletedConsumerTest extends ServiceIntegrationTest {
 
         assertThat(logins.deleted).doesNotContain(account);
         assertThat(listedAt(account)).isEmpty();
+        // O login fica, e o bloqueio fica com ele: ele vale para a conta, não só para o lado cliente.
+        assertThat(blockRows(account)).isEqualTo(1);
     }
 
     @Test

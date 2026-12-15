@@ -432,6 +432,17 @@ test('login e recuperação não revelam se o e-mail tem conta, e o cadastro usa
   assert.match(messages.emailSentMessage, /^Se houver uma conta/);
 });
 
+// DEV-0334: a conta bloqueada pelo admin tem o login desativado no Keycloak, que mostra esta mensagem na mesma tela de
+// login da web e do app. Ela diz que a conta está bloqueada e leva ao suporte, sem e-mail fixo enquanto o e-mail de
+// suporte do domínio não existe.
+test('a conta bloqueada vê a mensagem de bloqueio com o caminho do suporte', () => {
+  const messages = Object.fromEntries(readFileSync(new URL('login/messages/messages_pt_BR.properties', THEME), 'utf8')
+    .split(/\r?\n/).filter((line) => line && !line.startsWith('#')).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+  assert.match(messages.accountDisabledMessage, /^Sua conta do FitHub está bloqueada\./);
+  assert.match(messages.accountDisabledMessage, /fale com o suporte pelo e-mail informado na página do FitHub\.$/);
+  assert.doesNotMatch(messages.accountDisabledMessage, /@/, 'e-mail de suporte ainda não definido');
+});
+
 test('token de acesso curto e TLS exigido fora da máquina local', () => {
   assert.ok(realm.accessTokenLifespan <= 300, 'access token acima de 5 minutos');
   assert.notEqual(realm.sslRequired, 'none');

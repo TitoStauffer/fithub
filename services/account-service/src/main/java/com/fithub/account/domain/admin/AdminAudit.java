@@ -28,7 +28,17 @@ public interface AdminAudit {
          * Trocou os números do catálogo dos planos (DEV-0331): sem alvo de pessoa, com o catálogo de antes e o novo no
          * texto do {@code PlanCatalog.describe()}.
          */
-        PLAN_CATALOG_CHANGED
+        PLAN_CATALOG_CHANGED,
+        /**
+         * Bloqueou a conta (DEV-0334): o login foi desativado no Keycloak e as sessões, encerradas; o alvo é a conta, com
+         * {@code blocked=false} no valor anterior e {@code blocked=true;reason=...} no novo.
+         */
+        ACCOUNT_BLOCKED,
+        /**
+         * Desbloqueou a conta (DEV-0334); o alvo é a conta, com o bloqueio que valia ({@code blocked=true;reason=...})
+         * no valor anterior e {@code blocked=false;reason=...}, com o motivo do desbloqueio, no novo.
+         */
+        ACCOUNT_UNBLOCKED
     }
 
     /**

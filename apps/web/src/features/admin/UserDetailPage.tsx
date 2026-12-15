@@ -10,6 +10,7 @@ import { MONEY } from '@/features/subscription/subscription';
 import { ApiProblemError } from '@/lib/api';
 import { config } from '@/lib/config';
 
+import { AccountBlockCard } from './AccountBlockCard';
 import {
     fetchAccountBilling,
     fetchAccountDetail,
@@ -133,6 +134,8 @@ export function UserDetailPage() {
                     </ul>
                 </Card>
             ) : null}
+
+            {account ? <AccountBlockCard accountId={accountId} /> : null}
 
             {account?.client || professional || plus ? (
                 <Card className="space-y-2">

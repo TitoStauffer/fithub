@@ -10,6 +10,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.fithub.account.domain.login.LoginAccess;
 import com.fithub.account.domain.professional.Professional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/** O que o account-service pede à API de administração do Keycloak (DEV-0029, ADR-008). */
+/** O que o account-service pede à API de administração do Keycloak (DEV-0029, ADR-008; bloqueio na DEV-0334). */
 class KeycloakProfessionalRolesTest {
 
     private static final String BASE = "http://keycloak.test";
@@ -161,6 +162,114 @@ class KeycloakProfessionalRolesTest {
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> roles.delete(java.util.UUID.fromString(USER))).isInstanceOf(RestClientException.class);
+        keycloak.verify();
+    }
+
+    private void expectEnabled(boolean enabled) {
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header("Authorization", "Bearer token-da-service-account"))
+                .andExpect(content().json("{\"enabled\": " + enabled + "}", true))
+                .andRespond(withNoContent());
+    }
+
+    @Test
+    void disableTurnsTheLoginOffAndEndsEverySession() {
+        expectToken();
+        expectEnabled(false);
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER + "/logout"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer token-da-service-account"))
+                .andRespond(withNoContent());
+
+        roles.disable(java.util.UUID.fromString(USER));
+
+        keycloak.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {403, 404})
+    void anAccountOutOfReachOrWithoutLoginIsRefused(int status) {
+        expectToken();
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.valueOf(status)));
+
+        assertThatThrownBy(() -> roles.disable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.RefusedException.class);
+        keycloak.verify();
+    }
+
+    @Test
+    void aKeycloakErrorWhileEndingTheSessionsIsUnavailable() {
+        expectToken();
+        expectEnabled(false);
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER + "/logout"))
+                .andRespond(withServerError());
+
+        assertThatThrownBy(() -> roles.disable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
+        keycloak.verify();
+    }
+
+    @Test
+    void enableTurnsTheLoginBackOn() {
+        expectToken();
+        expectEnabled(true);
+
+        roles.enable(java.util.UUID.fromString(USER));
+
+        keycloak.verify();
+    }
+
+    @Test
+    void enablingALoginThatNoLongerExistsIsDone() {
+        expectToken();
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        roles.enable(java.util.UUID.fromString(USER));
+
+        keycloak.verify();
+    }
+
+    @Test
+    void anAccountOutOfReachRefusesTheEnableForGood() {
+        expectToken();
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> roles.enable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.RefusedException.class);
+        keycloak.verify();
+    }
+
+    // Sem o token, o Keycloak não confirmou nada: é passageiro, como um erro de rede, no bloqueio e no desbloqueio.
+    @Test
+    void aTokenlessAnswerIsUnavailableOnDisableAndEnable() {
+        for (int round = 0; round < 2; round++) {
+            keycloak.expect(requestTo(BASE + "/realms/fithub/protocol/openid-connect/token"))
+                    .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+        }
+
+        assertThatThrownBy(() -> roles.disable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
+        assertThatThrownBy(() -> roles.enable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
+        keycloak.verify();
+    }
+
+    @Test
+    void aKeycloakErrorOnEnableIsUnavailable() {
+        expectToken();
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withServerError());
+
+        assertThatThrownBy(() -> roles.enable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
         keycloak.verify();
     }
 }
