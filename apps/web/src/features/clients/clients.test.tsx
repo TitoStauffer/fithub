@@ -495,7 +495,11 @@ describe('clientes', () => {
         reply('GET', `/professionals/me/clients/${CLIENT}/profile`, { status: 200, body: PROFILE });
         reply('GET', `/professionals/me/clients/${CLIENT}/health`, {
             status: 404,
-            body: { detail: 'O cliente ainda não informou os dados de saúde.' },
+            body: {
+                title: 'Não encontrado',
+                detail: 'Os dados de saúde ainda não foram informados.',
+                reason: 'HEALTH_PROFILE_NOT_INFORMED',
+            },
         });
         renderAt(`/app/clientes/${CLIENT}`);
 
@@ -503,11 +507,26 @@ describe('clientes', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    it('o 404 da saúde sem o reason é o acesso que acabou, qualquer que seja o texto', async () => {
+        reply('GET', '/professionals/me/clients', { status: 200, body: CLIENTS });
+        reply('GET', `/professionals/me/clients/${CLIENT}/profile`, { status: 200, body: PROFILE });
+        reply('GET', `/professionals/me/clients/${CLIENT}/health`, {
+            status: 404,
+            body: { title: 'Não encontrado', detail: 'Os dados de saúde ainda não foram informados.' },
+        });
+        renderAt(`/app/clientes/${CLIENT}`);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'O acesso a este aluno acabou: o vínculo foi encerrado ou o acompanhamento venceu.',
+        );
+        expect(screen.queryByText('O aluno ainda não informou os dados de saúde.')).not.toBeInTheDocument();
+    });
+
     it('com o vínculo encerrado, a tela mostra que o acesso acabou', async () => {
         reply('GET', '/professionals/me/clients', { status: 200, body: [] });
         reply('GET', `/professionals/me/clients/${CLIENT}/profile`, {
             status: 404,
-            body: { detail: 'Cliente não encontrado.' },
+            body: { detail: 'Aluno ou paciente não encontrado.' },
         });
         renderAt(`/app/clientes/${CLIENT}`);
 

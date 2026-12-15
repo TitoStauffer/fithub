@@ -123,7 +123,7 @@ public class ManagePhotos {
 
     public List<Viewable> listForClient(String professionalAccount, UUID clientId, UUID assessmentId) {
         if (!links.hasActiveLink(UUID.fromString(professionalAccount), clientId, FollowUp.today(clock.instant()))) {
-            throw new ManageAssessments.NotFoundException("Cliente não encontrado.");
+            throw new ManageAssessments.NotFoundException("Aluno ou paciente não encontrado.");
         }
         assessments
                 .findById(assessmentId)

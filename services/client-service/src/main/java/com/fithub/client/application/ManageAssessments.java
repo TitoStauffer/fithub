@@ -185,7 +185,7 @@ public class ManageAssessments {
     private UUID requireActiveLink(String professionalAccount, UUID clientId) {
         UUID professionalId = UUID.fromString(professionalAccount);
         if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {
-            throw new NotFoundException("Cliente não encontrado.");
+            throw new NotFoundException("Aluno ou paciente não encontrado.");
         }
         return professionalId;
     }

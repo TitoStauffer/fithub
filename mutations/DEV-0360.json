@@ -1,0 +1,291 @@
+{
+    "issue": "DEV-0360",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O 404 da saúde não informada sai sem o reason",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/ProfessionalClientsController.java",
+            "find": "        problem.setProperty(RuleProblems.REASON, ProblemReason.HEALTH_PROFILE_NOT_INFORMED.name());\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalReadTest#healthNotInformedYetIsA404WithItsOwnReason",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "A saúde não informada volta a ser o 404 comum, sem o reason",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadClientAsProfessional.java",
+            "find": ".orElseThrow(HealthNotInformedException::new);",
+            "replace": ".orElseThrow(() -> new NotFoundException(\"Os dados de saúde ainda não foram informados.\"));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ProfessionalReadTest#healthNotInformedYetIsA404WithItsOwnReason",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "A web trata todo 404 da saúde como saúde não informada",
+            "area": "apps",
+            "file": "apps/web/src/lib/clientApi.ts",
+            "find": "if (error.reason === HEALTH_NOT_INFORMED) return null;",
+            "replace": "if (true) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A web deixa de reconhecer o reason da saúde não informada",
+            "area": "apps",
+            "file": "apps/web/src/lib/clientApi.ts",
+            "find": "if (error.reason === HEALTH_NOT_INFORMED) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/clients/clients.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O e-mail troca aluno e paciente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/mail/SmtpFollowUpNoticeMailer.java",
+            "find": "return type == ProfessionalType.NUTRITIONIST ? \"paciente\" : \"aluno\";",
+            "replace": "return type == ProfessionalType.NUTRITIONIST ? \"aluno\" : \"paciente\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=SmtpFollowUpNoticeMailerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O e-mail volta a dizer cliente sem o nome",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/mail/SmtpFollowUpNoticeMailer.java",
+            "find": "\"um %s seu\".formatted(term)",
+            "replace": "\"um cliente seu\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=SmtpFollowUpNoticeMailerTest#thePersonalReadsTheStudentTerm",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O health troca aluno e paciente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "return type == ProfessionalType.PERSONAL_TRAINER ? \"aluno\" : \"paciente\";",
+            "replace": "return type == ProfessionalType.PERSONAL_TRAINER ? \"paciente\" : \"aluno\";",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest#anActiveLinkWithTheConsentOffIsForbiddenAndNothingIsAudited",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O aceite desligado ignora o tipo do vínculo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "throw new ConsentNotGrantedException(followedTerm(link.professionalType()));",
+            "replace": "throw new ConsentNotGrantedException(\"aluno\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest#anActiveLinkWithTheConsentOffIsForbiddenAndNothingIsAudited",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O limite do grátis ignora o tipo do vínculo",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "throw FreePlanLimitException.clientSummaryPeriod(followedTerm(link.professionalType()));",
+            "replace": "throw FreePlanLimitException.clientSummaryPeriod(\"paciente\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=HealthSummaryApiTest#theFreePlanOfTheClientLimitsWhatTheProfessionalSeesToo",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "Uma mensagem do health volta a dizer cliente",
+            "area": "java",
+            "file": "services/health-service/src/main/java/com/fithub/health/application/ReadHealthSummary.java",
+            "find": "super(\"Aluno ou paciente não encontrado.\");",
+            "replace": "super(\"Cliente não encontrado.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/health-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Uma mensagem do client-service volta a dizer cliente",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageAssessments.java",
+            "find": "throw new NotFoundException(\"Aluno ou paciente não encontrado.\");",
+            "replace": "throw new NotFoundException(\"Cliente não encontrado.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A varredura deixa de ignorar OpenAPI, logs e fila de mensagens mortas",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/wording/ClientWording.java",
+            "find": "if (CLIENT.matcher(text).find() && ignored.stream().noneMatch(range -> inside(literal, range))) {",
+            "replace": "if (CLIENT.matcher(text).find()) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "-am",
+                "test",
+                "-Dtest=ClientWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "A varredura deixa de guardar os literais de uma linha",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/wording/ClientWording.java",
+            "find": "        } else if (source.charAt(i) == '\"') {\n            end = endOfQuoted(source, i);",
+            "replace": "        } else if (source.charAt(i) == '\"') {\n            return endOfQuoted(source, i);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "-am",
+                "test",
+                "-Dtest=ClientWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A varredura lê o comentário de linha como código",
+            "area": "java",
+            "file": "libs/java-testing/src/main/java/com/fithub/testing/wording/ClientWording.java",
+            "find": "        if (source.startsWith(\"//\", i)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "libs/java-testing",
+                "-am",
+                "test",
+                "-Dtest=ClientWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        }
+    ]
+}

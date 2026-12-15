@@ -37,8 +37,8 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
     @Autowired
     RecordProfessional recordProfessional;
 
-    /** Cliente com perfil e perfil de saúde. */
-    private String client() throws Exception {
+    /** Cliente com perfil e ainda sem o perfil de saúde. */
+    private String clientWithoutHealth() throws Exception {
         String account = UUID.randomUUID().toString();
         mvc.perform(put("/clients/me/profile")
                         .header("Authorization", "Bearer conta-" + account)
@@ -48,6 +48,12 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
                                  "goal": "HYPERTROPHY"}
                                 """))
                 .andExpect(status().isCreated());
+        return account;
+    }
+
+    /** Cliente com perfil e perfil de saúde. */
+    private String client() throws Exception {
+        String account = clientWithoutHealth();
         mvc.perform(
                         put("/clients/me/health")
                                 .header("Authorization", "Bearer conta-" + account)
@@ -122,7 +128,11 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
         String outsider = professional(ProfessionalType.PERSONAL_TRAINER);
 
         read("personal-" + outsider, client, "profile").andExpect(status().isNotFound());
-        read("personal-" + outsider, client, "health").andExpect(status().isNotFound());
+        // Sem vínculo, o 404 da saúde não traz o reason da saúde não informada: a web mostra que o acesso acabou.
+        read("personal-" + outsider, client, "health")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Aluno ou paciente não encontrado."))
+                .andExpect(jsonPath("$.reason").doesNotExist());
         read("personal-" + personal, UUID.randomUUID().toString(), "profile").andExpect(status().isNotFound());
 
         mvc.perform(post("/links/" + linkId + "/end").header("Authorization", "Bearer conta-" + client))
@@ -131,6 +141,20 @@ class ProfessionalReadTest extends ServiceIntegrationTest {
         read("personal-" + personal, client, "profile").andExpect(status().isNotFound());
         read("personal-" + personal, client, "health").andExpect(status().isNotFound());
         assertThat(auditRows(outsider, client)).isZero();
+    }
+
+    @Test
+    void healthNotInformedYetIsA404WithItsOwnReason() throws Exception {
+        String client = clientWithoutHealth();
+        String personal = professional(ProfessionalType.PERSONAL_TRAINER);
+        link(client, personal);
+
+        read("personal-" + personal, client, "health")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Não encontrado"))
+                .andExpect(jsonPath("$.reason").value("HEALTH_PROFILE_NOT_INFORMED"))
+                .andExpect(jsonPath("$.detail").value("Os dados de saúde ainda não foram informados."));
+        assertThat(auditRows(personal, client)).isZero();
     }
 
     @Test

@@ -103,7 +103,7 @@ public record Assessment(
             throw new InvalidAssessmentException("skinfolds", "Dobras cutâneas só na avaliação presencial.");
         }
         if ((type == Type.PRESENTIAL) != (authorRole == AuthorRole.PROFESSIONAL)) {
-            throw new IllegalArgumentException("Avaliação presencial é do profissional; online, do cliente.");
+            throw new IllegalArgumentException("Avaliação presencial é do profissional; online, da própria pessoa.");
         }
     }
 

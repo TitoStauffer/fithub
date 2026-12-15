@@ -42,17 +42,27 @@ public class ReadClientAsProfessional {
         }
     }
 
+    /**
+     * Há vínculo ativo, mas os dados de saúde ainda não foram informados: também 404, com um {@code reason} próprio para
+     * a web não confundir com o acesso que acabou (DEV-0360).
+     */
+    public static final class HealthNotInformedException extends RuntimeException {
+
+        public HealthNotInformedException() {
+            super("Os dados de saúde ainda não foram informados.");
+        }
+    }
+
     public ManageClientProfile.Result profile(String professionalAccount, UUID clientId) {
         requireActiveLink(professionalAccount, clientId);
         return profiles.findMine(clientId.toString())
-                .orElseThrow(() -> new NotFoundException("Cliente não encontrado."));
+                .orElseThrow(() -> new NotFoundException("Aluno ou paciente não encontrado."));
     }
 
     /** Cada leitura da saúde fica registrada (NFR-03) antes de o dado sair: sem registro, não há leitura. */
     public HealthProfile health(String professionalAccount, UUID clientId) {
         UUID professionalId = requireActiveLink(professionalAccount, clientId);
-        HealthProfile found = health.findMine(clientId.toString())
-                .orElseThrow(() -> new NotFoundException("O cliente ainda não informou os dados de saúde."));
+        HealthProfile found = health.findMine(clientId.toString()).orElseThrow(HealthNotInformedException::new);
         audit.record(professionalId, clientId, ProfessionalAccessAudit.Resource.HEALTH, clock.instant());
         return found;
     }
@@ -60,7 +70,7 @@ public class ReadClientAsProfessional {
     private UUID requireActiveLink(String professionalAccount, UUID clientId) {
         UUID professionalId = UUID.fromString(professionalAccount);
         if (!links.hasActiveLink(professionalId, clientId, FollowUp.today(clock.instant()))) {
-            throw new NotFoundException("Cliente não encontrado.");
+            throw new NotFoundException("Aluno ou paciente não encontrado.");
         }
         return professionalId;
     }

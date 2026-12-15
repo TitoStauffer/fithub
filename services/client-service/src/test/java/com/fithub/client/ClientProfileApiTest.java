@@ -114,7 +114,7 @@ class ClientProfileApiTest extends ServiceIntegrationTest {
                 .andExpect(status().isNotFound())
                 // 404 em Problem Details, como o contrato declara (aprendizado contratos-api.md).
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value("Esta conta ainda não tem perfil de cliente."));
+                .andExpect(jsonPath("$.detail").value("Você ainda não criou o seu perfil."));
     }
 
     @Test

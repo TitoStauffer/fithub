@@ -286,7 +286,9 @@ Dietbox, Nutrium, Trainerize, Hevy e MyFitnessPal). Ela substitui o plano único
 - **Termo por profissão (decisão do Tito em 14/12/2026, DEV-0356):** "cliente" é o nome interno (código, API e
   eventos continuam `client`). No texto exibido, o personal vê "alunos", a nutricionista vê "pacientes", quem tem as
   duas profissões vê "alunos e pacientes" no texto comum, e o app fala com a pessoa por "você". Os planos dizem
-  "alunos ou pacientes ativos". A regra de escrita está no [guia](identidade-visual.md#quem-o-profissional-acompanha).
+  "alunos ou pacientes ativos". As mensagens de erro da API e os e-mails seguem a mesma regra: o termo do tipo do
+  vínculo quando o serviço o tem, ou "aluno ou paciente" (DEV-0360). A regra de escrita está no
+  [guia](identidade-visual.md#quem-o-profissional-acompanha).
 - **O plano profissional não libera nada para a própria conta:** o uso pessoal de quem também é cliente
   segue o plano de cliente.
 - **Valores sem código:** mudar o preço não exige mudar código; onde os números ficam e quando o preço novo vale
