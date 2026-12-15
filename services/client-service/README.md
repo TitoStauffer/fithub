@@ -297,7 +297,7 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
   encerramento com o motivo e se vale agora); a lista conta a cortesia valendo como Plus. A exportação do titular traz
   `plusCourtesy`, com os motivos; a exclusão da conta a apaga.
 - Cada concessão grava `PLUS_COURTESY_GRANTED` e cada encerramento `PLUS_COURTESY_ENDED` em `admin_action_log`, com a
-  data e o motivo. Regras no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 11.
+  data e o motivo. Regras no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 12.
 
 ## Lista de contas no admin (DEV-0354)
 

@@ -4,7 +4,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 
 /**
  * Início da área do admin (DEV-0245, ADR-021): diz o que o painel mostra e o que ele nunca mostra, e leva às telas.
- * As telas seguintes do épico (números, contas, planos) entram no menu da área quando existirem.
+ * As telas seguintes do épico entram no menu da área quando existirem.
  */
 export function AdminHomePage() {
     return (
@@ -45,6 +45,14 @@ export function AdminHomePage() {
                     Confira o CREF ou o CRN dos profissionais na consulta pública do conselho.
                 </p>
                 <Link to="/admin/registros">Abrir a fila de registros</Link>
+            </Card>
+            <Card className="space-y-2">
+                <CardTitle>Planos</CardTitle>
+                <p className="text-muted-foreground">
+                    Mude o preço e o teto de alunos ou pacientes ativos dos planos do profissional e veja o
+                    histórico das mudanças.
+                </p>
+                <Link to="/admin/planos">Ver os planos</Link>
             </Card>
         </section>
     );

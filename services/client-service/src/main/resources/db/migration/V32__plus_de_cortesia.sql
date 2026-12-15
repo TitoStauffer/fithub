@@ -1,4 +1,4 @@
--- DEV-0333: o Plus de cortesia que o admin concede ao cliente pelo painel (ADR-021, item 11). Vale como o Plus em todos
+-- DEV-0333: o Plus de cortesia que o admin concede ao cliente pelo painel (ADR-021, item 12). Vale como o Plus em todos
 -- os serviços pelo direito do cliente (DireitoDoClienteAlterado, plusUntil), sem cobrança: nada vai ao account-service
 -- nem ao Asaas. Uma linha por cliente: conceder de novo troca a cortesia anterior, que fica só na auditoria do admin.
 -- Vale até o fim do dia until_on em São Paulo, ou até o encerramento (ended_at), o que vier antes. O motivo é texto do

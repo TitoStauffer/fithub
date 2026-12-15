@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * O Plus de cortesia que o admin concede ao cliente (DEV-0333, ADR-021, item 11): vale como o Plus até o fim do dia
+ * O Plus de cortesia que o admin concede ao cliente (DEV-0333, ADR-021, item 12): vale como o Plus até o fim do dia
  * {@code untilOn} em São Paulo, ou até o encerramento antecipado, o que vier antes. Não gera cobrança. O motivo é
  * obrigatório na concessão e no encerramento, com até {@link #MAX_REASON_LENGTH} caracteres.
  *

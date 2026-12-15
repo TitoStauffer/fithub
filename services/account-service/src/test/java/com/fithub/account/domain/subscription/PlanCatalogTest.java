@@ -65,19 +65,19 @@ class PlanCatalogTest {
                 .hasMessageContaining("Início é grátis");
         assertThatThrownBy(() -> catalog(terms("0", 3), terms("0", 15), terms("99.90", null)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("PROFESSIONAL precisa ser maior que zero");
+                .hasMessageContaining("Profissional precisa ser maior que zero");
         assertThatThrownBy(() -> catalog(terms("0", 3), terms("49.90", 15), terms("0", null)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("UNLIMITED precisa ser maior que zero");
+                .hasMessageContaining("Ilimitado precisa ser maior que zero");
         assertThatThrownBy(() -> catalog(terms("0", 3), terms("49.90", 2), terms("99.90", null)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("PROFESSIONAL não pode permitir menos");
+                .hasMessageContaining("Profissional não pode permitir menos");
         assertThatThrownBy(() -> catalog(terms("0", null), terms("49.90", 15), terms("99.90", null)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("PROFESSIONAL não pode permitir menos");
+                .hasMessageContaining("Profissional não pode permitir menos");
         assertThatThrownBy(() -> catalog(terms("0", 3), terms("49.90", 15), terms("99.90", 10)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("UNLIMITED não pode permitir menos");
+                .hasMessageContaining("Ilimitado não pode permitir menos");
         assertThatThrownBy(() -> terms("-1", 3)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> terms("0", -1)).isInstanceOf(IllegalArgumentException.class);
         Map<Subscription.Plan, PlanCatalog.Terms> missing = new EnumMap<>(Subscription.Plan.class);

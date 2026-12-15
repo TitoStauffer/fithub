@@ -5,7 +5,7 @@
 - **Data:** 14/12/2026
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
-  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o Plus de cortesia (item 11) na
+  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o Plus de cortesia (item 12) na
   DEV-0333 (#627); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
@@ -195,8 +195,24 @@ ainda não existe (ADR-007).
       navegador e o link funcionarem; nenhum dado de pessoa vai na URL. A linha leva ao detalhe (item 8).
     - **Nada de saúde:** os testes de integração conferem as chaves de cada objeto (`containsOnlyKeys`), com o perfil de
       saúde gravado no caso de teste.
+11. **Tela dos planos (DEV-0332; decisões do Agent, para revisão do Tito).** A tela "Planos" lê e troca o catálogo
+    pelas rotas da DEV-0331 (`GET` e `PUT /admin/plan-catalog`), sem rota nova:
+    - **Histórico:** é o `changes` do `GET` (e da resposta do `PUT`), as 20 últimas `PLAN_CATALOG_CHANGED` da
+      `admin_action_log`. O texto gravado (`PlanCatalog.describe()`) já é lido de volta em números
+      (`PlanCatalog.parseDescription`), então o de → para sai estruturado sem coluna nova nem migration; um endpoint
+      `/history` à parte repetiria a mesma consulta. A tela calcula o de → para comparando os dois catálogos de cada
+      troca e ordena pela data, sem depender da ordem da resposta.
+    - **Quem:** a auditoria guarda o `sub` do admin, e o account-service não tem nome nem e-mail de pessoa (ficam no
+      client-service, item 8). Buscar o nome lá seria uma leitura de conta auditada a cada abertura, só para um rótulo.
+      A tela diz "Você" quando o `sub` é o da própria sessão e mostra o começo do id para outro admin; se o painel
+      ganhar mais admins, o nome entra com a lista de admins, sem chamada entre serviços.
+    - **Leitura sem auditoria nova:** o catálogo e o histórico não têm dado de pessoa (só números e o `sub` de quem
+      trocou), então a abertura da tela não é auditada, ao contrário da busca e do detalhe da conta. A troca continua
+      auditada pela DEV-0331.
+    - **Mensagens:** as recusas da regra do catálogo aparecem no campo com o texto da API, que passou a dizer o nome do
+      plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos" (PRD, seção 9.2).
 
-11. **Plus de cortesia (DEV-0333; onde mora, o fim mais distante, o motivo na exportação e os limites são decisões do
+12. **Plus de cortesia (DEV-0333; onde mora, o fim mais distante, o motivo na exportação e os limites são decisões do
     Agent, para revisão do Tito).** Pelo detalhe da conta, o admin concede ao cliente o Plus até uma data, com motivo
     obrigatório, e pode encerrá-lo antes, também com motivo. A cortesia não gera cobrança.
     - **Onde mora: no client-service** (`client_plus_courtesy`, V32, uma linha por cliente), não no account-service.

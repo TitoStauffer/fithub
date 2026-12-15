@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
  * para o componente base; se não, entra na lista.
  */
 const PLAIN_FIELDS: Record<string, string[]> = {
+    'features/admin/PlansPage.tsx': ['sem limite de alunos ou pacientes (checkbox)'],
     'features/admin/PlusCourtesyCard.tsx': ['último dia do Plus de cortesia (date)'],
     'features/admin/UsersPage.tsx': ['busca do admin pelo e-mail ou pelo nome'],
     'features/assessments/AssessmentFormPage.tsx': ['data da medição (date)'],
@@ -89,6 +90,7 @@ describe('campos de número e de horário da web (DEV-0260)', () => {
             .sort();
 
         expect(using).toEqual([
+            'features/admin/PlansPage.tsx',
             'features/assessments/AssessmentFormPage.tsx',
             'features/clients/ClientsPage.tsx',
             'features/foods/FoodFormPage.tsx',

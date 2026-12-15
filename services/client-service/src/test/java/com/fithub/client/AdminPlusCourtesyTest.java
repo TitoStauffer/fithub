@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * O Plus de cortesia do admin (DEV-0333, ADR-021, item 11): só o admin concede e encerra; a cortesia vale até o fim do
+ * O Plus de cortesia do admin (DEV-0333, ADR-021, item 12): só o admin concede e encerra; a cortesia vale até o fim do
  * dia escolhido em São Paulo, de hoje até 12 meses, com o motivo obrigatório; entra no direito do cliente, que é
  * republicado ({@code DireitoDoClienteAlterado}); com o Plus pago, vale o fim mais distante; encerrar volta ao pago que
  * ainda vale; aparece no detalhe do admin e na exportação do titular; sai na exclusão da conta; e cada concessão e

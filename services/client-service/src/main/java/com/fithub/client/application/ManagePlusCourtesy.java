@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * O Plus de cortesia do admin (DEV-0333, ADR-021, item 11): conceder até uma data, com o motivo, e encerrar antes. A
+ * O Plus de cortesia do admin (DEV-0333, ADR-021, item 12): conceder até uma data, com o motivo, e encerrar antes. A
  * cortesia entra no direito do cliente, que é republicado ({@code DireitoDoClienteAlterado}, o mesmo evento que leva o
  * Plus pago aos outros serviços); com o Plus pago junto, vale o fim mais distante. Não gera cobrança. Cada concessão e
  * cada encerramento ficam na auditoria do admin, com o motivo, na mesma transação.
