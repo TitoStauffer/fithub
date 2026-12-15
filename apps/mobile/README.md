@@ -338,8 +338,10 @@ Evolução) abrem a seção pedida. O leitor de tela anuncia cada seção como a
 ## Baixar meus dados (DEV-0168)
 
 - No fim do Perfil, **Baixar meus dados** chama, ao mesmo tempo, a exportação do client-service (`/clients/me/export`),
-  do training, do nutrition e do health (`/me/export`; o health desde a DEV-0337) e junta as quatro num JSON legível,
-  com a data em que foi gerado.
+  do training, do nutrition e do health (`/me/export`; o health desde a DEV-0337) e a do Plus no account-service
+  (`/clients/me/plus/export`, desde a DEV-0306: período pago, checkouts, assinaturas e cobranças, com os estornos) e
+  junta as cinco num JSON legível, com a data em que foi gerado. O account-service fica em `EXPO_PUBLIC_ACCOUNT_API_URL`
+  (padrão `http://localhost:8081`, ou `/api/account` na borda) e entra entre os endereços que recebem o token.
 - O arquivo sai pelo compartilhamento do sistema (`Share` do React Native, sem dependência nova).
 - Se uma parte falhar, a tela diz qual faltou e não entrega nada: nunca um arquivo incompleto como se estivesse
   completo.

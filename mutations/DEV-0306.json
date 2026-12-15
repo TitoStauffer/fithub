@@ -1,0 +1,117 @@
+{
+    "issue": "DEV-0306",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O arquivo sai completo sem a exportação do Plus",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "        plus.status === 'rejected'",
+            "replace": "        false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O Plus fora do ar não aparece entre as partes que faltaram",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "if (plus.status === 'rejected') missing.push('plus');",
+            "replace": "if (plus.status === 'rejected') missing.push();",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O arquivo de dados sai sem a exportação do Plus",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "        plus: plus.value,",
+            "replace": "        plus: undefined,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A tela não diz que a parte que faltou foi o Plus",
+            "area": "apps",
+            "file": "apps/mobile/src/features/account/dataExport.ts",
+            "find": "    plus: 'Plus',",
+            "replace": "    plus: '',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/account/dataExport.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A exportação do Plus é lida no caminho errado",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/api.ts",
+            "find": "`${baseUrl}/clients/me/plus/export`",
+            "replace": "`${baseUrl}/clients/me/plus`",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/api.test.ts"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O token não vai para o account-service",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/authConfig.ts",
+            "find": "return [accountApiUrl(), clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];",
+            "replace": "return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/apiFetch.test.ts"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O account-service ignora o endereço configurado",
+            "area": "apps",
+            "file": "apps/mobile/src/features/auth/authConfig.ts",
+            "find": "serviceUrl(process.env.EXPO_PUBLIC_ACCOUNT_API_URL, '/api/account', DEFAULT_ACCOUNT_API_URL)",
+            "replace": "serviceUrl(undefined, '/api/account', DEFAULT_ACCOUNT_API_URL)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/lib/apiFetch.test.ts"
+            ]
+        }
+    ]
+}
