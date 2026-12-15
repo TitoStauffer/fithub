@@ -9,7 +9,7 @@ import { useTrainingApi } from '@/features/exercises/useTrainingApi';
 import { ApiProblemError } from '@/lib/api';
 import { isSubscriptionExpired } from '@/features/subscription/subscription';
 import { SubscriptionExpiredNotice } from '@/features/subscription/SubscriptionExpiredNotice';
-import type { Exercise, WorkoutPlan, WorkoutPlanAlert } from '@/lib/trainingApi';
+import type { Exercise, TrainingProblemReason, WorkoutPlan, WorkoutPlanAlert } from '@/lib/trainingApi';
 
 import { DivisionTabs } from './DivisionTabs';
 import { ExercisePicker } from './ExercisePicker';
@@ -36,6 +36,12 @@ import {
     type ItemForm,
     type PlanForm,
 } from './planForm';
+
+/**
+ * O `reason` do 409 da edição concorrente (DEV-0345): só ele (ou o 409 sem `reason`, de servidor antigo) recarrega a
+ * ficha. O outro 409, `PLAN_STATE_CONFLICT` (publicar a já publicada, editar a substituída), mostra o `detail`.
+ */
+const PLAN_EDIT_CONFLICT: TrainingProblemReason = 'PLAN_EDIT_CONFLICT';
 
 function todayIso(now: Date): string {
     const pad = (value: number) => String(value).padStart(2, '0');
@@ -173,7 +179,12 @@ function PlanEditor({
             setAccessEnded(error);
             return;
         }
-        if (error instanceof ApiProblemError && error.status === 409 && current?.id) {
+        if (
+            error instanceof ApiProblemError &&
+            error.status === 409 &&
+            (error.reason === null || error.reason === PLAN_EDIT_CONFLICT) &&
+            current?.id
+        ) {
             setNotice('A ficha mudou desde que você a abriu. Ela foi recarregada com o que está salvo.');
             await queryClient.invalidateQueries({ queryKey: planKey(current.id) });
             return;
