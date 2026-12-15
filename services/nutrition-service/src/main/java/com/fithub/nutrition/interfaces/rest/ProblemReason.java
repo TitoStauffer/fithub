@@ -6,7 +6,10 @@ package com.fithub.nutrition.interfaces.rest;
  * serviços está no ENGENHARIA.md, seção 5.
  */
 enum ProblemReason {
-    /** 403: período da evolução da dieta, da proteína ou da adesão além do que o plano grátis mostra. */
+    /**
+     * 403: período da evolução da dieta, da proteína ou da adesão além do que o plano grátis mostra, ou registro de
+     * refeição novo no grátis (DEV-0309).
+     */
     FREE_PLAN_LIMIT,
     /** 403: a assinatura do profissional venceu; nada se cria nem se edita (BR-14). */
     SUBSCRIPTION_EXPIRED,

@@ -1,0 +1,136 @@
+{
+    "issue": "DEV-0309",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O cliente no grátis registra refeição nova",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
+            "find": "        if (clientPlan.isFree(clientId)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite do grátis vale também para a correção do registro de hoje",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
+            "find": "        Optional<MealLog> existing = logs.findById(logId);",
+            "replace": "        if (clientPlan.isFree(clientId)) {\n            throw FreePlanLimitException.mealLog();\n        }\n        Optional<MealLog> existing = logs.findById(logId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O limite do grátis vem antes do plano e conta ao estranho que o plano existe (403 em vez de 404)",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/application/LogMeals.java",
+            "find": "        MealPlan plan = plans.findById(draft.planId())",
+            "replace": "        if (clientPlan.isFree(clientId)) {\n            throw FreePlanLimitException.mealLog();\n        }\n        MealPlan plan = plans.findById(draft.planId())",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=MealLogApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "No grátis, o app mostra o botão de registrar refeição nova",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/TodayMealsScreen.tsx",
+            "find": "const canLog = onLog && (log || !free);",
+            "replace": "const canLog = onLog;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals/todayMeals.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "No grátis, o app não mostra o aviso do Plus no lugar do registro",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/TodayMealsScreen.tsx",
+            "find": "{onLog && free ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals/todayMeals.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "No grátis, o app tira também a correção do registro de hoje",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/TodayMealsScreen.tsx",
+            "find": "const canLog = onLog && (log || !free);",
+            "replace": "const canLog = onLog && !free;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals/todayMeals.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "No Plus, o app troca o botão de registrar pelo aviso",
+            "area": "apps",
+            "file": "apps/mobile/src/features/meals/TodayMealsScreen.tsx",
+            "find": "const canLog = onLog && (log || !free);",
+            "replace": "const canLog = onLog && log;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "--ci",
+                "src/features/meals/todayMeals.test.tsx"
+            ]
+        }
+    ]
+}

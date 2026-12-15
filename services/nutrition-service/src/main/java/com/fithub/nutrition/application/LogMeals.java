@@ -1,5 +1,6 @@
 package com.fithub.nutrition.application;
 
+import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.log.InvalidMealLogException;
 import com.fithub.nutrition.domain.log.MealLog;
 import com.fithub.nutrition.domain.log.MealLogConflictException;
@@ -32,6 +33,7 @@ public class LogMeals {
     private final MealLogRepository logs;
     private final ManageMealPlans managePlans;
     private final MealLogPhotos photos;
+    private final ClientPlan clientPlan;
     private final Clock clock;
 
     public LogMeals(
@@ -39,11 +41,13 @@ public class LogMeals {
             MealLogRepository logs,
             ManageMealPlans managePlans,
             MealLogPhotos photos,
+            ClientPlan clientPlan,
             Clock clock) {
         this.plans = plans;
         this.logs = logs;
         this.managePlans = managePlans;
         this.photos = photos;
+        this.clientPlan = clientPlan;
         this.clock = clock;
     }
 
@@ -70,8 +74,11 @@ public class LogMeals {
     }
 
     /**
-     * Registra a refeição de hoje ou corrige o registro com o mesmo id.
+     * Registra a refeição de hoje ou corrige o registro com o mesmo id. O registro novo é do Plus (DEV-0309, PRD 9.2):
+     * com vínculo ativo, nos 30 dias depois dele e no Plus assinado ou de cortesia, pelo direito do client-service
+     * ({@link ClientPlan}). A correção do que já foi registrado hoje continua em qualquer plano.
      *
+     * @throws FreePlanLimitException se o registro é novo e o cliente está no grátis
      * @throws MealLogConflictException se o id é de outro paciente, de outro plano ou de outro dia, se a refeição já foi
      *     registrada hoje ou se o plano foi substituído
      */
@@ -90,6 +97,10 @@ public class LogMeals {
                 .orElseThrow(MealPlanNotFoundException::new);
         if (plan.status() == MealPlan.Status.REPLACED) {
             throw new MealLogConflictException("Este plano foi substituído: registre no plano atual.");
+        }
+        // O limite do grátis vem depois do plano: quem não é dono dele continua recebendo 404, sem saber do plano.
+        if (clientPlan.isFree(clientId)) {
+            throw FreePlanLimitException.mealLog();
         }
         MealLog log = MealLog.record(
                 logId,

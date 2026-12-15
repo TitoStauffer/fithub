@@ -1995,7 +1995,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A conta não é de cliente. */
+            /** @description A conta não é de cliente, ou o registro é novo e o paciente está no plano grátis (reason FREE_PLAN_LIMIT, DEV-0309); a correção do registro de hoje continua. */
             403: {
                 headers: {
                     [name: string]: unknown;

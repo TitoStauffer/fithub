@@ -18,6 +18,8 @@ import {
     useStyles,
 } from '../../ui';
 import { BackButton } from '../../ui/Button';
+import { useIsFree } from '../plan/PlanProvider';
+import { PlusNotice } from '../plan/PlusNotice';
 import { messageOf } from '../profile/profileApi';
 import { formatNumber } from '../progress/progressApi';
 import {
@@ -39,7 +41,8 @@ const decorative = {
  * Refeições de hoje (DEV-0089, FR-50), no visual da DEV-0199: o consumido estimado do dia em destaque, com as calorias
  * e uma barra por macro contra o plano (escolha do Tito); depois o plano alimentar publicado, com cada refeição na
  * ordem (horário e observação), os alimentos com a quantidade (ou a medida caseira), as alternativas com a diferença
- * de macros, os macros da refeição e o registro de hoje de cada refeição.
+ * de macros, os macros da refeição e o registro de hoje de cada refeição. No grátis, registrar refeição nova é do Plus
+ * (DEV-0309): o aviso fica no lugar dos botões de registrar, e o registro já feito hoje continua corrigível.
  */
 export function TodayMealsScreen({
     api,
@@ -55,6 +58,7 @@ export function TodayMealsScreen({
     const [today, setToday] = useState<MealPlanToday | null>();
     const [error, setError] = useState<string>();
     const [attempt, setAttempt] = useState(0);
+    const free = useIsFree();
 
     useEffect(() => {
         let active = true;
@@ -124,14 +128,24 @@ export function TodayMealsScreen({
                         <Text variant="subtitle">{plan.name}</Text>
                         {plan.note ? <Text color="textSecondary">{plan.note}</Text> : null}
                     </View>
-                    {(plan.meals ?? []).map((meal) => (
-                        <MealCard
-                            key={meal.position}
-                            meal={meal}
-                            log={logs.find((each) => each.mealPosition === meal.position)}
-                            onLog={onLog ? () => onLog(today, meal.position ?? 0) : undefined}
-                        />
-                    ))}
+                    {onLog && free ? (
+                        <PlusNotice>
+                            Registrar as refeições do plano, com as trocas e a foto do prato.
+                        </PlusNotice>
+                    ) : null}
+                    {(plan.meals ?? []).map((meal) => {
+                        const log = logs.find((each) => each.mealPosition === meal.position);
+                        // No grátis, só o registro de hoje se corrige; a refeição sem registro fica sem o botão.
+                        const canLog = onLog && (log || !free);
+                        return (
+                            <MealCard
+                                key={meal.position}
+                                meal={meal}
+                                log={log}
+                                onLog={canLog ? () => onLog(today, meal.position ?? 0) : undefined}
+                            />
+                        );
+                    })}
                 </>
             )}
             <BackButton onPress={onDone} />
