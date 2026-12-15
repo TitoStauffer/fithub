@@ -3,14 +3,18 @@
 // mutations/<CHAVE>.json; o CI aplica cada mutante, roda o comando de teste declarado e exige que ele
 // falhe. Formato do manifesto em docs/00-oficial/ENGENHARIA.md (seção de testes).
 //
-//   node tools/repo-checks/mutations.mjs --area <java|apps|tools> <manifesto>...
+//   node tools/repo-checks/mutations.mjs --area <java|apps|tools> [--shard <i>/<n>] <manifesto>...
+//
+// --shard (DEV-0363): roda só o fragmento i de n dos mutantes da área, para o CI dividir os mutantes java
+// em jobs paralelos. Os fragmentos são blocos contíguos e determinísticos da lista de mutantes da área
+// (na ordem dos manifestos e dos mutantes): juntos cobrem cada mutante exatamente uma vez.
 //
 // Falha quando: o manifesto é inválido; o comando falha já sem mutante (execução de base) ou não executa;
 // um trecho não aparece exatamente uma vez no arquivo; um mutante sobrevive (o comando termina com
 // sucesso); ou o arquivo não volta byte a byte ao original.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +28,8 @@ export const ALLOWED_COMMANDS = new Set(['mvn', 'pnpm', 'node', 'npm']);
 const SHELL_METACHARACTERS = /[&|<>^%"]/;
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const COMMAND_TIMEOUT_MS = 20 * 60 * 1000;
+// Teto do número de fragmentos: o CI usa poucos jobs; um valor maior é engano de digitação.
+export const MAX_SHARDS = 20;
 
 /** Problemas do manifesto (lista vazia quando é válido). O nome do arquivo precisa ser a chave. */
 export function validateManifest(manifest, fileName, root = ROOT) {
@@ -120,11 +126,38 @@ export function applyMutant(mutant, { root = ROOT, run = defaultRun, write = wri
   return { id: mutant.id, outcome: 'KILLED', detail: `comando saiu com ${status}` };
 }
 
-/** Valida e aplica os mutantes da área em cada manifesto. Devolve os resultados e os erros. */
+/** Lê "i/n" (1 <= i <= n <= MAX_SHARDS). Devolve { index, total } ou lança com o motivo. */
+export function parseShard(value) {
+  const match = /^(\d+)\/(\d+)$/.exec(value ?? '');
+  const index = Number(match?.[1]);
+  const total = Number(match?.[2]);
+  if (!match || index < 1 || total < 1 || index > total || total > MAX_SHARDS) {
+    throw new Error(`--shard precisa ser i/n com 1 <= i <= n <= ${MAX_SHARDS}: ${value ?? '(vazio)'}`);
+  }
+  return { index, total };
+}
+
+/**
+ * Fragmento `index` de `total` (1..total) da lista: blocos contíguos, de tamanhos que diferem no máximo
+ * em um. Contíguo mantém juntos os mutantes do mesmo comando, e cada fragmento repete menos execuções
+ * de base. Com mais fragmentos que itens, os excedentes ficam vazios.
+ */
+export function shardSlice(items, index, total) {
+  return items.slice(Math.floor(((index - 1) * items.length) / total), Math.floor((index * items.length) / total));
+}
+
+/**
+ * Valida e aplica os mutantes da área em cada manifesto. Devolve os resultados, os erros e quantos
+ * mutantes a área tem no total. `options.shard` ({ index, total }) restringe a um fragmento; manifesto
+ * inválido é erro em todos os fragmentos.
+ */
 export function runManifests(files, area, options = {}) {
   const root = options.root ?? ROOT;
+  const { index, total } = options.shard ?? { index: 1, total: 1 };
+  const run = options.run ?? defaultRun;
   const results = [];
   const errors = [];
+  const areaMutants = [];
   for (const file of files) {
     let manifest;
     try {
@@ -138,8 +171,11 @@ export function runManifests(files, area, options = {}) {
       errors.push(...problems.map((problem) => `${file}: ${problem}`));
       continue;
     }
-    const run = options.run ?? defaultRun;
-    const mutants = manifest.mutants.filter((candidate) => candidate.area === area);
+    for (const mutant of manifest.mutants) if (mutant.area === area) areaMutants.push({ file, mutant });
+  }
+  const selected = shardSlice(areaMutants, index, total);
+  for (const file of new Set(selected.map((entry) => entry.file))) {
+    const mutants = selected.filter((entry) => entry.file === file).map((entry) => entry.mutant);
     // Execução de base (Code Review do PR #188): cada comando distinto roda antes, sem mutante, e
     // precisa passar. Um comando que já falha (teste inexistente, teste quebrado) "mataria" qualquer
     // mutante e viraria prova falsa.
@@ -168,7 +204,7 @@ export function runManifests(files, area, options = {}) {
       if (result.outcome !== 'KILLED') errors.push(`${file} ${result.id}: ${result.outcome} — ${result.detail}`);
     }
   }
-  return { results, errors };
+  return { results, errors, areaTotal: areaMutants.length };
 }
 
 /** Áreas citadas pelos manifestos (para o CI ligar o job certo quando só o manifesto muda). */
@@ -186,22 +222,52 @@ export function manifestAreas(files, root = ROOT) {
   return [...areas].sort();
 }
 
+/** Linha do resumo do job ($GITHUB_STEP_SUMMARY): fragmento, mutantes, mortos, erros e tempo. */
+export function summaryLine(area, shard, { results, errors, areaTotal }, seconds) {
+  const killed = results.filter((result) => result.outcome === 'KILLED').length;
+  return `| ${area} | ${shard.index}/${shard.total} | ${results.length} de ${areaTotal} | ${killed} | ${errors.length} | ${seconds} s |`;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  const areaIndex = args.indexOf('--area');
-  const area = areaIndex >= 0 ? args[areaIndex + 1] : undefined;
-  const files = args.filter((_, index) => index !== areaIndex && index !== areaIndex + 1);
+  const option = (name) => {
+    const at = args.indexOf(name);
+    return at >= 0 ? { at, value: args[at + 1] } : undefined;
+  };
+  const areaOption = option('--area');
+  const shardOption = option('--shard');
+  const area = areaOption?.value;
+  const optionIndexes = [areaOption, shardOption].filter(Boolean).flatMap(({ at }) => [at, at + 1]);
+  const files = args.filter((_, index) => !optionIndexes.includes(index));
   if (!AREAS.includes(area)) {
     console.error(`Informe --area ${AREAS.join('|')} e os manifestos.`);
+    process.exit(2);
+  }
+  let shard = { index: 1, total: 1 };
+  try {
+    if (shardOption) shard = parseShard(shardOption.value);
+  } catch (error) {
+    console.error(error.message);
     process.exit(2);
   }
   if (files.length === 0) {
     console.log('Nenhum manifesto de mutação alterado neste PR.');
     process.exit(0);
   }
-  const { results, errors } = runManifests(files, area);
+  const started = Date.now();
+  const outcome = runManifests(files, area, { shard });
+  const { results, errors, areaTotal } = outcome;
   for (const result of results) console.log(`${result.manifest} ${result.id}: ${result.outcome} (${result.detail})`);
-  if (results.length === 0 && errors.length === 0) console.log(`Nenhum mutante da área ${area} nos manifestos alterados.`);
+  if (shard.total > 1) console.log(`Fragmento ${shard.index}/${shard.total}: ${results.length} de ${areaTotal} mutante(s) da área ${area}.`);
+  if (results.length === 0 && errors.length === 0) console.log(`Nenhum mutante da área ${area} ${shard.total > 1 ? 'neste fragmento' : 'nos manifestos alterados'}.`);
   for (const error of errors) console.error(`ERRO: ${error}`);
+  // Tempo no resumo do job (DEV-0363), para acompanhar a tendência a cada PR.
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+      '| Área | Fragmento | Mutantes | Mortos | Erros | Tempo |', '|---|---|---|---|---|---|',
+      summaryLine(area, shard, outcome, seconds), '',
+    ].join('\n'));
+  }
   process.exit(errors.length > 0 ? 1 : 0);
 }

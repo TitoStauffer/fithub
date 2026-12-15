@@ -37,8 +37,16 @@ export const REQUIRED_AGENT_CHECKS = {
 
 export type RequiredAgentCheck = keyof typeof REQUIRED_AGENT_CHECKS;
 
-/** Jobs de teste cujas etapas verificadas nas Actions entram no contexto do QA: os exigidos acima. */
-export const KNOWN_TEST_JOBS: ReadonlyArray<(name: string) => boolean> = Object.values(REQUIRED_AGENT_CHECKS);
+/**
+ * Jobs de teste cujas etapas verificadas nas Actions entram no contexto do QA: os exigidos acima e, desde a DEV-0363,
+ * o `Java Build`, onde ficam as etapas de build e testes Java que o `Java Services` agrega (o agregador só tem a etapa
+ * que confere os resultados). Os fragmentos `Java Mutation (i/n)` entram só com estado e conclusão, como os outros
+ * checks do HEAD. O tamanho desta lista é o teto de jobs com etapas no contexto dos agentes.
+ */
+export const KNOWN_TEST_JOBS: ReadonlyArray<(name: string) => boolean> = [
+  ...Object.values(REQUIRED_AGENT_CHECKS),
+  jobNamed('Java Build'),
+];
 
 /** Status contexts (além dos jobs acima) exigidos pelo Merge Readiness. */
 export const REQUIRED_STATUS_CONTEXTS = ['PR title'] as const;
