@@ -1,0 +1,73 @@
+{
+    "issue": "DEV-0353",
+    "mutants": [
+        {
+            "id": "A1",
+            "description": "Qualquer 409 recarrega a ficha, sem olhar o reason (PLAN_STATE_CONFLICT perde a edição e a mensagem)",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "(error.reason === null || error.reason === PLAN_EDIT_CONFLICT) &&",
+            "replace": "true &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "A2",
+            "description": "O 409 sem reason, de servidor antigo, deixa de recarregar",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "(error.reason === null || error.reason === PLAN_EDIT_CONFLICT) &&",
+            "replace": "error.reason === PLAN_EDIT_CONFLICT &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "A3",
+            "description": "O PLAN_EDIT_CONFLICT deixa de recarregar e mostra só o detail",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "(error.reason === null || error.reason === PLAN_EDIT_CONFLICT) &&",
+            "replace": "error.reason === null &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "A4",
+            "description": "Nenhum 409 recarrega a ficha",
+            "area": "apps",
+            "file": "apps/web/src/features/plans/PlanEditorPage.tsx",
+            "find": "(error.reason === null || error.reason === PLAN_EDIT_CONFLICT) &&",
+            "replace": "false &&",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/plans/plans.test.tsx"
+            ]
+        }
+    ]
+}

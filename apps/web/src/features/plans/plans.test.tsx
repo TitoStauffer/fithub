@@ -330,6 +330,75 @@ describe('editor de ficha', () => {
         expect(screen.getByText(/salvar cria a versão 3/)).toBeInTheDocument();
     });
 
+    // DEV-0353: o 409 da edição concorrente (ou o sem `reason`, de servidor antigo) recarrega a ficha; o de estado
+    // mostra o `detail` da API e mantém o que a pessoa editou.
+    describe('conflito ao salvar decidido pelo reason', () => {
+        const CHANGED = 'A ficha mudou desde que você a abriu. Ela foi recarregada com o que está salvo.';
+
+        async function saveWithConflict(body: Record<string, unknown>) {
+            const user = userEvent.setup();
+            replies.set(`GET /plans/${PLAN}`, { status: 200, body: plan({ status: 'PUBLISHED' }) });
+            replies.set(`PUT /plans/${PLAN}`, { status: 409, body });
+            renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+            await user.clear(await screen.findByLabelText('Nome da ficha'));
+            await user.type(screen.getByLabelText('Nome da ficha'), 'Pernas pesado');
+            replies.set(`GET /plans/${PLAN}`, {
+                status: 200,
+                body: plan({ status: 'PUBLISHED', version: 2, name: 'Pernas do colega' }),
+            });
+            await user.click(screen.getByRole('button', { name: 'Salvar ficha' }));
+            await waitFor(() => expect(sent(`PUT /plans/${PLAN}`)).toHaveLength(1));
+        }
+
+        it('PLAN_EDIT_CONFLICT avisa que a ficha mudou e recarrega', async () => {
+            await saveWithConflict({ detail: 'Outra pessoa salvou antes.', reason: 'PLAN_EDIT_CONFLICT' });
+
+            expect(await screen.findByDisplayValue('Pernas do colega')).toBeInTheDocument();
+            expect(screen.getByRole('status')).toHaveTextContent(CHANGED);
+            expect(sent(`GET /plans/${PLAN}`)).toHaveLength(2);
+        });
+
+        it('sem reason, de servidor antigo, avisa que a ficha mudou e recarrega', async () => {
+            await saveWithConflict({ detail: 'A ficha mudou.' });
+
+            expect(await screen.findByDisplayValue('Pernas do colega')).toBeInTheDocument();
+            expect(screen.getByRole('status')).toHaveTextContent(CHANGED);
+            expect(sent(`GET /plans/${PLAN}`)).toHaveLength(2);
+        });
+
+        it('PLAN_STATE_CONFLICT mostra o detail da API sem recarregar nem perder a edição', async () => {
+            await saveWithConflict({
+                detail: 'A ficha foi substituída por uma versão nova e não pode mais ser editada.',
+                reason: 'PLAN_STATE_CONFLICT',
+            });
+
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                'A ficha foi substituída por uma versão nova e não pode mais ser editada.',
+            );
+            expect(screen.getByLabelText('Nome da ficha')).toHaveValue('Pernas pesado');
+            expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+            expect(sent(`GET /plans/${PLAN}`)).toHaveLength(1);
+        });
+
+        it('PLAN_STATE_CONFLICT ao publicar mostra o detail da API sem recarregar', async () => {
+            const user = userEvent.setup();
+            replies.set(`GET /plans/${PLAN}`, { status: 200, body: plan() });
+            replies.set(`POST /plans/${PLAN}/publish`, {
+                status: 409,
+                body: { detail: 'A ficha já está publicada.', reason: 'PLAN_STATE_CONFLICT' },
+            });
+            renderAt(`/app/clientes/${CLIENT}/fichas/${PLAN}`);
+
+            await user.click(await screen.findByRole('button', { name: 'Publicar' }));
+            await user.click(screen.getByRole('button', { name: 'Confirmar publicação' }));
+
+            expect(await screen.findByRole('status')).toHaveTextContent('A ficha já está publicada.');
+            expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+            expect(sent(`GET /plans/${PLAN}`)).toHaveLength(1);
+        });
+    });
+
     // DEV-0102, DEV-0246: o 403 do editor é da assinatura (a rota já exige o papel de personal), com a mensagem da API.
     it('acima do limite do plano, salvar mostra a mensagem da API com o caminho para a assinatura', async () => {
         const user = userEvent.setup();
