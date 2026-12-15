@@ -2,6 +2,7 @@ package com.fithub.client.interfaces.rest;
 
 import com.fithub.client.application.ManageLinks;
 import com.fithub.client.application.ReadClientAsProfessional;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -93,7 +94,8 @@ class ProfessionalClientsController {
                                         schema = @Schema(implementation = ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "404",
-                        description = "Sem vínculo ativo, ou o cliente ainda não informou a saúde.",
+                        description = "Sem vínculo ativo, ou com vínculo e a saúde ainda não informada (reason"
+                                + " HEALTH_PROFILE_NOT_INFORMED, DEV-0360).",
                         content =
                                 @Content(
                                         mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -106,6 +108,15 @@ class ProfessionalClientsController {
     @ExceptionHandler(ReadClientAsProfessional.NotFoundException.class)
     ProblemDetail notFound(ReadClientAsProfessional.NotFoundException exception) {
         return InvitationController.problem(HttpStatus.NOT_FOUND, "Não encontrado", exception.getMessage());
+    }
+
+    /** O mesmo 404, com o {@code reason} que separa a saúde não informada do acesso que acabou (DEV-0360). */
+    @ExceptionHandler(ReadClientAsProfessional.HealthNotInformedException.class)
+    ProblemDetail healthNotInformed(ReadClientAsProfessional.HealthNotInformedException exception) {
+        ProblemDetail problem =
+                InvitationController.problem(HttpStatus.NOT_FOUND, "Não encontrado", exception.getMessage());
+        problem.setProperty(RuleProblems.REASON, ProblemReason.HEALTH_PROFILE_NOT_INFORMED.name());
+        return problem;
     }
 
     @Schema(name = "ProfessionalClient")

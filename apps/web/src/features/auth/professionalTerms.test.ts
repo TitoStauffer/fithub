@@ -60,10 +60,7 @@ function withoutComments(source: string): string {
  * O que ainda diz "cliente" de propósito. A área do admin fica de fora da varredura: lá "cliente" é o papel da conta na
  * plataforma, não quem o profissional acompanha.
  */
-const ALLOWED: Record<string, string[]> = {
-    // A web reconhece a mensagem da API (saúde ainda não informada) para não confundir com acesso encerrado.
-    'lib/clientApi.ts': ["error.message.startsWith('O cliente ainda não informou')"],
-};
+const ALLOWED: Record<string, string[]> = {};
 
 describe('nenhum texto da web do profissional diz cliente (DEV-0356)', () => {
     const files = sources(SRC).map((path) => ({

@@ -1194,7 +1194,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1398,7 +1398,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -3269,7 +3269,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Sem vínculo ativo, ou o cliente ainda não informou a saúde. */
+            /** @description Sem vínculo ativo, ou com vínculo e a saúde ainda não informada (reason HEALTH_PROFILE_NOT_INFORMED, DEV-0360). */
             404: {
                 headers: {
                     [name: string]: unknown;
