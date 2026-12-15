@@ -20,6 +20,10 @@ export type ListedAccount = ClientServiceComponents['schemas']['AdminListedAccou
 export type ListedBilling = AccountServiceComponents['schemas']['AdminListedBilling'];
 /** O Plus de cortesia do cliente (DEV-0333), do client-service. */
 export type PlusCourtesy = ClientServiceComponents['schemas']['AdminPlusCourtesy'];
+/** Um convite por e-mail pendente do profissional (DEV-0364), do client-service. */
+export type PendingInvitation = ClientServiceComponents['schemas']['AdminPendingInvitation'];
+/** O convite reenviado, com a validade nova, e se o e-mail saiu. */
+export type ResentInvitation = ClientServiceComponents['schemas']['AdminInvitationResent'];
 
 async function read<T>(apiFetch: ApiFetch, url: string, init?: RequestInit): Promise<T> {
     const response = await apiFetch(url, {
@@ -109,6 +113,28 @@ export function endPlusCourtesy(
     return read<PlusCourtesy>(
         apiFetch,
         `${baseUrl}/admin/accounts/${encodeURIComponent(id)}/plus-courtesy/end`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason }),
+        },
+    );
+}
+
+/**
+ * Reenvia o convite pendente do profissional com o motivo (DEV-0364): o mesmo convite ganha link e código novos e mais
+ * 7 dias, e o link anterior deixa de valer.
+ */
+export function resendInvitation(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    accountId: string,
+    invitationId: string,
+    reason: string,
+): Promise<ResentInvitation> {
+    return read<ResentInvitation>(
+        apiFetch,
+        `${baseUrl}/admin/accounts/${encodeURIComponent(accountId)}/invitations/${encodeURIComponent(invitationId)}/resend`,
         {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

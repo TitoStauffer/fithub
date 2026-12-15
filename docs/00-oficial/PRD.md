@@ -550,8 +550,9 @@ Refinamento da DEV-0245 com o Tito em 08/12/2026. A arquitetura está no [ADR-02
   de usuários) também ficam registradas, com quem viu, qual conta e quando. A conferência do registro (FR-60) é a primeira ação auditada.
 - **FR-77** — A primeira versão tem, além da conferência do registro: os números do negócio (DEV-0329), a busca e o
   detalhe da conta (DEV-0330), a lista de usuários (DEV-0354), a edição dos números dos planos sem reiniciar (DEV-0331 e
-  DEV-0332), o Plus de cortesia (DEV-0333) e o bloqueio de conta com o reenvio de convite (DEV-0334). O Plus de
-  cortesia e o bloqueio pedem um motivo, que entra na auditoria. O Plus de cortesia vale até um dia escolhido, de no máximo 12
+  DEV-0332), o Plus de cortesia (DEV-0333), o bloqueio de conta (DEV-0334) e o reenvio de convite (DEV-0364). O Plus
+  de cortesia, o bloqueio e o reenvio pedem um motivo, que entra na auditoria. O reenvio vale para o convite por e-mail
+  ainda pendente: o mesmo convite ganha link e código novos, vale mais 7 dias, e o link anterior deixa de valer. O Plus de cortesia vale até um dia escolhido, de no máximo 12
   meses a partir de hoje, como o Plus em todo o produto e sem cobrança; com o Plus pago, vale o fim mais distante, e
   ela pode ser encerrada antes. O cliente a vê no app e na exportação dos dados dele, com o motivo. Bloquear não é excluir: a conta bloqueada não entra (o login fica desativado e as sessões abertas são encerradas), vê a mensagem de conta bloqueada com o caminho do suporte, e nenhum dado dela é apagado; o admin não bloqueia a própria conta nem outra conta de admin. Nos números do negócio, **ativo** é quem acessou o app
   ou a web nos últimos 30 dias (decisão do Tito em 14/12/2026), e os pagantes aparecem à parte; as regras de contagem

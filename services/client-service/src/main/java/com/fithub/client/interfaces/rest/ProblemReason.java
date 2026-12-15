@@ -27,5 +27,7 @@ enum ProblemReason {
     /** 410: o convite venceu, já foi usado ou foi cancelado. */
     INVITATION_EXPIRED,
     /** 409: encerrar o Plus de cortesia de uma conta que não tem cortesia valendo (DEV-0333). */
-    PLUS_COURTESY_NOT_ACTIVE
+    PLUS_COURTESY_NOT_ACTIVE,
+    /** 409: o admin reenvia um convite que já foi aceito, venceu ou foi cancelado (DEV-0364). */
+    INVITATION_NOT_PENDING
 }

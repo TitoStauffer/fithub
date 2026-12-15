@@ -153,9 +153,13 @@ public class AcceptInvitation {
                     events.ended(ended);
                 }
             });
-            // Uso único: o convite só vira aceito se ainda estiver pendente e válido neste instante.
+            // Uso único: o convite só vira aceito se ainda estiver pendente e válido neste instante, e com o token que
+            // foi lido: um reenvio do admin no meio do aceite troca o link, e o antigo não vale mais (DEV-0364).
             if (target.invitation().isPresent()
-                    && !invitations.markAccepted(target.invitation().get().id(), now)) {
+                    && !invitations.markAccepted(
+                            target.invitation().get().id(),
+                            target.invitation().get().tokenHash(),
+                            now)) {
                 throw new ManageInvitations.GoneException();
             }
             try {

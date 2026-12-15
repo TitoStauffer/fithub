@@ -2,6 +2,8 @@ package com.fithub.client.application;
 
 import com.fithub.client.domain.admin.AdminAccounts;
 import com.fithub.client.domain.admin.AdminAudit;
+import com.fithub.client.domain.invitation.Invitation;
+import com.fithub.client.domain.invitation.InvitationRepository;
 import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
@@ -41,6 +43,7 @@ public class ReadAdminAccounts {
     private final LinkRepository links;
     private final ClientEntitlements entitlements;
     private final PlusCourtesies courtesies;
+    private final InvitationRepository invitations;
     private final AdminAudit audit;
     private final Clock clock;
 
@@ -49,12 +52,14 @@ public class ReadAdminAccounts {
             LinkRepository links,
             ClientEntitlements entitlements,
             PlusCourtesies courtesies,
+            InvitationRepository invitations,
             AdminAudit audit,
             Clock clock) {
         this.accounts = accounts;
         this.links = links;
         this.entitlements = entitlements;
         this.courtesies = courtesies;
+        this.invitations = invitations;
         this.audit = audit;
         this.clock = clock;
     }
@@ -88,6 +93,8 @@ public class ReadAdminAccounts {
      *
      * @param plan o plano do cliente agora, com o motivo do Plus; vazio se a conta não é cliente
      * @param courtesy a última cortesia do cliente (DEV-0333), valendo ou não; vazia se ele nunca teve
+     * @param pendingInvitations os convites pendentes por e-mail do profissional (DEV-0364), que o admin pode reenviar;
+     *     vazia se a conta não é profissional
      * @param today o dia da leitura em São Paulo, para o estado de cada vínculo
      */
     public record Detail(
@@ -95,6 +102,7 @@ public class ReadAdminAccounts {
             Optional<ClientEntitlements.View> plan,
             Optional<PlusCourtesy> courtesy,
             List<LinkRepository.WithOtherParty> links,
+            List<Invitation> pendingInvitations,
             LocalDate today) {}
 
     /**
@@ -171,8 +179,14 @@ public class ReadAdminAccounts {
         Optional<ClientEntitlements.View> plan =
                 account.clientSince() == null ? Optional.empty() : Optional.of(entitlements.of(accountId.toString()));
         Instant now = clock.instant();
+        // Os convites pendentes (com o e-mail do convidado) entram na mesma leitura, auditada como ACCOUNT_VIEWED.
         Detail detail = new Detail(
-                account, plan, courtesies.find(accountId), links.listByAccount(accountId), FollowUp.today(now));
+                account,
+                plan,
+                courtesies.find(accountId),
+                links.listByAccount(accountId),
+                invitations.listPendingWithEmail(accountId, now),
+                FollowUp.today(now));
         audit.record(adminId, AdminAudit.Action.ACCOUNT_VIEWED, accountId, null, null, now);
         return detail;
     }

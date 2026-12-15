@@ -1,0 +1,604 @@
+{
+    "issue": "DEV-0364",
+    "mutants": [
+        {
+            "id": "J1",
+            "description": "Convite aceito, vencido ou cancelado é reenviado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "        if (!usableAt(now)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J2",
+            "description": "O reenvio mantém a validade antiga",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "                newCodeHash,\n                status,\n                now.plus(VALIDITY),",
+            "replace": "                newCodeHash,\n                status,\n                expiresAt,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J3",
+            "description": "O reenvio mantém o hash do token antigo no domínio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "                email,\n                newTokenHash,",
+            "replace": "                email,\n                tokenHash,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J4",
+            "description": "O reenvio mantém o hash do código antigo no domínio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/invitation/Invitation.java",
+            "find": "                newTokenHash,\n                newCodeHash,\n                status,",
+            "replace": "                newTokenHash,\n                codeHash,\n                status,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J5",
+            "description": "A gravação do reenvio não troca o token: o link antigo continua valendo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "update invitation set token_hash = :tokenHash, code_hash = :codeHash, expires_at = :expiresAt",
+            "replace": "update invitation set code_hash = :codeHash, expires_at = :expiresAt",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J6",
+            "description": "A gravação do reenvio não troca o código: o código antigo continua valendo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "update invitation set token_hash = :tokenHash, code_hash = :codeHash, expires_at = :expiresAt",
+            "replace": "update invitation set token_hash = :tokenHash, expires_at = :expiresAt",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J7",
+            "description": "A gravação do reenvio não renova a validade",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "update invitation set token_hash = :tokenHash, code_hash = :codeHash, expires_at = :expiresAt",
+            "replace": "update invitation set token_hash = :tokenHash, code_hash = :codeHash",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J8",
+            "description": "A gravação do reenvio vale para todos os convites, sem o id",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "expires_at = :expiresAt\n                         where id = :id",
+            "replace": "expires_at = :expiresAt\n                         where id = id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J9",
+            "description": "O reenvio lê o convite sem travar a linha",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": " from invitation where id = :id for update\"",
+            "replace": " from invitation where id = :id\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J10",
+            "description": "O aceite grava com o token que já foi trocado por um reenvio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "                                   and token_hash = :tokenHash\n",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J11",
+            "description": "A lista dos pendentes traz convites de outro profissional",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "  where professional_id = :professionalId",
+            "replace": "  where professional_id = professional_id",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J12",
+            "description": "A lista dos pendentes traz convite aceito ou cancelado",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "  and status = 'PENDING'",
+            "replace": "  and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J13",
+            "description": "A lista dos pendentes traz convite vencido",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "  and expires_at > :now",
+            "replace": "  and :now is not null",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J14",
+            "description": "A lista dos pendentes traz o convite que vence exatamente agora",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "  and expires_at > :now",
+            "replace": "  and expires_at >= :now",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J15",
+            "description": "A lista dos pendentes traz o convite sem e-mail",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcInvitationRepository.java",
+            "find": "  and email is not null",
+            "replace": "  and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J16",
+            "description": "O admin reenvia o convite de outro profissional pela conta do detalhe",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": ".filter(found -> found.professionalId().equals(professionalId) && found.email() != null)",
+            "replace": ".filter(found -> true && found.email() != null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J17",
+            "description": "O admin reenvia o convite sem e-mail, matando o link que o profissional compartilhou",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": ".filter(found -> found.professionalId().equals(professionalId) && found.email() != null)",
+            "replace": ".filter(found -> found.professionalId().equals(professionalId) && true)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J18",
+            "description": "Motivo vazio aceito no reenvio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        if (stripped.isEmpty()) {",
+            "replace": "        if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J19",
+            "description": "Motivo de 200 caracteres recusado no reenvio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        if (stripped.length() > MAX_RESEND_REASON_LENGTH) {",
+            "replace": "        if (stripped.length() >= MAX_RESEND_REASON_LENGTH) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J20",
+            "description": "Motivo de 201 caracteres aceito no reenvio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        if (stripped.length() > MAX_RESEND_REASON_LENGTH) {",
+            "replace": "        if (stripped.length() > MAX_RESEND_REASON_LENGTH + 1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J21",
+            "description": "Motivo com os espaços das pontas",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        String stripped = reason == null ? \"\" : reason.strip();",
+            "replace": "        String stripped = reason == null ? \"\" : reason;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J22",
+            "description": "O reenvio fica fora da auditoria do reenvio",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "                    AdminAudit.Action.INVITATION_RESENT,",
+            "replace": "                    AdminAudit.Action.ACCOUNT_VIEWED,",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J23",
+            "description": "A auditoria do reenvio sem o motivo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "\";expiresAt=\" + next.expiresAt() + \";reason=\" + motive,",
+            "replace": "\";expiresAt=\" + next.expiresAt(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=InvitationApiTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J24",
+            "description": "O reenvio tira o instante antes de travar o convite",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManageInvitations.java",
+            "find": "        Invitation renewed = transaction.execute(status -> {\n            Invitation current = invitations\n                    .lockById(invitationId)\n                    .filter(found -> found.professionalId().equals(professionalId) && found.email() != null)\n                    .orElseThrow(NotFoundException::new);\n            Instant now = clock.instant();",
+            "replace": "        Invitation renewed = transaction.execute(status -> {\n            Instant now = clock.instant();\n            Invitation current = invitations\n                    .lockById(invitationId)\n                    .filter(found -> found.professionalId().equals(professionalId) && found.email() != null)\n                    .orElseThrow(NotFoundException::new);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ManageInvitationsResendTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "A1",
+            "description": "Reenvio com motivo só de espaços",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "if (!reason.trim()) found.reason =",
+            "replace": "if (!reason) found.reason =",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A2",
+            "description": "Reenvio sem motivo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "if (!reason.trim()) found.reason =",
+            "replace": "if (false) found.reason =",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A3",
+            "description": "O e-mail que não saiu aparece como reenviado",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "if (resent.emailSent) {",
+            "replace": "if (true) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A4",
+            "description": "O convite que deixou de estar pendente não avisa nem lê a lista de novo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "error.reason === 'INVITATION_NOT_PENDING'",
+            "replace": "false",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A5",
+            "description": "Envio em dobro do reenvio",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "if (resend.isPending || !selected) return;",
+            "replace": "if (!selected) return;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A6",
+            "description": "A nutricionista vê \"aluno\" na coluna do e-mail",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PendingInvitationsCard.tsx",
+            "find": "professionalType === 'NUTRITIONIST' ? 'nutritionist' : 'personal'",
+            "replace": "'personal'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        },
+        {
+            "id": "A7",
+            "description": "A conta só de cliente mostra os convites",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "{account?.professional ? (\n                <PendingInvitationsCard",
+            "replace": "{account ? (\n                <PendingInvitationsCard",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/pendingInvitations.test.tsx"
+            ]
+        }
+    ]
+}

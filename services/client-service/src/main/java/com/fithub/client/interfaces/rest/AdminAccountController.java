@@ -1,9 +1,13 @@
 package com.fithub.client.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.client.application.ManageInvitations;
 import com.fithub.client.application.ManagePlusCourtesy;
 import com.fithub.client.application.ReadAdminAccounts;
 import com.fithub.client.domain.admin.AdminAccounts;
+import com.fithub.client.domain.invitation.InvalidInvitationException;
+import com.fithub.client.domain.invitation.Invitation;
+import com.fithub.client.domain.invitation.InvitationStateException;
 import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkRepository;
@@ -41,7 +45,8 @@ import org.springframework.web.bind.annotation.RestController;
  * parte do account-service (assinatura, Plus pago e cobranças). Nenhum dado de saúde nem do perfil além do nome; cada
  * conta vista e cada página da lista ficam auditadas. A busca vai no corpo de um POST para o e-mail e o nome não ficarem
  * na URL (logs de acesso e histórico); a lista também, como a busca. Pelo detalhe, o admin concede e encerra o Plus de
- * cortesia do cliente (DEV-0333), com o motivo, sem cobrança.
+ * cortesia do cliente (DEV-0333), com o motivo, sem cobrança, e reenvia o convite pendente do profissional (DEV-0364),
+ * também com o motivo.
  */
 @RestController
 @RequestMapping("/admin/accounts")
@@ -53,11 +58,17 @@ class AdminAccountController {
 
     private final ReadAdminAccounts readAdminAccounts;
     private final ManagePlusCourtesy managePlusCourtesy;
+    private final ManageInvitations manageInvitations;
     private final Clock clock;
 
-    AdminAccountController(ReadAdminAccounts readAdminAccounts, ManagePlusCourtesy managePlusCourtesy, Clock clock) {
+    AdminAccountController(
+            ReadAdminAccounts readAdminAccounts,
+            ManagePlusCourtesy managePlusCourtesy,
+            ManageInvitations manageInvitations,
+            Clock clock) {
         this.readAdminAccounts = readAdminAccounts;
         this.managePlusCourtesy = managePlusCourtesy;
+        this.manageInvitations = manageInvitations;
         this.clock = clock;
     }
 
@@ -192,7 +203,48 @@ class AdminAccountController {
             Instant registeredAt,
 
             @Schema(description = "O dia do último acesso como profissional; ausente se nunca foi registrado.")
-            LocalDate lastAccessOn) {}
+            LocalDate lastAccessOn,
+
+            @Schema(
+                    description = "Os convites por e-mail ainda pendentes e dentro da validade (DEV-0364), do mais novo"
+                            + " para o mais antigo; o admin pode reenviá-los.")
+            List<AdminPendingInvitation> pendingInvitations) {}
+
+    @Schema(name = "AdminPendingInvitation", description = "Um convite por e-mail pendente do profissional (DEV-0364).")
+    record AdminPendingInvitation(
+            UUID id,
+
+            @Schema(description = "O e-mail do convidado.") String email,
+
+            @Schema(description = "Quando o profissional criou o convite.")
+            Instant createdAt,
+
+            @Schema(description = "Até quando o link e o código do convite valem.")
+            Instant expiresAt) {
+
+        static AdminPendingInvitation of(Invitation invitation) {
+            return new AdminPendingInvitation(
+                    invitation.id(), invitation.email(), invitation.createdAt(), invitation.expiresAt());
+        }
+    }
+
+    @Schema(name = "AdminInvitationResendRequest")
+    record ResendRequest(
+            @Schema(
+                    description = "O motivo do reenvio, sem dado de saúde.",
+                    maxLength = ManageInvitations.MAX_RESEND_REASON_LENGTH,
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            String reason) {}
+
+    @Schema(
+            name = "AdminInvitationResent",
+            description = "O convite reenviado, com o link e o código novos (DEV-0364).")
+    record ResentResponse(
+            @Schema(description = "O mesmo convite, com a validade nova.")
+            AdminPendingInvitation invitation,
+
+            @Schema(description = "Se o e-mail saiu; sem ele, o link anterior já não vale e o admin reenvia depois.")
+            boolean emailSent) {}
 
     /** De que lado do vínculo a conta está. */
     enum LinkSide {
@@ -424,7 +476,12 @@ class AdminAccountController {
         AdminAccountProfessional professional = account.professionalType() == null
                 ? null
                 : new AdminAccountProfessional(
-                        account.professionalType(), account.professionalSince(), account.professionalLastAccess());
+                        account.professionalType(),
+                        account.professionalSince(),
+                        account.professionalLastAccess(),
+                        detail.pendingInvitations().stream()
+                                .map(AdminPendingInvitation::of)
+                                .toList());
         return new AccountResponse(
                 account.id(),
                 account.name(),
@@ -502,6 +559,70 @@ class AdminAccountController {
             @PathVariable UUID accountId, @RequestBody CourtesyEndRequest request, @AuthenticationPrincipal Jwt jwt) {
         PlusCourtesy courtesy = managePlusCourtesy.end(jwt.getSubject(), accountId, request.reason());
         return AdminPlusCourtesy.of(courtesy, clock.instant());
+    }
+
+    @PostMapping(
+            path = "/{accountId}/invitations/{invitationId}/resend",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "resendAdminInvitation",
+            summary =
+                    "Reenvia por e-mail o convite pendente do profissional, com o motivo: o mesmo convite ganha link e"
+                            + " código novos e mais 7 dias, e o link anterior deixa de valer",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "O convite reenviado."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Motivo vazio ou com mais de 200 caracteres.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é admin.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "O convite não existe, é de outro profissional ou não tem e-mail.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "O convite foi aceito, venceu ou foi cancelado (INVITATION_NOT_PENDING).",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
+            })
+    ResentResponse resendInvitation(
+            @PathVariable UUID accountId,
+            @PathVariable UUID invitationId,
+            @RequestBody ResendRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        ManageInvitations.Resent resent =
+                manageInvitations.resendByAdmin(jwt.getSubject(), accountId, invitationId, request.reason());
+        return new ResentResponse(AdminPendingInvitation.of(resent.invitation()), resent.emailSent());
+    }
+
+    @ExceptionHandler(InvalidInvitationException.class)
+    ProblemDetail invalidResend(InvalidInvitationException exception) {
+        ProblemDetail problem = InvitationController.problem(
+                HttpStatus.BAD_REQUEST, "Dados inválidos", "Um ou mais campos são inválidos.");
+        problem.setProperty("errors", List.of(Map.of("field", exception.field(), "message", exception.getMessage())));
+        return problem;
+    }
+
+    @ExceptionHandler(InvitationStateException.class)
+    ProblemDetail invitationNotPending(InvitationStateException exception) {
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.INVITATION_NOT_PENDING,
+                "Convite não pendente",
+                exception.getMessage());
+    }
+
+    @ExceptionHandler(ManageInvitations.NotFoundException.class)
+    ProblemDetail invitationNotFound(ManageInvitations.NotFoundException exception) {
+        return InvitationController.problem(HttpStatus.NOT_FOUND, "Convite não encontrado", exception.getMessage());
     }
 
     @ExceptionHandler(PlusCourtesy.InvalidCourtesyException.class)

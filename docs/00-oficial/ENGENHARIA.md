@@ -393,6 +393,7 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo, repetido ou perdido na corrida de dois aceites | implementado |
 | `INVITATION_EXPIRED` | 410 | client | Convite sem validade | implementado |
 | `PLUS_COURTESY_NOT_ACTIVE` | 409 | client | Encerrar o Plus de cortesia sem cortesia valendo (DEV-0333) | implementado |
+| `INVITATION_NOT_PENDING` | 409 | client | O admin reenvia um convite aceito, vencido ou cancelado (DEV-0364) | implementado |
 | `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | implementado |
 | `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | implementado |
 | `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | implementado |
@@ -469,7 +470,8 @@ Inventário da fatia client (DEV-0346, conferido em 14/12/2026 com
     `INVITATION_EXPIRED` no 410, `CURRENT_LINK_EXISTS` com o
     `currentProfessionalName`, `LINK_NOT_ALLOWED`, `TERMS_OUTDATED`,
     `PROFILE_REQUIRED`) e `AdminAccountController` (`PROFILE_REQUIRED` e
-    `PLUS_COURTESY_NOT_ACTIVE` no Plus de cortesia, DEV-0333).
+    `PLUS_COURTESY_NOT_ACTIVE` no Plus de cortesia, DEV-0333; `INVITATION_NOT_PENDING` no reenvio do convite,
+    DEV-0364).
     `CURRENT_LINK_EXISTS` e `LINK_NOT_ALLOWED` têm o
     mesmo `title` ("Vínculo não permitido"); só o `reason` os distingue. Quando dois aceites
     do mesmo tipo correm, o perdedor recebe `LINK_NOT_ALLOWED` sem o nome, como

@@ -5,6 +5,7 @@ import com.fithub.client.domain.invitation.InvitationRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,11 +75,54 @@ class JdbcInvitationRepository implements InvitationRepository {
     }
 
     @Override
-    public boolean markAccepted(UUID id, java.time.Instant now) {
+    public List<Invitation> listPendingWithEmail(UUID professionalId, Instant now) {
+        return jdbc.sql("select " + COLUMNS + """
+                         from invitation
+                        where professional_id = :professionalId
+                          and status = 'PENDING'
+                          and expires_at > :now
+                          and email is not null
+                        order by created_at desc, id desc
+                        """)
+                .param("professionalId", professionalId)
+                .param("now", Timestamp.from(now))
+                .query(JdbcInvitationRepository::map)
+                .list();
+    }
+
+    @Override
+    public Optional<Invitation> lockById(UUID id) {
+        return jdbc.sql("select " + COLUMNS + " from invitation where id = :id for update")
+                .param("id", id)
+                .query(JdbcInvitationRepository::map)
+                .optional();
+    }
+
+    @Override
+    public boolean markAccepted(UUID id, String tokenHash, Instant now) {
         return jdbc.sql("""
                                 update invitation set status = 'ACCEPTED', accepted_at = :now
                                  where id = :id and status = 'PENDING' and expires_at > :now
-                                """).param("now", Timestamp.from(now)).param("id", id).update() == 1;
+                                   and token_hash = :tokenHash
+                                """)
+                        .param("now", Timestamp.from(now))
+                        .param("id", id)
+                        .param("tokenHash", tokenHash)
+                        .update()
+                == 1;
+    }
+
+    @Override
+    public void renew(Invitation invitation) {
+        jdbc.sql("""
+                        update invitation set token_hash = :tokenHash, code_hash = :codeHash, expires_at = :expiresAt
+                         where id = :id
+                        """)
+                .param("tokenHash", invitation.tokenHash())
+                .param("codeHash", invitation.codeHash())
+                .param("expiresAt", Timestamp.from(invitation.expiresAt()))
+                .param("id", invitation.id())
+                .update();
     }
 
     @Override
@@ -97,7 +141,7 @@ class JdbcInvitationRepository implements InvitationRepository {
                 .optional();
     }
 
-    private static Timestamp timestamp(java.time.Instant instant) {
+    private static Timestamp timestamp(Instant instant) {
         return instant == null ? null : Timestamp.from(instant);
     }
 
