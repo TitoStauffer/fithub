@@ -84,6 +84,7 @@ export function SubscriptionPage() {
                     <Card className="max-w-xl space-y-4">
                         <StatusBadge plan={subscription.data.plan} />
                         <SubscriptionStatus subscription={subscription.data} />
+                        <BillingValue subscription={subscription.data} />
                         <p>
                             <span className="font-medium">{terms.Many} ativos:</span>{' '}
                             {clients.isError
@@ -163,6 +164,32 @@ function BillingNotice({ subscription }: { subscription: Subscription }) {
         );
     }
     return null;
+}
+
+/**
+ * Quanto a assinatura do Asaas cobra por mês (DEV-0362) e, quando o admin mudou o preço do plano dela, o preço da
+ * próxima cobrança (DEV-0361). Sem assinatura viva, não há cobrança. Com o valor ainda desconhecido (assinatura ligada
+ * antes da DEV-0361), vale o preço do plano no catálogo, e o aviso não aparece: o `nextBillingValue` seria esse mesmo
+ * preço.
+ */
+function BillingValue({ subscription }: { subscription: Subscription }) {
+    const plan = subscription.billingPlan;
+    if (!plan) return null;
+    const known = subscription.billingValue != null;
+    const current = subscription.billingValue ?? priceOf(subscription, plan);
+    const next = known ? subscription.nextBillingValue : null;
+    return (
+        <>
+            <p>
+                <span className="font-medium">Cobrança:</span> {MONEY.format(current)} por mês.
+            </p>
+            {next != null ? (
+                <Alert tone="info" role="status">
+                    Depois da próxima cobrança, a assinatura passa a {MONEY.format(next)} por mês.
+                </Alert>
+            ) : null}
+        </>
+    );
 }
 
 /**

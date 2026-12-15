@@ -482,6 +482,69 @@ describe('troca de plano (DEV-0301)', () => {
     });
 });
 
+describe('valor da cobrança (DEV-0362)', () => {
+    /** A linha do valor cobrado hoje, no cartão do estado. */
+    function billingLine() {
+        return screen.getByText('Cobrança:').parentElement;
+    }
+
+    it('mostra o valor que a assinatura cobra hoje e avisa o preço da próxima cobrança', async () => {
+        replies.set('GET /', {
+            status: 200,
+            body: paid('PROFESSIONAL', { billingValue: 39.9, nextBillingValue: 49.9 }),
+        });
+        renderAt('/app/assinatura');
+
+        await waitFor(() => expect(billingLine()).toHaveTextContent(/^Cobrança: R\$\s?39,90 por mês\.$/));
+        // O aviso é anunciado ao leitor de tela, como os outros avisos do estado.
+        const notice = screen.getByText(/Depois da próxima cobrança/);
+        expect(notice).toHaveTextContent(
+            /^Depois da próxima cobrança, a assinatura passa a R\$\s?49,90 por mês\.$/,
+        );
+        expect(notice).toHaveAttribute('role', 'status');
+    });
+
+    it('sem preço novo, mostra o valor cobrado e nenhum aviso', async () => {
+        replies.set('GET /', {
+            status: 200,
+            body: paid('PROFESSIONAL', { billingValue: 39.9, nextBillingValue: null }),
+        });
+        renderAt('/app/assinatura');
+
+        await waitFor(() => expect(billingLine()).toHaveTextContent(/R\$\s?39,90 por mês\./));
+        expect(screen.queryByText(/Depois da próxima cobrança/)).not.toBeInTheDocument();
+    });
+
+    it('com o valor desconhecido, mostra o preço do plano cobrado no catálogo, sem aviso', async () => {
+        // A descida agendada: o plano em vigor é o Ilimitado, e o Asaas já cobra o Profissional. O servidor manda o
+        // preço do catálogo no nextBillingValue quando o valor é desconhecido (DEV-0361).
+        replies.set('GET /', {
+            status: 200,
+            body: paid('UNLIMITED', {
+                billingPlan: 'PROFESSIONAL',
+                billingValue: null,
+                nextBillingValue: 49.9,
+            }),
+        });
+        renderAt('/app/assinatura');
+
+        await waitFor(() => expect(billingLine()).toHaveTextContent(/^Cobrança: R\$\s?49,90 por mês\.$/));
+        expect(screen.queryByText(/Depois da próxima cobrança/)).not.toBeInTheDocument();
+    });
+
+    it('sem assinatura viva, não mostra cobrança nem aviso', async () => {
+        replies.set('GET /', {
+            status: 200,
+            body: paid('UNLIMITED', { billingPlan: null, billingValue: null, nextBillingValue: null }),
+        });
+        renderAt('/app/assinatura');
+
+        expect(await screen.findByText(/Assinatura cancelada/)).toBeInTheDocument();
+        expect(screen.queryByText('Cobrança:')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Depois da próxima cobrança/)).not.toBeInTheDocument();
+    });
+});
+
 describe('resultado da troca (DEV-0301)', () => {
     // O effectiveAt é o "agora" do servidor; um relógio um pouco à frente não faz a troca parecer agendada.
     it('com o relógio do servidor um pouco adiantado, a subida aparece como já valendo', async () => {
