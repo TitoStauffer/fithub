@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fithub.commons.web.RuleProblems;
 import com.fithub.nutrition.application.LogMeals;
 import com.fithub.nutrition.application.MealLogPhotos;
+import com.fithub.nutrition.domain.access.FreePlanLimitException;
 import com.fithub.nutrition.domain.log.InvalidMealLogException;
 import com.fithub.nutrition.domain.log.MealLog;
 import com.fithub.nutrition.domain.log.MealLogConflictException;
@@ -257,7 +258,8 @@ class MyMealLogController {
                                         schema = @Schema(implementation = ClientController.ApiProblem.class))),
                 @ApiResponse(
                         responseCode = "403",
-                        description = "A conta não é de cliente.",
+                        description = "A conta não é de cliente, ou o registro é novo e o paciente está no plano grátis"
+                                + " (reason FREE_PLAN_LIMIT, DEV-0309); a correção do registro de hoje continua.",
                         content =
                                 @Content(
                                         mediaType = PROBLEM,
@@ -428,6 +430,11 @@ class MyMealLogController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Não encontrado");
         return problem;
+    }
+
+    @ExceptionHandler(FreePlanLimitException.class)
+    ProblemDetail freePlanLimit(FreePlanLimitException exception) {
+        return DietProgressResponses.freePlanLimit(exception);
     }
 
     @ExceptionHandler(MealLogConflictException.class)

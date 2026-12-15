@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 
-import { OfflineError, type MealPlanToday } from '../../lib/api';
+import { OfflineError, type ClientEntitlement, type MealPlanToday } from '../../lib/api';
+import { PlanProvider } from '../plan/PlanProvider';
 import { TodayMealsScreen } from './TodayMealsScreen';
 import { amountText, consumedToday, differenceText, macrosText, type MealsApi } from './mealsApi';
 
@@ -186,6 +187,48 @@ describe('refeições de hoje', () => {
         expect(onLog).toHaveBeenCalledWith(today, 1);
         await user.press(screen.getByRole('button', { name: 'Corrigir registro' }));
         expect(onLog).toHaveBeenCalledWith(today, 0);
+    });
+});
+
+describe('registro de refeição no plano grátis (DEV-0309)', () => {
+    /** O plano lido pela área (DEV-0237); `null` é o plano que não veio (a API decide). */
+    const withPlan = (entitlement: ClientEntitlement | null, onLog = jest.fn()) => (
+        <PlanProvider api={{ fetchEntitlement: async () => entitlement }}>
+            <TodayMealsScreen api={api()} onLog={onLog} onDone={jest.fn()} />
+        </PlanProvider>
+    );
+
+    it('no grátis, mostra que é do Plus no lugar de registrar e deixa corrigir o registro de hoje', async () => {
+        const user = userEvent.setup();
+        const onLog = jest.fn();
+        await render(withPlan({ plan: 'FREE', linkedUntil: null }, onLog));
+
+        expect(
+            await screen.findByLabelText(
+                'Disponível no Plus. Registrar as refeições do plano, com as trocas e a foto do prato.',
+            ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Registrar refeição' })).toBeNull();
+        // O que já está registrado continua na tela e corrigível (FR-62).
+        expect(screen.getByText('Registrada hoje: parcial')).toBeOnTheScreen();
+        expect(screen.getByText('Ainda não registrada')).toBeOnTheScreen();
+        await user.press(screen.getByRole('button', { name: 'Corrigir registro' }));
+        expect(onLog).toHaveBeenCalledWith(today, 0);
+    });
+
+    it('no Plus, registra como antes, sem o aviso', async () => {
+        await render(withPlan({ plan: 'PLUS', reason: 'LINKED', linkedUntil: '2027-02-28' }));
+
+        expect(await screen.findByRole('button', { name: 'Registrar refeição' })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Corrigir registro' })).toBeOnTheScreen();
+        expect(screen.queryByText('Disponível no Plus')).toBeNull();
+    });
+
+    it('sem o plano lido, o botão continua e a API decide', async () => {
+        await render(withPlan(null));
+
+        expect(await screen.findByRole('button', { name: 'Registrar refeição' })).toBeOnTheScreen();
+        expect(screen.queryByText('Disponível no Plus')).toBeNull();
     });
 });
 

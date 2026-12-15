@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fithub.eventcontracts.EventContract;
 import com.fithub.eventcontracts.EventContracts;
 import com.fithub.nutrition.application.MealLogPhotos;
+import com.fithub.nutrition.domain.access.ClientEntitlement;
+import com.fithub.nutrition.domain.access.ClientEntitlementProjection;
 import com.fithub.nutrition.domain.food.Food;
 import com.fithub.nutrition.domain.food.FoodRepository;
 import com.fithub.nutrition.domain.log.MealLog;
@@ -102,6 +104,9 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
     FoodRepository foods;
 
     @Autowired
+    ClientEntitlementProjection entitlements;
+
+    @Autowired
     MealLogRepository logs;
 
     @Autowired
@@ -151,6 +156,12 @@ class MealLogPhotoApiTest extends ServiceIntegrationTest {
                 .param("client", client)
                 .param("professional", nutritionist)
                 .update();
+        // Acompanhado, o paciente está no Plus e registra refeição (DEV-0309).
+        entitlements.update(
+                client,
+                new ClientEntitlement(
+                        LocalDate.now(ZoneId.of("America/Sao_Paulo")).plusDays(30), null),
+                Instant.now());
         Food rice = new Food(
                 UUID.randomUUID(),
                 Food.Kind.TACO,
