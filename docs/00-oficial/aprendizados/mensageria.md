@@ -28,6 +28,10 @@ perde, mesmo trazendo o estado novo. Vale também para o dado lido sem trava no 
 planos, por exemplo): o evento que leva o valor novo precisa sair depois. O teste segura a trava em outra transação,
 solta, e confere que o evento mais novo pelo `occurredAt` tem o valor novo; o mutante volta o instante para antes da
 trava. A mesma regra para o direito do cliente está em [idempotencia-e-posse.md](idempotencia-e-posse.md) (DEV-0233).
+O dado que a escrita sob a trava grava e o evento leva (o plano da assinatura do Asaas, por exemplo) também é lido
+depois da trava: lido antes, ele grava o valor velho por cima do que o fluxo que segurava a trava acabou de gravar
+(DEV-0304). Com várias linhas travadas no caminho, a trava do dono vem antes de toda gravação, na mesma ordem dos
+outros fluxos, para as transações nunca se esperarem em ciclo.
 
 ### Ocorrências
 
@@ -42,6 +46,19 @@ trava. A mesma regra para o direito do cliente está em [idempotencia-e-posse.md
   - **Prevenção:** esta regra, o teste
     `SubscriptionApiTest.anAdminChangeDuringAPaymentInProgressPublishesTheNewLimitAsTheNewestEvent` (relógio real) e o
     mutante M26 de `mutations/DEV-0331.json`.
+- **Revisão:** Code Review do PR #585, no SHA `5aff4f4` (LOW) — DEV-0304 (#586) · **PR:** PR da DEV-0304
+  - **Impacto:** o webhook de pagamento lia o plano da assinatura do Asaas sem trava; só o `extendPaidUntil` esperava
+    a linha de `subscription`. Uma cobrança confirmada durante uma troca de plano estendia o período, e publicava o
+    `AssinaturaAlterada`, com o plano de antes da troca: o limite de clientes ativos do ciclo saía errado, e na subida
+    o profissional voltava ao plano menor por cima da troca já gravada.
+  - **Correção:** o `HandlePaymentEvent` trava a assinatura do profissional (`lockByProfessional`, a trava da troca)
+    antes de gravar a cobrança e relê a assinatura do Asaas depois dela. A ordem fica `subscription` →
+    `subscription_payment` → `payment_subscription`, a mesma da troca de plano e da conferência do valor (DEV-0361);
+    o instante do evento continua tirado depois do update.
+  - **Prevenção:** esta regra, o teste
+    `SubscriptionPaymentTest.aConfirmationDuringAPlanChangeWaitsAndExtendsThePeriodWithTheNewPlan` (a troca segura a
+    trava na chamada ao Asaas; a confirmação espera e estende no plano novo) e os mutantes M1 (sem a trava), M2 (a
+    leitura antes da trava) e M3 (sem reler depois da trava) de `mutations/DEV-0304.json`.
 
 ## guarda-de-entrada-de-mensagem-tem-teste
 
