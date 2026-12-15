@@ -257,6 +257,11 @@ class ClientEventsConsumerTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.birthDate").value("1990-11-24"));
         // Outro personal, sem vínculo: 404, como se o cliente não existisse.
         assertThat(view(UUID.randomUUID(), client)).isEqualTo(404);
+        // O texto diz o termo da profissão, nunca "cliente" (DEV-0365).
+        mvc.perform(get("/clients/" + client).header("Authorization", "Bearer personal-" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Aluno não encontrado"))
+                .andExpect(jsonPath("$.detail").value("Aluno não encontrado."));
         mvc.perform(get("/clients/" + client).header("Authorization", "Bearer conta-" + personal))
                 .andExpect(status().isForbidden());
 

@@ -24,7 +24,7 @@ public class FreePlanLimitException extends RuntimeException {
 
     /** A nutricionista pediu o mês ou as 12 semanas de um cliente no grátis (DEV-0325). */
     public static FreePlanLimitException clientDailyPeriod() {
-        return new FreePlanLimitException("O cliente está no plano grátis: a proteína estimada e a adesão à dieta dele"
+        return new FreePlanLimitException("O paciente está no plano grátis: a proteína estimada e a adesão à dieta"
                 + " mostram a última semana. O mês e as 12 semanas fazem parte do Plus.");
     }
 }
