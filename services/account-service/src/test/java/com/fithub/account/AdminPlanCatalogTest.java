@@ -309,25 +309,25 @@ class AdminPlanCatalogTest extends ServiceIntegrationTest {
                 CONFIGURED_JSON.replace("\"price\": 0,", "\"price\": 9.90,"),
                 List.of("start.price", "O plano Início é grátis: o preço dele precisa ser zero."),
                 CONFIGURED_JSON.replace("49.90", "0"),
-                List.of("professional.price", "O preço do plano PROFESSIONAL precisa ser maior que zero."),
+                List.of("professional.price", "O preço do plano Profissional precisa ser maior que zero."),
                 CONFIGURED_JSON.replace("99.90", "0"),
-                List.of("unlimited.price", "O preço do plano UNLIMITED precisa ser maior que zero."),
+                List.of("unlimited.price", "O preço do plano Ilimitado precisa ser maior que zero."),
                 CONFIGURED_JSON.replace("49.90", "-1"),
                 List.of("professional.price", "O preço de um plano não pode ser negativo."),
                 CONFIGURED_JSON.replace("\"maxActiveClients\": 3", "\"maxActiveClients\": -1"),
-                List.of("start.maxActiveClients", "O limite de clientes ativos não pode ser negativo."),
+                List.of("start.maxActiveClients", "O limite de alunos ou pacientes ativos não pode ser negativo."),
                 CONFIGURED_JSON.replace("\"maxActiveClients\": 15", "\"maxActiveClients\": 2"),
                 List.of(
                         "professional.maxActiveClients",
-                        "O plano PROFESSIONAL não pode permitir menos clientes ativos que o plano START."),
+                        "O plano Profissional não pode permitir menos alunos ou pacientes ativos que o plano Início."),
                 CONFIGURED_JSON.replace("\"maxActiveClients\": 3", "\"maxActiveClients\": null"),
                 List.of(
                         "professional.maxActiveClients",
-                        "O plano PROFESSIONAL não pode permitir menos clientes ativos que o plano START."),
+                        "O plano Profissional não pode permitir menos alunos ou pacientes ativos que o plano Início."),
                 CONFIGURED_JSON.replace("\"maxActiveClients\": null", "\"maxActiveClients\": 10"),
                 List.of(
                         "unlimited.maxActiveClients",
-                        "O plano UNLIMITED não pode permitir menos clientes ativos que o plano PROFESSIONAL."));
+                        "O plano Ilimitado não pode permitir menos alunos ou pacientes ativos que o plano Profissional."));
 
         for (Map.Entry<String, List<String>> refused : cases.entrySet()) {
             change(admin, refused.getKey())

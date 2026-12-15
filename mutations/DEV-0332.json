@@ -1,0 +1,260 @@
+{
+    "issue": "DEV-0332",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O preço fora do formato passa na validação local",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "        if (!PRICE.test(form[key].price)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O limite fora do formato passa na validação local",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "        if (!form[key].unlimited && !WHOLE.test(form[key].maxActiveClients)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O plano marcado \"Sem limite\" também exige o número",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "        if (!form[key].unlimited && !WHOLE.test(form[key].maxActiveClients)) {",
+            "replace": "        if (!WHOLE.test(form[key].maxActiveClients)) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "\"Sem limite\" deixa de virar limite nulo no envio",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "maxActiveClients: form[key].unlimited ? null : Number(form[key].maxActiveClients),",
+            "replace": "maxActiveClients: Number(form[key].maxActiveClients),",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A mudança de preço some do resumo e do histórico",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "        if (before.price !== after.price) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A mudança de limite some do resumo e do histórico",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/planCatalogForm.ts",
+            "find": "        if ((before.maxActiveClients ?? null) !== (after.maxActiveClients ?? null)) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O erro da validação local não impede o resumo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "        if (Object.keys(local).length > 0) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O catálogo sem mudança vai para o resumo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "        if (differences(current, toTerms(form)).length === 0) {",
+            "replace": "        if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O aviso do preço aparece sem mudança de preço",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "                {priceChanged ? (",
+            "replace": "                {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O aviso do limite aparece sem mudança de limite",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "                {limitChanged ? (",
+            "replace": "                {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A recusa com campo fica no resumo, longe do campo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "                setStep('edit');\n            } else {",
+            "replace": "            } else {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A falha sem campo também volta à edição",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "if (failure instanceof ApiProblemError && Object.keys(failure.fieldErrors).length > 0) {",
+            "replace": "if (failure instanceof ApiProblemError) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "O \"Salvar\" continua ativo enquanto salva",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "<Button onClick={() => save.mutate()} disabled={save.isPending}>",
+            "replace": "<Button onClick={() => save.mutate()} disabled={false}>",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "O histórico deixa de ordenar da troca mais nova para a mais antiga",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "        (a, b) => Date.parse(b.changedAt ?? '') - Date.parse(a.changedAt ?? ''),",
+            "replace": "        () => 0,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "A troca da própria conta deixa de aparecer como \"Você\"",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlansPage.tsx",
+            "find": "adminId === user?.subject ? 'Você'",
+            "replace": "false ? 'Você'",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/plans.test.tsx"
+            ]
+        }
+    ]
+}
