@@ -1,6 +1,7 @@
 import { runtimeRedirectUri } from './runtimeRedirect';
 
 const DEFAULT_KEYCLOAK_URL = 'http://localhost:8080';
+const DEFAULT_ACCOUNT_API_URL = 'http://localhost:8081';
 const DEFAULT_CLIENT_API_URL = 'http://localhost:8082';
 const DEFAULT_TRAINING_API_URL = 'http://localhost:8083';
 const DEFAULT_NUTRITION_API_URL = 'http://localhost:8084';
@@ -60,6 +61,11 @@ export const authConfig = {
     },
 } as const;
 
+/** Endereço do account-service (DEV-0306): a exportação do Plus no "Baixar meus dados". */
+export function accountApiUrl(): string {
+    return serviceUrl(process.env.EXPO_PUBLIC_ACCOUNT_API_URL, '/api/account', DEFAULT_ACCOUNT_API_URL);
+}
+
 /** Endereço do client-service. */
 export function clientApiUrl(): string {
     return serviceUrl(process.env.EXPO_PUBLIC_CLIENT_API_URL, '/api/client', DEFAULT_CLIENT_API_URL);
@@ -85,5 +91,5 @@ export function healthApiUrl(): string {
  * origem com o Keycloak e os buckets das fotos (ADR-014), então a origem sozinha não basta.
  */
 export function apiBases(): string[] {
-    return [clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];
+    return [accountApiUrl(), clientApiUrl(), trainingApiUrl(), nutritionApiUrl(), healthApiUrl()];
 }

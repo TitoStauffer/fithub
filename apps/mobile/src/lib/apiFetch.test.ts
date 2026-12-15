@@ -132,6 +132,7 @@ describe('apiBases', () => {
     // Com os endereços de produção (caminhos no mesmo domínio), a base guarda o caminho, não só a origem.
     it('com os endereços de produção, guarda o caminho de cada API', () => {
         const keys = [
+            'EXPO_PUBLIC_ACCOUNT_API_URL',
             'EXPO_PUBLIC_CLIENT_API_URL',
             'EXPO_PUBLIC_TRAINING_API_URL',
             'EXPO_PUBLIC_NUTRITION_API_URL',
@@ -139,12 +140,14 @@ describe('apiBases', () => {
         ];
         // Guarda o valor anterior de cada variável para devolvê-lo no fim, sem mudar os testes seguintes.
         const previous = keys.map((key) => process.env[key]);
+        process.env.EXPO_PUBLIC_ACCOUNT_API_URL = 'https://fithub.example/api/account';
         process.env.EXPO_PUBLIC_CLIENT_API_URL = 'https://fithub.example/api/client';
         process.env.EXPO_PUBLIC_TRAINING_API_URL = 'https://fithub.example/api/training';
         process.env.EXPO_PUBLIC_NUTRITION_API_URL = 'https://fithub.example/api/nutrition';
         process.env.EXPO_PUBLIC_HEALTH_API_URL = 'https://fithub.example/api/health';
         try {
             expect(apiBases()).toEqual([
+                'https://fithub.example/api/account',
                 'https://fithub.example/api/client',
                 'https://fithub.example/api/training',
                 'https://fithub.example/api/nutrition',
@@ -158,8 +161,9 @@ describe('apiBases', () => {
         }
     });
 
-    it('o token vai só para o client-service, o training-service, o nutrition-service e o health-service', () => {
+    it('o token vai só para o account-service, o client-service, o training-service, o nutrition-service e o health-service', () => {
         expect(apiBases()).toEqual([
+            'http://localhost:8081',
             'http://localhost:8082',
             'http://localhost:8083',
             'http://localhost:8084',

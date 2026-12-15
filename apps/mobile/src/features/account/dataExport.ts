@@ -2,20 +2,26 @@ import {
     fetchMyClientExport,
     fetchMyHealthExport,
     fetchMyNutritionExport,
+    fetchMyPlusExport,
     fetchMyTrainingExport,
     type ClientExport,
     type HealthExport,
     type NutritionExport,
+    type PlusExport,
     type TrainingExport,
 } from '../../lib/api';
 import type { ApiFetch } from '../../lib/apiFetch';
 
-/** As exportações que a tela junta (DEV-0168), com a do health desde a DEV-0337; injetável nos testes. */
+/**
+ * As exportações que a tela junta (DEV-0168), com a do health desde a DEV-0337 e a do Plus, do account-service, desde a
+ * DEV-0306; injetável nos testes.
+ */
 export interface DataExportApi {
     profile(): Promise<ClientExport>;
     training(): Promise<TrainingExport>;
     nutrition(): Promise<NutritionExport>;
     health(): Promise<HealthExport>;
+    plus(): Promise<PlusExport>;
 }
 
 export function dataExportApiFrom(apiFetch: ApiFetch): DataExportApi {
@@ -24,6 +30,7 @@ export function dataExportApiFrom(apiFetch: ApiFetch): DataExportApi {
         training: () => fetchMyTrainingExport(apiFetch),
         nutrition: () => fetchMyNutritionExport(apiFetch),
         health: () => fetchMyHealthExport(apiFetch),
+        plus: () => fetchMyPlusExport(apiFetch),
     };
 }
 
@@ -33,6 +40,7 @@ export const PART_LABELS = {
     training: 'treinos',
     nutrition: 'alimentação',
     health: 'aceites e dados de saúde do aparelho',
+    plus: 'Plus',
 } as const;
 
 export type ExportPart = keyof typeof PART_LABELS;
@@ -40,27 +48,30 @@ export type ExportPart = keyof typeof PART_LABELS;
 /** Ou o arquivo completo, ou as partes que faltaram: nunca um arquivo incompleto como se estivesse completo. */
 export type ExportResult = { complete: true; json: string } | { complete: false; missing: ExportPart[] };
 
-/** Junta as quatro exportações num JSON legível, com a data em que foi gerado. */
+/** Junta as cinco exportações num JSON legível, com a data em que foi gerado. */
 export async function collectExport(
     api: DataExportApi,
     now: () => Date = () => new Date(),
 ): Promise<ExportResult> {
-    const [profile, training, nutrition, health] = await Promise.allSettled([
+    const [profile, training, nutrition, health, plus] = await Promise.allSettled([
         api.profile(),
         api.training(),
         api.nutrition(),
         api.health(),
+        api.plus(),
     ]);
     const missing: ExportPart[] = [];
     if (profile.status === 'rejected') missing.push('profile');
     if (training.status === 'rejected') missing.push('training');
     if (nutrition.status === 'rejected') missing.push('nutrition');
     if (health.status === 'rejected') missing.push('health');
+    if (plus.status === 'rejected') missing.push('plus');
     if (
         profile.status === 'rejected' ||
         training.status === 'rejected' ||
         nutrition.status === 'rejected' ||
-        health.status === 'rejected'
+        health.status === 'rejected' ||
+        plus.status === 'rejected'
     ) {
         return { complete: false, missing };
     }
@@ -70,6 +81,7 @@ export async function collectExport(
         training: training.value,
         nutrition: nutrition.value,
         health: health.value,
+        plus: plus.value,
     };
     return { complete: true, json: JSON.stringify(document, null, 2) };
 }
