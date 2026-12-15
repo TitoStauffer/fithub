@@ -7,3 +7,9 @@ spring:
     hikari:
       maximum-pool-size: 3
       minimum-idle: 1
+# A conferência do valor das assinaturas (DEV-0361) não roda sozinha nos testes: eles a chamam direto, sem uma rodada
+# agendada se cruzar com o que conferem. Fica aqui, e não no @TestPropertySource, para não subir outro contexto.
+fithub:
+  payment:
+    value-sync:
+      enabled: false

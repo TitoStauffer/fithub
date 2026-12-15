@@ -186,8 +186,8 @@
             "description" : "Os números em vigor."
           },
           "priceChange" : {
-            "description" : "A partir de quando o preço novo vale. NEW_SUBSCRIPTIONS: nos checkouts e nas trocas de plano feitos depois da troca; a assinatura já viva no Asaas mantém o valor que tinha.",
-            "enum" : [ "NEW_SUBSCRIPTIONS" ],
+            "description" : "A partir de quando o preço novo vale. NEXT_CHARGE: nos checkouts e nas trocas de plano feitos depois da troca e, na assinatura já viva no Asaas, na próxima cobrança: quando ela confirma, a assinatura passa ao preço novo, e a cobrança seguinte vem nele (DEV-0361).",
+            "enum" : [ "NEXT_CHARGE" ],
             "type" : "string"
           }
         },
@@ -735,11 +735,19 @@
             "enum" : [ "START", "PROFESSIONAL", "UNLIMITED" ],
             "type" : [ "string", "null" ]
           },
+          "billingValue" : {
+            "description" : "O valor mensal que a assinatura do Asaas cobra hoje (DEV-0361); nulo sem assinatura viva ou com o valor ainda desconhecido (assinatura anterior à DEV-0361, até a próxima cobrança confirmada).",
+            "type" : [ "number", "null" ]
+          },
           "maxActiveClients" : {
             "description" : "Limite de clientes ativos do plano em vigor; nulo é sem limite.",
             "format" : "int32",
             "minimum" : 0,
             "type" : [ "integer", "null" ]
+          },
+          "nextBillingValue" : {
+            "description" : "O preço que a assinatura passa a cobrar (DEV-0361): o do plano dela no catálogo, quando o admin o mudou. A assinatura passa a ele quando a próxima cobrança confirmar, e a cobrança seguinte vem nele. Nulo sem assinatura viva ou sem mudança de preço.",
+            "type" : [ "number", "null" ]
           },
           "offer" : {
             "$ref" : "#/components/schemas/SubscriptionOffer",

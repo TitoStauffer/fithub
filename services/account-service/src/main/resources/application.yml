@@ -90,6 +90,10 @@ fithub:
       # A volta do checkout do Plus do cliente (DEV-0302): a página /plus da web (DEV-0303).
       plus-success-url: ${FITHUB_PLUS_SUCCESS_URL:http://localhost:5173/plus?retorno=sucesso}
       plus-cancel-url: ${FITHUB_PLUS_CANCEL_URL:http://localhost:5173/plus?retorno=cancelado}
+    # Preço novo na próxima cobrança (DEV-0361): de quanto em quanto tempo o valor das assinaturas cuja cobrança
+    # confirmou é conferido contra o catálogo, e a falha no Asaas, tentada de novo.
+    value-sync:
+      interval: ${FITHUB_PAYMENT_VALUE_SYNC_INTERVAL:5m}
   messaging:
     # Exchange topic de origem dos eventos deste serviço (ADR-003).
     exchange: fithub.account

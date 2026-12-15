@@ -22,8 +22,8 @@ import org.springframework.transaction.support.TransactionOperations;
  * {@link RepublishPlanLimits}. Duas trocas ao mesmo tempo passam uma depois da outra, cada uma auditada com o valor que
  * de fato substituiu. Repetir o catálogo em vigor não muda nada, nem audita.
  *
- * <p>O preço novo vale para o checkout e a troca de plano feitos depois dele. A assinatura viva no Asaas continua com o
- * valor que tinha: o catálogo não muda o que o Asaas cobra sozinho (ver {@link PriceChange}).
+ * <p>O preço novo vale para o checkout e a troca de plano feitos depois dele e, nas assinaturas vivas no Asaas, a partir
+ * da próxima cobrança confirmada (DEV-0361, ver {@link PriceChange} e {@link SyncSubscriptionValue}).
  */
 @Service
 public class EditPlanCatalog {
@@ -34,10 +34,11 @@ public class EditPlanCatalog {
     /** A partir de quando o preço novo vale, para a tela avisar o admin. */
     public enum PriceChange {
         /**
-         * Nos checkouts e nas trocas de plano feitos depois da troca. A assinatura viva no Asaas mantém o valor que
-         * tinha.
+         * Nos checkouts e nas trocas de plano feitos depois da troca e, na assinatura viva no Asaas, na próxima
+         * cobrança: quando a próxima cobrança dela confirma, a assinatura passa ao preço novo, e a cobrança seguinte
+         * vem nele (DEV-0361, decisão do Tito em 14/12/2026).
          */
-        NEW_SUBSCRIPTIONS
+        NEXT_CHARGE
     }
 
     /** Os números pedidos para um plano; limite nulo é sem limite. */
@@ -71,7 +72,7 @@ public class EditPlanCatalog {
     }
 
     public View read() {
-        return new View(catalogs.current(), PriceChange.NEW_SUBSCRIPTIONS, catalogs.changes(HISTORY));
+        return new View(catalogs.current(), PriceChange.NEXT_CHARGE, catalogs.changes(HISTORY));
     }
 
     /**

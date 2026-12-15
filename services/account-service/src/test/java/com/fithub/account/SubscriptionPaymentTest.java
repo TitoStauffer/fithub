@@ -8,10 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fithub.account.application.SyncSubscriptionValue;
 import com.fithub.account.domain.payment.PaymentGateway;
+import com.fithub.account.domain.payment.PaymentRecords;
 import com.fithub.account.domain.plus.PlusPlan;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
+import com.fithub.account.domain.subscription.PlanCatalogRepository;
 import com.fithub.testing.service.ServiceIntegrationTest;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -31,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +77,17 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
 
     @Autowired
     TransactionOperations transaction;
+
+    @Autowired
+    SyncSubscriptionValue syncSubscriptionValue;
+
+    @Autowired
+    PaymentRecords paymentRecords;
+
+    @Autowired
+    PlanCatalogRepository catalogs;
+
+    private final Map<String, BigDecimal> originalPrices = new ConcurrentHashMap<>();
 
     @TestConfiguration
     static class Fakes {
@@ -119,6 +134,12 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         final List<String> cancels = new CopyOnWriteArrayList<>();
         final Map<String, String> checkoutOfSubscription = new ConcurrentHashMap<>();
         volatile Duration createDelay = Duration.ZERO;
+        /** A troca de valor falha, como o Asaas fora do ar (DEV-0361). */
+        volatile boolean valueChangeFails;
+        /** A próxima troca de valor espera esta trava, depois de avisar que entrou (DEV-0361). */
+        volatile CountDownLatch holdNextValueChange;
+
+        volatile CountDownLatch valueChangeEntered = new CountDownLatch(1);
 
         private static void sleep(Duration delay) {
             try {
@@ -154,6 +175,19 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
 
         @Override
         public void changeValue(String subscriptionId, BigDecimal value) {
+            if (valueChangeFails) {
+                throw new IllegalStateException("Asaas fora do ar");
+            }
+            CountDownLatch hold = holdNextValueChange;
+            if (hold != null) {
+                holdNextValueChange = null;
+                valueChangeEntered.countDown();
+                try {
+                    hold.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             valueChanges.add(Map.of("subscription", subscriptionId, "value", value));
         }
 
@@ -170,6 +204,18 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         asaas.valueChanges.clear();
         asaas.cancels.clear();
         asaas.createDelay = Duration.ZERO;
+        asaas.valueChangeFails = false;
+        asaas.holdNextValueChange = null;
+        asaas.valueChangeEntered = new CountDownLatch(1);
+    }
+
+    /** Os preços do catálogo que o teste trocou voltam ao que eram: o banco é compartilhado com as outras classes. */
+    @AfterEach
+    void restorePrices() {
+        originalPrices.forEach((plan, price) -> jdbc.sql("update plan_catalog set price = ? where plan = ?")
+                .params(price, plan)
+                .update());
+        originalPrices.clear();
     }
 
     // --- Checkout ---
@@ -672,6 +718,8 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertThat(asaas.valueChanges).hasSize(1);
         assertThat(asaas.valueChanges.getFirst().get("subscription")).isEqualTo(subscription);
         assertThat((BigDecimal) asaas.valueChanges.getFirst().get("value")).isEqualByComparingTo("99.90");
+        // O valor que o Asaas passa a cobrar fica gravado (DEV-0361): a próxima cobrança não o troca de novo.
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("99.90");
         assertThat(subscriptionPlan(account)).isEqualTo("UNLIMITED");
         assertThat(paidUntil(account)).isEqualTo(paidUntil);
         // O limite maior vale agora: o evento novo sai sem limite (Ilimitado).
@@ -920,6 +968,276 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
                 .orElse(null);
     }
 
+    // --- Preço novo na próxima cobrança (DEV-0361, decisão do Tito em 14/12/2026) ---
+
+    @Test
+    void aConfirmationAtTheCatalogPriceDoesNotCallTheAsaas() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+
+        // A assinatura nasce com o valor do checkout, e a cobrança confirmada pede a conferência.
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("49.90");
+        assertThat(valueSyncRequested(subscription)).isTrue();
+
+        syncSubscriptionValue.syncOrCount(subscription);
+
+        assertThat(valueChangesOf(subscription)).isEmpty();
+        assertThat(valueSyncRequested(subscription)).isFalse();
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(49.9))
+                .andExpect(jsonPath("$.nextBillingValue").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void aNewPriceReachesTheLiveSubscriptionOnceWhenTheNextPaymentConfirms() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+
+        changePrice("PROFESSIONAL", "59.90");
+
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(49.9))
+                .andExpect(jsonPath("$.nextBillingValue").value(59.9));
+        // Sem cobrança confirmada, nada muda no Asaas: a rodada agendada nem pega a assinatura, e a conferência pedida
+        // à mão não acha pedido.
+        assertThat(paymentRecords.valueSyncsDue(SyncSubscriptionValue.MAX_ATTEMPTS, Integer.MAX_VALUE))
+                .doesNotContain(subscription);
+        syncSubscriptionValue.syncOrCount(subscription);
+        assertThat(valueChangesOf(subscription)).isEmpty();
+        assertThat(valueSyncAttempts(subscription)).isZero();
+
+        LocalDate next = LocalDate.now(ZONE).plusDays(10).plusMonths(1);
+        String payment = confirm(subscription, next);
+
+        // O webhook não chama o Asaas: só pede a conferência, que roda depois.
+        assertThat(valueChangesOf(subscription)).isEmpty();
+        assertThat(paymentRecords.valueSyncsDue(SyncSubscriptionValue.MAX_ATTEMPTS, Integer.MAX_VALUE))
+                .contains(subscription);
+        syncAllDue();
+
+        assertThat(valueChangesOf(subscription))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("59.90"));
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("59.90");
+        assertThat(valueSyncRequested(subscription)).isFalse();
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(59.9))
+                .andExpect(jsonPath("$.nextBillingValue").value(org.hamcrest.Matchers.nullValue()));
+
+        // A mesma cobrança entregue de novo, confirmada ou recebida, não pede de novo nem chama o Asaas.
+        for (String type : List.of("PAYMENT_CONFIRMED", "PAYMENT_RECEIVED")) {
+            webhook(paymentEvent("evt_" + UUID.randomUUID(), type, payment, subscription, next.toString()))
+                    .andExpect(status().isOk());
+        }
+        assertThat(valueSyncRequested(subscription)).isFalse();
+        syncSubscriptionValue.syncOrCount(subscription);
+        // A cobrança seguinte, já no preço novo, confere sem chamar.
+        confirm(subscription, next.plusMonths(1));
+        syncAllDue();
+        assertThat(valueChangesOf(subscription)).hasSize(1);
+    }
+
+    @Test
+    void aFailureInTheAsaasKeepsTheConfirmationAndIsTriedAgain() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+        changePrice("PROFESSIONAL", "59.90");
+        asaas.valueChangeFails = true;
+
+        LocalDate next = LocalDate.now(ZONE).plusDays(10).plusMonths(1);
+        confirm(subscription, next);
+        // A confirmação vale mesmo com o Asaas fora do ar.
+        assertThat(paidUntil(account)).isEqualTo(paidThrough(next));
+
+        syncSubscriptionValue.syncOrCount(subscription);
+        syncSubscriptionValue.syncOrCount(subscription);
+
+        // A falha fica contada no pedido, e o valor gravado continua o que o Asaas cobra.
+        assertThat(valueSyncAttempts(subscription)).isEqualTo(2);
+        assertThat(valueSyncRequested(subscription)).isTrue();
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("49.90");
+        assertThat(valueChangesOf(subscription)).isEmpty();
+
+        asaas.valueChangeFails = false;
+        syncAllDue();
+
+        assertThat(valueChangesOf(subscription))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("59.90"));
+        assertThat(valueSyncAttempts(subscription)).isZero();
+        assertThat(valueSyncRequested(subscription)).isFalse();
+    }
+
+    @Test
+    void afterTheLastAttemptTheNextConfirmationAsksAgain() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+        changePrice("PROFESSIONAL", "59.90");
+        LocalDate next = LocalDate.now(ZONE).plusDays(10).plusMonths(1);
+        confirm(subscription, next);
+        jdbc.sql("update payment_subscription set value_sync_attempts = ? where id = ?")
+                .params(SyncSubscriptionValue.MAX_ATTEMPTS, subscription)
+                .update();
+
+        // Esgotadas as tentativas, a rodada agendada para de tentar.
+        assertThat(paymentRecords.valueSyncsDue(SyncSubscriptionValue.MAX_ATTEMPTS, Integer.MAX_VALUE))
+                .doesNotContain(subscription);
+        syncAllDue();
+        assertThat(valueChangesOf(subscription)).isEmpty();
+
+        // A cobrança confirmada seguinte pede de novo, com as tentativas do zero.
+        confirm(subscription, next.plusMonths(1));
+        assertThat(valueSyncAttempts(subscription)).isZero();
+        syncAllDue();
+        assertThat(valueChangesOf(subscription))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("59.90"));
+    }
+
+    // As assinaturas ligadas antes da DEV-0361 ficam com o valor nulo (V18): o FitHub não sabe o que o Asaas cobra
+    // delas depois de uma troca de plano.
+    @Test
+    void aSubscriptionWithoutAKnownValueGetsTheCatalogPriceAtTheNextConfirmation() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+        jdbc.sql("update payment_subscription set value = null where id = ?")
+                .param(subscription)
+                .update();
+
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.nextBillingValue").value(49.9));
+
+        confirm(subscription, LocalDate.now(ZONE).plusDays(10).plusMonths(1));
+        syncAllDue();
+
+        assertThat(valueChangesOf(subscription))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("49.90"));
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("49.90");
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(49.9))
+                .andExpect(jsonPath("$.nextBillingValue").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void anEndedSubscriptionLeavesTheRequestWithoutCallingTheAsaas() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+        changePrice("PROFESSIONAL", "59.90");
+        confirm(subscription, LocalDate.now(ZONE).plusDays(10).plusMonths(1));
+        webhook(subscriptionEvent("SUBSCRIPTION_DELETED", subscription)).andExpect(status().isOk());
+
+        syncSubscriptionValue.syncOrCount(subscription);
+
+        assertThat(valueChangesOf(subscription)).isEmpty();
+        assertThat(valueSyncRequested(subscription)).isFalse();
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("49.90");
+        mySubscription(account)
+                .andExpect(jsonPath("$.billingValue").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.nextBillingValue").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    // A conferência trava a assinatura do profissional durante a chamada ao Asaas: a troca de plano que chega no meio
+    // espera e grava o valor dela por último, no FitHub e no Asaas.
+    @Test
+    void aPlanChangeDuringTheAsaasCallWaitsAndKeepsItsOwnValue() throws Exception {
+        String account = registered();
+        String subscription = activeSubscription(account, "PROFESSIONAL");
+        syncSubscriptionValue.syncOrCount(subscription);
+        changePrice("PROFESSIONAL", "59.90");
+        confirm(subscription, LocalDate.now(ZONE).plusDays(10).plusMonths(1));
+        CountDownLatch release = new CountDownLatch(1);
+        asaas.holdNextValueChange = release;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> sync = pool.submit(() -> syncSubscriptionValue.syncOrCount(subscription));
+            assertThat(asaas.valueChangeEntered.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<?> change = pool.submit(() -> {
+                changePlan(account, "UNLIMITED").andExpect(status().isOk());
+                return null;
+            });
+            Thread.sleep(500);
+            assertThat(change.isDone()).isFalse();
+            release.countDown();
+            sync.get(10, TimeUnit.SECONDS);
+            change.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+
+        assertThat(valueChangesOf(subscription))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("59.90"), new BigDecimal("99.90"));
+        assertThat(subscriptionValue(subscription)).isEqualByComparingTo("99.90");
+    }
+
+    /** Troca o preço do plano no catálogo, como o admin; o {@link #restorePrices()} volta o original. */
+    private void changePrice(String plan, String price) {
+        catalogs.current();
+        originalPrices.computeIfAbsent(
+                plan,
+                key -> jdbc.sql("select price from plan_catalog where plan = ?")
+                        .param(key)
+                        .query(BigDecimal.class)
+                        .single());
+        jdbc.sql("update plan_catalog set price = ? where plan = ?")
+                .params(new BigDecimal(price), plan)
+                .update();
+    }
+
+    /** Confirma uma cobrança nova da assinatura, com o vencimento dado; devolve o id dela. */
+    private String confirm(String subscription, LocalDate due) throws Exception {
+        String payment = "pay_" + UUID.randomUUID();
+        webhook(paymentEvent("evt_" + UUID.randomUUID(), "PAYMENT_CONFIRMED", payment, subscription, due.toString()))
+                .andExpect(status().isOk());
+        return payment;
+    }
+
+    /** Roda a conferência agendada até não sobrar pedido: o banco é compartilhado, e outros testes deixam pedidos. */
+    private void syncAllDue() {
+        for (int round = 0; round < 50; round++) {
+            if (syncSubscriptionValue.syncDue(500) == 0) {
+                return;
+            }
+        }
+    }
+
+    private List<BigDecimal> valueChangesOf(String subscription) {
+        return asaas.valueChanges.stream()
+                .filter(change -> subscription.equals(change.get("subscription")))
+                .map(change -> (BigDecimal) change.get("value"))
+                .toList();
+    }
+
+    private BigDecimal subscriptionValue(String subscription) {
+        return jdbc.sql("select value from payment_subscription where id = ?")
+                .param(subscription)
+                .query((row, index) -> row.getBigDecimal("value"))
+                .list()
+                .getFirst();
+    }
+
+    private boolean valueSyncRequested(String subscription) {
+        return jdbc.sql("select value_sync_requested_at is not null from payment_subscription where id = ?")
+                .param(subscription)
+                .query(Boolean.class)
+                .single();
+    }
+
+    private int valueSyncAttempts(String subscription) {
+        return jdbc.sql("select value_sync_attempts from payment_subscription where id = ?")
+                .param(subscription)
+                .query(Integer.class)
+                .single();
+    }
+
     // --- Um checkout por vez (Code Review do PR #328) ---
 
     @Test
@@ -1133,6 +1451,12 @@ class SubscriptionPaymentTest extends ServiceIntegrationTest {
         assertRefusedBy(
                 "subscription_payment_professional_id_fkey",
                 () -> insertPayment("pay_" + UUID.randomUUID(), subscription, stranger));
+        // O valor que a assinatura cobra (V18, DEV-0361) é positivo; nulo é o valor desconhecido.
+        assertRefusedBy(
+                "ck_payment_subscription_value",
+                () -> jdbc.sql("update payment_subscription set value = 0 where id = ?")
+                        .param(subscription)
+                        .update());
     }
 
     private void insertCheckout(String id, UUID professional) {
