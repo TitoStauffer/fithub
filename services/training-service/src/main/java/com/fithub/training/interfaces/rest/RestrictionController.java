@@ -228,7 +228,7 @@ class RestrictionController {
     @ExceptionHandler(ClientNotFoundException.class)
     ProblemDetail clientNotFound(ClientNotFoundException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Cliente não encontrado");
+        problem.setTitle("Aluno não encontrado");
         return problem;
     }
 

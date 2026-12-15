@@ -447,7 +447,10 @@ class DailyNutritionApiTest extends ServiceIntegrationTest {
         ofClient("nutri-" + nutritionist, client, "month")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Limite do plano grátis"))
-                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"));
+                .andExpect(jsonPath("$.reason").value("FREE_PLAN_LIMIT"))
+                .andExpect(jsonPath("$.detail")
+                        .value("O paciente está no plano grátis: a proteína estimada e a adesão à dieta mostram"
+                                + " a última semana. O mês e as 12 semanas fazem parte do Plus."));
         assertThat(accessLog(client)).containsExactly("DAILY_NUTRITION");
 
         plus(client);
