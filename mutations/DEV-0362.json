@@ -1,0 +1,124 @@
+{
+    "issue": "DEV-0362",
+    "mutants": [
+        {
+            "id": "A1",
+            "description": "O aviso do preço novo nunca aparece",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "{next != null ? (",
+            "replace": "{false ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A2",
+            "description": "O aviso aparece com o valor desconhecido, repetindo o preço do catálogo",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "const next = known ? subscription.nextBillingValue : null;",
+            "replace": "const next = subscription.nextBillingValue;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A3",
+            "description": "O valor cobrado hoje vira o preço do catálogo",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "subscription.billingValue ?? priceOf(subscription, plan)",
+            "replace": "priceOf(subscription, plan)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A4",
+            "description": "Com o valor desconhecido, vale o preço do plano em vigor, não o do plano cobrado",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "subscription.billingValue ?? priceOf(subscription, plan)",
+            "replace": "subscription.billingValue ?? priceOf(subscription, subscription.plan)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A5",
+            "description": "Sem assinatura viva, aparece uma cobrança",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "if (!plan) return null;",
+            "replace": "if (false) return null;",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A6",
+            "description": "O aviso mostra o valor de hoje no lugar do preço novo",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "Depois da próxima cobrança, a assinatura passa a {MONEY.format(next)}",
+            "replace": "Depois da próxima cobrança, a assinatura passa a {MONEY.format(current)}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        },
+        {
+            "id": "A7",
+            "description": "A tela não mostra o valor da cobrança",
+            "area": "apps",
+            "file": "apps/web/src/features/subscription/SubscriptionPage.tsx",
+            "find": "<BillingValue subscription={subscription.data} />",
+            "replace": "",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/subscription/SubscriptionPage.test.tsx"
+            ]
+        }
+    ]
+}
