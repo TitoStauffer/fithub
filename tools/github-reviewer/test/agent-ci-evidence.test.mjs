@@ -156,8 +156,16 @@ test('verifies all four CI jobs and supplies Automation Tools test steps and the
   assert.notEqual(JSON.stringify(fingerprintAgentReviewInputs(inputs)), originalFingerprint);
 });
 
-test('limits the context to four CI jobs', async () => {
-  const checkValues = ['Java Services', 'Apps', 'Local Infrastructure', 'Automation Tools', 'CI / Java Services'].map((name) => ({ ...check, name }));
+// DEV-0363: o Java Build (build e testes que o Java Services agrega) é o quinto job com etapas no contexto.
+test('also attaches verified job evidence to the Java Build check', async () => {
+  const inputs = await loadAgentReviewInputs(fakeFetch({ checkValue: { ...check, name: 'Java Build' }, jobValue: { ...job, name: 'Java Build' } }), 'owner/repo', 7, { head: { sha }, base: { sha: baseSha } }, 'not-a-real-token');
+  assert.equal(inputs.checkRuns[0].name, 'Java Build');
+  assert.equal(inputs.checkRuns[0].actions.availability, 'available');
+});
+
+test('limits the context to the five known CI jobs', async () => {
+  const known = ['Java Services', 'Apps', 'Local Infrastructure', 'Automation Tools', 'Java Build'];
+  const checkValues = [...known, 'CI / Java Services'].map((name) => ({ ...check, name }));
   await assert.rejects(loadAgentReviewInputs(fakeFetch({ checkValues }), 'owner/repo', 7, { head: { sha }, base: { sha: baseSha } }, 'not-a-real-token'), /Too many CI checks/);
 });
 

@@ -76,7 +76,9 @@ export async function loadAgentReviewInputs(
   const sourceFiles = await loadChangedSourceFiles(fetchImpl, repository, filesPayload, headSha, baseSha, token, vaultPaths);
   const checkRuns = summarizeCheckRunEvidence(runs, headSha);
   const ciChecks = latestRunsByName(runs.filter((run) => run.head_sha === headSha && isTestCheck(String(run.name ?? ''))));
-  if (ciChecks.length > 4) throw new Error('Too many CI checks for the supported agent evidence context.');
+  // Um run por job de teste conhecido (DEV-0363: eram quatro, o Java Build é o quinto); nome repetido, como "CI / Apps"
+  // ao lado de "Apps", passa do teto e falha fechado.
+  if (ciChecks.length > KNOWN_TEST_JOBS.length) throw new Error('Too many CI checks for the supported agent evidence context.');
   for (const check of ciChecks) {
     const summary = checkRuns.find((candidate) => candidate.name === check.name && candidate.appId === (asRecord(check.app)?.id ?? null));
     if (summary) summary.actions = await loadActionsEvidence(fetchImpl, repository, pullRequestNumber, headSha, check, token);
