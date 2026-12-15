@@ -122,7 +122,8 @@ cada mês. Também não existe desconto nativo para as N primeiras cobranças.
      - **Voltar ao Início** cancela a assinatura no Asaas (`DELETE /v3/subscriptions/{id}`) e a encerra no FitHub. O
        plano pago vale até o fim do período, e o checkout novo abre depois dele.
      - Pedir o plano que a assinatura já paga não muda nada, nem no Asaas; a troca é serializada por profissional
-       pela trava da linha da assinatura. Plano pago sem assinatura viva dá 409: a assinatura começa pelo checkout.
+       pela trava da linha da assinatura. A cobrança confirmada pega a mesma trava antes de ler o plano da
+       assinatura do Asaas: a que chega durante a troca espera e estende o período no plano novo (DEV-0304). Plano pago sem assinatura viva dá 409: a assinatura começa pelo checkout.
      - O account-service não conhece os clientes ativos: a resposta traz o limite do plano pedido, e a tela compara.
        Acima do limite valem as travas que já existem (DEV-0246).
      - **Limite:** uma cobrança do plano anterior que chegue depois da troca estende o período com o plano novo. A
