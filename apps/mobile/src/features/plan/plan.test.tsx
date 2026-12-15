@@ -67,6 +67,14 @@ describe('o plano em texto', () => {
             detail: 'Até 08/01/2027.',
         });
         expect(planSummary(PAID)).toEqual({ title: 'Plus, pela sua assinatura', detail: 'Até 30/11/2027.' });
+        expect(
+            planSummary({
+                plan: 'PLUS',
+                reason: 'COURTESY',
+                linkedUntil: null,
+                plusUntil: '2027-02-01T03:00:00Z',
+            }),
+        ).toEqual({ title: 'Plus, de cortesia do FitHub', detail: 'Sem cobrança, até 31/01/2027.' });
     });
 });
 

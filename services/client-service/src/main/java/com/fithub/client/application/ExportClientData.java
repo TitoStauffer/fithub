@@ -7,6 +7,8 @@ import com.fithub.client.domain.assessment.Assessment;
 import com.fithub.client.domain.assessment.InactivePhotos;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.PaidPlusRecords;
+import com.fithub.client.domain.link.PlusCourtesies;
+import com.fithub.client.domain.link.PlusCourtesy;
 import com.fithub.client.domain.profile.HealthConsents;
 import com.fithub.client.domain.profile.HealthProfile;
 import java.time.Clock;
@@ -23,7 +25,7 @@ import org.springframework.stereotype.Service;
 /**
  * Exportação dos dados que o client-service tem do cliente (DEV-0104, NFR-01, LGPD art. 18, II e V): perfil, saúde,
  * avaliações com as fotos, vínculos com o consentimento de cada um, os aceites do termo do perfil de saúde (DEV-0179) e
- * as leituras da saúde pelos profissionais. A conta
+ * as leituras da saúde pelos profissionais, o Plus pago e o Plus de cortesia com os motivos (DEV-0333). A conta
  * vem sempre do token; o app junta esta exportação com a do training e a do nutrition.
  */
 @Service
@@ -37,6 +39,7 @@ public class ExportClientData {
     private final PrivacyRecords privacy;
     private final ContactEmails emails;
     private final PaidPlusRecords paidPlus;
+    private final PlusCourtesies courtesies;
     private final AccessRecords accesses;
     private final InactivePhotos inactivePhotos;
     private final Clock clock;
@@ -50,6 +53,7 @@ public class ExportClientData {
             PrivacyRecords privacy,
             ContactEmails emails,
             PaidPlusRecords paidPlus,
+            PlusCourtesies courtesies,
             AccessRecords accesses,
             InactivePhotos inactivePhotos,
             Clock clock) {
@@ -61,6 +65,7 @@ public class ExportClientData {
         this.privacy = privacy;
         this.emails = emails;
         this.paidPlus = paidPlus;
+        this.courtesies = courtesies;
         this.accesses = accesses;
         this.inactivePhotos = inactivePhotos;
         this.clock = clock;
@@ -83,6 +88,7 @@ public class ExportClientData {
             List<PrivacyRecords.HealthRead> healthReads,
             List<PrivacyRecords.AccessRecord> accessLog,
             Optional<Instant> paidPlusUntil,
+            Optional<PlusCourtesy> plusCourtesy,
             Optional<LocalDate> lastAccessOn,
             List<InactivePhotos.Notice> inactivePhotosNotices,
             Optional<Boolean> hasMealPhotos) {}
@@ -112,6 +118,7 @@ public class ExportClientData {
                 privacy.healthReadsOf(clientId),
                 privacy.accessLogOf(clientId),
                 paidPlus.paidUntilOf(clientId),
+                courtesies.find(clientId),
                 accesses.lastAccessOf(clientId),
                 inactivePhotos.noticesOf(clientId),
                 inactivePhotos.mealPhotosOf(clientId));

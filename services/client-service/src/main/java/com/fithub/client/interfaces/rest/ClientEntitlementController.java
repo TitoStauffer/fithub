@@ -34,8 +34,9 @@ class ClientEntitlementController {
 
             @Schema(
                     description = "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30"
-                            + " dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente,"
-                            + " DEV-0305; vale o que termina mais tarde); ausente no grátis.")
+                            + " dias de Plus depois do fim do vínculo, DEV-0236), PAID (o Plus assinado pelo cliente,"
+                            + " DEV-0305) ou COURTESY (o Plus de cortesia do FitHub, DEV-0333); fora do vínculo, vale o"
+                            + " que termina mais tarde; ausente no grátis.")
             @JsonInclude(JsonInclude.Include.NON_NULL)
             ClientEntitlement.Reason reason,
 
@@ -46,7 +47,7 @@ class ClientEntitlementController {
 
             @Schema(
                     description = "Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30"
-                            + " dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.")
+                            + " dias depois do fim do vínculo, o Plus pago e o de cortesia; ausente sem nenhum deles.")
             @JsonInclude(JsonInclude.Include.NON_NULL)
             Instant plusUntil) {}
 

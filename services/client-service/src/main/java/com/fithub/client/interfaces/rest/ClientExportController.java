@@ -6,6 +6,7 @@ import com.fithub.client.domain.account.PrivacyRecords;
 import com.fithub.client.domain.assessment.InactivePhotos;
 import com.fithub.client.domain.invitation.SharedData;
 import com.fithub.client.domain.link.Link;
+import com.fithub.client.domain.link.PlusCourtesy;
 import com.fithub.client.domain.link.ProfessionalAccessAudit;
 import com.fithub.client.domain.professional.ProfessionalType;
 import io.swagger.v3.oas.annotations.Operation;
@@ -110,6 +111,34 @@ class ClientExportController {
         }
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(
+            name = "ClientExportPlusCourtesy",
+            description = "O Plus de cortesia concedido pelo FitHub (DEV-0333): até quando, por quê e o encerramento.")
+    record PlusCourtesyExport(
+            @Schema(description = "O último dia da cortesia, no calendário de São Paulo.")
+            LocalDate until,
+
+            @Schema(description = "O motivo da concessão.") String reason,
+
+            Instant grantedAt,
+
+            @Schema(description = "O encerramento antes da data; ausente se não houve.")
+            Instant endedAt,
+
+            @Schema(description = "O motivo do encerramento; ausente se não houve.")
+            String endReason) {
+
+        static PlusCourtesyExport of(PlusCourtesy courtesy) {
+            return new PlusCourtesyExport(
+                    courtesy.untilOn(),
+                    courtesy.reason(),
+                    courtesy.grantedAt(),
+                    courtesy.endedAt(),
+                    courtesy.endReason());
+        }
+    }
+
     @Schema(name = "HealthConsentExport", description = "Aceite do termo do perfil de saúde.")
     record HealthConsentExport(String termsVersion, Instant grantedAt) {}
 
@@ -180,6 +209,11 @@ class ClientExportController {
             Instant paidPlusUntil,
 
             @Schema(
+                    description = "A última cortesia do Plus concedida pelo FitHub (DEV-0333), valendo ou não; ausente"
+                            + " se o cliente nunca teve.")
+            PlusCourtesyExport plusCourtesy,
+
+            @Schema(
                     description = "Dia do último acesso do cliente ao FitHub, no calendário de São Paulo (DEV-0297);"
                             + " ausente se ainda não foi registrado.")
             LocalDate lastAccessOn,
@@ -218,6 +252,7 @@ class ClientExportController {
                     export.healthReads().stream().map(HealthReadExport::of).toList(),
                     export.accessLog().stream().map(AccessExport::of).toList(),
                     export.paidPlusUntil().orElse(null),
+                    export.plusCourtesy().map(PlusCourtesyExport::of).orElse(null),
                     export.lastAccessOn().orElse(null),
                     export.inactivePhotosNotices().stream()
                             .map(InactivePhotosNoticeExport::of)

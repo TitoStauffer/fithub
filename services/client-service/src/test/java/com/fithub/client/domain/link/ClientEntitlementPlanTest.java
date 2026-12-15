@@ -114,6 +114,47 @@ class ClientEntitlementPlanTest {
         assertThat(entitlement.plusReasonAt(UNTIL_END)).contains(ClientEntitlement.Reason.PAID);
     }
 
+    // O Plus de cortesia (DEV-0333) vale até o courtesyUntil, exclusive, e o fim mais tardio decide o motivo. No
+    // empate,
+    // o pago vem antes da cortesia, e a cortesia antes dos 30 dias depois do vínculo.
+    @Test
+    void theCourtesyCountsWithTheLatestEndAmongThePlusReasons() {
+        Instant now = UNTIL_END.plusSeconds(3600);
+        Instant later = now.plusSeconds(86_400);
+        Instant earlier = now.plusSeconds(3600);
+
+        ClientEntitlement alone = new ClientEntitlement(CLIENT, false, null, null, null, later);
+        assertThat(alone.plusUntil()).isEqualTo(later);
+        assertThat(alone.plusReasonAt(later.minusSeconds(1))).contains(ClientEntitlement.Reason.COURTESY);
+        assertThat(alone.planAt(later)).isEqualTo(ClientEntitlement.Plan.FREE);
+
+        ClientEntitlement courtesyLater = new ClientEntitlement(CLIENT, false, null, earlier, earlier, later);
+        assertThat(courtesyLater.plusUntil()).isEqualTo(later);
+        assertThat(courtesyLater.plusReasonAt(now)).contains(ClientEntitlement.Reason.COURTESY);
+
+        ClientEntitlement paidLater = new ClientEntitlement(CLIENT, false, null, null, later, earlier);
+        assertThat(paidLater.plusUntil()).isEqualTo(later);
+        assertThat(paidLater.plusReasonAt(now)).contains(ClientEntitlement.Reason.PAID);
+
+        ClientEntitlement afterLinkLater = new ClientEntitlement(CLIENT, false, null, later, null, earlier);
+        assertThat(afterLinkLater.plusUntil()).isEqualTo(later);
+        assertThat(afterLinkLater.plusReasonAt(now)).contains(ClientEntitlement.Reason.AFTER_LINK);
+
+        assertThat(new ClientEntitlement(CLIENT, false, null, null, later, later).plusReasonAt(now))
+                .contains(ClientEntitlement.Reason.PAID);
+        assertThat(new ClientEntitlement(CLIENT, false, null, later, null, later).plusReasonAt(now))
+                .contains(ClientEntitlement.Reason.COURTESY);
+
+        // A cortesia encerrada (o fim já passou) não conta, e o pago que ainda vale fica com o motivo.
+        ClientEntitlement ended = new ClientEntitlement(CLIENT, false, null, null, earlier, now.minusSeconds(1));
+        assertThat(ended.plusUntil()).isEqualTo(earlier);
+        assertThat(ended.plusReasonAt(now)).contains(ClientEntitlement.Reason.PAID);
+
+        // O vínculo ativo vem antes da cortesia.
+        assertThat(new ClientEntitlement(CLIENT, true, UNTIL, null, null, later).plusReasonAt(UNTIL_START))
+                .contains(ClientEntitlement.Reason.LINKED);
+    }
+
     @Test
     void thePlusAfterTheLinkLastsThirtyDays() {
         assertThat(ClientEntitlement.plusAfter(UNTIL_END)).isEqualTo(Instant.parse("2027-04-01T03:00:00Z"));

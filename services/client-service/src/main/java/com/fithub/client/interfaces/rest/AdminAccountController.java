@@ -1,17 +1,21 @@
 package com.fithub.client.interfaces.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fithub.client.application.ManagePlusCourtesy;
 import com.fithub.client.application.ReadAdminAccounts;
 import com.fithub.client.domain.admin.AdminAccounts;
 import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkRepository;
+import com.fithub.client.domain.link.PlusCourtesy;
 import com.fithub.client.domain.professional.ProfessionalType;
+import com.fithub.commons.web.RuleProblems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -36,7 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
  * FR-76), para o painel de admin (ADR-021): nome, e-mail, papéis, vínculos, o plano e o último acesso. A web junta com a
  * parte do account-service (assinatura, Plus pago e cobranças). Nenhum dado de saúde nem do perfil além do nome; cada
  * conta vista e cada página da lista ficam auditadas. A busca vai no corpo de um POST para o e-mail e o nome não ficarem
- * na URL (logs de acesso e histórico); a lista também, como a busca.
+ * na URL (logs de acesso e histórico); a lista também, como a busca. Pelo detalhe, o admin concede e encerra o Plus de
+ * cortesia do cliente (DEV-0333), com o motivo, sem cobrança.
  */
 @RestController
 @RequestMapping("/admin/accounts")
@@ -47,9 +52,13 @@ class AdminAccountController {
     private static final String PROBLEM = MediaType.APPLICATION_PROBLEM_JSON_VALUE;
 
     private final ReadAdminAccounts readAdminAccounts;
+    private final ManagePlusCourtesy managePlusCourtesy;
+    private final Clock clock;
 
-    AdminAccountController(ReadAdminAccounts readAdminAccounts) {
+    AdminAccountController(ReadAdminAccounts readAdminAccounts, ManagePlusCourtesy managePlusCourtesy, Clock clock) {
         this.readAdminAccounts = readAdminAccounts;
+        this.managePlusCourtesy = managePlusCourtesy;
+        this.clock = clock;
     }
 
     @Schema(name = "AdminAccountSearchRequest")
@@ -116,7 +125,63 @@ class AdminAccountController {
             ClientEntitlement.Plan plan,
 
             @Schema(description = "Por que o cliente tem o Plus; ausente no grátis.")
-            ClientEntitlement.Reason plusReason) {}
+            ClientEntitlement.Reason plusReason,
+
+            @Schema(description = "A última cortesia do cliente (DEV-0333), valendo ou não; ausente se nunca teve.")
+            AdminPlusCourtesy plusCourtesy) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "AdminPlusCourtesy", description = "O Plus de cortesia do cliente, concedido pelo admin (DEV-0333).")
+    record AdminPlusCourtesy(
+            @Schema(description = "O último dia da cortesia, no calendário de São Paulo.")
+            LocalDate until,
+
+            @Schema(description = "O motivo da concessão, escrito pelo admin.")
+            String reason,
+
+            @Schema(description = "Quando a cortesia foi concedida.")
+            Instant grantedAt,
+
+            @Schema(description = "Quando foi encerrada antes da data; ausente se não foi.")
+            Instant endedAt,
+
+            @Schema(description = "O motivo do encerramento; ausente se não foi encerrada.")
+            String endReason,
+
+            @Schema(description = "Se a cortesia vale agora.")
+            boolean active) {
+
+        static AdminPlusCourtesy of(PlusCourtesy courtesy, Instant now) {
+            return new AdminPlusCourtesy(
+                    courtesy.untilOn(),
+                    courtesy.reason(),
+                    courtesy.grantedAt(),
+                    courtesy.endedAt(),
+                    courtesy.endReason(),
+                    courtesy.activeAt(now));
+        }
+    }
+
+    @Schema(name = "AdminPlusCourtesyRequest")
+    record CourtesyRequest(
+            @Schema(
+                    description = "O último dia da cortesia (São Paulo): de hoje até 12 meses a partir de hoje.",
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            LocalDate until,
+
+            @Schema(
+                    description = "O motivo, sem dado de saúde; o cliente o vê na exportação dos dados dele.",
+                    maxLength = PlusCourtesy.MAX_REASON_LENGTH,
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            String reason) {}
+
+    @Schema(name = "AdminPlusCourtesyEndRequest")
+    record CourtesyEndRequest(
+            @Schema(
+                    description = "O motivo do encerramento, sem dado de saúde.",
+                    maxLength = PlusCourtesy.MAX_REASON_LENGTH,
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            String reason) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(name = "AdminAccountProfessional")
@@ -351,7 +416,10 @@ class AdminAccountController {
                         account.clientSince(),
                         account.clientLastAccess(),
                         plan.plan(),
-                        plan.reason().orElse(null)))
+                        plan.reason().orElse(null),
+                        detail.courtesy()
+                                .map(courtesy -> AdminPlusCourtesy.of(courtesy, clock.instant()))
+                                .orElse(null)))
                 .orElse(null);
         AdminAccountProfessional professional = account.professionalType() == null
                 ? null
@@ -366,6 +434,104 @@ class AdminAccountController {
                 detail.links().stream()
                         .map(entry -> AdminAccountLink.of(entry, accountId, detail.today()))
                         .toList());
+    }
+
+    @PostMapping(
+            path = "/{accountId}/plus-courtesy",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "grantAdminPlusCourtesy",
+            summary =
+                    "Concede ao cliente o Plus de cortesia até uma data, com o motivo, sem cobrança; troca a anterior",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "A cortesia concedida."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Sem data, data passada ou além de 12 meses, ou motivo vazio ou com mais de 200"
+                                + " caracteres.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é admin.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "A conta não tem o perfil de cliente (PROFILE_REQUIRED): só profissional,"
+                                + " excluída ou desconhecida.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
+            })
+    AdminPlusCourtesy grantCourtesy(
+            @PathVariable UUID accountId, @RequestBody CourtesyRequest request, @AuthenticationPrincipal Jwt jwt) {
+        PlusCourtesy courtesy =
+                managePlusCourtesy.grant(jwt.getSubject(), accountId, request.until(), request.reason());
+        return AdminPlusCourtesy.of(courtesy, clock.instant());
+    }
+
+    @PostMapping(
+            path = "/{accountId}/plus-courtesy/end",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "endAdminPlusCourtesy",
+            summary = "Encerra agora o Plus de cortesia do cliente, com o motivo; o Plus pago, se ainda vale, continua",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "A cortesia encerrada."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Motivo vazio ou com mais de 200 caracteres.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é admin.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "A conta não tem cortesia valendo (PLUS_COURTESY_NOT_ACTIVE).",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
+            })
+    AdminPlusCourtesy endCourtesy(
+            @PathVariable UUID accountId, @RequestBody CourtesyEndRequest request, @AuthenticationPrincipal Jwt jwt) {
+        PlusCourtesy courtesy = managePlusCourtesy.end(jwt.getSubject(), accountId, request.reason());
+        return AdminPlusCourtesy.of(courtesy, clock.instant());
+    }
+
+    @ExceptionHandler(PlusCourtesy.InvalidCourtesyException.class)
+    ProblemDetail invalidCourtesy(PlusCourtesy.InvalidCourtesyException exception) {
+        ProblemDetail problem = InvitationController.problem(
+                HttpStatus.BAD_REQUEST, "Dados inválidos", "Um ou mais campos são inválidos.");
+        problem.setProperty(
+                "errors",
+                exception.errors().stream()
+                        .map(error -> Map.of("field", error.field(), "message", error.message()))
+                        .toList());
+        return problem;
+    }
+
+    @ExceptionHandler(ManagePlusCourtesy.NotAClientException.class)
+    ProblemDetail notAClient(ManagePlusCourtesy.NotAClientException exception) {
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PROFILE_REQUIRED,
+                "Conta sem perfil de cliente",
+                exception.getMessage());
+    }
+
+    @ExceptionHandler(ManagePlusCourtesy.NotActiveException.class)
+    ProblemDetail notActive(ManagePlusCourtesy.NotActiveException exception) {
+        return RuleProblems.of(
+                HttpStatus.CONFLICT,
+                ProblemReason.PLUS_COURTESY_NOT_ACTIVE,
+                "Sem cortesia valendo",
+                exception.getMessage());
     }
 
     @ExceptionHandler(ReadAdminAccounts.InvalidSearchException.class)

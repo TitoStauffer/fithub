@@ -1,0 +1,717 @@
+{
+    "issue": "DEV-0333",
+    "mutants": [
+        {
+            "id": "J1",
+            "description": "Data passada aceita na concessão",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "} else if (untilOn.isBefore(today)) {",
+            "replace": "} else if (untilOn.isBefore(today.minusDays(1))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J2",
+            "description": "Data além de 12 meses aceita (limite do último dia)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "} else if (untilOn.isAfter(today.plusMonths(MAX_MONTHS))) {",
+            "replace": "} else if (untilOn.isAfter(today.plusMonths(MAX_MONTHS).plusDays(1))) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J3",
+            "description": "Hoje recusado como data",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "} else if (untilOn.isBefore(today)) {",
+            "replace": "} else if (!untilOn.isAfter(today)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J4",
+            "description": "Motivo vazio aceito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "if (stripped.isEmpty()) {",
+            "replace": "if (stripped.isEmpty() && reason == null) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J5",
+            "description": "Motivo acima de 200 caracteres aceito",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "} else if (stripped.length() > MAX_REASON_LENGTH) {",
+            "replace": "} else if (stripped.length() > MAX_REASON_LENGTH + 1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J6",
+            "description": "A cortesia encerrada continua valendo até o último dia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "return endedAt != null && endedAt.isBefore(lastDayEnd) ? endedAt : lastDayEnd;",
+            "replace": "return lastDayEnd;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J7",
+            "description": "A cortesia termina no começo do último dia, não no fim",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/PlusCourtesy.java",
+            "find": "Instant lastDayEnd = untilOn.plusDays(1).atStartOfDay(ZONE).toInstant();",
+            "replace": "Instant lastDayEnd = untilOn.atStartOfDay(ZONE).toInstant();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J8",
+            "description": "O plusUntil ignora a cortesia mais distante que o pago",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "return courtesyUntil.isAfter(paidOrAfterLink) ? courtesyUntil : paidOrAfterLink;",
+            "replace": "return paidOrAfterLink;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J9",
+            "description": "O plusUntil fica com a cortesia mesmo quando o pago vai mais longe",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "return courtesyUntil.isAfter(paidOrAfterLink) ? courtesyUntil : paidOrAfterLink;",
+            "replace": "return courtesyUntil;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J10",
+            "description": "O plusUntil ignora a cortesia sem pago nem 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "if (paidOrAfterLink == null) return courtesyUntil;",
+            "replace": "if (paidOrAfterLink == null) return null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest,AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J11",
+            "description": "No empate com o pago, o motivo vira cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "&& (!paid || courtesyUntil.isAfter(paidUntil))",
+            "replace": "&& (!paid || !courtesyUntil.isBefore(paidUntil))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J12",
+            "description": "No empate com os 30 dias, o motivo vira os 30 dias",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "&& (!afterLink || !courtesyUntil.isBefore(afterLinkUntil));",
+            "replace": "&& (!afterLink || courtesyUntil.isAfter(afterLinkUntil));",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J13",
+            "description": "A cortesia vencida ainda dá o motivo",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/domain/link/ClientEntitlement.java",
+            "find": "boolean courtesy = courtesyUntil != null && now.isBefore(courtesyUntil);",
+            "replace": "boolean courtesy = courtesyUntil != null;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEntitlementPlanTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J14",
+            "description": "O direito lido do banco ignora a cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": ".map(PlusCourtesy::endsAt)",
+            "replace": ".map(courtesy -> (Instant) null)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J15",
+            "description": "A republicação esquece quem só tem cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcLinkRepository.java",
+            "find": "select client_id from client_plus_courtesy\n",
+            "replace": "select client_id from client_plus_courtesy where false\n",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J16",
+            "description": "Conta sem perfil de cliente recebe cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManagePlusCourtesy.java",
+            "find": "if (!courtesies.lockClient(clientId)) {",
+            "replace": "if (false && !courtesies.lockClient(clientId)) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J17",
+            "description": "A auditoria da troca não registra a cortesia que valia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManagePlusCourtesy.java",
+            "find": "previous.filter(courtesy -> courtesy.activeAt(now))",
+            "replace": "previous.filter(courtesy -> false)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J18",
+            "description": "Encerra a cortesia já vencida ou encerrada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManagePlusCourtesy.java",
+            "find": "                .filter(courtesy -> courtesy.activeAt(now))\n                .orElseThrow(NotActiveException::new);",
+            "replace": "                .orElseThrow(NotActiveException::new);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J19",
+            "description": "O evento sai com o instante de antes da trava (concessão)",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ManagePlusCourtesy.java",
+            "find": "        Optional<PlusCourtesy> previous = courtesies.find(clientId);\n        Instant now = clock.instant();",
+            "replace": "        Instant now = Instant.EPOCH;\n        Optional<PlusCourtesy> previous = courtesies.find(clientId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=ManagePlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J20",
+            "description": "Reconceder mantém o encerramento anterior",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPlusCourtesies.java",
+            "find": "granted_at = excluded.granted_at, ended_at = null, end_reason = null",
+            "replace": "granted_at = excluded.granted_at",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J21",
+            "description": "Encerrar não grava o instante",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcPlusCourtesies.java",
+            "find": "set ended_at = :at, end_reason = :reason where",
+            "replace": "set end_reason = :reason, ended_at = ended_at where",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J22",
+            "description": "A lista do admin não conta a cortesia como Plus",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "or cpc.id is not null then 'PLUS'",
+            "replace": "then 'PLUS'",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J23",
+            "description": "A lista conta a cortesia vencida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "where until_on >= (cast(:now as timestamptz) at time zone 'America/Sao_Paulo')::date",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J24",
+            "description": "A lista conta a cortesia encerrada",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAdminAccounts.java",
+            "find": "and (ended_at is null or ended_at > :now)",
+            "replace": "and true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountListTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J25",
+            "description": "A exclusão da conta não apaga a cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/infrastructure/persistence/JdbcAccountErasure.java",
+            "find": "delete from client_plus_courtesy where client_id = :clientId",
+            "replace": "delete from client_plus_courtesy where false",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J26",
+            "description": "A exportação não traz a cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ExportClientData.java",
+            "find": "                courtesies.find(clientId),",
+            "replace": "                Optional.empty(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J27",
+            "description": "O detalhe do admin não traz a cortesia",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/application/ReadAdminAccounts.java",
+            "find": "account, plan, courtesies.find(accountId),",
+            "replace": "account, plan, Optional.empty(),",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "J28",
+            "description": "O detalhe diz que a cortesia vale mesmo vencida",
+            "area": "java",
+            "file": "services/client-service/src/main/java/com/fithub/client/interfaces/rest/AdminAccountController.java",
+            "find": "courtesy.activeAt(now));",
+            "replace": "true);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/client-service",
+                "-am",
+                "test",
+                "-Dtest=AdminPlusCourtesyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "A1",
+            "description": "Concede sem data",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "if (!until) found.until =",
+            "replace": "if (false) found.until =",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A2",
+            "description": "Concede sem motivo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "if (!reason.trim()) found.reason =",
+            "replace": "if (!reason) found.reason =",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A3",
+            "description": "Encerra sem motivo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "if (!endReason.trim()) found.reason =",
+            "replace": "if (false) found.reason =",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A4",
+            "description": "O encerramento aparece sem cortesia valendo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "{courtesy?.active ? (",
+            "replace": "{courtesy ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A5",
+            "description": "O campo da data aceita dia passado",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "min={today}",
+            "replace": "min={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A6",
+            "description": "O campo da data aceita além de 12 meses",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/PlusCourtesyCard.tsx",
+            "find": "max={maxDay}",
+            "replace": "max={undefined}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A7",
+            "description": "12 meses depois de 29/02 vira 01/03",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/adminAccountsApi.ts",
+            "find": "pad(Math.min(date, lastDay))",
+            "replace": "pad(date)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A8",
+            "description": "O motivo COURTESY sem texto no detalhe",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/UserDetailPage.tsx",
+            "find": "COURTESY: 'de cortesia',",
+            "replace": "COURTESY_X: 'de cortesia',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/courtesy.test.tsx"
+            ]
+        },
+        {
+            "id": "A9",
+            "description": "O app não diz que o Plus é de cortesia",
+            "area": "apps",
+            "file": "apps/mobile/src/features/plan/plan.ts",
+            "find": "case 'COURTESY':",
+            "replace": "case 'COURTESY_DISABLED':",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/plan"
+            ]
+        }
+    ]
+}

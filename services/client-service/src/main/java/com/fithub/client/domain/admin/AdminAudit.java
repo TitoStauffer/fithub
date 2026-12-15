@@ -5,8 +5,8 @@ import java.util.UUID;
 
 /**
  * Auditoria das ações do admin no client-service (DEV-0330, ADR-021), no formato da do account-service: quem fez,
- * quando, o quê, em quem e o valor anterior e o novo. Grava na mesma transação da ação. Só ids, nunca dado de saúde nem
- * o termo que o admin buscou.
+ * quando, o quê, em quem e o valor anterior e o novo. Grava na mesma transação da ação. Só ids e os valores da ação
+ * (a data e o motivo da cortesia, por exemplo), nunca dado de saúde nem o termo que o admin buscou.
  */
 public interface AdminAudit {
 
@@ -22,7 +22,17 @@ public interface AdminAudit {
          */
         ACCOUNTS_LISTED,
         /** A conta apareceu numa página da lista de contas (nome, e-mail, plano e acesso); o alvo é a conta. */
-        ACCOUNT_LISTED
+        ACCOUNT_LISTED,
+        /**
+         * Concedeu (ou trocou) o Plus de cortesia (DEV-0333); o alvo é o cliente, com a data e o motivo no valor novo e
+         * a cortesia que ainda valia, se havia, no anterior.
+         */
+        PLUS_COURTESY_GRANTED,
+        /**
+         * Encerrou o Plus de cortesia antes da data (DEV-0333); o alvo é o cliente, com a cortesia que valia no valor
+         * anterior e o instante e o motivo do encerramento no novo.
+         */
+        PLUS_COURTESY_ENDED
     }
 
     /**

@@ -18,6 +18,8 @@ export type AccountList = ClientServiceComponents['schemas']['AdminAccountList']
 export type ListedAccount = ClientServiceComponents['schemas']['AdminListedAccount'];
 /** O plano em vigor, a próxima cobrança e o atraso de uma conta da lista, do account-service. */
 export type ListedBilling = AccountServiceComponents['schemas']['AdminListedBilling'];
+/** O Plus de cortesia do cliente (DEV-0333), do client-service. */
+export type PlusCourtesy = ClientServiceComponents['schemas']['AdminPlusCourtesy'];
 
 async function read<T>(apiFetch: ApiFetch, url: string, init?: RequestInit): Promise<T> {
     const response = await apiFetch(url, {
@@ -81,6 +83,51 @@ export function fetchAccountsBilling(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountIds }),
     });
+}
+
+/** Concede (ou troca) o Plus de cortesia até o último dia escolhido, com o motivo; sem cobrança (DEV-0333). */
+export function grantPlusCourtesy(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    id: string,
+    request: { until: string; reason: string },
+): Promise<PlusCourtesy> {
+    return read<PlusCourtesy>(apiFetch, `${baseUrl}/admin/accounts/${encodeURIComponent(id)}/plus-courtesy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+}
+
+/** Encerra agora a cortesia que vale, com o motivo. */
+export function endPlusCourtesy(
+    apiFetch: ApiFetch,
+    baseUrl: string,
+    id: string,
+    reason: string,
+): Promise<PlusCourtesy> {
+    return read<PlusCourtesy>(
+        apiFetch,
+        `${baseUrl}/admin/accounts/${encodeURIComponent(id)}/plus-courtesy/end`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason }),
+        },
+    );
+}
+
+/** Hoje no calendário de São Paulo ("2026-11-23"), o mesmo dia que a API usa para conferir a data da cortesia. */
+export function todayInSaoPaulo(now: Date = new Date()): string {
+    return now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+}
+
+/** O mesmo dia 12 meses depois, o limite da cortesia; 29/02 vira 28/02, como no Java (`plusMonths(12)`). */
+export function twelveMonthsAfter(day: string): string {
+    const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+    const lastDay = new Date(Date.UTC(year + 1, month, 0)).getUTCDate();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${year + 1}-${pad(month)}-${pad(Math.min(date, lastDay))}`;
 }
 
 export const PROFESSIONAL_TYPE_LABELS: Record<string, string> = {
