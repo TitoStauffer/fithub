@@ -17,6 +17,7 @@ import {
     rolesOf,
     type AccountLink,
 } from './adminAccountsApi';
+import { PendingInvitationsCard } from './PendingInvitationsCard';
 import { PlusCourtesyCard } from './PlusCourtesyCard';
 
 const PLANS: Record<string, string> = {
@@ -54,7 +55,8 @@ function linkState(link: AccountLink): string {
  * Detalhe da conta do admin (DEV-0330, FR-75, ADR-021): papéis, quando cada lado da conta nasceu, plano e assinatura,
  * últimos pagamentos, vínculos e último acesso. O client-service manda nome, e-mail, papéis, vínculos e último acesso;
  * o account-service, a assinatura, o Plus pago e as cobranças. A tela junta os dois, e a falha de um mantém o outro.
- * Do cliente, o admin concede e encerra o Plus de cortesia (DEV-0333).
+ * Do cliente, o admin concede e encerra o Plus de cortesia (DEV-0333); do profissional, vê os convites por e-mail
+ * pendentes e os reenvia (DEV-0364).
  * Nenhum dado de saúde chega aqui; cada abertura fica na auditoria dos dois serviços.
  */
 export function UserDetailPage() {
@@ -181,6 +183,14 @@ export function UserDetailPage() {
 
             {account?.client ? (
                 <PlusCourtesyCard accountId={accountId} courtesy={account.client.plusCourtesy} />
+            ) : null}
+
+            {account?.professional ? (
+                <PendingInvitationsCard
+                    accountId={accountId}
+                    professionalType={account.professional.type}
+                    invitations={account.professional.pendingInvitations ?? []}
+                />
             ) : null}
 
             {billing.data ? (

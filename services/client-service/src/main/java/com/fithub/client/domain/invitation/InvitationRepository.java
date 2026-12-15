@@ -1,5 +1,6 @@
 package com.fithub.client.domain.invitation;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,11 +24,27 @@ public interface InvitationRepository {
     List<Invitation> listByProfessional(UUID professionalId);
 
     /**
-     * Marca o convite como aceito se ele ainda estiver pendente e dentro da validade, numa instrução só: de dois
-     * aceites simultâneos, só um consegue (uso único). Devolve {@code false} se o convite já não valia.
+     * Os convites pendentes, dentro da validade e com e-mail do profissional, do mais novo para o mais antigo: os que
+     * o admin pode reenviar (DEV-0364).
      */
-    boolean markAccepted(UUID id, java.time.Instant now);
+    List<Invitation> listPendingWithEmail(UUID professionalId, Instant now);
+
+    /**
+     * Lê o convite travando a linha até o fim da transação (DEV-0364): o reenvio e o aceite do mesmo convite não se
+     * cruzam.
+     */
+    Optional<Invitation> lockById(UUID id);
+
+    /**
+     * Marca o convite como aceito se ele ainda estiver pendente, dentro da validade e com o mesmo token que o aceite
+     * leu, numa instrução só: de dois aceites simultâneos, só um consegue (uso único), e o link trocado por um reenvio
+     * no meio do aceite não vale mais (DEV-0364). Devolve {@code false} se o convite já não valia.
+     */
+    boolean markAccepted(UUID id, String tokenHash, Instant now);
 
     /** Grava a mudança de situação (cancelamento). */
     void updateStatus(Invitation invitation);
+
+    /** Grava o token, o código e a validade novos do reenvio (DEV-0364). */
+    void renew(Invitation invitation);
 }
