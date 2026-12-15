@@ -1,0 +1,339 @@
+{
+    "issue": "DEV-0334",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "O motivo vazio passa a ser aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "if (motive.isEmpty()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O motivo de 201 caracteres passa a ser aceito",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "if (motive.length() > MAX_REASON) {",
+            "replace": "if (motive.length() > MAX_REASON + 1) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O motivo deixa de perder os espaços das pontas (só espaços passa)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "reason.strip();",
+            "replace": "reason;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O admin passa a bloquear a própria conta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "if (accountId.toString().equals(adminId)) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "A conta já bloqueada é bloqueada de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "throw new AlreadyBlockedException();",
+            "replace": "assert true;",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "A conta que não está bloqueada é desbloqueada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "if (!current.blocked()) {",
+            "replace": "if (false) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O bloqueio é gravado sem desativar o login no Keycloak",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "logins.disable(blocked.accountId());",
+            "replace": "blocked.accountId();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O desbloqueio desativa o login em vez de reativá-lo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "logins.enable(accountId);",
+            "replace": "logins.disable(accountId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O estado levado ao Keycloak continua pendente",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "blocks.markApplied(accountId);",
+            "replace": "accountId.hashCode();",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A retentativa leva de novo ao Keycloak o estado que já chegou lá",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAccountBlocks.java",
+            "find": "where not applied",
+            "replace": "where true",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "Marcar como levado ao Keycloak não muda a linha",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/persistence/JdbcAccountBlocks.java",
+            "find": "set applied = true where",
+            "replace": "set applied = applied where",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "A conta admin recusada pelo Keycloak (403) vira falha passageira",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "catch (HttpClientErrorException.Forbidden | HttpClientErrorException.NotFound refused) {",
+            "replace": "catch (HttpClientErrorException.NotFound refused) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Desativar o login deixa de encerrar as sessões",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "\"/admin/realms/{realm}/users/{userId}/logout\"",
+            "replace": "\"/admin/realms/{realm}/users/{userId}\"",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "Desativar o login manda enabled verdadeiro",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": ".body(Map.of(\"enabled\", enabled))",
+            "replace": ".body(Map.of(\"enabled\", true))",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "Reativar o login apagado vira falha passageira, sem fim",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "catch (HttpClientErrorException.NotFound notThere) {",
+            "replace": "catch (HttpClientErrorException.Gone notThere) {",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "A1",
+            "description": "A web envia o bloqueio sem motivo",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/AccountBlockCard.tsx",
+            "find": "if (!reason.trim()) {",
+            "replace": "if (false) {",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/accountBlock.test.tsx"
+            ]
+        },
+        {
+            "id": "A2",
+            "description": "A web bloqueia de novo a conta bloqueada em vez de desbloquear",
+            "area": "apps",
+            "file": "apps/web/src/features/admin/AccountBlockCard.tsx",
+            "find": "blocked ? 'unblock' : 'block',",
+            "replace": "'block',",
+            "command": [
+                "pnpm",
+                "--filter",
+                "web",
+                "exec",
+                "vitest",
+                "run",
+                "src/features/admin/accountBlock.test.tsx"
+            ]
+        }
+    ]
+}

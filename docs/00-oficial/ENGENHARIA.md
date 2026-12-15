@@ -398,6 +398,10 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `SUBSCRIPTION_IN_PROGRESS` | 409 | account | Já há assinatura viva no Asaas (profissional ou Plus) | implementado |
 | `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | implementado |
 | `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | implementado |
+| `SELF_BLOCK` | 403 | account | O admin bloqueando a própria conta (DEV-0334) | implementado |
+| `ACCOUNT_ALREADY_BLOCKED` | 409 | account | Bloquear uma conta já bloqueada (DEV-0334) | implementado |
+| `ACCOUNT_NOT_BLOCKED` | 409 | account | Desbloquear uma conta que não está bloqueada (DEV-0334) | implementado |
+| `ACCOUNT_NOT_BLOCKABLE` | 409 | account | O Keycloak recusa bloquear a conta: admin, fora do `app-accounts`, ou sem login (DEV-0334) | implementado |
 
 Inventário da fatia health + nutrition (conferido em 13/12/2026 com
 `grep "@ExceptionHandler"` em `services/{health,nutrition}-service/src/main`):

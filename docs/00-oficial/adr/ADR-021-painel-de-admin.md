@@ -5,8 +5,8 @@
 - **Data:** 14/12/2026
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
-  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); as telas vêm na DEV-0329 a DEV-0334
-  (#623 a #628) e na DEV-0354 (#685)
+  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o bloqueio da conta (item 12) na DEV-0334
+  (#628); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
 
@@ -211,6 +211,35 @@ ainda não existe (ADR-007).
       auditada pela DEV-0331.
     - **Mensagens:** as recusas da regra do catálogo aparecem no campo com o texto da API, que passou a dizer o nome do
       plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos" (PRD, seção 9.2).
+12. **Bloqueio da conta (DEV-0334; o desenho com o Keycloak, a recusa do autobloqueio e a mensagem sem e-mail são
+    decisões do Agent, para revisão do Tito).** Pelo detalhe da conta, o admin bloqueia e desbloqueia, sempre com um
+    motivo de 1 a 200 caracteres, sem dado de saúde (a tela avisa):
+    - **No account-service**, o único serviço que fala com a API de administração do Keycloak (ADR-008), com o mesmo
+      client e sem credencial nova: `GET`, `POST .../block` e `POST .../unblock` em `/admin/accounts/{id}`. Bloquear
+      desativa o login (`enabled: false`) e encerra todas as sessões da conta (`POST /users/{id}/logout`);
+      desbloquear reativa. **Bloquear não é excluir:** nenhum dado sai, em nenhum serviço.
+    - **O estado nunca diz "bloqueada" com o login liberado.** O estado fica em `account_block` (V19, uma linha por
+      conta, com o motivo em vigor e se o Keycloak já o reflete). O bloqueio grava o estado e a auditoria e desativa o
+      login na mesma transação, com a linha travada: se o Keycloak recusa ou não responde, nada é gravado e o admin
+      recebe 409 `ACCOUNT_NOT_BLOCKABLE` ou 503. O desbloqueio grava primeiro (pendente) e reativa depois; se o
+      Keycloak não responder, a tarefa da retentativa dos papéis (ADR-008) reativa a cada rodada, sempre com o estado
+      mais novo da conta travada. Se a gravação falhar depois de o Keycloak desativar o login, sobra só o lado seguro:
+      o login desativado com o painel dizendo "desbloqueada", e bloquear de novo resolve.
+    - **Quem não pode ser bloqueado:** a própria conta do admin (403 `SELF_BLOCK`, como o `SELF_REVIEW`: ele perderia o
+      painel) e as contas fora do grupo `app-accounts`, como as de admin, que o Keycloak recusa ao client (ADR-008,
+      DEV-0184). Bloquear de novo (409 `ACCOUNT_ALREADY_BLOCKED`) e desbloquear sem bloqueio (409 `ACCOUNT_NOT_BLOCKED`)
+      são recusados, para cada linha da auditoria ser uma mudança.
+    - **Auditoria:** `ACCOUNT_BLOCKED` (`blocked=false` para `blocked=true;reason=...`) e `ACCOUNT_UNBLOCKED` (o
+      bloqueio que valia para `blocked=false;reason=...`), na mesma transação do estado. A leitura do estado não é
+      auditada: ela só mostra o que o admin escreveu.
+    - **O que a pessoa vê:** a web e o app entram pela mesma tela de login do Keycloak, que mostra a mensagem do tema
+      para o login desativado (`accountDisabledMessage`, depois de a senha conferir): a conta está bloqueada e o
+      caminho é o suporte "pelo e-mail informado na página do FitHub". Ainda não há e-mail de suporte (pendência do
+      domínio, como o `LANDING_SUPPORT_EMAIL` da landing); quando houver, ele entra na mensagem.
+    - **Janela do token:** os serviços validam o access token sem consultar o Keycloak, então o token já emitido vale
+      até vencer (5 minutos). Com as sessões encerradas, o refresh falha, e a web e o app voltam ao login.
+    - O reenvio do convite pendente, também pedido na DEV-0334, não entra nesta entrega: o token do convite só existe em
+      hash (DEV-0035), e o reenvio com o mesmo token precisa de uma decisão do Tito.
 
 ## Alternativas consideradas
 
@@ -245,6 +274,13 @@ ainda não existe (ADR-007).
 - **A lista só com a próxima cobrança no client-service:** projetar também a assinatura viva e o atraso levaria mais
   dados de cobrança para o client-service; a ordem pelo fim do período pago, que ele já tem (item 9), dá a mesma ordem
   para quem renova, e o account-service responde a próxima cobrança e o atraso das 50 contas da página.
+- **Bloqueio só no banco do FitHub, conferido a cada requisição (DEV-0334):** cortaria o access token já emitido na
+  hora, mas cada serviço precisaria consultar o estado da conta (chamada entre serviços ou mais uma projeção por
+  evento) em toda requisição. Desativar no Keycloak usa o que já existe; a janela é a do access token, 5 minutos.
+- **Bloqueio por outbox, gravado antes e levado ao Keycloak depois (DEV-0334):** o padrão do papel do profissional
+  (ADR-008), mas deixaria a conta "bloqueada" no painel com o login ainda liberado até a retentativa, e a conta admin
+  recusada pelo Keycloak ficaria pendente para sempre. O bloqueio é síncrono; só o desbloqueio, que não abre acesso
+  indevido enquanto espera, usa a retentativa.
 - **Busca por `GET` com o termo na query:** mais simples, mas o e-mail buscado ficaria nos logs de acesso da borda e
   no histórico do navegador.
 - **Só o `@PreAuthorize` em cada controller (o que existia):** depende de ninguém esquecer a anotação; o filtro e a

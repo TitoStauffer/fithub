@@ -22,6 +22,38 @@
         },
         "type" : "object"
       },
+      "AdminAccountBlock" : {
+        "description" : "O bloqueio da conta pelo admin.",
+        "properties" : {
+          "blocked" : {
+            "description" : "Se a conta está bloqueada: o login fica desativado no Keycloak.",
+            "type" : "boolean"
+          },
+          "changedAt" : {
+            "description" : "Quando a conta foi bloqueada ou desbloqueada; ausente se nunca foi bloqueada.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "pending" : {
+            "description" : "O estado ainda não chegou ao Keycloak: o desbloqueio está gravado e o login volta assim que o Keycloak responder, com novas tentativas automáticas.",
+            "type" : "boolean"
+          },
+          "reason" : {
+            "description" : "O motivo do bloqueio em vigor; ausente com a conta desbloqueada.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminAccountBlockRequest" : {
+        "properties" : {
+          "reason" : {
+            "description" : "O motivo, de 1 a 200 caracteres, sem dado de saúde. Fica na auditoria do admin.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AdminAccountsBillingRequest" : {
         "properties" : {
           "accountIds" : {
@@ -609,7 +641,7 @@
           },
           "reason" : {
             "description" : "Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
-            "enum" : [ "SELF_REVIEW", "PROFESSIONAL_ALREADY_REGISTERED", "SUBSCRIPTION_ACTIVE", "SUBSCRIPTION_IN_PROGRESS", "SUBSCRIPTION_NOT_FOUND", "PLUS_ACTIVE" ],
+            "enum" : [ "SELF_REVIEW", "PROFESSIONAL_ALREADY_REGISTERED", "SUBSCRIPTION_ACTIVE", "SUBSCRIPTION_IN_PROGRESS", "SUBSCRIPTION_NOT_FOUND", "PLUS_ACTIVE", "SELF_BLOCK", "ACCOUNT_ALREADY_BLOCKED", "ACCOUNT_NOT_BLOCKED", "ACCOUNT_NOT_BLOCKABLE" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -965,6 +997,218 @@
           }
         },
         "summary" : "Assinatura, Plus e últimas cobranças de uma conta, com a leitura auditada",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/accounts/{accountId}/block" : {
+      "get" : {
+        "operationId" : "readAdminAccountBlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountBlock"
+                }
+              }
+            },
+            "description" : "O estado; a conta nunca bloqueada vem desbloqueada."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          }
+        },
+        "summary" : "Se a conta está bloqueada, com o motivo",
+        "tags" : [ "Admin" ]
+      },
+      "post" : {
+        "operationId" : "blockAdminAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAccountBlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountBlock"
+                }
+              }
+            },
+            "description" : "A conta bloqueada."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem motivo ou com mais de 200 caracteres."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin, ou é a própria conta do admin (SELF_BLOCK)."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta já está bloqueada (ACCOUNT_ALREADY_BLOCKED) ou o Keycloak a recusa: conta administrativa ou sem login (ACCOUNT_NOT_BLOCKABLE). Nada é gravado."
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "O Keycloak não respondeu; nada é gravado e o admin tenta de novo."
+          }
+        },
+        "summary" : "Bloqueia a conta: desativa o login no Keycloak e encerra as sessões, com o motivo auditado",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/accounts/{accountId}/unblock" : {
+      "post" : {
+        "operationId" : "unblockAdminAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAccountBlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountBlock"
+                }
+              }
+            },
+            "description" : "A conta desbloqueada; com pending, o login volta quando o Keycloak responder."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem motivo ou com mais de 200 caracteres."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não está bloqueada (ACCOUNT_NOT_BLOCKED)."
+          }
+        },
+        "summary" : "Desbloqueia a conta: reativa o login no Keycloak, com o motivo auditado",
         "tags" : [ "Admin" ]
       }
     },
