@@ -3,18 +3,9 @@ import { AppState, StyleSheet, View } from 'react-native';
 
 import { Alert, Badge, Button, Card, Screen, Skeleton, space, Text } from '../../ui';
 import type { HealthConnection, HealthPlatform } from './healthPlatform';
+import { HEALTH_READ_ITEMS } from './healthReadItems';
 import { syncedAgo } from './healthSync';
 import { useHealthSync } from './HealthSyncProvider';
-
-/** O que o FitHub lê do app de saúde (PRD FR-66), na ordem da tela. */
-const READ_ITEMS = [
-    'Passos',
-    'Distância',
-    'Calorias ativas',
-    'Sono, com a duração e as fases',
-    'Atividades, com o tipo e a duração',
-    'Frequência cardíaca, com a de repouso',
-] as const;
 
 /** A etiqueta de cada estado, além do texto. */
 const STATE_LABELS: Record<HealthConnection, string> = {
@@ -111,7 +102,7 @@ export function ConnectHealthScreen({
                 </Text>
                 <Text>Do {platform.name}, só para leitura:</Text>
                 <View accessibilityRole="list">
-                    {READ_ITEMS.map((item) => (
+                    {HEALTH_READ_ITEMS.map((item) => (
                         <Text key={item}>• {item}</Text>
                     ))}
                 </View>

@@ -1,0 +1,245 @@
+{
+    "issue": "DEV-0351",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "A ação de justificativa continua na MainActivity (o Android perguntaria qual abrir)",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectRationale.js",
+            "find": "        (intentFilter) => !hasAction(intentFilter, RATIONALE_ACTION),",
+            "replace": "        () => true,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O alias do Android 14 continua apontando para a MainActivity",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectRationale.js",
+            "find": "    alias.$['android:targetActivity'] = `.${RATIONALE_ACTIVITY}`;",
+            "replace": "    alias.$['android:targetActivity'] = '.MainActivity';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "O plugin do pacote roda depois do próprio e devolve a justificativa à MainActivity",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectRationale.js",
+            "find": "function withHealthConnectRationale(config) {\n    config = withAndroidManifest(",
+            "replace": "function withHealthConnectRationale(config) {\n    config = withHealthConnect(config);\n    config = withAndroidManifest(",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "A activity gerada reabre o app sem o link da justificativa",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectRationale.js",
+            "find": "startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(\"${RATIONALE_URL}\"), this, MainActivity::class.java))",
+            "replace": "startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(\"fithub://\"), this, MainActivity::class.java))",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O link da activity difere do que o app trata",
+            "area": "apps",
+            "file": "apps/mobile/plugins/withHealthConnectRationale.js",
+            "find": "const RATIONALE_URL = 'fithub://health-connect/rationale';",
+            "replace": "const RATIONALE_URL = 'fithub://health-connect';",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Qualquer link que começa como o da justificativa a abre",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthRationale.ts",
+            "find": "url?.split(/[?#]/)[0] === HEALTH_RATIONALE_URL",
+            "replace": "url?.startsWith(HEALTH_RATIONALE_URL)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "Qualquer link abre a justificativa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthRationale.ts",
+            "find": "if (active && isHealthRationaleUrl(url)) setOpen(true);",
+            "replace": "if (active) setOpen(true);",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O link que chega com o app aberto não abre a justificativa",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/healthRationale.ts",
+            "find": "linkSource.addEventListener('url', (event) => receive(event.url))",
+            "replace": "linkSource.addEventListener('url', () => undefined)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O App nunca mostra a justificativa",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "visible={showHealthRationale}",
+            "replace": "visible={false}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "A justificativa substitui a área logada em vez de abrir por cima",
+            "area": "apps",
+            "file": "apps/mobile/App.tsx",
+            "find": "            <Main linkSource={linkSource} />",
+            "replace": "            {showHealthRationale ? null : <Main linkSource={linkSource} />}",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "App.test.tsx"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "A política aceita endereço sem https",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/privacyPolicy.ts",
+            "find": "/^https:\\/\\/[^\\s/]+/",
+            "replace": "/^https?:\\/\\/[^\\s/]+/",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M12",
+            "description": "O app ignora o endereço configurado da política",
+            "area": "apps",
+            "file": "apps/mobile/src/lib/privacyPolicy.ts",
+            "find": "privacyPolicyUrlFrom(process.env.EXPO_PUBLIC_FITHUB_PRIVACY_POLICY_URL)",
+            "replace": "privacyPolicyUrlFrom(undefined)",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M13",
+            "description": "Sem a política configurada, a tela mostra um link sem destino",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthRationaleScreen.tsx",
+            "find": "            {policyUrl ? (",
+            "replace": "            {true ? (",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M14",
+            "description": "A falha ao abrir a política não é avisada",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthRationaleScreen.tsx",
+            "find": "            setError('Não deu para abrir a política de privacidade. Confira a conexão e tente de novo.'),",
+            "replace": "            undefined,",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        },
+        {
+            "id": "M15",
+            "description": "O resumo não diz quanto tempo os dados ficam guardados",
+            "area": "apps",
+            "file": "apps/mobile/src/features/health/HealthRationaleScreen.tsx",
+            "find": "no Brasil, por 13 meses.",
+            "replace": "no Brasil.",
+            "command": [
+                "pnpm",
+                "--filter",
+                "mobile",
+                "exec",
+                "jest",
+                "src/features/health/healthRationale.test.tsx"
+            ]
+        }
+    ]
+}

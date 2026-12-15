@@ -47,7 +47,7 @@
                     "background": false
                 }
             ],
-            "react-native-health-connect",
+            "./plugins/withHealthConnectRationale",
             "./plugins/withHealthConnectMinSdk",
             [
                 "expo-alternate-app-icons",

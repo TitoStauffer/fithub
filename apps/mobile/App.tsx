@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Modal } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createExpoAuthGateway } from './src/features/auth/expoAuthGateway';
@@ -7,6 +8,8 @@ import { secureTokenStore } from './src/features/auth/secureTokenStore';
 import { createSession, type Session } from './src/features/auth/session';
 import { SessionProvider, useSession } from './src/features/auth/SessionProvider';
 import { SignInScreen } from './src/features/auth/SignInScreen';
+import { useHealthRationaleLink } from './src/features/health/healthRationale';
+import { HealthRationaleScreen } from './src/features/health/HealthRationaleScreen';
 import { usePendingInvitationToken, type LinkSource } from './src/features/links/invitationLink';
 import { ClientArea } from './src/features/profile/ClientArea';
 import { ServiceStatus } from './src/features/status/ServiceStatus';
@@ -47,10 +50,32 @@ function ThemedStatusBar() {
 }
 
 /**
+ * A justificativa do Health Connect (DEV-0351) abre por cima do app, com ou sem sessão e sem esperar por ela. O app
+ * continua montado embaixo: ao voltar, a pessoa está onde estava (por exemplo, conectando o app de saúde).
+ */
+function Content({ linkSource }: { linkSource?: LinkSource }) {
+    const [showHealthRationale, closeHealthRationale] = useHealthRationaleLink(linkSource);
+    return (
+        <>
+            <Main linkSource={linkSource} />
+            <Modal
+                visible={showHealthRationale}
+                animationType="slide"
+                statusBarTranslucent
+                navigationBarTranslucent
+                onRequestClose={closeHealthRationale}
+            >
+                <HealthRationaleScreen onClose={closeHealthRationale} />
+            </Modal>
+        </>
+    );
+}
+
+/**
  * O link de convite é lido aqui, com ou sem sessão (DEV-0229): o que chega na tela de entrada mostra o convite e, depois
  * do cadastro, vai para a área do cliente, que abre o aceite depois do perfil.
  */
-function Content({ linkSource }: { linkSource?: LinkSource }) {
+function Main({ linkSource }: { linkSource?: LinkSource }) {
     const { status, session } = useSession();
     const [invitationToken, clearInvitation] = usePendingInvitationToken(linkSource);
 

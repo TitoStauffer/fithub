@@ -583,11 +583,15 @@ describe('configuração nativa da saúde', () => {
             expect.arrayContaining([
                 'expo-dev-client',
                 '@kingstinct/react-native-healthkit',
-                // O plugin do próprio pacote põe a tela de justificativa que o Health Connect exige.
-                'react-native-health-connect',
+                // O plugin próprio aplica o do `react-native-health-connect` por dentro e leva a justificativa que o
+                // Health Connect exige à tela com a política de privacidade (DEV-0351).
+                './plugins/withHealthConnectRationale',
                 './plugins/withHealthConnectMinSdk',
             ]),
         );
+        // Listado à parte antes do plugin próprio, o do pacote rodaria por último e devolveria a justificativa à tela
+        // principal (no Expo, o ajuste registrado primeiro roda por último).
+        expect(pluginNames).not.toContain('react-native-health-connect');
         // O `expo-health-connect` foi incorporado ao `react-native-health-connect`: os dois juntos quebram o build
         // Android com a mesma classe nativa duas vezes.
         expect(pluginNames).not.toContain('expo-health-connect');

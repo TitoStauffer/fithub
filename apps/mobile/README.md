@@ -408,9 +408,9 @@ continua abrindo no Expo Go: ali, a tela "Conectar app de saúde" mostra "Indisp
   `NSHealthShareUsageDescription` em português. Ele não põe o texto de escrita (`NSHealthUpdateUsageDescription: false`),
   porque o FitHub só lê, nem a entrega em segundo plano (`background: false`), que o ADR-019 recusou.
 - **Android:** `android.permissions` traz só as leituras do Health Connect (`READ_STEPS`, `READ_DISTANCE`,
-  `READ_ACTIVE_CALORIES_BURNED`, `READ_SLEEP`, `READ_EXERCISE`, `READ_HEART_RATE` e `READ_RESTING_HEART_RATE`). O plugin
-  do `react-native-health-connect` põe a justificativa que o Health Connect exige: o filtro
-  `ACTION_SHOW_PERMISSIONS_RATIONALE` até o Android 13 e o `ViewPermissionUsageActivity` a partir do 14.
+  `READ_ACTIVE_CALORIES_BURNED`, `READ_SLEEP`, `READ_EXERCISE`, `READ_HEART_RATE` e `READ_RESTING_HEART_RATE`). A
+  justificativa que o Health Connect exige (o filtro `ACTION_SHOW_PERMISSIONS_RATIONALE` até o Android 13 e o
+  `ViewPermissionUsageActivity` a partir do 14) abre a tela "Seus dados de saúde no FitHub" (DEV-0351, seção abaixo).
 - **Android 8.0:** o Health Connect exige a API 26, e o React Native parte da 24. O plugin próprio
   `plugins/withHealthConnectMinSdk.js` sobe o `android.minSdkVersion` para 26, sem descer um valor maior.
 - **`expo-health-connect` fora:** o pacote foi incorporado ao `react-native-health-connect` desde a v4. Os dois juntos
@@ -422,6 +422,41 @@ Para conferir a configuração nativa sem gerar `ios/` nem `android/`:
 cd apps/mobile
 npx expo config --type introspect
 ```
+
+### Justificativa do Health Connect (DEV-0351)
+
+O Google Play exige que o link "Política de privacidade" do pedido de permissão do Health Connect, e as permissões do
+app nos ajustes dele, mostrem a política de privacidade. O plugin do `react-native-health-connect` liga essas entradas
+à MainActivity, que sozinha só abriria a tela principal: o React Native não repassa ao JavaScript uma entrada sem link.
+
+- **`plugins/withHealthConnectRationale.js`** aplica o plugin do pacote por dentro (por isso o `app.json` não lista o
+  `react-native-health-connect`) e move as duas entradas para a `HealthConnectRationaleActivity`, gerada no prebuild,
+  que só reabre o app no link `fithub://health-connect/rationale` e se fecha. O alias do Android 14 continua protegido
+  pela permissão `START_VIEW_PERMISSION_USAGE`, que só o sistema tem.
+- **A tela** (`features/health/HealthRationaleScreen.tsx`) abre por cima do app, com ou sem login, sem ler a API: o que
+  é lido, que é só leitura com o app aberto, quem vê, a guarda de 13 meses, a exclusão com a conta, o que nunca é feito
+  com os dados e o "Ler a política de privacidade". "Voltar ao FitHub" (ou o voltar do Android) fecha e deixa a pessoa
+  onde estava.
+- **A URL da política** vem de `EXPO_PUBLIC_FITHUB_PRIVACY_POLICY_URL` (`src/lib/privacyPolicy.ts`, só `https://`), a
+  página `/privacidade/` da landing. Sem ela, a tela mostra só o resumo. Antes do envio às lojas, ela entra no `env`
+  dos perfis do `eas.json` (pré-requisito 2 do [roteiro](../../docs/00-oficial/lojas/dados-de-saude.md)).
+
+Para conferir no development build Android (`<pacote>` é o `package` do app):
+
+```sh
+# até o Android 13 (e também no 14+): a ação da justificativa
+adb shell am start -a androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE -p <pacote>
+# a activity gerada, direto
+adb shell am start -n <pacote>/.HealthConnectRationaleActivity
+# o link que ela abre
+adb shell am start -a android.intent.action.VIEW -d fithub://health-connect/rationale <pacote>
+# o manifesto instalado: a ação na HealthConnectRationaleActivity e o alias apontando para ela
+adb shell dumpsys package <pacote> | grep -i -A3 "RATIONALE\|VIEW_PERMISSION_USAGE"
+```
+
+O alias do Android 14 exige a permissão do sistema e não abre pelo `adb`: no aparelho, abra Ajustes > Health Connect >
+Permissões de apps > FitHub e toque no link da política, e, no app, Perfil > Conectar app de saúde > Conectar, e toque
+em "Política de privacidade" no pedido.
 
 ### Gerar e instalar no emulador Android
 
