@@ -15,7 +15,14 @@ public interface AdminAudit {
         /** A conta apareceu no resultado de uma busca do admin (nome e e-mail); o alvo é a conta. */
         ACCOUNT_FOUND,
         /** Abriu o detalhe da conta: a parte do client-service, com papéis, vínculos e último acesso. */
-        ACCOUNT_VIEWED
+        ACCOUNT_VIEWED,
+        /**
+         * Abriu uma página da lista de contas (DEV-0354); sem alvo, com os filtros e a página no valor novo, sem dado
+         * pessoal.
+         */
+        ACCOUNTS_LISTED,
+        /** A conta apareceu numa página da lista de contas (nome, e-mail, plano e acesso); o alvo é a conta. */
+        ACCOUNT_LISTED
     }
 
     /**

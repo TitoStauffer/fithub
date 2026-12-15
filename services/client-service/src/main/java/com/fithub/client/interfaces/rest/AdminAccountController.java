@@ -32,10 +32,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Busca de contas e a parte do client-service no detalhe da conta, para o painel de admin (DEV-0330, FR-75, ADR-021):
- * nome, e-mail, papéis, vínculos, o plano do cliente e o último acesso. A web junta com a parte do account-service
- * (assinatura, Plus pago e cobranças). Nenhum dado de saúde nem do perfil além do nome; cada conta vista fica auditada.
- * A busca vai no corpo de um POST para o e-mail e o nome não ficarem na URL (logs de acesso e histórico).
+ * Busca de contas, a parte do client-service no detalhe da conta (DEV-0330, FR-75) e a lista filtrável (DEV-0354,
+ * FR-76), para o painel de admin (ADR-021): nome, e-mail, papéis, vínculos, o plano e o último acesso. A web junta com a
+ * parte do account-service (assinatura, Plus pago e cobranças). Nenhum dado de saúde nem do perfil além do nome; cada
+ * conta vista e cada página da lista ficam auditadas. A busca vai no corpo de um POST para o e-mail e o nome não ficarem
+ * na URL (logs de acesso e histórico); a lista também, como a busca.
  */
 @RestController
 @RequestMapping("/admin/accounts")
@@ -176,6 +177,124 @@ class AdminAccountController {
         }
     }
 
+    @Schema(name = "AdminAccountListRequest", description = "Os filtros da lista; o filtro ausente é \"qualquer\".")
+    record ListRequest(
+            @Schema(description = "CLIENT (tem o perfil de cliente) ou PROFESSIONAL (tem o cadastro de profissional).")
+            AdminAccounts.AccountType type,
+
+            @Schema(
+                    description = "FREE, PLUS (o Plus do cliente) ou PAID (o plano pago do profissional). Com o tipo,"
+                            + " o plano daquele lado; sem o tipo, FREE é a conta sem o Plus e sem o plano pago.")
+            AdminAccounts.PlanFilter plan,
+
+            @Schema(
+                    description =
+                            "Se acessou hoje ou nos 29 dias anteriores (São Paulo), como cliente ou profissional.")
+            Boolean active,
+
+            @Schema(
+                    description = "CREATED_AT (padrão; da mais nova), LAST_ACCESS (do acesso mais recente) ou"
+                            + " PAID_UNTIL (do fim do período pago mais próximo; quem nunca pagou no fim).")
+            AdminAccounts.Sort sort,
+
+            @Schema(description = "A página, a partir de 0 (padrão).", minimum = "0")
+            Integer page) {}
+
+    @Schema(name = "AdminAccountList", description = "Uma página da lista de contas, com até 50.")
+    record ListResponse(
+            List<AdminListedAccount> accounts,
+            int page,
+            @Schema(description = "O tamanho da página.") int pageSize,
+
+            @Schema(description = "Se há outra página depois desta.")
+            boolean hasNext) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "AdminListedAccount", description = "Uma conta da lista.")
+    record AdminListedAccount(
+            UUID id,
+
+            @Schema(description = "O nome do perfil de cliente ou do profissional.")
+            String name,
+
+            @Schema(description = "Ausente se o serviço ainda não guardou o e-mail da conta.")
+            String email,
+
+            @Schema(description = "A criação mais antiga entre o perfil de cliente e o cadastro de profissional.")
+            Instant createdAt,
+
+            @Schema(description = "O dia do acesso mais recente, como cliente ou profissional; ausente se nunca houve.")
+            LocalDate lastAccessOn,
+
+            @Schema(description = "O lado cliente; ausente se a conta não tem o perfil de cliente.")
+            AdminListedClient client,
+
+            @Schema(description = "O lado profissional; ausente se a conta não é profissional.")
+            AdminListedProfessional professional) {
+
+        static AdminListedAccount of(AdminAccounts.Listed listed) {
+            return new AdminListedAccount(
+                    listed.id(),
+                    listed.name(),
+                    listed.email(),
+                    listed.createdAt(),
+                    listed.lastAccessOn(),
+                    listed.clientPlan() == null ? null : new AdminListedClient(listed.clientPlan()),
+                    listed.professionalType() == null
+                            ? null
+                            : new AdminListedProfessional(listed.professionalType(), listed.professionalPaid()));
+        }
+    }
+
+    @Schema(name = "AdminListedClient")
+    record AdminListedClient(
+            @Schema(description = "O plano do cliente agora: o Plus pelo vínculo, nos 30 dias depois dele ou pago.")
+            ClientEntitlement.Plan plan) {}
+
+    @Schema(name = "AdminListedProfessional")
+    record AdminListedProfessional(
+            ProfessionalType type,
+
+            @Schema(description = "Se o período pago vale agora; o plano exato vem do account-service.")
+            boolean paid) {}
+
+    @PostMapping(
+            path = "/list",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listAdminAccounts",
+            summary = "Lista as contas com filtros de tipo, plano e ativo, 50 por página, com a página auditada",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Uma página da lista, com até 50 contas."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Filtro fora dos valores aceitos ou página negativa.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é admin.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
+            })
+    ListResponse list(@RequestBody ListRequest request, @AuthenticationPrincipal Jwt jwt) {
+        AdminAccounts.ListFilter filter = new AdminAccounts.ListFilter(
+                request.type(),
+                request.plan(),
+                request.active(),
+                request.sort() == null ? AdminAccounts.Sort.CREATED_AT : request.sort());
+        ReadAdminAccounts.Page page =
+                readAdminAccounts.list(jwt.getSubject(), filter, request.page() == null ? 0 : request.page());
+        return new ListResponse(
+                page.accounts().stream().map(AdminListedAccount::of).toList(),
+                page.page(),
+                ReadAdminAccounts.PAGE_SIZE,
+                page.hasNext());
+    }
+
     @PostMapping(
             path = "/search",
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -254,6 +373,14 @@ class AdminAccountController {
         ProblemDetail problem = InvitationController.problem(
                 HttpStatus.BAD_REQUEST, "Dados inválidos", "Um ou mais campos são inválidos.");
         problem.setProperty("errors", List.of(Map.of("field", "query", "message", exception.getMessage())));
+        return problem;
+    }
+
+    @ExceptionHandler(ReadAdminAccounts.InvalidPageException.class)
+    ProblemDetail invalidPage(ReadAdminAccounts.InvalidPageException exception) {
+        ProblemDetail problem = InvitationController.problem(
+                HttpStatus.BAD_REQUEST, "Dados inválidos", "Um ou mais campos são inválidos.");
+        problem.setProperty("errors", List.of(Map.of("field", "page", "message", exception.getMessage())));
         return problem;
     }
 

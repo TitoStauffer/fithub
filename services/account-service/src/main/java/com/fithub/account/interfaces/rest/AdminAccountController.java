@@ -15,20 +15,27 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * A parte do account-service no detalhe da conta do painel de admin (DEV-0330, FR-75, ADR-021): o cadastro de
- * profissional com a assinatura, o Plus pago e as últimas cobranças. A web junta com a parte do client-service (nome,
- * e-mail, papéis, vínculos e último acesso). Nenhum dado de saúde; cada leitura fica auditada.
+ * A parte do account-service no detalhe da conta (DEV-0330, FR-75) e na lista de contas (DEV-0354, FR-76) do painel de
+ * admin (ADR-021): o cadastro de profissional com a assinatura, o Plus pago e as últimas cobranças; na lista, o plano em
+ * vigor, a próxima cobrança e o atraso das contas da página. A web junta com a parte do client-service (nome, e-mail,
+ * papéis, vínculos e último acesso). Nenhum dado de saúde; cada leitura fica auditada.
  */
 @RestController
 @RequestMapping("/admin/accounts")
@@ -106,6 +113,99 @@ class AdminAccountController {
     enum PaymentStatus {
         CONFIRMED,
         REFUNDED
+    }
+
+    @Schema(name = "AdminAccountsBillingRequest")
+    record ListRequest(
+            @Schema(description = "As contas da página da lista do client-service; até 50.")
+            List<UUID> accountIds) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "AdminListedBilling", description = "O plano e a cobrança de uma conta da lista.")
+    record ListedResponse(
+            UUID accountId,
+
+            @Schema(description = "O plano e a cobrança do profissional; ausente se a conta não é profissional.")
+            AdminListedProfessionalPlan professional,
+
+            @Schema(
+                    description =
+                            "A cobrança do Plus; ausente se a conta nunca teve o Plus pago nem uma assinatura dele.")
+            AdminCharge plus) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "AdminListedProfessionalPlan")
+    record AdminListedProfessionalPlan(
+            @Schema(description = "O plano em vigor agora.") Subscription.Plan plan,
+
+            @Schema(
+                    description = "O vencimento da próxima cobrança; ausente sem assinatura viva ou antes do primeiro"
+                            + " pagamento.")
+            LocalDate nextChargeOn,
+
+            @Schema(description = "Assinatura viva sem período pago valendo.")
+            boolean overdue) {}
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "AdminCharge")
+    record AdminCharge(
+            @Schema(
+                    description = "O vencimento da próxima cobrança; ausente sem assinatura viva ou antes do primeiro"
+                            + " pagamento.")
+            LocalDate nextChargeOn,
+
+            @Schema(description = "Assinatura viva sem período pago valendo.")
+            boolean overdue) {}
+
+    @PostMapping(
+            path = "/billing",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listAdminAccountsBilling",
+            summary = "Plano em vigor, próxima cobrança e atraso de até 50 contas, com cada conta auditada",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Uma entrada por conta pedida que tem cadastro de profissional ou o Plus, na"
+                                + " ordem do pedido."),
+                @ApiResponse(
+                        responseCode = "400",
+                        description = "Mais de 50 contas.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "401",
+                        description = "Sem token válido.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class))),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "A conta não é admin.",
+                        content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ApiProblem.class)))
+            })
+    List<ListedResponse> list(@RequestBody ListRequest request, @AuthenticationPrincipal Jwt jwt) {
+        List<UUID> ids = request.accountIds() == null ? List.of() : request.accountIds();
+        return readAccountBilling.list(ids, jwt.getSubject()).stream()
+                .map(listed -> new ListedResponse(
+                        listed.accountId(),
+                        listed.professional()
+                                .map(part -> new AdminListedProfessionalPlan(
+                                        part.plan(),
+                                        part.charge().nextChargeOn(),
+                                        part.charge().overdue()))
+                                .orElse(null),
+                        listed.plus()
+                                .map(charge -> new AdminCharge(charge.nextChargeOn(), charge.overdue()))
+                                .orElse(null)))
+                .toList();
+    }
+
+    @ExceptionHandler(ReadAccountBilling.TooManyAccountsException.class)
+    ProblemDetail tooMany(ReadAccountBilling.TooManyAccountsException exception) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos.");
+        problem.setTitle("Dados inválidos");
+        problem.setProperty("errors", List.of(Map.of("field", "accountIds", "message", exception.getMessage())));
+        return problem;
     }
 
     @GetMapping(path = "/{accountId}", produces = MediaType.APPLICATION_JSON_VALUE)

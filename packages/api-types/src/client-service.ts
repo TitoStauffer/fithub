@@ -1,6 +1,23 @@
 // Gerado por scripts/generate.mjs a partir de openapi/client-service.json (DEV-0022). Não edite à mão.
 
 export interface paths {
+    "/admin/accounts/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lista as contas com filtros de tipo, plano e ativo, 50 por página, com a página auditada */
+        post: operations["listAdminAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/search": {
         parameters: {
             query?: never;
@@ -637,6 +654,44 @@ export interface components {
              */
             state?: "ACTIVE" | "EXPIRED" | "ENDED";
         };
+        /** @description Uma página da lista de contas, com até 50. */
+        AdminAccountList: {
+            accounts?: components["schemas"]["AdminListedAccount"][];
+            /** @description Se há outra página depois desta. */
+            hasNext?: boolean;
+            /** Format: int32 */
+            page?: number;
+            /**
+             * Format: int32
+             * @description O tamanho da página.
+             */
+            pageSize?: number;
+        };
+        /** @description Os filtros da lista; o filtro ausente é "qualquer". */
+        AdminAccountListRequest: {
+            /** @description Se acessou hoje ou nos 29 dias anteriores (São Paulo), como cliente ou profissional. */
+            active?: boolean;
+            /**
+             * Format: int32
+             * @description A página, a partir de 0 (padrão).
+             */
+            page?: number;
+            /**
+             * @description FREE, PLUS (o Plus do cliente) ou PAID (o plano pago do profissional). Com o tipo, o plano daquele lado; sem o tipo, FREE é a conta sem o Plus e sem o plano pago.
+             * @enum {string}
+             */
+            plan?: "FREE" | "PLUS" | "PAID";
+            /**
+             * @description CREATED_AT (padrão; da mais nova), LAST_ACCESS (do acesso mais recente) ou PAID_UNTIL (do fim do período pago mais próximo; quem nunca pagou no fim).
+             * @enum {string}
+             */
+            sort?: "CREATED_AT" | "LAST_ACCESS" | "PAID_UNTIL";
+            /**
+             * @description CLIENT (tem o perfil de cliente) ou PROFESSIONAL (tem o cadastro de profissional).
+             * @enum {string}
+             */
+            type?: "CLIENT" | "PROFESSIONAL";
+        };
         AdminAccountProfessional: {
             /**
              * Format: date
@@ -677,6 +732,42 @@ export interface components {
             nutritionist?: number;
             /** Format: int64 */
             personalTrainer?: number;
+        };
+        /** @description Uma conta da lista. */
+        AdminListedAccount: {
+            /** @description O lado cliente; ausente se a conta não tem o perfil de cliente. */
+            client?: components["schemas"]["AdminListedClient"];
+            /**
+             * Format: date-time
+             * @description A criação mais antiga entre o perfil de cliente e o cadastro de profissional.
+             */
+            createdAt?: string;
+            /** @description Ausente se o serviço ainda não guardou o e-mail da conta. */
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: date
+             * @description O dia do acesso mais recente, como cliente ou profissional; ausente se nunca houve.
+             */
+            lastAccessOn?: string;
+            /** @description O nome do perfil de cliente ou do profissional. */
+            name?: string;
+            /** @description O lado profissional; ausente se a conta não é profissional. */
+            professional?: components["schemas"]["AdminListedProfessional"];
+        };
+        AdminListedClient: {
+            /**
+             * @description O plano do cliente agora: o Plus pelo vínculo, nos 30 dias depois dele ou pago.
+             * @enum {string}
+             */
+            plan?: "FREE" | "PLUS";
+        };
+        AdminListedProfessional: {
+            /** @description Se o período pago vale agora; o plano exato vem do account-service. */
+            paid?: boolean;
+            /** @enum {string} */
+            type?: "PERSONAL_TRAINER" | "NUTRITIONIST";
         };
         AdminMetrics: {
             /**
@@ -1272,6 +1363,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAdminAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountListRequest"];
+            };
+        };
+        responses: {
+            /** @description Uma página da lista, com até 50 contas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountList"];
+                };
+            };
+            /** @description Filtro fora dos valores aceitos ou página negativa. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     searchAdminAccounts: {
         parameters: {
             query?: never;

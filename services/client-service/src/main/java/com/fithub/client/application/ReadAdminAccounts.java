@@ -2,6 +2,7 @@ package com.fithub.client.application;
 
 import com.fithub.client.domain.admin.AdminAccounts;
 import com.fithub.client.domain.admin.AdminAudit;
+import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
 import java.time.Clock;
@@ -14,9 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A busca de contas e a parte do client-service no detalhe da conta, para o painel de admin (DEV-0330, ADR-021). A
- * busca é por e-mail exato (quando o termo tem {@code @}) ou por um trecho do nome. Toda conta que o admin vê, na busca
- * ou no detalhe, fica na auditoria do admin, na mesma transação da leitura. Nada de saúde sai daqui.
+ * A busca de contas, a parte do client-service no detalhe da conta (DEV-0330) e a lista filtrável (DEV-0354), para o
+ * painel de admin (ADR-021). A busca é por e-mail exato (quando o termo tem {@code @}) ou por um trecho do nome. Toda
+ * conta que o admin vê, na busca ou no detalhe, e cada página da lista, com os filtros, ficam na auditoria do admin, na
+ * mesma transação da leitura. Nada de saúde sai daqui.
  */
 @Service
 public class ReadAdminAccounts {
@@ -29,6 +31,9 @@ public class ReadAdminAccounts {
 
     /** O maior termo aceito: o tamanho máximo de um e-mail (RFC 5321). */
     public static final int MAX_QUERY_LENGTH = 320;
+
+    /** Quantas contas cabem numa página da lista (DEV-0354). */
+    public static final int PAGE_SIZE = 50;
 
     private final AdminAccounts accounts;
     private final LinkRepository links;
@@ -57,6 +62,14 @@ public class ReadAdminAccounts {
         }
     }
 
+    /** A página pedida não existe: negativa. */
+    public static final class InvalidPageException extends RuntimeException {
+
+        public InvalidPageException() {
+            super("A página começa em 0.");
+        }
+    }
+
     /** O client-service não conhece a conta. */
     public static final class NotFoundException extends RuntimeException {
 
@@ -76,6 +89,55 @@ public class ReadAdminAccounts {
             Optional<ClientEntitlements.View> plan,
             List<LinkRepository.WithOtherParty> links,
             LocalDate today) {}
+
+    /**
+     * Uma página da lista.
+     *
+     * @param page a página, a partir de 0
+     * @param hasNext se há outra página depois desta
+     */
+    public record Page(List<AdminAccounts.Listed> accounts, int page, boolean hasNext) {}
+
+    /**
+     * Uma página da lista de contas, de {@link #PAGE_SIZE} em {@link #PAGE_SIZE}. O plano do cliente é o mesmo do
+     * detalhe ({@link ClientEntitlement#planAt}): o Plus pelo vínculo, nos 30 dias depois dele ou pago. O do profissional
+     * é o pago enquanto o período pago vale (DEV-0359). Ativo é quem acessou hoje ou nos 29 dias anteriores, em São
+     * Paulo, como nos números do negócio (DEV-0329). A página fica na auditoria com os filtros, sem dado pessoal, e cada
+     * conta que ela mostra, com o id, como na busca.
+     */
+    @Transactional
+    public Page list(String adminId, AdminAccounts.ListFilter filter, int page) {
+        if (page < 0) {
+            throw new InvalidPageException();
+        }
+        Instant now = clock.instant();
+        LocalDate today = FollowUp.today(now);
+        // O Plus depois do vínculo vale até 30 dias depois do fim da cobertura (o fim do último dia de acompanhamento
+        // ou o encerramento, o que vier antes). Fim + 30 dias depois de agora é o mesmo que fim depois de agora - 30
+        // dias: o último dia de acompanhamento a partir do dia de São Paulo desse instante e o encerramento depois
+        // dele.
+        Instant afterLinkStart = now.minus(ClientEntitlement.PLUS_AFTER_LINK);
+        AdminAccounts.Moment moment = new AdminAccounts.Moment(
+                now,
+                today.minusDays(ReadBusinessMetrics.ACTIVE_DAYS - 1),
+                FollowUp.today(afterLinkStart),
+                afterLinkStart);
+        // Uma conta a mais diz se há outra página, sem contar a lista inteira.
+        List<AdminAccounts.Listed> found = accounts.list(filter, moment, PAGE_SIZE + 1, (long) page * PAGE_SIZE);
+        boolean hasNext = found.size() > PAGE_SIZE;
+        List<AdminAccounts.Listed> shown = hasNext ? found.subList(0, PAGE_SIZE) : found;
+        // A consulta, com os filtros, e cada conta que ela mostrou (nome e e-mail vistos), como na busca.
+        audit.record(adminId, AdminAudit.Action.ACCOUNTS_LISTED, null, null, describe(filter, page), now);
+        shown.forEach(
+                account -> audit.record(adminId, AdminAudit.Action.ACCOUNT_LISTED, account.id(), null, null, now));
+        return new Page(shown, page, hasNext);
+    }
+
+    /** Os filtros e a página, para a auditoria: só os valores escolhidos, nenhum dado de pessoa. */
+    static String describe(AdminAccounts.ListFilter filter, int page) {
+        return "type=" + filter.type() + ";plan=" + filter.plan() + ";active=" + filter.active() + ";sort="
+                + filter.sort() + ";page=" + page;
+    }
 
     @Transactional
     public List<AdminAccounts.Summary> search(String adminId, String query) {

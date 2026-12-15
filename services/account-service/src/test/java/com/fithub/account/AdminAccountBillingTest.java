@@ -2,6 +2,8 @@ package com.fithub.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fithub.testing.service.ServiceIntegrationTest;
@@ -10,20 +12,27 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * A parte do account-service no detalhe da conta do admin (DEV-0330, ADR-021): só o admin lê; a resposta traz o
  * cadastro de profissional com o plano em vigor, o Plus pago e as últimas cobranças da própria conta, só com as chaves do
- * contrato (nenhum dado de saúde); e cada leitura fica na auditoria do admin.
+ * contrato (nenhum dado de saúde); e cada leitura fica na auditoria do admin. A lista de contas (DEV-0354) pede, para
+ * até 50 contas de uma vez, o plano em vigor, a próxima cobrança e o atraso, com cada conta auditada.
  */
 // O mesmo contexto do AdminMetricsTest (relógio e tokens), para não abrir outro pool de conexões no banco de teste
 // (aprendizado pool-de-conexoes-por-contexto).
@@ -204,6 +213,183 @@ class AdminAccountBillingTest extends ServiceIntegrationTest {
                 .containsExactly(
                         List.of(ADMIN, "ACCOUNT_VIEWED", NOW.toString()),
                         List.of(ADMIN, "ACCOUNT_VIEWED", NOW.toString()));
+    }
+
+    // --- lista (DEV-0354) ---
+
+    @Test
+    void onlyTheAdminListsTheBillingAndTheRefusalIsNotAudited() throws Exception {
+        UUID account = UUID.randomUUID();
+
+        mvc.perform(post("/admin/accounts/billing")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ids(account)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/admin/accounts/billing")
+                        .header("Authorization", "Bearer conta-" + account)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ids(account)))
+                .andExpect(status().isForbidden());
+
+        assertThat(audits(account)).isEmpty();
+    }
+
+    @Test
+    void theListShowsTheProfessionalPlanInForceTheNextChargeAndTheOverdue() throws Exception {
+        // O período pago termina em 21/12 às 02:00 UTC, que em São Paulo ainda é 20/12: a cobrança vence em 19/12.
+        UUID paying = professional("2026-08-01T12:00:00Z", "PROFESSIONAL", "2026-12-21T02:00:00Z");
+        subscription(paying, "PROFESSIONAL", null);
+        // O período pago terminou agora, com a assinatura viva: a cobrança de 29/11 não foi confirmada.
+        UUID overdue = professional("2026-08-01T12:00:00Z", "UNLIMITED", NOW.toString());
+        subscription(overdue, "UNLIMITED", null);
+        // A assinatura viva que ainda não teve pagamento: sem vencimento conhecido, já sem período pago.
+        UUID neverPaid = professional("2026-08-01T12:00:00Z", "START", null);
+        subscription(neverPaid, "PROFESSIONAL", null);
+        // A assinatura cancelada não cobra mais, e o período já pago continua valendo.
+        UUID cancelled = professional("2026-08-01T12:00:00Z", "UNLIMITED", "2026-12-21T03:00:00Z");
+        subscription(cancelled, "UNLIMITED", "2026-11-20T12:00:00Z");
+        UUID withoutSubscription = professionalWithoutSubscription("2026-08-01T12:00:00Z");
+        // Outro profissional, com assinatura viva, que não foi pedido.
+        UUID other = professional("2026-08-01T12:00:00Z", "PROFESSIONAL", "2026-12-21T03:00:00Z");
+        subscription(other, "PROFESSIONAL", null);
+
+        Map<String, Map<String, Object>> listed =
+                list(paying, overdue, neverPaid, cancelled, withoutSubscription, UUID.randomUUID());
+
+        assertThat(listed.keySet())
+                .containsExactlyInAnyOrder(
+                        paying.toString(),
+                        overdue.toString(),
+                        neverPaid.toString(),
+                        cancelled.toString(),
+                        withoutSubscription.toString());
+        assertThat(listed.get(paying.toString())).containsOnlyKeys("accountId", "professional");
+        assertThat(listed.get(paying.toString()).get("professional"))
+                .isEqualTo(Map.of("plan", "PROFESSIONAL", "nextChargeOn", "2026-12-19", "overdue", false));
+        assertThat(listed.get(overdue.toString()).get("professional"))
+                .isEqualTo(Map.of("plan", "START", "nextChargeOn", "2026-11-29", "overdue", true));
+        assertThat(listed.get(neverPaid.toString()).get("professional"))
+                .isEqualTo(Map.of("plan", "START", "overdue", true));
+        assertThat(listed.get(cancelled.toString()).get("professional"))
+                .isEqualTo(Map.of("plan", "UNLIMITED", "overdue", false));
+        assertThat(listed.get(withoutSubscription.toString()).get("professional"))
+                .isEqualTo(Map.of("plan", "START", "overdue", false));
+    }
+
+    @Test
+    void theListShowsThePlusNextChargeAndTheOverdue() throws Exception {
+        UUID renewing = UUID.randomUUID();
+        clientPlus(renewing, "2027-01-10T03:00:00Z");
+        plusSubscription(renewing, "MONTHLY", null);
+        UUID overdue = UUID.randomUUID();
+        clientPlus(overdue, "2026-11-30T03:00:00Z");
+        plusSubscription(overdue, "MONTHLY", null);
+        UUID cancelled = UUID.randomUUID();
+        clientPlus(cancelled, "2027-01-10T03:00:00Z");
+        plusSubscription(cancelled, "YEARLY", "2026-11-15T12:00:00Z");
+        // Só a assinatura, encerrada, sem nunca ter pago; e só a assinatura viva, ainda sem pagamento.
+        UUID onlyEndedSubscription = UUID.randomUUID();
+        plusSubscription(onlyEndedSubscription, "MONTHLY", "2026-11-15T12:00:00Z");
+        UUID waitingFirstPayment = UUID.randomUUID();
+        plusSubscription(waitingFirstPayment, "MONTHLY", null);
+        // O Plus e a assinatura de outro cliente, que não foi pedido.
+        UUID other = UUID.randomUUID();
+        clientPlus(other, "2027-01-10T03:00:00Z");
+        plusSubscription(other, "MONTHLY", null);
+        UUID otherSubscription = UUID.randomUUID();
+        plusSubscription(otherSubscription, "MONTHLY", null);
+
+        Map<String, Map<String, Object>> listed =
+                list(renewing, overdue, cancelled, onlyEndedSubscription, waitingFirstPayment, UUID.randomUUID());
+
+        assertThat(listed.keySet())
+                .containsExactlyInAnyOrder(
+                        renewing.toString(),
+                        overdue.toString(),
+                        cancelled.toString(),
+                        onlyEndedSubscription.toString(),
+                        waitingFirstPayment.toString());
+        assertThat(listed.get(renewing.toString())).containsOnlyKeys("accountId", "plus");
+        assertThat(listed.get(renewing.toString()).get("plus"))
+                .isEqualTo(Map.of("nextChargeOn", "2027-01-09", "overdue", false));
+        assertThat(listed.get(overdue.toString()).get("plus"))
+                .isEqualTo(Map.of("nextChargeOn", "2026-11-29", "overdue", true));
+        assertThat(listed.get(cancelled.toString()).get("plus")).isEqualTo(Map.of("overdue", false));
+        assertThat(listed.get(onlyEndedSubscription.toString()).get("plus")).isEqualTo(Map.of("overdue", false));
+        assertThat(listed.get(waitingFirstPayment.toString()).get("plus")).isEqualTo(Map.of("overdue", true));
+    }
+
+    @Test
+    void anAccountThatIsBothShowsBothSides() throws Exception {
+        UUID both = professional("2026-08-01T12:00:00Z", "UNLIMITED", "2026-12-21T03:00:00Z");
+        subscription(both, "UNLIMITED", null);
+        clientPlus(both, "2027-01-10T03:00:00Z");
+
+        Map<String, Object> listed = list(both).get(both.toString());
+
+        assertThat(listed)
+                .containsOnlyKeys("accountId", "professional", "plus")
+                .containsEntry(
+                        "professional", Map.of("plan", "UNLIMITED", "nextChargeOn", "2026-12-20", "overdue", false))
+                .containsEntry("plus", Map.of("overdue", false));
+    }
+
+    @Test
+    void eachAccountAskedIsAuditedOnceEvenWithoutAnythingHere() throws Exception {
+        UUID professional = professional("2026-08-01T12:00:00Z", "PROFESSIONAL", "2026-12-21T03:00:00Z");
+        UUID nothing = UUID.randomUUID();
+
+        listing(ids(professional, nothing, professional)).andExpect(status().isOk());
+
+        assertThat(audits(professional)).containsExactly(List.of(ADMIN, "ACCOUNT_LISTED", NOW.toString()));
+        assertThat(audits(nothing)).containsExactly(List.of(ADMIN, "ACCOUNT_LISTED", NOW.toString()));
+    }
+
+    @Test
+    void atMostFiftyAccountsAndAnEmptyRequestAnswersEmpty() throws Exception {
+        List<UUID> fifty =
+                IntStream.range(0, 50).mapToObj(index -> UUID.randomUUID()).toList();
+        UUID extra = UUID.randomUUID();
+        List<UUID> fiftyOne = new ArrayList<>(fifty);
+        fiftyOne.add(extra);
+
+        listing(ids(fiftyOne.toArray(UUID[]::new)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("accountIds"))
+                .andExpect(jsonPath("$.errors[0].message").value("Peça no máximo 50 contas de uma vez."));
+        assertThat(audits(extra)).isEmpty();
+        listing(ids(fifty.toArray(UUID[]::new)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        listing("{\"accountIds\": []}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        listing("{}").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    private ResultActions listing(String content) throws Exception {
+        return mvc.perform(post("/admin/accounts/billing")
+                .header("Authorization", "Bearer admin-" + ADMIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(content));
+    }
+
+    /** A resposta da lista pelo id da conta. */
+    private Map<String, Map<String, Object>> list(UUID... accounts) throws Exception {
+        List<Map<String, Object>> listed = JsonPath.read(
+                listing(ids(accounts))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$");
+        return listed.stream().collect(Collectors.toMap(entry -> (String) entry.get("accountId"), entry -> entry));
+    }
+
+    private static String ids(UUID... accounts) {
+        return "{\"accountIds\": ["
+                + Arrays.stream(accounts).map(id -> "\"" + id + "\"").collect(Collectors.joining(", "))
+                + "]}";
     }
 
     private List<List<Object>> audits(UUID account) {
