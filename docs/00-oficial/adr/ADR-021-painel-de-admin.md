@@ -156,6 +156,23 @@ ainda não existe (ADR-007).
    - A lista da DEV-0354 lê o plano pago desta projeção: pago é o `paid_until` depois de agora, como o
      `Subscription.planAt` do account-service; o plano exato (Profissional ou Ilimitado) fica no detalhe da conta.
 
+10. **Tela dos planos (DEV-0332; decisões do Agent, para revisão do Tito).** A tela "Planos" lê e troca o catálogo
+    pelas rotas da DEV-0331 (`GET` e `PUT /admin/plan-catalog`), sem rota nova:
+    - **Histórico:** é o `changes` do `GET` (e da resposta do `PUT`), as 20 últimas `PLAN_CATALOG_CHANGED` da
+      `admin_action_log`. O texto gravado (`PlanCatalog.describe()`) já é lido de volta em números
+      (`PlanCatalog.parseDescription`), então o de → para sai estruturado sem coluna nova nem migration; um endpoint
+      `/history` à parte repetiria a mesma consulta. A tela calcula o de → para comparando os dois catálogos de cada
+      troca e ordena pela data, sem depender da ordem da resposta.
+    - **Quem:** a auditoria guarda o `sub` do admin, e o account-service não tem nome nem e-mail de pessoa (ficam no
+      client-service, item 8). Buscar o nome lá seria uma leitura de conta auditada a cada abertura, só para um rótulo.
+      A tela diz "Você" quando o `sub` é o da própria sessão e mostra o começo do id para outro admin; se o painel
+      ganhar mais admins, o nome entra com a lista de admins, sem chamada entre serviços.
+    - **Leitura sem auditoria nova:** o catálogo e o histórico não têm dado de pessoa (só números e o `sub` de quem
+      trocou), então a abertura da tela não é auditada, ao contrário da busca e do detalhe da conta. A troca continua
+      auditada pela DEV-0331.
+    - **Mensagens:** as recusas da regra do catálogo aparecem no campo com o texto da API, que passou a dizer o nome do
+      plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos" (PRD, seção 9.2).
+
 ## Alternativas consideradas
 
 - **OTP exigido para todo o realm:** protege também o admin, mas obriga profissionais e clientes a um segundo fator

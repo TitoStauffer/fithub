@@ -83,6 +83,10 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - A troca, com o catálogo travado, grava o novo, audita `PLAN_CATALOG_CHANGED` em `admin_action_log` (o admin, o
   instante e o catálogo de antes e o novo, em texto) e, se os limites mudaram, republica o `AssinaturaAlterada` de
   todos, numa transação só. Vale sem reiniciar: cada caso de uso lê o catálogo em vigor.
+- A tela "Planos" do admin na web (DEV-0332) usa só estas duas rotas: o histórico é o `changes`, lido do texto da
+  auditoria em números, sem rota própria. As recusas da regra do catálogo (`errors[].message` e `detail`) dizem o
+  nome do plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos", e a tela as mostra
+  no campo.
 
 ## Assinatura e planos (DEV-0099, DEV-0230)
 

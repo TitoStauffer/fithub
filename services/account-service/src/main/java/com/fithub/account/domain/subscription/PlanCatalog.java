@@ -71,7 +71,7 @@ public final class PlanCatalog {
                 throw new InvalidCatalogException(
                         null,
                         InvalidCatalogException.Term.MAX_ACTIVE_CLIENTS,
-                        "O limite de clientes ativos não pode ser negativo.");
+                        "O limite de alunos ou pacientes ativos não pode ser negativo.");
             }
         }
 
@@ -107,7 +107,7 @@ public final class PlanCatalog {
                 throw new InvalidCatalogException(
                         paid,
                         InvalidCatalogException.Term.PRICE,
-                        "O preço do plano " + paid + " precisa ser maior que zero.");
+                        "O preço do plano " + label(paid) + " precisa ser maior que zero.");
             }
         }
         // Cada plano permite ao menos tantos clientes quanto o anterior: pagar mais nunca limita mais.
@@ -125,8 +125,18 @@ public final class PlanCatalog {
             throw new InvalidCatalogException(
                     higher,
                     InvalidCatalogException.Term.MAX_ACTIVE_CLIENTS,
-                    "O plano " + higher + " não pode permitir menos clientes ativos que o plano " + lower + ".");
+                    "O plano " + label(higher) + " não pode permitir menos alunos ou pacientes ativos que o plano "
+                            + label(lower) + ".");
         }
+    }
+
+    /** O nome do plano como a pessoa lê, na mensagem que a tela do admin mostra no campo (DEV-0332). */
+    private static String label(Subscription.Plan plan) {
+        return switch (plan) {
+            case START -> "Início";
+            case PROFESSIONAL -> "Profissional";
+            case UNLIMITED -> "Ilimitado";
+        };
     }
 
     /** Os termos de cada plano, na ordem do enum. */
