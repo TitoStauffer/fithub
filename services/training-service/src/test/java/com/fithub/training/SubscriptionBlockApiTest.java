@@ -398,7 +398,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Limite do plano"))
                 .andExpect(jsonPath("$.reason").value("ACTIVE_CLIENT_LIMIT"))
                 .andExpect(jsonPath("$.detail")
-                        .value("Você tem 2 clientes ativos, e o seu plano permite até 1. Assine um plano maior para"
+                        .value("Você tem 2 alunos ativos, e o seu plano permite até 1. Assine um plano maior para"
                                 + " criar ou editar prescrições."));
         mvc.perform(put(planPath)
                         .header("Authorization", "Bearer personal-" + professional)
@@ -428,7 +428,7 @@ class SubscriptionBlockApiTest extends ServiceIntegrationTest {
         createPlan()
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail")
-                        .value("O seu plano não permite clientes ativos. Assine um plano para criar ou editar"
+                        .value("O seu plano não permite alunos ativos. Assine um plano para criar ou editar"
                                 + " prescrições."));
     }
 

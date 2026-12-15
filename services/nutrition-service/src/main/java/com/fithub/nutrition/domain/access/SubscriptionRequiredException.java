@@ -20,10 +20,14 @@ public class SubscriptionRequiredException extends RuntimeException {
                 "Assinatura vencida", "Sua assinatura venceu. Renove para criar ou editar prescrições.", false);
     }
 
+    /**
+     * Os ativos são os vínculos deste serviço, e o texto diz "pacientes": o nutrition só atende a nutricionista
+     * (DEV-0365, PRD "Termo por profissão").
+     */
     public static SubscriptionRequiredException limitReached(int activeClients, int maxActiveClients) {
         String message = maxActiveClients == 0
-                ? "O seu plano não permite clientes ativos. Assine um plano para criar ou editar prescrições."
-                : "Você tem " + activeClients + (activeClients == 1 ? " cliente ativo" : " clientes ativos")
+                ? "O seu plano não permite pacientes ativos. Assine um plano para criar ou editar prescrições."
+                : "Você tem " + activeClients + (activeClients == 1 ? " paciente ativo" : " pacientes ativos")
                         + ", e o seu plano permite até " + maxActiveClients
                         + ". Assine um plano maior para criar ou editar prescrições.";
         return new SubscriptionRequiredException("Limite do plano", message, true);

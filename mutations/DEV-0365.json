@@ -1,0 +1,236 @@
+{
+    "issue": "DEV-0365",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Uma mensagem do training volta a dizer cliente",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/ClientNotFoundException.java",
+            "find": "super(\"Aluno não encontrado.\");",
+            "replace": "super(\"Cliente não encontrado.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "Uma mensagem do nutrition volta a dizer cliente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/ClientNotFoundException.java",
+            "find": "super(\"Paciente não encontrado.\");",
+            "replace": "super(\"Cliente não encontrado.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Um título do training volta a dizer cliente",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/interfaces/rest/PlanController.java",
+            "find": "problem.setTitle(\"Aluno não encontrado\");",
+            "replace": "problem.setTitle(\"Cliente não encontrado\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "O limite do grátis da dieta volta a dizer cliente",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/FreePlanLimitException.java",
+            "find": "\"O paciente está no plano grátis: a proteína estimada",
+            "replace": "\"O cliente está no plano grátis: a proteína estimada",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DisplayedWordingTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "O 404 do training diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/ClientNotFoundException.java",
+            "find": "super(\"Aluno não encontrado.\");",
+            "replace": "super(\"Paciente não encontrado.\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest#anActiveLinkGrantsAccessToTheClientBasicDataAndEndingItCutsIt",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "O título do 404 do nutrition diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/interfaces/rest/ClientController.java",
+            "find": "problem.setTitle(\"Paciente não encontrado\");",
+            "replace": "problem.setTitle(\"Aluno não encontrado\");",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=ClientEventsConsumerTest#anActiveLinkGrantsAccessToTheClientBasicDataAndEndingItCutsIt",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O limite de ativos do training diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionRequiredException.java",
+            "find": "(activeClients == 1 ? \" aluno ativo\" : \" alunos ativos\")",
+            "replace": "(activeClients == 1 ? \" paciente ativo\" : \" pacientes ativos\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest#aboveThePlanLimitItDoesNotPrescribeButKeepsReading",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O plano sem ativos do training diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/training-service/src/main/java/com/fithub/training/domain/access/SubscriptionRequiredException.java",
+            "find": "\"O seu plano não permite alunos ativos.",
+            "replace": "\"O seu plano não permite pacientes ativos.",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/training-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest#thePaidLimitHoldsUntilThePaidPeriodEndsAndThenTheStartLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O limite de ativos do nutrition diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionRequiredException.java",
+            "find": "(activeClients == 1 ? \" paciente ativo\" : \" pacientes ativos\")",
+            "replace": "(activeClients == 1 ? \" aluno ativo\" : \" alunos ativos\")",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest#aboveThePlanLimitItDoesNotPrescribeButKeepsReading",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O plano sem ativos do nutrition diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/SubscriptionRequiredException.java",
+            "find": "\"O seu plano não permite pacientes ativos.",
+            "replace": "\"O seu plano não permite alunos ativos.",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=SubscriptionBlockApiTest#thePaidLimitHoldsUntilThePaidPeriodEndsAndThenTheStartLimit",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        },
+        {
+            "id": "M11",
+            "description": "O limite do grátis da dieta diz o termo da outra profissão",
+            "area": "java",
+            "file": "services/nutrition-service/src/main/java/com/fithub/nutrition/domain/access/FreePlanLimitException.java",
+            "find": "\"O paciente está no plano grátis: a proteína estimada",
+            "replace": "\"O aluno está no plano grátis: a proteína estimada",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/nutrition-service",
+                "-am",
+                "test",
+                "-Dtest=DailyNutritionApiTest#theNutritionistFollowsThePlanOfTheClient",
+                "-Dsurefire.failIfNoSpecifiedTests=false",
+                "-Duser.timezone=UTC"
+            ]
+        }
+    ]
+}
