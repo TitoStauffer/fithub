@@ -6,7 +6,7 @@
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
   DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o Plus de cortesia (item 12) na
-  DEV-0333 (#627); o bloqueio da conta (item 13) na DEV-0334 (#628); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
+  DEV-0333 (#627); o bloqueio da conta (item 13) na DEV-0334 (#628); o reenvio do convite (item 14) na DEV-0364 (#710); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
 
@@ -300,6 +300,34 @@ ainda não existe (ADR-007).
     - O reenvio do convite pendente, também pedido na DEV-0334, não entra nesta entrega: o token do convite só existe em
       hash (DEV-0035), e o reenvio com o mesmo token precisa de uma decisão do Tito.
 
+14. **Reenvio do convite (DEV-0364, dividida da DEV-0334; o segredo novo, a lista e os limites são decisões do Agent,
+    para revisão do Tito).** Pelo detalhe da conta do profissional, o admin vê os convites pendentes e reenvia um deles
+    por e-mail, com motivo obrigatório. O item 13 é o do bloqueio de conta (DEV-0334).
+    - **Mesmo convite, segredo novo:** o convite mantém o id, o profissional, o e-mail e a duração do acompanhamento,
+      ganha token e código novos (só o hash vai para o banco, como na criação, DEV-0035) e vale 7 dias a partir do
+      reenvio, como na criação. O link e o código anteriores deixam de valer: o banco não tem o segredo em claro para
+      reenviá-lo, e guardá-lo cifrado só para isso aumentaria o estrago de um vazamento. Não cria convite novo.
+    - **Lista:** o detalhe (`GET /admin/accounts/{id}`) traz `professional.pendingInvitations`, os convites por e-mail
+      pendentes e dentro da validade, com o e-mail do convidado, a criação e a validade. O e-mail é dado pessoal do
+      convidado, visto pelo admin na mesma leitura auditada do detalhe (`ACCOUNT_VIEWED`), sem auditoria a mais.
+    - **Só convite com e-mail:** o convite para compartilhar não tem para onde reenviar, e trocar o segredo dele
+      mataria o link que o profissional já mandou; fica fora da lista e o reenvio dá 404, como o convite de outro
+      profissional.
+    - **Não pendente:** convite aceito, vencido ou cancelado dá 409 `INVITATION_NOT_PENDING`, sem gravar, sem e-mail e
+      sem auditoria. Motivo de 1 a 200 caracteres sem os espaços das pontas, como no Plus de cortesia (400 com o campo
+      `reason`).
+    - **Concorrência:** o reenvio trava a linha do convite (`for update`) antes de tirar o instante da validade e da
+      auditoria (aprendizado `instante-do-evento-depois-da-trava`): dois reenvios se enfileiram, e o reenvio que chega
+      durante um aceite espera o commit e recusa o convite aceito. O aceite só marca o convite se o token ainda for o
+      que ele leu (`markAccepted` com o `token_hash`): o aceite pelo link antigo que corre com um reenvio dá 410, e o
+      link novo continua valendo.
+    - **E-mail depois da gravação**, como na criação: se o SMTP falhar, a resposta diz `emailSent: false`, o link novo
+      já vale e o anterior não; a tela avisa e o admin reenvia de novo. Mandar o e-mail antes do commit seguraria a
+      trava do convite durante o SMTP e ainda poderia mandar um link que o rollback desfaz.
+    - **Auditoria:** `INVITATION_RESENT` na `admin_action_log` do client-service, com o profissional como alvo, o id do
+      convite e a validade anterior no valor anterior e o id, a validade nova e o motivo no novo; nunca o e-mail do
+      convidado. Nada de tabela nova: a exportação e a exclusão não mudam.
+
 ## Alternativas consideradas
 
 - **OTP exigido para todo o realm:** protege também o admin, mas obriga profissionais e clientes a um segundo fator
@@ -338,6 +366,9 @@ ainda não existe (ADR-007).
   perfil de cliente nem se foi excluída do lado cliente, o evento e a projeção `client_paid_plus` passariam a dizer
   "pago" para o que não é, as métricas de pagantes leriam a cortesia como pagamento sem um filtro novo, e o app
   mostraria "pela sua assinatura". O client-service já junta os motivos do Plus e publica o direito a todos.
+- **Reenviar o mesmo link do convite (DEV-0364):** era o pedido original da DEV-0334. Exige guardar o token e o
+  código em claro ou cifrados, com uma chave nova para cuidar; quem lesse o banco (ou a chave) aceitaria convites
+  alheios. Trocar o segredo no reenvio atende o convidado que não recebeu o e-mail sem guardar segredo.
 - **Somar a cortesia ao Plus pago** (estender o pago pela duração da cortesia): o PRD não soma os motivos do Plus
   (os 30 dias e o pago já valem pelo fim mais distante), e o encerramento da cortesia ficaria impossível de desfazer
   no período pago.

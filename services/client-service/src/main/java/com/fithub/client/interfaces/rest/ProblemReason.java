@@ -32,5 +32,7 @@ enum ProblemReason {
      * 404: há vínculo ativo, mas os dados de saúde ainda não foram informados (DEV-0360). É o único 404 com
      * {@code reason}: o outro 404 da mesma rota é o acesso que acabou.
      */
-    HEALTH_PROFILE_NOT_INFORMED
+    HEALTH_PROFILE_NOT_INFORMED,
+    /** 409: o admin reenvia um convite que já foi aceito, venceu ou foi cancelado (DEV-0364). */
+    INVITATION_NOT_PENDING
 }

@@ -250,8 +250,10 @@ class AdminAccountsTest extends ServiceIntegrationTest {
         assertThat((Map<String, Object>) JsonPath.read(json, "$"))
                 .containsOnlyKeys("id", "name", "professional", "links")
                 .containsEntry("name", "Igor " + token);
+        // Sem convite pendente, a lista dos convites (DEV-0364) vem vazia.
         assertThat((Map<String, Object>) JsonPath.read(json, "$.professional"))
-                .containsOnlyKeys("type", "registeredAt", "lastAccessOn")
+                .containsOnlyKeys("type", "registeredAt", "lastAccessOn", "pendingInvitations")
+                .containsEntry("pendingInvitations", List.of())
                 .containsEntry("type", "PERSONAL_TRAINER")
                 .containsEntry("registeredAt", "2026-09-01T12:00:00Z")
                 .containsEntry("lastAccessOn", TODAY.toString());
@@ -281,7 +283,7 @@ class AdminAccountsTest extends ServiceIntegrationTest {
                 .containsOnlyKeys("createdAt", "plan")
                 .containsEntry("plan", "FREE");
         assertThat((Map<String, Object>) JsonPath.read(json, "$.professional"))
-                .containsOnlyKeys("type", "registeredAt");
+                .containsOnlyKeys("type", "registeredAt", "pendingInvitations");
     }
 
     @Test

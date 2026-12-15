@@ -299,6 +299,22 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 - Cada concessão grava `PLUS_COURTESY_GRANTED` e cada encerramento `PLUS_COURTESY_ENDED` em `admin_action_log`, com a
   data e o motivo. Regras no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 12.
 
+## Reenvio de convite no admin (DEV-0364)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `POST /admin/accounts/{accountId}/invitations/{invitationId}/resend` | admin | `{"reason": "..."}`: reenvia por e-mail o convite pendente do profissional `accountId`, com o motivo de 1 a 200 caracteres. O mesmo convite (id, e-mail e duração do acompanhamento) ganha token e código novos (só o hash fica no banco) e mais 7 dias de validade; o link e o código anteriores deixam de valer. 200 com o convite (`id`, `email`, `createdAt`, `expiresAt`) e `emailSent`; 400 sem motivo ou com mais de 200 caracteres; 404 para convite que não existe, de outro profissional ou sem e-mail; 409 `INVITATION_NOT_PENDING` para convite aceito, vencido ou cancelado, sem e-mail |
+
+- O detalhe (`GET /admin/accounts/{accountId}`) traz `professional.pendingInvitations`: os convites por e-mail
+  pendentes e dentro da validade, do mais novo para o mais antigo, com o e-mail do convidado, a criação e a validade.
+  Saem na mesma leitura auditada como `ACCOUNT_VIEWED`.
+- O reenvio trava a linha do convite (`for update`) antes de tirar o instante; o aceite grava só se o token ainda é o
+  que ele leu (`markAccepted` com o `token_hash`). Reenvio e aceite simultâneos não se cruzam: quem chega depois recebe
+  409 (reenvio de convite aceito) ou 410 (aceite pelo link trocado).
+- O e-mail sai depois do commit, como na criação; se o SMTP falhar, `emailSent` vem `false` e o link novo já vale.
+- Cada reenvio grava `INVITATION_RESENT` em `admin_action_log`, com o id do convite, a validade anterior e a nova e o
+  motivo, sem o e-mail do convidado. Regras no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 14.
+
 ## Lista de contas no admin (DEV-0354)
 
 | Rota | Quem | Resultado |

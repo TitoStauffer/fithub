@@ -112,6 +112,29 @@ public record Invitation(
         return stateAt(now) == State.PENDING;
     }
 
+    /**
+     * O reenvio pelo admin (DEV-0364): o mesmo convite (id, profissional, e-mail e duração do acompanhamento), com token
+     * e código novos e a validade contada de novo a partir de {@code now}. O link anterior deixa de valer. Só o convite
+     * pendente e dentro da validade se reenvia.
+     */
+    public Invitation renew(String newTokenHash, String newCodeHash, Instant now) {
+        if (!usableAt(now)) {
+            throw new InvitationStateException(
+                    "Este convite não está mais pendente: foi aceito, venceu ou foi cancelado.");
+        }
+        return new Invitation(
+                id,
+                professionalId,
+                email,
+                newTokenHash,
+                newCodeHash,
+                status,
+                now.plus(VALIDITY),
+                createdAt,
+                cancelledAt,
+                followUpMonths);
+    }
+
     /** Cancelamento pelo profissional. Cancelar de novo não muda nada; convite aceito não se cancela. */
     public Invitation cancel(Instant now) {
         if (status == Status.CANCELLED) {

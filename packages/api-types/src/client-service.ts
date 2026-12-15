@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{accountId}/invitations/{invitationId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reenvia por e-mail o convite pendente do profissional, com o motivo: o mesmo convite ganha link e código novos e mais 7 dias, e o link anterior deixa de valer */
+        post: operations["resendAdminInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{accountId}/plus-courtesy": {
         parameters: {
             query?: never;
@@ -734,6 +751,8 @@ export interface components {
              * @description O dia do último acesso como profissional; ausente se nunca foi registrado.
              */
             lastAccessOn?: string;
+            /** @description Os convites por e-mail ainda pendentes e dentro da validade (DEV-0364), do mais novo para o mais antigo; o admin pode reenviá-los. */
+            pendingInvitations?: components["schemas"]["AdminPendingInvitation"][];
             /**
              * Format: date-time
              * @description Quando o cadastro de profissional chegou ao serviço.
@@ -768,6 +787,17 @@ export interface components {
             nutritionist?: number;
             /** Format: int64 */
             personalTrainer?: number;
+        };
+        AdminInvitationResendRequest: {
+            /** @description O motivo do reenvio, sem dado de saúde. */
+            reason: string;
+        };
+        /** @description O convite reenviado, com o link e o código novos (DEV-0364). */
+        AdminInvitationResent: {
+            /** @description Se o e-mail saiu; sem ele, o link anterior já não vale e o admin reenvia depois. */
+            emailSent?: boolean;
+            /** @description O mesmo convite, com a validade nova. */
+            invitation?: components["schemas"]["AdminPendingInvitation"];
         };
         /** @description Uma conta da lista. */
         AdminListedAccount: {
@@ -842,6 +872,23 @@ export interface components {
              * @description Clientes que criaram o perfil no mês.
              */
             newClients?: number;
+        };
+        /** @description Um convite por e-mail pendente do profissional (DEV-0364). */
+        AdminPendingInvitation: {
+            /**
+             * Format: date-time
+             * @description Quando o profissional criou o convite.
+             */
+            createdAt?: string;
+            /** @description O e-mail do convidado. */
+            email?: string;
+            /**
+             * Format: date-time
+             * @description Até quando o link e o código do convite valem.
+             */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
         };
         /** @description O Plus de cortesia do cliente, concedido pelo admin (DEV-0333). */
         AdminPlusCourtesy: {
@@ -1194,7 +1241,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | "INVITATION_NOT_PENDING" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1398,7 +1445,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | "HEALTH_PROFILE_NOT_INFORMED" | "INVITATION_NOT_PENDING" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1599,6 +1646,78 @@ export interface operations {
             };
             /** @description O serviço não conhece a conta: sem perfil, sem cadastro de profissional e sem e-mail. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resendAdminInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminInvitationResendRequest"];
+            };
+        };
+        responses: {
+            /** @description O convite reenviado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvitationResent"];
+                };
+            };
+            /** @description Motivo vazio ou com mais de 200 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O convite não existe, é de outro profissional ou não tem e-mail. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O convite foi aceito, venceu ou foi cancelado (INVITATION_NOT_PENDING). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
