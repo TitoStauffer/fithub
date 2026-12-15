@@ -622,7 +622,9 @@ novos serviços quando cada épico chegar. Ele não é evoluído no lugar.
 
 GitHub Actions, com filtro por caminho (só builda o que mudou). O workflow `CI`
 tem um job por área (`Java Services`, `Apps`, `Local Infrastructure`, além do
-`GitHub Reviewer`). Cada job sempre roda e só trabalha quando a área mudou, e
+`GitHub Reviewer`). Desde a DEV-0363, o `Java Services` agrega o `Java Build`
+(build e testes) e os fragmentos `Java Mutation (i/n)` (mutantes java, §9),
+que rodam em paralelo. Cada job sempre roda e só trabalha quando a área mudou, e
 teste pulado sem `DEV-xxxx` na justificativa derruba o job (DEV-0016; detalhes em
 [revisao-automatizada.md](revisao-automatizada.md)).
 
@@ -645,7 +647,7 @@ teste pulado sem `DEV-xxxx` na justificativa derruba o job (DEV-0016; detalhes e
    serviço sem imagem (cada execução é idempotente). Só esse
    job tem `packages: write`, com o `GITHUB_TOKEN`. Cada serviço tem um
    Dockerfile multi-stage (build Maven e runtime só com o JRE, usuário sem
-   privilégio). No PR, o `Java Services` já constrói a imagem dos serviços
+   privilégio). No PR, o `Java Build` já constrói a imagem dos serviços
    alterados e barra imagem que rode como root (DEV-0017). Esse build recebe o repositório Maven que o
    `mvn verify` do job já baixou (`--build-context m2=...`), em vez de voltar ao Maven Central; sem o contexto,
    como no build local, o Dockerfile usa um estágio vazio e baixa tudo (DEV-0155). O `Publish Images` faz o
@@ -703,7 +705,7 @@ pega com um manifesto `mutations/<CHAVE>.json`, versionado junto da tarefa:
 }
 ```
 
-- **`area`:** decide o job que roda o mutante: `java` no `Java Services`, `apps` no `Apps` e `tools` no `GitHub Reviewer`.
+- **`area`:** decide o job que roda o mutante: `java` nos fragmentos `Java Mutation (i/n)`, agregados pelo `Java Services`; `apps` no `Apps`; e `tools` no `GitHub Reviewer`.
 - **`find`:** trecho exato que precisa aparecer **uma vez** no arquivo. `replace` é o mutante.
 - **`command`:** argv sem shell, com executável `mvn`, `pnpm`, `node` ou `npm` e sem metacaracteres de shell (`& | < > ^ % "`). Ele precisa **passar** sem o mutante (execução de base) e **falhar** com o mutante aplicado. A lista de executáveis não é barreira de segurança, porque o manifesto vem do PR, como os testes; o job de mutação não recebe segredos.
 
@@ -717,6 +719,44 @@ O CI roda só os manifestos alterados no PR, e um manifesto alterado liga as
 
 Aplicador: `tools/repo-checks/mutations.mjs`. Rodar localmente:
 `node tools/repo-checks/mutations.mjs --area java mutations/DEV-0123.json`.
+
+**Mutantes java em fragmentos (DEV-0363).** Cada mutante java compila o serviço
+e sobe o contexto do Spring com Testcontainers, de 20 a 30 segundos no runner.
+Com cerca de 80 mutantes num PR (o #702), o passo único depois do build levou de
+26 a mais de 35 minutos e uma execução foi cancelada pelo limite de 45 minutos
+do job. Por isso:
+
+- O job `Java Mutation (i/n)` é um matrix de fragmentos (hoje 4), separado do
+  `Java Build` e em paralelo com ele, cada um com seu checkout e o cache do
+  Maven. Cada fragmento roda `mutations.mjs --area java --shard i/n`: o bloco
+  contíguo `i` de `n` da lista de mutantes java dos manifestos alterados (na
+  ordem dos manifestos e dos mutantes). Os blocos cobrem cada mutante
+  exatamente uma vez e diferem em tamanho no máximo em um; contíguo mantém
+  juntos os mutantes do mesmo comando, e cada fragmento repete menos execuções
+  de base. Com mais fragmentos que mutantes, os excedentes terminam sem
+  trabalhar.
+- As garantias não mudam: em cada fragmento, manifesto inválido, execução de
+  base que falha, trecho não único, sobrevivente e arquivo não restaurado
+  reprovam. `fail-fast: false` deixa todos os fragmentos terminarem, e o
+  relatório traz todos os sobreviventes.
+- O check exigido continua `Java Services`, agora um agregador
+  (`if: !cancelled()`): só passa se o `Detect changes`, o `Java Build` e todos
+  os fragmentos terminaram com `success`. Falha ou job pulado o reprovam; com o
+  run cancelado pelo grupo de concurrency, ele fica `cancelled`, como os outros
+  jobs pendentes, e o Merge Readiness o releva quando outro run do mesmo SHA o
+  substitui. `always()` não serve: rodaria no run cancelado e deixaria um
+  `failure` no SHA.
+- A lista do matrix precisa ser `1..n` (o `n` vem do `strategy.job-total`):
+  índice repetido ou pulado deixaria um bloco sem rodar. O
+  `ci-scripts.test.mjs` confere a lista, o `--shard`, o `fail-fast` e o
+  agregador, com mutantes em `mutations/DEV-0363.json`.
+- Cada fragmento escreve no resumo do job os mutantes que rodou, os mortos, os
+  erros e o tempo; o `Java Services` mostra o resultado de cada parte e o tempo
+  de parede da área java desde o `Detect changes`.
+- Alternativas descartadas: aumentar o limite do job só adiava o problema;
+  reaproveitar o build entre mutantes não é possível, porque cada mutante muda
+  o código principal; e trocar o comando declarado (só o método, sem `-am`)
+  mudaria a prova que o manifesto descreve.
 
 ---
 

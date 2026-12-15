@@ -517,3 +517,25 @@ com o vault e, um dia, aborta todo PR.
     Testes em `tools/github-reviewer/test/vault-context.test.mjs` e mutantes M1 a M8 de `mutations/DEV-0352.json`.
   - **Prevenção:** esta regra. Diante de um aborto pelo teto do vault, meça quanto do obrigatório vem de cada
     caminho (raiz, alterada, rota, link) antes de mexer no teto.
+
+## tempo-do-job-cresce-com-o-manifesto
+
+**Regra:** passo de CI cujo trabalho cresce com o PR (mutantes, testes por manifesto) não divide o limite de tempo
+com o build. Ele roda em jobs paralelos, com o trabalho repartido de forma determinística e um agregador com o nome
+do check exigido, e mostra o tempo no resumo do job para a tendência aparecer antes do teto.
+
+### Ocorrências
+
+- **Revisão:** bug de validação — PR #702 (DEV-0354), execução 49419860082 cancelada aos 45 minutos, que deu origem à
+  DEV-0363 (#705) · **PR:** o da DEV-0363
+  - **Impacto:** com 79 mutantes java no manifesto, o passo `Mutation (java)` levou 34 e 26 minutos em duas execuções
+    e passou de 35 na terceira, depois de cerca de 9 minutos de build e testes no mesmo job. O `timeout-minutes: 45`
+    cancelou o `Java Services` sem nenhum teste ou mutante reprovado, e o check exigido ficou vermelho por variação
+    do runner.
+  - **Correção:** o `Java Services` virou agregador do `Java Build` e dos fragmentos `Java Mutation (i/n)`, que rodam
+    em paralelo; `mutations.mjs --shard i/n` reparte os mutantes java em blocos contíguos que cobrem cada um uma vez.
+    O agregador usa `!cancelled()`, para o run cancelado pelo grupo de concurrency não deixar `failure` no SHA, e o
+    `Java Build` entrou nos jobs com etapas no contexto dos agentes. Testes em `mutations.test.mjs`,
+    `ci-scripts.test.mjs` e `agent-ci-evidence.test.mjs`, e mutantes em `mutations/DEV-0363.json`.
+  - **Prevenção:** cada fragmento escreve mutantes e tempo no resumo do job. Quando um fragmento passar de metade do
+    `timeout-minutes` dele, aumente a lista do matrix (1..n) antes de mexer no limite.

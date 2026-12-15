@@ -20,8 +20,12 @@ de CI e checks voláteis excluídos da evidência.
 O workflow `CI` tem um job por área, e os quatro são exigidos no HEAD, vindos do
 app das GitHub Actions: `GitHub Reviewer`, `Java Services`, `Apps` e
 `Local Infrastructure` (`REQUIRED_AGENT_CHECKS`, `REQUIRED_CI_JOBS`). O status
-`PR title` também é exigido. Os mesmos quatro jobs são os `KNOWN_TEST_JOBS`, cujas
-etapas verificadas vão para o QA.
+`PR title` também é exigido. Os mesmos quatro jobs, mais o `Java Build` (DEV-0363),
+são os `KNOWN_TEST_JOBS`, cujas etapas verificadas vão para o QA; o tamanho dessa
+lista é o teto de jobs com etapas no contexto dos agentes. O `Java Services` é um
+agregador: passa só se o `Java Build` (build, testes e imagens) e todos os
+fragmentos `Java Mutation (i/n)` (mutantes java, ENGENHARIA.md §9) passaram. Os
+fragmentos entram no contexto com estado e conclusão, como os outros checks.
 
 - O job `Detect changes` roda
   [ci-changes.mjs](../../tools/repo-checks/ci-changes.mjs) e decide as áreas pelo
@@ -34,12 +38,13 @@ etapas verificadas vão para o QA.
   não disser `false`, o job fica sem sucesso, e o merge bloqueia. Job pulado
   inteiro (`skipped`) nunca conta como sucesso.
 - **Mutação (DEV-0116):** o `Detect changes` publica os manifestos `mutations/<CHAVE>.json`
-  alterados no PR e liga as áreas que eles citam. O `GitHub Reviewer`, o `Java Services` e o `Apps`
-  rodam [mutations.mjs](../../tools/repo-checks/mutations.mjs) com os mutantes da sua área (`tools`,
-  `java`, `apps`). Cada comando roda antes sem mutante e precisa passar. Mutante que sobrevive, comando
+  alterados no PR e liga as áreas que eles citam. O `GitHub Reviewer`, os fragmentos `Java Mutation (i/n)`
+  (agregados pelo `Java Services`, DEV-0363) e o `Apps` rodam
+  [mutations.mjs](../../tools/repo-checks/mutations.mjs) com os mutantes da sua área (`tools`, `java`,
+  `apps`). Cada comando roda antes sem mutante e precisa passar. Mutante que sobrevive, comando
   que já falha ou não executa, trecho não único ou arquivo não restaurado derruba o job.
   Formato no ENGENHARIA.md §9.
-- Os jobs `Java Services` e `Apps` rodam a guarda contra teste pulado
+- Os jobs `Java Build` e `Apps` rodam a guarda contra teste pulado
   ([check-skipped-tests.mjs](../../tools/repo-checks/check-skipped-tests.mjs)) nos
   relatórios JUnit. Teste pulado precisa de `DEV-xxxx` na justificativa, e sem
   nenhum teste a guarda falha. O JUnit do Vitest não grava motivo, então nos apps

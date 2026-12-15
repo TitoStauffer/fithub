@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import { changedManifests, withManifestAreas } from './ci-changes.mjs';
-import { applyMutant, defaultRun, manifestAreas, runManifests, validateManifest } from './mutations.mjs';
+import {
+  applyMutant, defaultRun, manifestAreas, MAX_SHARDS, parseShard, runManifests, shardSlice, summaryLine, validateManifest,
+} from './mutations.mjs';
 
 /** Repositório temporário com um arquivo alvo e os manifestos dados. */
 function withRepo(files, callback) {
@@ -189,4 +191,84 @@ test('manifestos alterados ligam as áreas que citam; manifesto ilegível liga t
       ['mutations/DEV-0116.json']);
     assert.deepEqual(withManifestAreas({ java: false, apps: false, infra: false }, ['java', 'tools']), { java: true, apps: false, infra: false });
   });
+});
+
+// --- fragmentos (DEV-0363) ---
+
+test('fragmentos cobrem cada item exatamente uma vez, em blocos contíguos e determinísticos', () => {
+  for (const length of [0, 1, 3, 4, 5, 79, 80, 99]) {
+    const items = Array.from({ length }, (_, index) => index);
+    for (const total of [1, 2, 3, 4, 7, MAX_SHARDS]) {
+      const slices = Array.from({ length: total }, (_, index) => shardSlice(items, index + 1, total));
+      assert.deepEqual(slices.flat(), items, `${length} itens em ${total}: todos, uma vez, na ordem`);
+      const sizes = slices.map((slice) => slice.length);
+      assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1, `${length} itens em ${total}: tamanhos ${sizes}`);
+      assert.deepEqual(Array.from({ length: total }, (_, index) => shardSlice(items, index + 1, total)), slices, 'determinístico');
+    }
+  }
+  // Mais fragmentos que itens: os excedentes ficam vazios, e nenhum item se perde nem repete.
+  assert.deepEqual([1, 2, 3, 4].map((index) => shardSlice(['a', 'b'], index, 4)), [[], ['a'], [], ['b']]);
+});
+
+test('--shard aceita só i/n com 1 <= i <= n <= MAX_SHARDS', () => {
+  assert.deepEqual(parseShard('2/4'), { index: 2, total: 4 });
+  assert.deepEqual(parseShard(`${MAX_SHARDS}/${MAX_SHARDS}`), { index: MAX_SHARDS, total: MAX_SHARDS });
+  for (const value of [undefined, '', '0/4', '5/4', '1/0', '2', '1/4/2', 'a/4', '-1/4', '1.5/4', `1/${MAX_SHARDS + 1}`]) {
+    assert.throws(() => parseShard(value), /--shard precisa ser i\/n/, String(value));
+  }
+});
+
+test('cada fragmento roda só os seus mutantes, com a execução de base dos seus comandos', () => {
+  const mutants = [1, 2, 3, 4, 5].map((n) => mutant({ id: `M${n}`, find: `if (!ok${n})`, replace: `if (ok${n})`, command: ['node', `t${n}`] }));
+  const source = 'export function guard() {\n' + [1, 2, 3, 4, 5].map((n) => `  if (!ok${n}) throw new Error();\n`).join('') + '}\n';
+  withRepo({
+    'src/guard.mjs': source,
+    'mutations/DEV-0116.json': JSON.stringify(manifest(mutants.slice(0, 3))),
+    'mutations/DEV-0117.json': JSON.stringify(manifest([...mutants.slice(3), mutant({ id: 'J1', area: 'java' })], 'DEV-0117')),
+  }, (root) => {
+    const files = ['mutations/DEV-0116.json', 'mutations/DEV-0117.json'];
+    const seen = [];
+    for (const index of [1, 2, 3]) {
+      const commands = [];
+      const { results, errors, areaTotal } = runManifests(files, 'tools', {
+        root, shard: { index, total: 3 },
+        run: (command) => { commands.push(command[1]); return readFileSync(join(root, 'src/guard.mjs'), 'utf8') === source ? 0 : 1; },
+      });
+      assert.deepEqual(errors, []);
+      assert.equal(areaTotal, 5, 'o total conta só a área, em todos os manifestos');
+      // Só os comandos do fragmento rodam: uma vez sem mutante (base) e uma vez com ele.
+      const own = results.map(({ id }) => `t${id.slice(1)}`);
+      assert.deepEqual([...commands].sort(), [...own, ...own].sort());
+      seen.push(...results.map(({ manifest: file, id, outcome }) => `${file}#${id}:${outcome}`));
+    }
+    assert.deepEqual(seen, [
+      'mutations/DEV-0116.json#M1:KILLED', 'mutations/DEV-0116.json#M2:KILLED', 'mutations/DEV-0116.json#M3:KILLED',
+      'mutations/DEV-0117.json#M4:KILLED', 'mutations/DEV-0117.json#M5:KILLED',
+    ]);
+  });
+});
+
+test('manifesto inválido é erro em todos os fragmentos, e sobrevivente reprova só o fragmento dele', () => {
+  withRepo({
+    'src/guard.mjs': GUARD,
+    'mutations/DEV-0116.json': JSON.stringify(manifest([mutant(), mutant({ id: 'M2', find: 'export function', replace: 'function' })])),
+    'mutations/DEV-0117.json': '{ não é json',
+  }, (root) => {
+    const files = ['mutations/DEV-0116.json', 'mutations/DEV-0117.json'];
+    // M1 morre (o comando falha sem a guarda); M2 sobrevive (o comando só olha a guarda).
+    const run = () => (guardIntact(root) ? 0 : 1);
+    const first = runManifests(files, 'tools', { root, run, shard: { index: 1, total: 2 } });
+    const second = runManifests(files, 'tools', { root, run, shard: { index: 2, total: 2 } });
+    assert.deepEqual(first.results.map(({ id, outcome }) => [id, outcome]), [['M1', 'KILLED']]);
+    assert.deepEqual(second.results.map(({ id, outcome }) => [id, outcome]), [['M2', 'SURVIVED']]);
+    assert.match(first.errors.join(' | '), /DEV-0117\.json: JSON inválido/);
+    assert.match(second.errors.join(' | '), /DEV-0117\.json: JSON inválido/);
+    assert.match(second.errors.join(' | '), /M2: SURVIVED/);
+    assert.doesNotMatch(first.errors.join(' | '), /SURVIVED/);
+  });
+});
+
+test('o resumo do job mostra o fragmento, os mutantes, os mortos, os erros e o tempo', () => {
+  const outcome = { results: [{ outcome: 'KILLED' }, { outcome: 'SURVIVED' }], errors: ['x'], areaTotal: 79 };
+  assert.equal(summaryLine('java', { index: 2, total: 4 }, outcome, 431), '| java | 2/4 | 2 de 79 | 1 | 1 | 431 s |');
 });
