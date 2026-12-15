@@ -400,6 +400,10 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `SUBSCRIPTION_IN_PROGRESS` | 409 | account | Já há assinatura viva no Asaas (profissional ou Plus) | implementado |
 | `SUBSCRIPTION_NOT_FOUND` | 409 | account | Trocar de plano ou cancelar o Plus sem assinatura | implementado |
 | `PLUS_ACTIVE` | 409 | account | Checkout do Plus com o Plus pago valendo | implementado |
+| `SELF_BLOCK` | 403 | account | O admin bloqueando a própria conta (DEV-0334) | implementado |
+| `ACCOUNT_ALREADY_BLOCKED` | 409 | account | Bloquear uma conta já bloqueada (DEV-0334) | implementado |
+| `ACCOUNT_NOT_BLOCKED` | 409 | account | Desbloquear uma conta que não está bloqueada (DEV-0334) | implementado |
+| `ACCOUNT_NOT_BLOCKABLE` | 409 | account | O Keycloak recusa bloquear a conta: admin, fora do `app-accounts`, ou sem login (DEV-0334) | implementado |
 
 Inventário da fatia health + nutrition (conferido em 13/12/2026 com
 `grep "@ExceptionHandler"` em `services/{health,nutrition}-service/src/main`):
@@ -491,6 +495,9 @@ nos bloqueios de regra, e a DEV-0341 fica completa:
   `RuleProblems.of` (o `title` de cada um não mudou):
   - `AdminProfessionalController` (`SELF_REVIEW`, no handler) e
     `ProfessionalController` (`PROFESSIONAL_ALREADY_REGISTERED`, no handler);
+  - `AdminAccountBlockController` (DEV-0334: `SELF_BLOCK`,
+    `ACCOUNT_ALREADY_BLOCKED`, `ACCOUNT_NOT_BLOCKED` e
+    `ACCOUNT_NOT_BLOCKABLE`, nos handlers);
   - `CheckoutController` (`SUBSCRIPTION_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS`),
     `PlanChangeController` (`SUBSCRIPTION_NOT_FOUND`) e `PlusController`
     (`PLUS_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS` no checkout e
@@ -500,7 +507,8 @@ nos bloqueios de regra, e a DEV-0341 fica completa:
     `title` ("Sem assinatura") nos dois usos.
 - Os demais erros do serviço ficam sem `reason`: o helper `problem(...)` desses
   três controllers (400 de plano ou ciclo obrigatório e de plano sem checkout,
-  404 de cadastro não encontrado), o 404 do `SubscriptionController`, o 401 do
+  404 de cadastro não encontrado), o 404 do `SubscriptionController`, o 400 do
+  motivo e o 503 do Keycloak no `AdminAccountBlockController`, o 401 do
   `AsaasWebhookController` e os 400/404 dos handlers dos controllers acima. A
   recusa por papel (`@PreAuthorize`) também fica sem `reason`, e o teste da
   conferência confere isso.

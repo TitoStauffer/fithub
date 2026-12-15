@@ -35,6 +35,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{accountId}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se a conta está bloqueada, com o motivo */
+        get: operations["readAdminAccountBlock"];
+        put?: never;
+        /** Bloqueia a conta: desativa o login no Keycloak e encerra as sessões, com o motivo auditado */
+        post: operations["blockAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{accountId}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desbloqueia a conta: reativa o login no Keycloak, com o motivo auditado */
+        post: operations["unblockAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/metrics": {
         parameters: {
             query?: never;
@@ -259,6 +294,24 @@ export interface components {
             plus?: components["schemas"]["AdminPlus"];
             /** @description O cadastro de profissional e a assinatura; ausente se a conta não é profissional. */
             professional?: components["schemas"]["AdminProfessionalPlan"];
+        };
+        /** @description O bloqueio da conta pelo admin. */
+        AdminAccountBlock: {
+            /** @description Se a conta está bloqueada: o login fica desativado no Keycloak. */
+            blocked?: boolean;
+            /**
+             * Format: date-time
+             * @description Quando a conta foi bloqueada ou desbloqueada; ausente se nunca foi bloqueada.
+             */
+            changedAt?: string;
+            /** @description O estado ainda não chegou ao Keycloak: o desbloqueio está gravado e o login volta assim que o Keycloak responder, com novas tentativas automáticas. */
+            pending?: boolean;
+            /** @description O motivo do bloqueio em vigor; ausente com a conta desbloqueada. */
+            reason?: string;
+        };
+        AdminAccountBlockRequest: {
+            /** @description O motivo, de 1 a 200 caracteres, sem dado de saúde. Fica na auditoria do admin. */
+            reason?: string;
         };
         AdminAccountsBillingRequest: {
             /** @description As contas da página da lista do client-service; até 50. */
@@ -624,7 +677,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403 e 409 de regra), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "SELF_REVIEW" | "PROFESSIONAL_ALREADY_REGISTERED" | "SUBSCRIPTION_ACTIVE" | "SUBSCRIPTION_IN_PROGRESS" | "SUBSCRIPTION_NOT_FOUND" | "PLUS_ACTIVE" | null;
+            reason?: "SELF_REVIEW" | "PROFESSIONAL_ALREADY_REGISTERED" | "SUBSCRIPTION_ACTIVE" | "SUBSCRIPTION_IN_PROGRESS" | "SUBSCRIPTION_NOT_FOUND" | "PLUS_ACTIVE" | "SELF_BLOCK" | "ACCOUNT_ALREADY_BLOCKED" | "ACCOUNT_NOT_BLOCKED" | "ACCOUNT_NOT_BLOCKABLE" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -857,6 +910,179 @@ export interface operations {
             };
             /** @description A conta não é admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readAdminAccountBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O estado; a conta nunca bloqueada vem desbloqueada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountBlock"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    blockAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description A conta bloqueada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountBlock"];
+                };
+            };
+            /** @description Sem motivo ou com mais de 200 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin, ou é a própria conta do admin (SELF_BLOCK). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta já está bloqueada (ACCOUNT_ALREADY_BLOCKED) ou o Keycloak a recusa: conta administrativa ou sem login (ACCOUNT_NOT_BLOCKABLE). Nada é gravado. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description O Keycloak não respondeu; nada é gravado e o admin tenta de novo. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unblockAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description A conta desbloqueada; com pending, o login volta quando o Keycloak responder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountBlock"];
+                };
+            };
+            /** @description Sem motivo ou com mais de 200 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não está bloqueada (ACCOUNT_NOT_BLOCKED). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

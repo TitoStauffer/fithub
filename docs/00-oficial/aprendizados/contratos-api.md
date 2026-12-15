@@ -120,6 +120,15 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     todo record novo com `@JsonInclude`, inclusive os aninhados (um objeto dentro da resposta): o teste exercita o caso
     em que os campos opcionais faltam, não só o caso completo. Antes de entregar, rodar
     `git diff | grep -c "JsonInclude("` e conferir o mesmo número de mutantes que tiram a anotação.
+- **Revisão:** Code Review do PR #711, no SHA `c6c29f5` (MEDIUM: CHANGES_REQUESTED) — DEV-0334 (#628) · **PR:** #711
+  - **Impacto:** o `AdminAccountBlock` (`reason` e `changedAt` opcionais) tinha o `@JsonInclude(NON_NULL)`, mas a
+    ausência era conferida com `jsonPath(...).doesNotExist()` e nenhum mutante tirava a anotação. Sem ela, o cartão
+    do bloqueio na web receberia `null` contra o tipo gerado sem teste falhar.
+  - **Correção:** o `AdminAccountBlockTest` confere `not(hasKey("reason"))` e `not(hasKey("changedAt"))` na conta
+    nunca bloqueada e `not(hasKey("reason"))` depois do desbloqueio; mutante M16 de `mutations/DEV-0334.json`.
+  - **Prevenção:** oitava repetição, de novo em código de subagente: a contagem de `@JsonInclude` não estava no pedido
+    da tarefa. Antes de entregar, rodar `git diff origin/master | grep -c "JsonInclude("` e conferir o mesmo número de
+    mutantes no manifesto.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 
@@ -184,4 +193,13 @@ tabela que a exclusão apaga, a exportação mostra.
     issue própria, pelo limite de 32 arquivos.
   - **Prevenção:** a regra vale para qualquer serviço que passe a guardar dado do cliente, mesmo um que não tinha
     exportação. Ao corrigir a exclusão, abrir a exportação no mesmo PR: as duas pontas saem juntas da mesma migration.
+- **Revisão:** Code Review do PR #711, no SHA `c6c29f5` (MEDIUM: CHANGES_REQUESTED) — DEV-0334 (#628) · **PR:** #711
+  - **Impacto:** a tabela nova `account_block` guarda o motivo livre escrito pelo admin sobre o titular, mas não saía na
+    exclusão da conta, não tinha expurgo e a decisão de não exportá-la estava só no corpo do PR.
+  - **Correção:** a linha sai no `ContaExcluida` junto com o login, também na reaplicação depois de uma restauração
+    (mutantes M23 e M24 de `mutations/DEV-0334.json`); quando a conta também é de profissional, o login e o bloqueio
+    ficam. A exportação fica de fora com a razão escrita no ADR-021, item 13: a conta bloqueada não entra para
+    exportar, e o desbloqueio apaga o motivo da linha.
+  - **Prevenção:** a regra vale também para dado sobre o titular escrito por outra pessoa (o admin, o profissional). A
+    decisão de não exportar ou não apagar é escrita no ADR do tema e no ADR-012, nunca só no PR.
 

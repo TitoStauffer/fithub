@@ -54,6 +54,13 @@ class AdminMetricsTest extends ServiceIntegrationTest {
             return Clock.fixed(NOW, ZoneOffset.UTC);
         }
 
+        /** O Keycloak falso do bloqueio da conta (DEV-0334), no mesmo contexto, para não abrir outro pool de conexões. */
+        @Bean
+        @Primary
+        AdminAccountBlockTest.FakeLoginAccess fakeLoginAccess() {
+            return new AdminAccountBlockTest.FakeLoginAccess();
+        }
+
         /** {@code Bearer conta-<uuid>} é uma conta comum; {@code Bearer admin-<uuid>}, uma conta com o papel admin. */
         @Bean
         JwtDecoder jwtDecoder() {

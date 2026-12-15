@@ -413,6 +413,24 @@ teste.
   - **Prevenção:** antes de citar um teste de rollback como evidência, conferir em que linha ele falha e se algum
     efeito da transação já rodou ali.
 
+## ramo-que-so-roda-na-corrida-tem-teste
+
+**Regra:** o ramo que só roda numa corrida (o estado mudou entre o commit de uma ação e a trava da seguinte) é uma
+guarda como as outras. O teste não precisa provocar a corrida com threads: grava direto no banco o estado que a corrida
+deixaria e chama o passo seguinte, conferindo o efeito. O mutante troca o ramo.
+
+### Ocorrências
+
+- **Revisão:** Code Review do PR #711, no SHA `c6c29f5` (MEDIUM: CHANGES_REQUESTED) — DEV-0334 (#628) · **PR:** #711
+  - **Impacto:** na retentativa do bloqueio, o ramo `if (current.blocked())` leva ao Keycloak um bloqueio que chegou
+    depois de um desbloqueio pendente. Sem teste nem mutante, trocá-lo por "sempre reativa" deixaria a conta
+    `blocked=true` com o login liberado, e a retentativa nunca mais a veria.
+  - **Correção:** `aBlockTheKeycloakHasNotSeenIsTakenThereByTheRetry` grava a linha bloqueada com `applied=false`,
+    chama `applyPending` e confere o login desativado e as sessões encerradas; mutante M17 de
+    `mutations/DEV-0334.json`.
+  - **Prevenção:** antes do PR, listar os ramos de cada passo que trava a linha e relê o estado (retentativa,
+    reaplicação, consumidor) e conferir que cada um tem um teste que monta o estado no banco.
+
 ## ausencia-de-dado-pelo-campo-nao-pelo-texto
 
 **Regra:** para provar que um dado não saiu num payload (altura, registro, dado de saúde), o teste confere as chaves do

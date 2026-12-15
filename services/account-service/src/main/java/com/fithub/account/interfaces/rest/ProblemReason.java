@@ -17,5 +17,13 @@ enum ProblemReason {
     /** 409: trocar o plano pago ou cancelar o Plus sem assinatura no Asaas. */
     SUBSCRIPTION_NOT_FOUND,
     /** 409: o checkout do Plus com o Plus pago ainda valendo. */
-    PLUS_ACTIVE
+    PLUS_ACTIVE,
+    /** 403: o admin não bloqueia a própria conta (DEV-0334). */
+    SELF_BLOCK,
+    /** 409: bloquear uma conta que já está bloqueada (DEV-0334). */
+    ACCOUNT_ALREADY_BLOCKED,
+    /** 409: desbloquear uma conta que não está bloqueada (DEV-0334). */
+    ACCOUNT_NOT_BLOCKED,
+    /** 409: o Keycloak recusa bloquear a conta: ela é administrativa (fora do grupo app-accounts) ou não tem login. */
+    ACCOUNT_NOT_BLOCKABLE
 }

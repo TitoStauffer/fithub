@@ -284,8 +284,12 @@ describe('detalhe da conta no admin (DEV-0330)', () => {
             'href',
             `/admin/usuarios/${PERSONAL}`,
         );
-        // Lê só o /admin/accounts/{id} de cada serviço.
-        expect([...new Set(requests.map((request) => request.key))].sort()).toEqual([BILLING, CLIENT_DETAIL]);
+        // Lê só o /admin/accounts/{id} de cada serviço e o bloqueio da conta (DEV-0334), que não é auditado.
+        expect([...new Set(requests.map((request) => request.key))].sort()).toEqual([
+            BILLING,
+            `${BILLING}/block`,
+            CLIENT_DETAIL,
+        ]);
     });
 
     it('sem pagamentos nem vínculos, diz que não há; o grátis e o Início aparecem como tal', async () => {

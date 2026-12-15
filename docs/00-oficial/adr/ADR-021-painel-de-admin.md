@@ -6,7 +6,7 @@
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
   DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o Plus de cortesia (item 12) na
-  DEV-0333 (#627); o reenvio do convite (item 14) na DEV-0364 (#710); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
+  DEV-0333 (#627); o bloqueio da conta (item 13) na DEV-0334 (#628); o reenvio do convite (item 14) na DEV-0364 (#710); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
 
@@ -211,7 +211,6 @@ ainda não existe (ADR-007).
       auditada pela DEV-0331.
     - **Mensagens:** as recusas da regra do catálogo aparecem no campo com o texto da API, que passou a dizer o nome do
       plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos" (PRD, seção 9.2).
-
 12. **Plus de cortesia (DEV-0333; onde mora, o fim mais distante, o motivo na exportação e os limites são decisões do
     Agent, para revisão do Tito).** Pelo detalhe da conta, o admin concede ao cliente o Plus até uma data, com motivo
     obrigatório, e pode encerrá-lo antes, também com motivo. A cortesia não gera cobrança.
@@ -254,6 +253,52 @@ ainda não existe (ADR-007).
     - **Lista e detalhe:** o detalhe do client-service traz `plusCourtesy` (valendo ou não) e o motivo `COURTESY`; na
       lista (item 10), a cortesia valendo conta como Plus. O app mostra "Plus, de cortesia do FitHub", com o último
       dia; a ordem "próxima cobrança" da lista continua só pelo período pago.
+
+13. **Bloqueio da conta (DEV-0334; o desenho com o Keycloak, a recusa do autobloqueio e a mensagem sem e-mail são
+    decisões do Agent, para revisão do Tito).** Pelo detalhe da conta, o admin bloqueia e desbloqueia, sempre com um
+    motivo de 1 a 200 caracteres, sem dado de saúde (a tela avisa):
+    - **No account-service**, o único serviço que fala com a API de administração do Keycloak (ADR-008), com o mesmo
+      client e sem credencial nova: `GET`, `POST .../block` e `POST .../unblock` em `/admin/accounts/{id}`. Bloquear
+      desativa o login (`enabled: false`) e encerra todas as sessões da conta (`POST /users/{id}/logout`);
+      desbloquear reativa. **Bloquear não é excluir:** nenhum dado sai, em nenhum serviço.
+    - **O estado nunca diz "bloqueada" com o login liberado.** O estado fica em `account_block` (V19, uma linha por
+      conta, com o motivo em vigor e se o Keycloak já o reflete). O bloqueio grava o estado e a auditoria e desativa o
+      login na mesma transação, com a linha travada: se o Keycloak recusa ou não responde, nada é gravado e o admin
+      recebe 409 `ACCOUNT_NOT_BLOCKABLE` ou 503. O desbloqueio grava primeiro (pendente) e reativa depois; se o
+      Keycloak não responder, a tarefa da retentativa dos papéis (ADR-008) reativa a cada rodada, sempre com o estado
+      mais novo da conta travada. Se a gravação falhar depois de o Keycloak desativar o login, sobra só o lado seguro:
+      o login desativado com o painel dizendo "desbloqueada", e bloquear de novo resolve. O mesmo vale quando o
+      Keycloak desativa o login (`PUT enabled=false`) e falha ao encerrar as sessões (`POST /logout`): o admin recebe
+      503, nada é gravado, o login fica desativado com o painel dizendo "não bloqueada", e bloquear de novo resolve
+      (repetir o `PUT` e o `logout` não muda nada no Keycloak).
+    - **A recusa no desbloqueio é definitiva:** se o Keycloak recusar reativar o login (403, a conta saiu do grupo
+      `app-accounts` depois do bloqueio), o estado é dado por levado e a retentativa para, com um aviso no log sem dado
+      pessoal; tentar de novo a cada rodada não mudaria nada. O painel mostra "desbloqueada", e o login volta pela
+      administração do Keycloak.
+    - **Quem não pode ser bloqueado:** a própria conta do admin (403 `SELF_BLOCK`, como o `SELF_REVIEW`: ele perderia o
+      painel) e as contas fora do grupo `app-accounts`, como as de admin, que o Keycloak recusa ao client (ADR-008,
+      DEV-0184). Bloquear de novo (409 `ACCOUNT_ALREADY_BLOCKED`) e desbloquear sem bloqueio (409 `ACCOUNT_NOT_BLOCKED`)
+      são recusados, para cada linha da auditoria ser uma mudança.
+    - **Auditoria:** `ACCOUNT_BLOCKED` (`blocked=false` para `blocked=true;reason=...`) e `ACCOUNT_UNBLOCKED` (o
+      bloqueio que valia para `blocked=false;reason=...`), na mesma transação do estado. A leitura do estado não é
+      auditada: ela só mostra o que o admin escreveu.
+    - **O que a pessoa vê:** a web e o app entram pela mesma tela de login do Keycloak, que mostra a mensagem do tema
+      para o login desativado (`accountDisabledMessage`, depois de a senha conferir): a conta está bloqueada e o
+      caminho é o suporte "pelo e-mail informado na página do FitHub". Ainda não há e-mail de suporte (pendência do
+      domínio, como o `LANDING_SUPPORT_EMAIL` da landing); quando houver, ele entra na mensagem.
+    - **Janela do token:** os serviços validam o access token sem consultar o Keycloak, então o token já emitido vale
+      até vencer (5 minutos). Com as sessões encerradas, o refresh falha, e a web e o app voltam ao login.
+    - **Guarda do motivo (decisão do Agent, para revisão do Tito; Code Review do PR #711):** o motivo escrito pelo
+      admin é dado pessoal sobre o titular. Em `account_block` ele só existe enquanto a conta está bloqueada (o
+      desbloqueio o apaga da linha) e sai com a exclusão da conta (`ContaExcluida`) quando o login sai, inclusive na
+      reaplicação depois de uma restauração (ADR-012, itens 1 e 4). Quando a conta também é de profissional, o login
+      fica, e o bloqueio fica com ele, porque vale para a conta inteira. O histórico, com os motivos, fica na auditoria
+      do admin (item 6), que não sai na exclusão. **Não entra na exportação do titular:** enquanto a conta está
+      bloqueada, o titular não entra para exportar, e depois do desbloqueio a linha não guarda motivo; o pedido de
+      acesso de uma conta bloqueada (LGPD art. 18) é atendido pelo suporte, como o resto do caminho da conta
+      bloqueada.
+    - O reenvio do convite pendente, também pedido na DEV-0334, não entra nesta entrega: o token do convite só existe em
+      hash (DEV-0035), e o reenvio com o mesmo token precisa de uma decisão do Tito.
 
 14. **Reenvio do convite (DEV-0364, dividida da DEV-0334; o segredo novo, a lista e os limites são decisões do Agent,
     para revisão do Tito).** Pelo detalhe da conta do profissional, o admin vê os convites pendentes e reenvia um deles
@@ -327,6 +372,13 @@ ainda não existe (ADR-007).
 - **Somar a cortesia ao Plus pago** (estender o pago pela duração da cortesia): o PRD não soma os motivos do Plus
   (os 30 dias e o pago já valem pelo fim mais distante), e o encerramento da cortesia ficaria impossível de desfazer
   no período pago.
+- **Bloqueio só no banco do FitHub, conferido a cada requisição (DEV-0334):** cortaria o access token já emitido na
+  hora, mas cada serviço precisaria consultar o estado da conta (chamada entre serviços ou mais uma projeção por
+  evento) em toda requisição. Desativar no Keycloak usa o que já existe; a janela é a do access token, 5 minutos.
+- **Bloqueio por outbox, gravado antes e levado ao Keycloak depois (DEV-0334):** o padrão do papel do profissional
+  (ADR-008), mas deixaria a conta "bloqueada" no painel com o login ainda liberado até a retentativa, e a conta admin
+  recusada pelo Keycloak ficaria pendente para sempre. O bloqueio é síncrono; só o desbloqueio, que não abre acesso
+  indevido enquanto espera, usa a retentativa.
 - **Busca por `GET` com o termo na query:** mais simples, mas o e-mail buscado ficaria nos logs de acesso da borda e
   no histórico do navegador.
 - **Só o `@PreAuthorize` em cada controller (o que existia):** depende de ninguém esquecer a anotação; o filtro e a

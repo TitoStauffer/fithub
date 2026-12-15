@@ -1,6 +1,7 @@
 package com.fithub.account.infrastructure.keycloak;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fithub.account.domain.login.LoginAccess;
 import com.fithub.account.domain.login.LoginAccounts;
 import com.fithub.account.domain.professional.Professional;
 import com.fithub.account.domain.professional.ProfessionalRoles;
@@ -17,19 +18,21 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /**
- * Atribui o papel de profissional (DEV-0029, ADR-008) e apaga o login de quem excluiu a conta (DEV-0161, ADR-012)
- * pela API de administração do Keycloak, com o client confidencial {@code fithub-account-service} em client
- * credentials.
+ * Atribui o papel de profissional (DEV-0029, ADR-008), apaga o login de quem excluiu a conta (DEV-0161, ADR-012) e
+ * desativa e reativa o login da conta bloqueada pelo admin (DEV-0334, ADR-021) pela API de administração do Keycloak,
+ * com o client confidencial {@code fithub-account-service} em client credentials.
  *
  * <p>O Keycloak deixa esse client atribuir qualquer papel do realm. A trava está aqui: o único papel que
  * este adaptador atribui é o do tipo de profissional pedido, e o id da conta precisa ser um UUID (o
  * {@code sub} do Keycloak), para não montar caminho arbitrário na API. A exclusão só chega aqui pelo
- * {@code ContaExcluida} do client-service, e nunca para conta de profissional.
+ * {@code ContaExcluida} do client-service, e nunca para conta de profissional. Desativar, encerrar as sessões e apagar
+ * só alcançam as contas do grupo {@code app-accounts} (DEV-0184): o Keycloak recusa a conta admin, que fica fora dele.
  */
 @Component
-class KeycloakProfessionalRoles implements ProfessionalRoles, LoginAccounts {
+class KeycloakProfessionalRoles implements ProfessionalRoles, LoginAccounts, LoginAccess {
 
     /** Os únicos papéis que o account-service pode atribuir (ADR-007). */
     static final Map<Professional.Type, String> ROLE_BY_TYPE =
@@ -112,6 +115,49 @@ class KeycloakProfessionalRoles implements ProfessionalRoles, LoginAccounts {
         } catch (HttpClientErrorException.NotFound alreadyGone) {
             // Já apagada (reentrega, ou a pessoa nunca chegou a existir no Keycloak): nada a fazer.
         }
+    }
+
+    @Override
+    public void disable(UUID accountId) {
+        try {
+            String token = accessToken();
+            setEnabled(accountId, false, token);
+            // Sem sessão, o refresh token deixa de valer; o access token já emitido vence sozinho (5 minutos, ADR-007).
+            http.post()
+                    .uri("/admin/realms/{realm}/users/{userId}/logout", settings.realm(), accountId)
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.NotFound refused) {
+            throw new LoginAccess.RefusedException();
+        } catch (RestClientException | IllegalStateException failure) {
+            throw new LoginAccess.UnavailableException(failure);
+        }
+    }
+
+    @Override
+    public void enable(UUID accountId) {
+        try {
+            setEnabled(accountId, true, accessToken());
+        } catch (HttpClientErrorException.NotFound notThere) {
+            // O login foi apagado depois do bloqueio (exclusão da conta): não há o que reativar.
+        } catch (HttpClientErrorException.Forbidden outOfReach) {
+            // A conta saiu do alcance do client (grupo app-accounts): recusa definitiva, sem retentativa.
+            throw new LoginAccess.RefusedException();
+        } catch (RestClientException | IllegalStateException unanswered) {
+            throw new LoginAccess.UnavailableException(unanswered);
+        }
+    }
+
+    /** Só o {@code enabled} vai no corpo: o Keycloak muda só os campos presentes na representação. */
+    private void setEnabled(UUID accountId, boolean enabled, String token) {
+        http.put()
+                .uri("/admin/realms/{realm}/users/{userId}", settings.realm(), accountId)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("enabled", enabled))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private String accessToken() {
