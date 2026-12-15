@@ -29,6 +29,8 @@ export type DietAdherenceDay = Schemas['DietAdherenceDay'];
 export type MealLog = Schemas['MealLog'];
 export type DailyNutrition = Schemas['DailyNutrition'];
 export type DailyNutritionEntry = Schemas['DailyNutritionEntry'];
+/** Os códigos estáveis dos bloqueios de regra (403 e 409) do nutrition-service (DEV-0341). */
+export type NutritionProblemReason = NonNullable<Schemas['Problem']['reason']>;
 
 /** Filtros da busca (DEV-0078); campo vazio não filtra. */
 export interface FoodSearch {
