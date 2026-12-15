@@ -1,6 +1,8 @@
 package com.fithub.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -273,6 +275,10 @@ class AdminPlusCourtesyTest extends ServiceIntegrationTest {
             assertThat(entitlementEvents(client)).as(client.toString()).isEmpty();
         }
         end(lastDay, "Encerrar").andExpect(status().isOk());
+        // Quem nunca teve cortesia não recebe a chave no detalhe, nem nula.
+        mvc.perform(get("/admin/accounts/" + never).header("Authorization", "Bearer admin-" + admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.client", not(hasKey("plusCourtesy"))));
     }
 
     // --- validações ---
@@ -364,6 +370,19 @@ class AdminPlusCourtesyTest extends ServiceIntegrationTest {
         UUID client = client();
         UUID without = client();
         grant(client, "2027-01-31", "Compensação").andExpect(status().isOk());
+
+        // A cortesia que vale sai sem as chaves do encerramento, nem nulas.
+        String active = mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + client))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat((Map<String, Object>) JsonPath.read(active, "$.plusCourtesy"))
+                .containsOnlyKeys("until", "reason", "grantedAt")
+                .containsEntry("until", "2027-01-31")
+                .containsEntry("reason", "Compensação")
+                .containsEntry("grantedAt", NOW);
+
         end(client, "Pedido do cliente").andExpect(status().isOk());
 
         String export = mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + client))
@@ -381,7 +400,7 @@ class AdminPlusCourtesyTest extends ServiceIntegrationTest {
                 .containsEntry("endReason", "Pedido do cliente");
         mvc.perform(get("/clients/me/export").header("Authorization", "Bearer conta-" + without))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.plusCourtesy").doesNotExist());
+                .andExpect(jsonPath("$", not(hasKey("plusCourtesy"))));
     }
 
     @Test

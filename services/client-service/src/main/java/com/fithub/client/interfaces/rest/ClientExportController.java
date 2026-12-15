@@ -111,7 +111,7 @@ class ClientExportController {
         }
     }
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL) // cortesia exportada sem encerramento não manda nulos
     @Schema(
             name = "ClientExportPlusCourtesy",
             description = "O Plus de cortesia concedido pelo FitHub (DEV-0333): até quando, por quê e o encerramento.")

@@ -130,7 +130,7 @@ class AdminAccountController {
             @Schema(description = "A última cortesia do cliente (DEV-0333), valendo ou não; ausente se nunca teve.")
             AdminPlusCourtesy plusCourtesy) {}
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL) // cortesia sem encerramento não manda nulos
     @Schema(name = "AdminPlusCourtesy", description = "O Plus de cortesia do cliente, concedido pelo admin (DEV-0333).")
     record AdminPlusCourtesy(
             @Schema(description = "O último dia da cortesia, no calendário de São Paulo.")
