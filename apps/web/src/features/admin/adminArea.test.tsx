@@ -64,6 +64,7 @@ describe('área do admin (DEV-0245)', () => {
             ['Números', '/admin/numeros'],
             ['Usuários', '/admin/usuarios'],
             ['Registros a conferir', '/admin/registros'],
+            ['Planos', '/admin/planos'],
         ]);
         expect(screen.getByRole('link', { name: 'Início' })).toHaveClass('bg-accent');
         expect(screen.getByText(/Dado de saúde nunca aparece/)).toBeInTheDocument();
