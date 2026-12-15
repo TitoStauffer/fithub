@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, FR-77, ADR-021, item 12). Bloquear desativa o login no
+ * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, FR-77, ADR-021, item 13). Bloquear desativa o login no
  * Keycloak e encerra as sessões abertas; os dados da conta continuam guardados. Cada ação leva um motivo obrigatório e
  * fica na auditoria do admin, na mesma transação do estado.
  *

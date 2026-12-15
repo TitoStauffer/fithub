@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, FR-77, ADR-021, item 12): bloquear desativa o login no Keycloak
+ * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, FR-77, ADR-021, item 13): bloquear desativa o login no Keycloak
  * e encerra as sessões abertas, sem apagar dado nenhum; desbloquear reativa o login. Motivo obrigatório nas duas ações,
  * que ficam na auditoria do admin. A leitura do estado não é auditada: ela só mostra o que o admin escreveu.
  */

@@ -136,6 +136,35 @@ class AdminAccountListTest extends ServiceIntegrationTest {
                 .containsExactlyInAnyOrder(free, coverageOver, endedAtTheLimit, paidUntilNow);
     }
 
+    // O Plus de cortesia do admin (DEV-0333): vale até o último dia, em São Paulo, se não foi encerrado até agora.
+    @Test
+    void theCourtesyIsPlusWhileItHoldsAsInTheDetail() throws Exception {
+        UUID lastDay = client("CourtesyLastDay", "2026-10-01T12:00:00Z");
+        courtesy(lastDay, TODAY, null);
+        UUID dayOver = client("CourtesyDayOver", "2026-10-01T12:00:00Z");
+        courtesy(dayOver, TODAY.minusDays(1), null);
+        UUID endedNow = client("CourtesyEndedNow", "2026-10-01T12:00:00Z");
+        courtesy(endedNow, TODAY.plusDays(30), NOW);
+        UUID endsLater = client("CourtesyEndsLater", "2026-10-01T12:00:00Z");
+        courtesy(endsLater, TODAY.plusDays(30), NOW.plusSeconds(1));
+        // A cortesia de outra conta, que não está na lista dos clientes, não dá o Plus a ninguém.
+        courtesy(UUID.randomUUID(), TODAY.plusDays(30), null);
+        List<UUID> clients = List.of(lastDay, dayOver, endedNow, endsLater);
+
+        Map<String, Map<String, Object>> listed = listAll("\"type\": \"CLIENT\"");
+
+        Map<UUID, String> expected = Map.of(lastDay, "PLUS", dayOver, "FREE", endedNow, "FREE", endsLater, "PLUS");
+        for (UUID client : clients) {
+            assertThat((Map<String, Object>) listed.get(client.toString()).get("client"))
+                    .as(client.toString())
+                    .containsExactly(Map.entry("plan", expected.get(client)));
+            assertThat((String) JsonPath.read(detail(client), "$.client.plan"))
+                    .as(client.toString())
+                    .isEqualTo(expected.get(client));
+        }
+        assertThat(ours(listAll("\"plan\": \"PLUS\""), clients)).containsExactlyInAnyOrder(lastDay, endsLater);
+    }
+
     @Test
     void theProfessionalPlanIsPaidWhileThePaidPeriodLasts() throws Exception {
         UUID paid = professional("Paid", "PERSONAL_TRAINER", "2026-09-01T12:00:00Z");
@@ -493,6 +522,18 @@ class AdminAccountListTest extends ServiceIntegrationTest {
     private void paidPlus(UUID client, Instant paidUntil) {
         jdbc.sql("insert into client_paid_plus (client_id, paid_until, occurred_at) values (?, ?, ?)")
                 .params(client, Timestamp.from(paidUntil), Timestamp.from(NOW))
+                .update();
+    }
+
+    private void courtesy(UUID client, LocalDate untilOn, Instant endedAt) {
+        jdbc.sql("insert into client_plus_courtesy (client_id, until_on, reason, granted_at, ended_at, end_reason)"
+                        + " values (?, ?, 'Cortesia', ?, ?, ?)")
+                .params(
+                        client,
+                        untilOn,
+                        Timestamp.from(NOW.minusSeconds(86_400)),
+                        endedAt == null ? null : Timestamp.from(endedAt),
+                        endedAt == null ? null : "Encerrada")
                 .update();
     }
 

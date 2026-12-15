@@ -107,13 +107,26 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     idênticas ganharam um comentário diferente na mesma linha, para cada mutante ter um trecho único.
   - **Prevenção:** sexta repetição, agora em código escrito por subagente. O pedido de implementação a qualquer agente
     inclui a contagem de `@JsonInclude` do diff, com um mutante e um caso `not(hasKey(...))` por ocorrência.
+- **Revisão:** Code Review do PR #708, no SHA `85337036` (MEDIUM) — DEV-0333 (#627) · **PR:** #708
+  - **Impacto:** os dois `@JsonInclude(NON_NULL)` novos do Plus de cortesia (`AdminPlusCourtesy` no detalhe do admin e
+    `ClientExportPlusCourtesy` na exportação do titular) não tinham mutante; a exportação só era testada com a cortesia
+    encerrada (todas as chaves presentes), e a ausência de `plusCourtesy` era conferida com `doesNotExist()`. A
+    exportação que o app consome poderia devolver `endedAt: null` e `endReason: null` sem teste falhar.
+  - **Correção:** o `AdminPlusCourtesyTest` exporta a cortesia valendo e confere `containsOnlyKeys("until", "reason",
+    "grantedAt")`, troca o `doesNotExist()` por `not(hasKey("plusCourtesy"))` e confere a chave ausente no detalhe de
+    quem nunca teve cortesia; mutantes J29 e J30 de `mutations/DEV-0333.json`, um por anotação, com comentário
+    diferente na linha para o trecho ser único.
+  - **Prevenção:** sétima repetição, de novo em código escrito por subagente. A regra vale para
+    todo record novo com `@JsonInclude`, inclusive os aninhados (um objeto dentro da resposta): o teste exercita o caso
+    em que os campos opcionais faltam, não só o caso completo. Antes de entregar, rodar
+    `git diff | grep -c "JsonInclude("` e conferir o mesmo número de mutantes que tiram a anotação.
 - **Revisão:** Code Review do PR #711, no SHA `c6c29f5` (MEDIUM: CHANGES_REQUESTED) — DEV-0334 (#628) · **PR:** #711
   - **Impacto:** o `AdminAccountBlock` (`reason` e `changedAt` opcionais) tinha o `@JsonInclude(NON_NULL)`, mas a
     ausência era conferida com `jsonPath(...).doesNotExist()` e nenhum mutante tirava a anotação. Sem ela, o cartão
     do bloqueio na web receberia `null` contra o tipo gerado sem teste falhar.
   - **Correção:** o `AdminAccountBlockTest` confere `not(hasKey("reason"))` e `not(hasKey("changedAt"))` na conta
     nunca bloqueada e `not(hasKey("reason"))` depois do desbloqueio; mutante M16 de `mutations/DEV-0334.json`.
-  - **Prevenção:** sétima repetição, de novo em código de subagente: a contagem de `@JsonInclude` não estava no pedido
+  - **Prevenção:** oitava repetição, de novo em código de subagente: a contagem de `@JsonInclude` não estava no pedido
     da tarefa. Antes de entregar, rodar `git diff origin/master | grep -c "JsonInclude("` e conferir o mesmo número de
     mutantes no manifesto.
 
@@ -185,7 +198,7 @@ tabela que a exclusão apaga, a exportação mostra.
     exclusão da conta, não tinha expurgo e a decisão de não exportá-la estava só no corpo do PR.
   - **Correção:** a linha sai no `ContaExcluida` junto com o login, também na reaplicação depois de uma restauração
     (mutantes M23 e M24 de `mutations/DEV-0334.json`); quando a conta também é de profissional, o login e o bloqueio
-    ficam. A exportação fica de fora com a razão escrita no ADR-021, item 12: a conta bloqueada não entra para
+    ficam. A exportação fica de fora com a razão escrita no ADR-021, item 13: a conta bloqueada não entra para
     exportar, e o desbloqueio apaga o motivo da linha.
   - **Prevenção:** a regra vale também para dado sobre o titular escrito por outra pessoa (o admin, o profissional). A
     decisão de não exportar ou não apagar é escrita no ADR do tema e no ADR-012, nunca só no PR.

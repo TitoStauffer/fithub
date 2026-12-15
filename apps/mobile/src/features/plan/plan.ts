@@ -71,6 +71,14 @@ export function planSummary(entitlement: ClientEntitlement): { title: string; de
                     ? `Até ${lastPlusDay(entitlement.plusUntil)}.`
                     : 'Enquanto a assinatura estiver em dia.',
             };
+        case 'COURTESY':
+            // O Plus de cortesia do FitHub (DEV-0333), concedido pelo suporte, sem cobrança.
+            return {
+                title: 'Plus, de cortesia do FitHub',
+                detail: entitlement.plusUntil
+                    ? `Sem cobrança, até ${lastPlusDay(entitlement.plusUntil)}.`
+                    : 'Sem cobrança.',
+            };
         default:
             return { title: 'Plus', detail: 'Você tem tudo do Plus.' };
     }

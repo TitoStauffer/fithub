@@ -101,7 +101,7 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
   reativa o login a cada rodada até conseguir. Se o Keycloak recusar a reativação (403: a conta saiu do grupo
   `app-accounts`), a retentativa desiste da conta, com aviso no log, e o login volta pela administração do Keycloak.
 - Se o Keycloak desativar o login e falhar ao encerrar as sessões, o bloqueio responde 503 e nada é gravado: o login
-  fica desativado com o painel dizendo "não bloqueada". Bloquear de novo resolve (ADR-021, item 12).
+  fica desativado com o painel dizendo "não bloqueada". Bloquear de novo resolve (ADR-021, item 13).
 - O bloqueio, com o motivo, sai na exclusão da conta (`ContaExcluida`) junto com o login, também na reaplicação
   depois de uma restauração; quando a conta também é de profissional, o login e o bloqueio ficam (ADR-012, item 1).
 - O access token já emitido vale até vencer (5 minutos, `accessTokenLifespan` do realm): os serviços validam o token

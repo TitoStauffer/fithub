@@ -52,6 +52,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{accountId}/plus-courtesy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Concede ao cliente o Plus de cortesia até uma data, com o motivo, sem cobrança; troca a anterior */
+        post: operations["grantAdminPlusCourtesy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{accountId}/plus-courtesy/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Encerra agora o Plus de cortesia do cliente, com o motivo; o Plus pago, se ainda vale, continua */
+        post: operations["endAdminPlusCourtesy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/metrics": {
         parameters: {
             query?: never;
@@ -613,11 +647,13 @@ export interface components {
              * @enum {string}
              */
             plan?: "FREE" | "PLUS";
+            /** @description A última cortesia do cliente (DEV-0333), valendo ou não; ausente se nunca teve. */
+            plusCourtesy?: components["schemas"]["AdminPlusCourtesy"];
             /**
              * @description Por que o cliente tem o Plus; ausente no grátis.
              * @enum {string}
              */
-            plusReason?: "LINKED" | "AFTER_LINK" | "PAID";
+            plusReason?: "LINKED" | "AFTER_LINK" | "PAID" | "COURTESY";
         };
         AdminAccountLink: {
             /**
@@ -807,6 +843,43 @@ export interface components {
              */
             newClients?: number;
         };
+        /** @description O Plus de cortesia do cliente, concedido pelo admin (DEV-0333). */
+        AdminPlusCourtesy: {
+            /** @description Se a cortesia vale agora. */
+            active?: boolean;
+            /** @description O motivo do encerramento; ausente se não foi encerrada. */
+            endReason?: string;
+            /**
+             * Format: date-time
+             * @description Quando foi encerrada antes da data; ausente se não foi.
+             */
+            endedAt?: string;
+            /**
+             * Format: date-time
+             * @description Quando a cortesia foi concedida.
+             */
+            grantedAt?: string;
+            /** @description O motivo da concessão, escrito pelo admin. */
+            reason?: string;
+            /**
+             * Format: date
+             * @description O último dia da cortesia, no calendário de São Paulo.
+             */
+            until?: string;
+        };
+        AdminPlusCourtesyEndRequest: {
+            /** @description O motivo do encerramento, sem dado de saúde. */
+            reason: string;
+        };
+        AdminPlusCourtesyRequest: {
+            /** @description O motivo, sem dado de saúde; o cliente o vê na exportação dos dados dele. */
+            reason: string;
+            /**
+             * Format: date
+             * @description O último dia da cortesia (São Paulo): de hoje até 12 meses a partir de hoje.
+             */
+            until: string;
+        };
         Assessment: {
             /** Format: uuid */
             authorId?: string;
@@ -900,14 +973,14 @@ export interface components {
             plan?: "FREE" | "PLUS";
             /**
              * Format: date-time
-             * @description Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.
+             * @description Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo, o Plus pago e o de cortesia; ausente sem nenhum deles.
              */
             plusUntil?: string;
             /**
-             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente, DEV-0305; vale o que termina mais tarde); ausente no grátis.
+             * @description Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236), PAID (o Plus assinado pelo cliente, DEV-0305) ou COURTESY (o Plus de cortesia do FitHub, DEV-0333); fora do vínculo, vale o que termina mais tarde; ausente no grátis.
              * @enum {string}
              */
-            reason?: "LINKED" | "AFTER_LINK" | "PAID";
+            reason?: "LINKED" | "AFTER_LINK" | "PAID" | "COURTESY";
         };
         /** @description Todos os dados que o client-service tem do cliente. */
         ClientExport: {
@@ -939,6 +1012,8 @@ export interface components {
              * @description Até quando vale o Plus pago, como o client-service o recebeu do account-service (DEV-0305); ausente se o cliente nunca assinou.
              */
             paidPlusUntil?: string;
+            /** @description A última cortesia do Plus concedida pelo FitHub (DEV-0333), valendo ou não; ausente se o cliente nunca teve. */
+            plusCourtesy?: components["schemas"]["ClientExportPlusCourtesy"];
             /** @description Ausente se a conta ainda não tem perfil. */
             profile?: components["schemas"]["ClientProfile"];
         };
@@ -1009,6 +1084,25 @@ export interface components {
             startedAt?: string;
             /** @enum {string} */
             status?: "ACTIVE" | "ENDED";
+        };
+        /** @description O Plus de cortesia concedido pelo FitHub (DEV-0333): até quando, por quê e o encerramento. */
+        ClientExportPlusCourtesy: {
+            /** @description O motivo do encerramento; ausente se não houve. */
+            endReason?: string;
+            /**
+             * Format: date-time
+             * @description O encerramento antes da data; ausente se não houve.
+             */
+            endedAt?: string;
+            /** Format: date-time */
+            grantedAt?: string;
+            /** @description O motivo da concessão. */
+            reason?: string;
+            /**
+             * Format: date
+             * @description O último dia da cortesia, no calendário de São Paulo.
+             */
+            until?: string;
         };
         /** @description Vínculo visto pelo cliente. */
         ClientLink: {
@@ -1100,7 +1194,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1304,7 +1398,7 @@ export interface components {
              * @description Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.
              * @enum {string|null}
              */
-            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | null;
+            reason?: "FREE_PLAN_LIMIT" | "TERMS_OUTDATED" | "PROFILE_REQUIRED" | "INVITATION_ALREADY_ACCEPTED" | "PROFESSIONAL_NOT_READY" | "LINK_RENEWAL_CLOSED" | "LINK_ENDED" | "CURRENT_LINK_EXISTS" | "LINK_NOT_ALLOWED" | "INVITATION_EXPIRED" | "PLUS_COURTESY_NOT_ACTIVE" | null;
             /** Format: int32 */
             status?: number;
             title?: string;
@@ -1505,6 +1599,130 @@ export interface operations {
             };
             /** @description O serviço não conhece a conta: sem perfil, sem cadastro de profissional e sem e-mail. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    grantAdminPlusCourtesy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPlusCourtesyRequest"];
+            };
+        };
+        responses: {
+            /** @description A cortesia concedida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlusCourtesy"];
+                };
+            };
+            /** @description Sem data, data passada ou além de 12 meses, ou motivo vazio ou com mais de 200 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem o perfil de cliente (PROFILE_REQUIRED): só profissional, excluída ou desconhecida. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    endAdminPlusCourtesy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPlusCourtesyEndRequest"];
+            };
+        };
+        responses: {
+            /** @description A cortesia encerrada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlusCourtesy"];
+                };
+            };
+            /** @description Motivo vazio ou com mais de 200 caracteres. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sem token válido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não é admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conta não tem cortesia valendo (PLUS_COURTESY_NOT_ACTIVE). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

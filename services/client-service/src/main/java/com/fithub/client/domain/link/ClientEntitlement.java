@@ -11,7 +11,8 @@ import java.util.UUID;
 /**
  * O direito do cliente (DEV-0233, FR-61, PRD 9.2): com vínculo ativo dentro do acompanhamento, ele tem tudo do Plus,
  * pago pelo profissional; quando o acompanhamento vence ou o vínculo é encerrado, ganha 30 dias de Plus (DEV-0236);
- * o Plus assinado pelo próprio cliente (DEV-0302, aplicado aqui na DEV-0305) também vale; fora disso, fica no grátis.
+ * o Plus assinado pelo próprio cliente (DEV-0302, aplicado aqui na DEV-0305) e o Plus de cortesia do admin (DEV-0333)
+ * também valem; fora disso, fica no grátis.
  *
  * @param linked se há vínculo ativo, de qualquer tipo, dentro do acompanhamento, no dia em que o direito foi lido
  * @param linkedUntil o último dia de acompanhamento entre os vínculos ativos; vazio sem vínculo ativo
@@ -19,9 +20,15 @@ import java.util.UUID;
  *     tardia entre os vínculos do cliente (vencimento do acompanhamento ou encerramento, o que vier antes); vazio sem
  *     nenhum vínculo
  * @param paidUntil até quando vale o Plus pago (exclusive), do PlusDoClienteAlterado; vazio sem assinatura
+ * @param courtesyUntil até quando vale o Plus de cortesia (exclusive, {@link PlusCourtesy#endsAt}); vazio sem cortesia
  */
 public record ClientEntitlement(
-        UUID clientId, boolean linked, LocalDate linkedUntil, Instant afterLinkUntil, Instant paidUntil) {
+        UUID clientId,
+        boolean linked,
+        LocalDate linkedUntil,
+        Instant afterLinkUntil,
+        Instant paidUntil,
+        Instant courtesyUntil) {
 
     /** Quanto dura o Plus depois do fim do vínculo (PRD 9.2, "Fim do vínculo"). */
     public static final Duration PLUS_AFTER_LINK = Duration.ofDays(30);
@@ -41,7 +48,9 @@ public record ClientEntitlement(
         /** Os 30 dias depois do fim do vínculo (DEV-0236). */
         AFTER_LINK,
         /** O Plus assinado pelo cliente (DEV-0302, DEV-0305). */
-        PAID
+        PAID,
+        /** O Plus de cortesia concedido pelo admin (DEV-0333), sem cobrança. */
+        COURTESY
     }
 
     public ClientEntitlement {
@@ -61,11 +70,25 @@ public record ClientEntitlement(
         this(clientId, linked, linkedUntil, afterLinkUntil, null);
     }
 
+    /** Sem o Plus de cortesia. */
+    public ClientEntitlement(
+            UUID clientId, boolean linked, LocalDate linkedUntil, Instant afterLinkUntil, Instant paidUntil) {
+        this(clientId, linked, linkedUntil, afterLinkUntil, paidUntil, null);
+    }
+
     /**
-     * Até quando vale o Plus fora do vínculo: o fim mais tardio entre os 30 dias depois do vínculo e o Plus pago (PRD
-     * 9.2, sem somar); vazio sem nenhum dos dois.
+     * Até quando vale o Plus fora do vínculo: o fim mais tardio entre os 30 dias depois do vínculo, o Plus pago e o de
+     * cortesia (PRD 9.2, sem somar); vazio sem nenhum deles.
      */
     public Instant plusUntil() {
+        Instant paidOrAfterLink = paidOrAfterLinkUntil();
+        if (courtesyUntil == null) return paidOrAfterLink;
+        if (paidOrAfterLink == null) return courtesyUntil;
+        return courtesyUntil.isAfter(paidOrAfterLink) ? courtesyUntil : paidOrAfterLink;
+    }
+
+    /** O fim mais tardio entre os 30 dias depois do vínculo e o Plus pago. */
+    private Instant paidOrAfterLinkUntil() {
         if (afterLinkUntil == null) return paidUntil;
         if (paidUntil == null) return afterLinkUntil;
         return paidUntil.isAfter(afterLinkUntil) ? paidUntil : afterLinkUntil;
@@ -92,7 +115,7 @@ public record ClientEntitlement(
 
     /**
      * Por que o cliente tem o Plus no instante {@code now}; vazio no grátis. O vínculo vem antes; fora dele, vale o
-     * motivo do Plus que termina mais tarde, e o pago no empate.
+     * motivo do Plus que termina mais tarde. No empate, o pago vem antes da cortesia, e a cortesia antes dos 30 dias.
      */
     public Optional<Reason> plusReasonAt(Instant now) {
         if (linkedOn(LocalDate.ofInstant(now, ZONE))) {
@@ -100,6 +123,9 @@ public record ClientEntitlement(
         }
         boolean paid = paidUntil != null && now.isBefore(paidUntil);
         boolean afterLink = afterLinkUntil != null && now.isBefore(afterLinkUntil);
+        if (courtesyWinsAt(now, paid, afterLink)) {
+            return Optional.of(Reason.COURTESY);
+        }
         if (paid && (!afterLink || !paidUntil.isBefore(afterLinkUntil))) {
             return Optional.of(Reason.PAID);
         }
@@ -107,6 +133,17 @@ public record ClientEntitlement(
             return Optional.of(Reason.AFTER_LINK);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Se a cortesia vale e termina depois dos outros motivos que valem: depois do pago (no empate, o pago) e não antes dos
+     * 30 dias depois do vínculo (no empate, a cortesia).
+     */
+    private boolean courtesyWinsAt(Instant now, boolean paid, boolean afterLink) {
+        boolean courtesy = courtesyUntil != null && now.isBefore(courtesyUntil);
+        return courtesy
+                && (!paid || courtesyUntil.isAfter(paidUntil))
+                && (!afterLink || !courtesyUntil.isBefore(afterLinkUntil));
     }
 
     public Plan planAt(Instant now) {

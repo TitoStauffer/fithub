@@ -5,8 +5,8 @@
 - **Data:** 14/12/2026
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
-  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o bloqueio da conta (item 12) na DEV-0334
-  (#628); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
+  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); o Plus de cortesia (item 12) na
+  DEV-0333 (#627); o bloqueio da conta (item 13) na DEV-0334 (#628); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
 
@@ -211,7 +211,50 @@ ainda não existe (ADR-007).
       auditada pela DEV-0331.
     - **Mensagens:** as recusas da regra do catálogo aparecem no campo com o texto da API, que passou a dizer o nome do
       plano como a pessoa lê (Início, Profissional, Ilimitado) e "alunos ou pacientes ativos" (PRD, seção 9.2).
-12. **Bloqueio da conta (DEV-0334; o desenho com o Keycloak, a recusa do autobloqueio e a mensagem sem e-mail são
+12. **Plus de cortesia (DEV-0333; onde mora, o fim mais distante, o motivo na exportação e os limites são decisões do
+    Agent, para revisão do Tito).** Pelo detalhe da conta, o admin concede ao cliente o Plus até uma data, com motivo
+    obrigatório, e pode encerrá-lo antes, também com motivo. A cortesia não gera cobrança.
+    - **Onde mora: no client-service** (`client_plus_courtesy`, V32, uma linha por cliente), não no account-service.
+      O client-service já calcula o direito do cliente (`ClientEntitlement`) com o vínculo, os 30 dias depois dele e o
+      Plus pago, e o publica no `DireitoDoClienteAlterado` (`plusUntil`), que é o evento que leva o Plus pago ao
+      training, ao nutrition, ao health e ao próprio client-service. A cortesia entra ali como mais um motivo
+      (`COURTESY`): vale como o Plus em todos os serviços pelo mesmo evento do Plus pago, sem contrato novo e sem
+      versão nova (o schema do evento já previa o Plus "de cortesia" no `plusUntil`). Só o client-service sabe se a
+      conta tem o perfil de cliente, e a auditoria dele (V30) já existe. O account-service, o Asaas e as métricas de
+      receita, pagantes e conversão não veem a cortesia: ela não é pagamento.
+    - **Data:** o último dia, no calendário de São Paulo, de hoje até 12 meses a partir de hoje (`plusMonths(12)`); a
+      cortesia vale até a meia-noite seguinte a ele, ou até o encerramento, o que vier antes. Data passada, além de 12
+      meses ou ausente dá 400 com o campo `until`.
+    - **Motivo:** obrigatório na concessão e no encerramento, de 1 a 200 caracteres sem os espaços das pontas (400 com o
+      campo `reason`). É texto livre do admin: a tela avisa para não escrever dado de saúde, que o painel não pode ver
+      nem guardar (item 5); não há como conferir isso por código.
+    - **Com o Plus pago, vale o fim mais distante** (`plusUntil` é o maior entre os 30 dias, o pago e a cortesia, sem
+      somar, como já era entre os 30 dias e o pago). O motivo mostrado é o do Plus que termina mais tarde; no empate, o
+      pago vem antes da cortesia, e a cortesia antes dos 30 dias. Encerrar a cortesia volta ao pago, se ele ainda vale,
+      ou ao grátis. A cortesia não impede assinar o Plus: a página do Plus (account-service) continua vendendo, e os
+      dois somam pelo fim mais distante.
+    - **Conceder de novo troca a cortesia** (data, motivo e concessão novos, sem encerramento): estender ou encurtar é
+      conceder de novo. Encerrar só vale com a cortesia valendo (409 `PLUS_COURTESY_NOT_ACTIVE`).
+    - **Conta sem o perfil de cliente** (só profissional, excluída ou desconhecida): 409 `PROFILE_REQUIRED`, sem
+      gravar nem auditar. A concessão trava a linha do perfil (`for share`): a exclusão da conta espera o commit e
+      apaga a cortesia gravada, ou a concessão espera a exclusão e não acha mais o perfil.
+    - **Ordem e instante do evento:** concessão e encerramento travam o direito do cliente (o mesmo lock consultivo da
+      mudança de vínculo e do Plus pago), gravam, tiram o instante e só então leem o direito para o evento (aprendizado
+      `instante-do-evento-depois-da-trava`).
+    - **Auditoria:** `PLUS_COURTESY_GRANTED` (valor novo `until=...;reason=...`; anterior, a cortesia que ainda valia) e
+      `PLUS_COURTESY_ENDED` (anterior, a cortesia que valia; novo, `endedAt=...;reason=...`), na `admin_action_log` do
+      client-service, na mesma transação. Como o resto da auditoria, fica depois da exclusão da conta (item 6), agora
+      com o texto do motivo: risco aceito, mitigado pelo aviso da tela; a revisão jurídica do prazo de guarda vale
+      também para ele.
+    - **Exportação do titular:** a cortesia sai em `GET /clients/me/export` (`plusCourtesy`: o último dia, o motivo, a
+      concessão e o encerramento com o motivo). O motivo é escrito sobre o titular e muda o plano dele, então é dado
+      dele (LGPD, art. 18, II); a tela do admin avisa que o cliente o vê. A cortesia trocada por outra fica só na
+      auditoria, que não entra na exportação (item 6). A exclusão da conta apaga a cortesia (ADR-012).
+    - **Lista e detalhe:** o detalhe do client-service traz `plusCourtesy` (valendo ou não) e o motivo `COURTESY`; na
+      lista (item 10), a cortesia valendo conta como Plus. O app mostra "Plus, de cortesia do FitHub", com o último
+      dia; a ordem "próxima cobrança" da lista continua só pelo período pago.
+
+13. **Bloqueio da conta (DEV-0334; o desenho com o Keycloak, a recusa do autobloqueio e a mensagem sem e-mail são
     decisões do Agent, para revisão do Tito).** Pelo detalhe da conta, o admin bloqueia e desbloqueia, sempre com um
     motivo de 1 a 200 caracteres, sem dado de saúde (a tela avisa):
     - **No account-service**, o único serviço que fala com a API de administração do Keycloak (ADR-008), com o mesmo
@@ -290,6 +333,14 @@ ainda não existe (ADR-007).
 - **A lista só com a próxima cobrança no client-service:** projetar também a assinatura viva e o atraso levaria mais
   dados de cobrança para o client-service; a ordem pelo fim do período pago, que ele já tem (item 9), dá a mesma ordem
   para quem renova, e o account-service responde a próxima cobrança e o atraso das 50 contas da página.
+- **Cortesia no account-service, no mesmo `PlusDoClienteAlterado` do Plus pago (DEV-0333):** o account-service é o
+  dono do Plus pago, e o evento levaria o fim mais distante entre o pago e a cortesia. Mas ele não sabe se a conta tem
+  perfil de cliente nem se foi excluída do lado cliente, o evento e a projeção `client_paid_plus` passariam a dizer
+  "pago" para o que não é, as métricas de pagantes leriam a cortesia como pagamento sem um filtro novo, e o app
+  mostraria "pela sua assinatura". O client-service já junta os motivos do Plus e publica o direito a todos.
+- **Somar a cortesia ao Plus pago** (estender o pago pela duração da cortesia): o PRD não soma os motivos do Plus
+  (os 30 dias e o pago já valem pelo fim mais distante), e o encerramento da cortesia ficaria impossível de desfazer
+  no período pago.
 - **Bloqueio só no banco do FitHub, conferido a cada requisição (DEV-0334):** cortaria o access token já emitido na
   hora, mas cada serviço precisaria consultar o estado da conta (chamada entre serviços ou mais uma projeção por
   evento) em toda requisição. Desativar no Keycloak usa o que já existe; a janela é a do access token, 5 minutos.

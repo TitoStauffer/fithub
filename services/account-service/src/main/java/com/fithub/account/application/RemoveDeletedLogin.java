@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * o cartão não ser cobrado de quem não tem mais conta, e checkouts, assinaturas, cobranças e o período pago são
  * apagados (ADR-012, item 1). A reaplicação depois de uma restauração apaga de novo o Plus de quem está na lista.
  *
- * <p>O bloqueio do admin (DEV-0334, ADR-021, item 12) sai junto com o login, com o motivo em vigor: sem login não há o
+ * <p>O bloqueio do admin (DEV-0334, ADR-021, item 13) sai junto com o login, com o motivo em vigor: sem login não há o
  * que bloquear. Quando o login fica, o bloqueio fica com ele, porque ele vale para a conta e não só para o lado
  * cliente. A auditoria do admin guarda o histórico (ADR-021, item 6).
  */

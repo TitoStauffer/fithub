@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, ADR-021, item 12): bloquear desativa o login no Keycloak e
+ * Bloqueio e desbloqueio da conta pelo admin (DEV-0334, ADR-021, item 13): bloquear desativa o login no Keycloak e
  * encerra as sessões sem apagar dado; desbloquear reativa; cada ação leva o motivo para a auditoria; o estado gravado
  * nunca diz "bloqueada" com o login liberado. O Keycloak é um falso que guarda o login ativo e as sessões encerradas.
  */

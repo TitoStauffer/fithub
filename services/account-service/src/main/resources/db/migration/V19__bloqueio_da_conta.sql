@@ -1,4 +1,4 @@
--- Bloqueio da conta pelo admin (DEV-0334, ADR-021, item 12): o estado que o painel mostra e que o Keycloak precisa
+-- Bloqueio da conta pelo admin (DEV-0334, ADR-021, item 13): o estado que o painel mostra e que o Keycloak precisa
 -- refletir. Bloquear desativa o login no Keycloak e encerra as sessões; nenhum dado da conta é apagado.
 --
 -- Uma linha por conta, com o estado mais recente; o histórico (quem, quando e o motivo de cada bloqueio e desbloqueio)
