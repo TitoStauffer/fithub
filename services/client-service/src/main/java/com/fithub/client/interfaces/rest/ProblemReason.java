@@ -10,7 +10,7 @@ enum ProblemReason {
     FREE_PLAN_LIMIT,
     /** 409: o termo aceito mudou depois que a tela o mostrou (aceite do convite, renovação ou dados de saúde). */
     TERMS_OUTDATED,
-    /** 409: o perfil do cliente ainda não foi criado. */
+    /** 409: o perfil do cliente ainda não foi criado (ou, no Plus de cortesia do admin, a conta não tem o perfil). */
     PROFILE_REQUIRED,
     /** 409: o convite já foi aceito e não pode ser cancelado; encerra-se o vínculo. */
     INVITATION_ALREADY_ACCEPTED,
@@ -25,5 +25,7 @@ enum ProblemReason {
     /** 409: vínculo consigo mesmo, repetido com o mesmo profissional ou perdido na corrida de dois aceites. */
     LINK_NOT_ALLOWED,
     /** 410: o convite venceu, já foi usado ou foi cancelado. */
-    INVITATION_EXPIRED
+    INVITATION_EXPIRED,
+    /** 409: encerrar o Plus de cortesia de uma conta que não tem cortesia valendo (DEV-0333). */
+    PLUS_COURTESY_NOT_ACTIVE
 }

@@ -107,6 +107,19 @@ o teste prova a ausência no corpo, não com `jsonPath(...).doesNotExist()`, que
     idênticas ganharam um comentário diferente na mesma linha, para cada mutante ter um trecho único.
   - **Prevenção:** sexta repetição, agora em código escrito por subagente. O pedido de implementação a qualquer agente
     inclui a contagem de `@JsonInclude` do diff, com um mutante e um caso `not(hasKey(...))` por ocorrência.
+- **Revisão:** Code Review do PR #708, no SHA `85337036` (MEDIUM) — DEV-0333 (#627) · **PR:** #708
+  - **Impacto:** os dois `@JsonInclude(NON_NULL)` novos do Plus de cortesia (`AdminPlusCourtesy` no detalhe do admin e
+    `ClientExportPlusCourtesy` na exportação do titular) não tinham mutante; a exportação só era testada com a cortesia
+    encerrada (todas as chaves presentes), e a ausência de `plusCourtesy` era conferida com `doesNotExist()`. A
+    exportação que o app consome poderia devolver `endedAt: null` e `endReason: null` sem teste falhar.
+  - **Correção:** o `AdminPlusCourtesyTest` exporta a cortesia valendo e confere `containsOnlyKeys("until", "reason",
+    "grantedAt")`, troca o `doesNotExist()` por `not(hasKey("plusCourtesy"))` e confere a chave ausente no detalhe de
+    quem nunca teve cortesia; mutantes J29 e J30 de `mutations/DEV-0333.json`, um por anotação, com comentário
+    diferente na linha para o trecho ser único.
+  - **Prevenção:** sétima repetição, de novo em código escrito por subagente. A regra vale para
+    todo record novo com `@JsonInclude`, inclusive os aninhados (um objeto dentro da resposta): o teste exercita o caso
+    em que os campos opcionais faltam, não só o caso completo. Antes de entregar, rodar
+    `git diff | grep -c "JsonInclude("` e conferir o mesmo número de mutantes que tiram a anotação.
 
 ## resposta-do-profissional-reusada-para-o-paciente
 

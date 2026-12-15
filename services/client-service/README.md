@@ -108,18 +108,19 @@ Esqueleto da DEV-0141, com o template da DEV-0015 (estrutura, execução e teste
 
 | Rota | Quem | Resultado |
 |---|---|---|
-| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, agora), `reason` (`LINKED`, `AFTER_LINK`, os 30 dias depois do fim do vínculo, ou `PAID`, o Plus assinado; ausente no grátis), `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) e `plusUntil` (o fim mais tardio entre os 30 dias e o Plus pago; ausente sem nenhum dos dois) |
+| `GET /clients/me/entitlement` | cliente | `plan` (`FREE` ou `PLUS`, agora), `reason` (`LINKED`, `AFTER_LINK`, os 30 dias depois do fim do vínculo, `PAID`, o Plus assinado, ou `COURTESY`, o Plus de cortesia do admin; ausente no grátis), `linkedUntil` (o último dia de acompanhamento entre os vínculos ativos) e `plusUntil` (o fim mais tardio entre os 30 dias, o Plus pago e a cortesia; ausente sem nenhum deles) |
 
 - Com vínculo ativo dentro do acompanhamento, o cliente tem tudo do Plus, pago pelo profissional; sem vínculo, fica no
   grátis, a não ser nos 30 dias de Plus depois do fim do vínculo (DEV-0236): contados do fim do último dia de
   acompanhamento ou do encerramento, o que vier antes, pelo vínculo que terminou mais tarde. O Plus assinado (DEV-0302) chega pelo
   `PlusDoClienteAlterado` na fila `client.client-plus-changed` (DEV-0305), gravado em `client_paid_plus` (V25) só se não
   for mais antigo que o último e se não for de até o instante da exclusão da conta (o posterior vale, para quem volta e assina de novo); fora do vínculo, vale o Plus que termina mais tarde (o pago
-  no empate), e cada evento aplicado republica o direito.
+  no empate), e cada evento aplicado republica o direito. O Plus de cortesia do admin (DEV-0333, abaixo) entra do mesmo
+  jeito: vale o fim mais distante, com o pago antes da cortesia e a cortesia antes dos 30 dias no empate.
 - Cada `VinculoAtivado`, `VinculoEncerrado` e `VinculoRenovado` é seguido, na mesma transação, do
   `DireitoDoClienteAlterado` (`client.entitlement-changed.v1`) com o direito como ficou: `linked`, `linkedUntil` e
   `plusUntil` (que o vínculo ativo já leva, porque o vencimento do acompanhamento não gera evento). O consumidor troca de grátis para Plus e de volta pelas datas, sem esperar outro evento.
-- A subida republica o direito de todos os clientes que já tiveram vínculo ou têm o Plus pago uma vez por versão
+- A subida republica o direito de todos os clientes que já tiveram vínculo, têm o Plus pago ou uma cortesia uma vez por versão
   (`ClientEntitlements.PUBLICATION_VERSION`, tabela `client_entitlement_publication`, V21). Quem cria um consumidor
   novo sobe a versão para ele receber o direito de quem já existe, e o binding novo entra em
   `infra/compose/rabbitmq/topology` (DEV-0271): em produção ele existe antes da subida que republica. Está na versão 5, desde o Plus pago da DEV-0305 (a 4 veio com o `plusUntil` da DEV-0236, a 3 veio com o consumo do nutrition
@@ -243,7 +244,8 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
 
 - **O que entra:** o e-mail guardado para o aviso do acompanhamento (DEV-0244), perfil, perfil de saúde, avaliações com as fotos (URL pré-assinada de 5 minutos), vínculos ativos
   e encerrados com o consentimento de cada um (escopo, versão do termo e data) e as leituras do perfil de saúde pelos
-  profissionais (quem e quando, sem o conteúdo).
+  profissionais (quem e quando, sem o conteúdo), além do Plus pago e da última cortesia do Plus com os motivos
+  (`plusCourtesy`, DEV-0333).
 - O app junta esta exportação com a do training (DEV-0166) e a do nutrition (DEV-0167), na tela da DEV-0168.
 
 ## Último acesso (DEV-0297)
@@ -281,13 +283,29 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
   o mesmo formato da tabela do account-service), com o admin, a conta e o instante, na mesma transação. O termo buscado
   não é gravado.
 
+## Plus de cortesia no admin (DEV-0333)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `POST /admin/accounts/{accountId}/plus-courtesy` | admin | `{"until": "2027-01-31", "reason": "..."}`: concede (ou troca) a cortesia até o fim do dia `until` em São Paulo, de hoje até 12 meses a partir de hoje, com o motivo de 1 a 200 caracteres. 200 com a cortesia; 400 com o campo (`until` ou `reason`); 409 `PROFILE_REQUIRED` para conta sem perfil de cliente (só profissional, excluída ou desconhecida) |
+| `POST /admin/accounts/{accountId}/plus-courtesy/end` | admin | `{"reason": "..."}`: encerra agora a cortesia que vale. 200 com a cortesia encerrada; 400 sem motivo; 409 `PLUS_COURTESY_NOT_ACTIVE` sem cortesia valendo |
+
+- A cortesia fica em `client_plus_courtesy` (V32, uma linha por cliente) e entra no direito do cliente como o motivo
+  `COURTESY`: o `DireitoDoClienteAlterado` leva o `plusUntil` aos outros serviços, sem cobrança e sem o account-service.
+  Concessão e encerramento travam o direito, gravam e só então tiram o instante do evento.
+- O detalhe (`GET /admin/accounts/{accountId}`) traz `client.plusCourtesy` (o último dia, o motivo, a concessão, o
+  encerramento com o motivo e se vale agora); a lista conta a cortesia valendo como Plus. A exportação do titular traz
+  `plusCourtesy`, com os motivos; a exclusão da conta a apaga.
+- Cada concessão grava `PLUS_COURTESY_GRANTED` e cada encerramento `PLUS_COURTESY_ENDED` em `admin_action_log`, com a
+  data e o motivo. Regras no [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 12.
+
 ## Lista de contas no admin (DEV-0354)
 
 | Rota | Quem | Resultado |
 |---|---|---|
 | `POST /admin/accounts/list` | admin | `{"type", "plan", "active", "sort", "page"}`, todos opcionais: tipo `CLIENT` ou `PROFESSIONAL`; plano `FREE`, `PLUS` (o cliente com o Plus) ou `PAID` (o profissional pago); ativo (acesso hoje ou nos 29 dias anteriores, em São Paulo); ordem `CREATED_AT` (padrão, da mais nova), `LAST_ACCESS` ou `PAID_UNTIL` (do fim do período pago mais próximo); página a partir de 0. Até 50 contas por página, com `hasNext`: id, nome, e-mail, a criação mais antiga dos dois lados, o acesso mais recente, o plano do cliente e o tipo e o `paid` do profissional. 400 para página negativa ou valor fora da lista |
 
-- O plano do cliente é o mesmo do detalhe (vínculo, 30 dias depois do fim dele ou o Plus pago); o do profissional é
+- O plano do cliente é o mesmo do detalhe (vínculo, 30 dias depois do fim dele, o Plus pago ou a cortesia); o do profissional é
   pago com o `paid_until` da projeção `professional_paid_plan` (V31) depois de agora. Com o tipo, o filtro de plano
   vale para aquele lado; sem ele, `FREE` é a conta sem o Plus e sem o plano pago. Regras no
   [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 10.

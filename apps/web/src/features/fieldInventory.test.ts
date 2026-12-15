@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
  */
 const PLAIN_FIELDS: Record<string, string[]> = {
     'features/admin/PlansPage.tsx': ['sem limite de alunos ou pacientes (checkbox)'],
+    'features/admin/PlusCourtesyCard.tsx': ['último dia do Plus de cortesia (date)'],
     'features/admin/UsersPage.tsx': ['busca do admin pelo e-mail ou pelo nome'],
     'features/assessments/AssessmentFormPage.tsx': ['data da medição (date)'],
     'features/clients/ClientsPage.tsx': ['só os inativos (checkbox)'],

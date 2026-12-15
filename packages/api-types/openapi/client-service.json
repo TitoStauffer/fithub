@@ -81,9 +81,13 @@
             "enum" : [ "FREE", "PLUS" ],
             "type" : "string"
           },
+          "plusCourtesy" : {
+            "$ref" : "#/components/schemas/AdminPlusCourtesy",
+            "description" : "A última cortesia do cliente (DEV-0333), valendo ou não; ausente se nunca teve."
+          },
           "plusReason" : {
             "description" : "Por que o cliente tem o Plus; ausente no grátis.",
-            "enum" : [ "LINKED", "AFTER_LINK", "PAID" ],
+            "enum" : [ "LINKED", "AFTER_LINK", "PAID", "COURTESY" ],
             "type" : "string"
           }
         },
@@ -371,6 +375,66 @@
         },
         "type" : "object"
       },
+      "AdminPlusCourtesy" : {
+        "description" : "O Plus de cortesia do cliente, concedido pelo admin (DEV-0333).",
+        "properties" : {
+          "active" : {
+            "description" : "Se a cortesia vale agora.",
+            "type" : "boolean"
+          },
+          "endReason" : {
+            "description" : "O motivo do encerramento; ausente se não foi encerrada.",
+            "type" : "string"
+          },
+          "endedAt" : {
+            "description" : "Quando foi encerrada antes da data; ausente se não foi.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grantedAt" : {
+            "description" : "Quando a cortesia foi concedida.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "O motivo da concessão, escrito pelo admin.",
+            "type" : "string"
+          },
+          "until" : {
+            "description" : "O último dia da cortesia, no calendário de São Paulo.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminPlusCourtesyEndRequest" : {
+        "properties" : {
+          "reason" : {
+            "description" : "O motivo do encerramento, sem dado de saúde.",
+            "maxLength" : 200,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "AdminPlusCourtesyRequest" : {
+        "properties" : {
+          "reason" : {
+            "description" : "O motivo, sem dado de saúde; o cliente o vê na exportação dos dados dele.",
+            "maxLength" : 200,
+            "type" : "string"
+          },
+          "until" : {
+            "description" : "O último dia da cortesia (São Paulo): de hoje até 12 meses a partir de hoje.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "until" ],
+        "type" : "object"
+      },
       "Assessment" : {
         "properties" : {
           "authorId" : {
@@ -571,13 +635,13 @@
             "type" : "string"
           },
           "plusUntil" : {
-            "description" : "Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo e o Plus pago; ausente sem nenhum dos dois.",
+            "description" : "Até quando vale o Plus fora do vínculo, em UTC: o fim mais tardio entre os 30 dias depois do fim do vínculo, o Plus pago e o de cortesia; ausente sem nenhum deles.",
             "format" : "date-time",
             "type" : "string"
           },
           "reason" : {
-            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236) ou PAID (o Plus assinado pelo cliente, DEV-0305; vale o que termina mais tarde); ausente no grátis.",
-            "enum" : [ "LINKED", "AFTER_LINK", "PAID" ],
+            "description" : "Por que é Plus: LINKED (vínculo ativo, pago pelo profissional), AFTER_LINK (os 30 dias de Plus depois do fim do vínculo, DEV-0236), PAID (o Plus assinado pelo cliente, DEV-0305) ou COURTESY (o Plus de cortesia do FitHub, DEV-0333); fora do vínculo, vale o que termina mais tarde; ausente no grátis.",
+            "enum" : [ "LINKED", "AFTER_LINK", "PAID", "COURTESY" ],
             "type" : "string"
           }
         },
@@ -651,6 +715,10 @@
             "description" : "Até quando vale o Plus pago, como o client-service o recebeu do account-service (DEV-0305); ausente se o cliente nunca assinou.",
             "format" : "date-time",
             "type" : "string"
+          },
+          "plusCourtesy" : {
+            "$ref" : "#/components/schemas/ClientExportPlusCourtesy",
+            "description" : "A última cortesia do Plus concedida pelo FitHub (DEV-0333), valendo ou não; ausente se o cliente nunca teve."
           },
           "profile" : {
             "$ref" : "#/components/schemas/ClientProfile",
@@ -796,6 +864,34 @@
           },
           "status" : {
             "enum" : [ "ACTIVE", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ClientExportPlusCourtesy" : {
+        "description" : "O Plus de cortesia concedido pelo FitHub (DEV-0333): até quando, por quê e o encerramento.",
+        "properties" : {
+          "endReason" : {
+            "description" : "O motivo do encerramento; ausente se não houve.",
+            "type" : "string"
+          },
+          "endedAt" : {
+            "description" : "O encerramento antes da data; ausente se não houve.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grantedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "O motivo da concessão.",
+            "type" : "string"
+          },
+          "until" : {
+            "description" : "O último dia da cortesia, no calendário de São Paulo.",
+            "format" : "date",
             "type" : "string"
           }
         },
@@ -966,7 +1062,7 @@
           },
           "reason" : {
             "description" : "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
-            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED" ],
+            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED", "PLUS_COURTESY_NOT_ACTIVE" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -1382,7 +1478,7 @@
           },
           "reason" : {
             "description" : "Código estável do bloqueio de regra de negócio (403, 409 de regra e o 410 do convite), em inglês (DEV-0341). Decida por ele, não pelo title. Código novo pode surgir: trate valor desconhecido como ausente.",
-            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED" ],
+            "enum" : [ "FREE_PLAN_LIMIT", "TERMS_OUTDATED", "PROFILE_REQUIRED", "INVITATION_ALREADY_ACCEPTED", "PROFESSIONAL_NOT_READY", "LINK_RENEWAL_CLOSED", "LINK_ENDED", "CURRENT_LINK_EXISTS", "LINK_NOT_ALLOWED", "INVITATION_EXPIRED", "PLUS_COURTESY_NOT_ACTIVE" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -1674,6 +1770,162 @@
           }
         },
         "summary" : "Nome, e-mail, papéis, vínculos e último acesso de uma conta, com a leitura auditada",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/accounts/{accountId}/plus-courtesy" : {
+      "post" : {
+        "operationId" : "grantAdminPlusCourtesy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPlusCourtesyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPlusCourtesy"
+                }
+              }
+            },
+            "description" : "A cortesia concedida."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem data, data passada ou além de 12 meses, ou motivo vazio ou com mais de 200 caracteres."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem o perfil de cliente (PROFILE_REQUIRED): só profissional, excluída ou desconhecida."
+          }
+        },
+        "summary" : "Concede ao cliente o Plus de cortesia até uma data, com o motivo, sem cobrança; troca a anterior",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/admin/accounts/{accountId}/plus-courtesy/end" : {
+      "post" : {
+        "operationId" : "endAdminPlusCourtesy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPlusCourtesyEndRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPlusCourtesy"
+                }
+              }
+            },
+            "description" : "A cortesia encerrada."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Motivo vazio ou com mais de 200 caracteres."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Sem token válido."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não é admin."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A conta não tem cortesia valendo (PLUS_COURTESY_NOT_ACTIVE)."
+          }
+        },
+        "summary" : "Encerra agora o Plus de cortesia do cliente, com o motivo; o Plus pago, se ainda vale, continua",
         "tags" : [ "Admin" ]
       }
     },

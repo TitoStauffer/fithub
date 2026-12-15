@@ -5,6 +5,7 @@ import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.Link;
 import com.fithub.client.domain.link.LinkRepository;
+import com.fithub.client.domain.link.PlusCourtesy;
 import com.fithub.client.domain.professional.ProfessionalType;
 import com.fithub.commons.ids.UuidV7;
 import java.sql.ResultSet;
@@ -83,7 +84,17 @@ class JdbcLinkRepository implements LinkRepository {
                 .query((row, index) -> row.getTimestamp("paid_until").toInstant())
                 .optional()
                 .orElse(null);
-        return new ClientEntitlement(clientId, until != null && !until.isBefore(today), until, plusUntil, paidUntil);
+        // O Plus de cortesia do admin (DEV-0333): até o fim do último dia ou até o encerramento.
+        Instant courtesyUntil = jdbc.sql(
+                        "select until_on, reason, granted_at, ended_at, end_reason from client_plus_courtesy"
+                                + " where client_id = :clientId")
+                .param("clientId", clientId)
+                .query((row, index) -> JdbcPlusCourtesies.courtesy(clientId, row))
+                .optional()
+                .map(PlusCourtesy::endsAt)
+                .orElse(null);
+        return new ClientEntitlement(
+                clientId, until != null && !until.isBefore(today), until, plusUntil, paidUntil, courtesyUntil);
     }
 
     @Override
@@ -97,11 +108,14 @@ class JdbcLinkRepository implements LinkRepository {
 
     @Override
     public List<UUID> clientsWithLinks() {
-        // Quem tem vínculo e quem tem o Plus pago (DEV-0305): os dois têm direito a publicar.
+        // Quem tem vínculo, quem tem o Plus pago (DEV-0305) e quem tem a cortesia (DEV-0333): todos têm direito a
+        // publicar.
         return jdbc.sql("""
                         select client_id from client_link
                         union
                         select client_id from client_paid_plus
+                        union
+                        select client_id from client_plus_courtesy
                         order by client_id
                         """).query(UUID.class).list();
     }

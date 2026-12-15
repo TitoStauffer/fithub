@@ -79,6 +79,11 @@ class JdbcAccountErasure implements AccountErasure {
         jdbc.sql("delete from client_paid_plus where client_id = :clientId")
                 .param("clientId", clientId)
                 .update();
+        // O Plus de cortesia do admin (DEV-0333), com os motivos. A auditoria do admin fica, como registro do
+        // controlador (ADR-021, item 6).
+        jdbc.sql("delete from client_plus_courtesy where client_id = :clientId")
+                .param("clientId", clientId)
+                .update();
         // O plano pago do profissional projetado do account-service (DEV-0359). A conta que também é de profissional
         // fica com ele: o lado profissional continua, e o account-service mantém a assinatura (ADR-012).
         jdbc.sql("""

@@ -134,7 +134,7 @@ síncrona** no caminho principal. Os fronts chamam cada serviço diretamente
 | `VinculoAtivado` (cliente, profissional, tipo, escopo, data do acompanhamento, escolha do histórico de treinos) | `client.link-activated.v1` | client | training, nutrition, health (DEV-0316) | Liberar acesso do profissional até a data (DEV-0240; a data é opcional no v1) e, no training, o histórico de antes do vínculo só se o cliente compartilhou (DEV-0291; opcional no v1, sem ele vale como compartilhado) |
 | `VinculoEncerrado` | `client.link-ended.v1` | client | training, nutrition, health (DEV-0316) | Cortar acesso |
 | `VinculoRenovado` (data nova do acompanhamento) | `client.link-renewed.v1` | client | training, nutrition, health (DEV-0316) | Estender o acesso até a data nova (DEV-0240); nunca reativa vínculo encerrado |
-| `DireitoDoClienteAlterado` | `client.entitlement-changed.v1` | client | training (desde a DEV-0234), client (DEV-0235), nutrition (DEV-0292), health (DEV-0316) | Plano grátis ou Plus do cliente: Plus até o último dia de acompanhamento dos vínculos ativos ou até o `plusUntil` (DEV-0233, FR-61) |
+| `DireitoDoClienteAlterado` | `client.entitlement-changed.v1` | client | training (desde a DEV-0234), client (DEV-0235), nutrition (DEV-0292), health (DEV-0316) | Plano grátis ou Plus do cliente: Plus até o último dia de acompanhamento dos vínculos ativos ou até o `plusUntil` (DEV-0233, FR-61), que inclui o Plus pago e o de cortesia (DEV-0333) |
 | `PlusDoClienteAlterado` | `account.client-plus-changed.v1` | account | client (desde a DEV-0305) | O Plus pago do cliente: cada cobrança confirmada estende o `paidUntil`, e o estorno o encerra (DEV-0302); o client-service junta com o Plus do vínculo no direito do cliente |
 | `ClienteAtualizado` (nome, nascimento, gênero) | `client.client-updated.v1` | client | training, nutrition | Exibir dados básicos sem chamada síncrona. Também é gravado logo depois de cada `VinculoAtivado`, e os consumidores só guardam a cópia com vínculo ativo (DEV-0153) |
 | `ProfissionalCadastrado` | `account.professional-registered.v1` | account | training (DEV-0212), client (DEV-0035) | No client-service, a projeção do profissional (nome, tipo e código pessoal do convite); no training, o nome do profissional na ficha ativa do aluno |
@@ -384,7 +384,7 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `EXERCISE_ARCHIVED` | 409 | training | Exercício arquivado | implementado |
 | `SESSION_CLOSED` | 409 | training | Série registrada fora do prazo do treino | implementado |
 | `SESSION_CONFLICT` | 409 | training | Treino em andamento ou id repetido de treino ou série | implementado |
-| `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado | implementado |
+| `PROFILE_REQUIRED` | 409 | client | O perfil ainda não foi criado (no Plus de cortesia do admin, a conta não tem o perfil de cliente) | implementado |
 | `INVITATION_ALREADY_ACCEPTED` | 409 | client | Cancelar convite já aceito | implementado |
 | `PROFESSIONAL_NOT_READY` | 409 | client | Cadastro do profissional ainda em processamento | implementado |
 | `LINK_RENEWAL_CLOSED` | 409 | client | Renovar vínculo sem renovação | implementado |
@@ -392,6 +392,7 @@ decidem por ele; o `title` é só texto para a pessoa e pode mudar. Validação
 | `CURRENT_LINK_EXISTS` | 409 | client | Já há vínculo ativo do mesmo tipo (traz `currentProfessionalName`) | implementado |
 | `LINK_NOT_ALLOWED` | 409 | client | Vínculo consigo mesmo, repetido ou perdido na corrida de dois aceites | implementado |
 | `INVITATION_EXPIRED` | 410 | client | Convite sem validade | implementado |
+| `PLUS_COURTESY_NOT_ACTIVE` | 409 | client | Encerrar o Plus de cortesia sem cortesia valendo (DEV-0333) | implementado |
 | `SELF_REVIEW` | 403 | account | O admin conferindo o próprio cadastro | implementado |
 | `PROFESSIONAL_ALREADY_REGISTERED` | 409 | account | Cadastro de profissional já existe | implementado |
 | `SUBSCRIPTION_ACTIVE` | 409 | account | Checkout com período pago valendo | implementado |
@@ -463,7 +464,9 @@ Inventário da fatia client (DEV-0346, conferido em 14/12/2026 com
   - `LinkController` (`LINK_RENEWAL_CLOSED`, `LINK_ENDED`,
     `INVITATION_EXPIRED` no 410, `CURRENT_LINK_EXISTS` com o
     `currentProfessionalName`, `LINK_NOT_ALLOWED`, `TERMS_OUTDATED`,
-    `PROFILE_REQUIRED`). `CURRENT_LINK_EXISTS` e `LINK_NOT_ALLOWED` têm o
+    `PROFILE_REQUIRED`) e `AdminAccountController` (`PROFILE_REQUIRED` e
+    `PLUS_COURTESY_NOT_ACTIVE` no Plus de cortesia, DEV-0333).
+    `CURRENT_LINK_EXISTS` e `LINK_NOT_ALLOWED` têm o
     mesmo `title` ("Vínculo não permitido"); só o `reason` os distingue. Quando dois aceites
     do mesmo tipo correm, o perdedor recebe `LINK_NOT_ALLOWED` sem o nome, como
     antes.

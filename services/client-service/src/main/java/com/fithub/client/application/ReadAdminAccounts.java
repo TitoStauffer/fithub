@@ -5,6 +5,8 @@ import com.fithub.client.domain.admin.AdminAudit;
 import com.fithub.client.domain.link.ClientEntitlement;
 import com.fithub.client.domain.link.FollowUp;
 import com.fithub.client.domain.link.LinkRepository;
+import com.fithub.client.domain.link.PlusCourtesies;
+import com.fithub.client.domain.link.PlusCourtesy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -38,6 +40,7 @@ public class ReadAdminAccounts {
     private final AdminAccounts accounts;
     private final LinkRepository links;
     private final ClientEntitlements entitlements;
+    private final PlusCourtesies courtesies;
     private final AdminAudit audit;
     private final Clock clock;
 
@@ -45,11 +48,13 @@ public class ReadAdminAccounts {
             AdminAccounts accounts,
             LinkRepository links,
             ClientEntitlements entitlements,
+            PlusCourtesies courtesies,
             AdminAudit audit,
             Clock clock) {
         this.accounts = accounts;
         this.links = links;
         this.entitlements = entitlements;
+        this.courtesies = courtesies;
         this.audit = audit;
         this.clock = clock;
     }
@@ -82,11 +87,13 @@ public class ReadAdminAccounts {
      * A parte do client-service no detalhe.
      *
      * @param plan o plano do cliente agora, com o motivo do Plus; vazio se a conta não é cliente
+     * @param courtesy a última cortesia do cliente (DEV-0333), valendo ou não; vazia se ele nunca teve
      * @param today o dia da leitura em São Paulo, para o estado de cada vínculo
      */
     public record Detail(
             AdminAccounts.Account account,
             Optional<ClientEntitlements.View> plan,
+            Optional<PlusCourtesy> courtesy,
             List<LinkRepository.WithOtherParty> links,
             LocalDate today) {}
 
@@ -164,7 +171,8 @@ public class ReadAdminAccounts {
         Optional<ClientEntitlements.View> plan =
                 account.clientSince() == null ? Optional.empty() : Optional.of(entitlements.of(accountId.toString()));
         Instant now = clock.instant();
-        Detail detail = new Detail(account, plan, links.listByAccount(accountId), FollowUp.today(now));
+        Detail detail = new Detail(
+                account, plan, courtesies.find(accountId), links.listByAccount(accountId), FollowUp.today(now));
         audit.record(adminId, AdminAudit.Action.ACCOUNT_VIEWED, accountId, null, null, now);
         return detail;
     }

@@ -17,8 +17,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Busca, detalhe (DEV-0330) e lista (DEV-0354) das contas para o admin, no perfil de cliente (V2), na projeção dos
- * profissionais (V4), no e-mail das contas (V22), no último acesso (V26 e V29), nos vínculos (V5), no Plus pago (V25) e
- * no plano pago do profissional (V31). O id da conta é texto no perfil e UUID nas outras tabelas.
+ * profissionais (V4), no e-mail das contas (V22), no último acesso (V26 e V29), nos vínculos (V5), no Plus pago (V25),
+ * no plano pago do profissional (V31) e no Plus de cortesia (V32). O id da conta é texto no perfil e UUID nas outras tabelas.
  */
 @Repository
 class JdbcAdminAccounts implements AdminAccounts {
@@ -41,7 +41,8 @@ class JdbcAdminAccounts implements AdminAccounts {
     /**
      * As contas da lista, uma linha por conta, com o plano de cada lado. O Plus do cliente é o mesmo do
      * {@link ClientEntitlement#planAt}: um vínculo cuja cobertura (o fim do último dia de acompanhamento ou o
-     * encerramento, o que vier antes) termina depois de agora - 30 dias, ou o Plus pago valendo. O vínculo ativo dentro
+     * encerramento, o que vier antes) termina depois de agora - 30 dias, o Plus pago valendo ou a cortesia valendo (o
+     * último dia dela ainda não passou em São Paulo e ela não foi encerrada até agora). O vínculo ativo dentro
      * do acompanhamento já cai aí, porque a cobertura dele termina no futuro. Um vínculo ativo nunca tem
      * {@code ended_at} (ck_client_link_ended). As junções são por texto, como o id do perfil: hash, uma passada por
      * tabela.
@@ -53,6 +54,12 @@ class JdbcAdminAccounts implements AdminAccounts {
                  where follow_up_until >= :coveredSince
                    and (ended_at is null or ended_at > :endedAfter)
             ),
+            courtesy as (
+                select client_id::text as id
+                  from client_plus_courtesy
+                 where until_on >= (cast(:now as timestamptz) at time zone 'America/Sao_Paulo')::date
+                   and (ended_at is null or ended_at > :now)
+            ),
             account as (
                 select a.id, coalesce(profile.name, pro.name) as name, mail.email, pro.professional_type,
                        profile.created_at as client_since,
@@ -61,7 +68,7 @@ class JdbcAdminAccounts implements AdminAccounts {
                        least(cpp.paid_until, ppp.paid_until) as paid_until,
                        case
                            when profile.account_id is null then null
-                           when cl.id is not null or cpp.paid_until > :now then 'PLUS'
+                           when cl.id is not null or cpp.paid_until > :now or cpc.id is not null then 'PLUS'
                            else 'FREE'
                        end as client_plan,
                        case
@@ -78,6 +85,7 @@ class JdbcAdminAccounts implements AdminAccounts {
                   left join client_paid_plus cpp on cpp.client_id::text = a.id
                   left join professional_paid_plan ppp on ppp.professional_id::text = a.id
                   left join covered cl on cl.id = a.id
+                  left join courtesy cpc on cpc.id = a.id
             )
             select id, name, email, created_at, last_access_on, client_plan, professional_type, professional_plan
               from account
