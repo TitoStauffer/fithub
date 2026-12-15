@@ -2,7 +2,7 @@
 
 **Status:** pronto para o E13 (DEV-0115, publicação nas lojas). Nada foi enviado à Apple nem ao Google.
 **Origem:** DEV-0328, a partir do [ADR-019](../adr/ADR-019-dados-de-saude.md).
-**Última conferência com o código:** 14/12/2026.
+**Última conferência com o código:** 15/12/2026 (DEV-0351, justificativa do Health Connect).
 
 O app lê o Apple Saúde (HealthKit) no iPhone e o Health Connect no Android. As duas lojas revisam esse uso à parte do
 resto do app. Este roteiro junta o que cada uma pede e os textos em português, conferidos com o que o app faz hoje:
@@ -48,7 +48,9 @@ Estes pontos são pré-requisitos e ficam fora desta tarefa:
    permissão sem uso). Ou a Saúde sai de trás da variável antes do envio, ou o binário vai sem os plugins de saúde.
 2. **A política de privacidade publicada** numa URL pública e estável do domínio do FitHub, com os dados da empresa
    preenchidos (hoje `[a definir]`) e a revisão jurídica feita ([legal/README.md](../legal/README.md)). As duas lojas
-   pedem a URL, e o Health Connect a mostra ao usuário (item 3 do Google Play).
+   pedem a URL, e o Health Connect a mostra ao usuário (item 3 do Google Play). No app, a mesma URL vai em
+   `EXPO_PUBLIC_FITHUB_PRIVACY_POLICY_URL`, no `env` dos perfis `preview` e `production` do `eas.json`: sem ela, a
+   justificativa do Health Connect mostra o resumo sem o link da política.
 3. **Conta de demonstração** para a revisão: um cliente com vínculo ativo, com um personal e uma nutricionista, e o
    aceite dos dados de saúde ligado para o personal. O revisor conecta o próprio app de saúde; a conta só precisa
    deixar a área de saúde e a tela "Quem vê seus dados de saúde" acessíveis.
@@ -125,9 +127,10 @@ painel Saúde chega com a DEV-0324.
 
 - **`android.permissions`** traz só leituras do Health Connect, as mesmas de `HEALTH_CONNECT_READ_RECORDS`. Nenhuma
   `WRITE_*`, nem `READ_HEALTH_DATA_IN_BACKGROUND`, nem `READ_HEALTH_DATA_HISTORY`.
-- O plugin do `react-native-health-connect` registra a tela de justificativa que o Health Connect abre pelo link "Política
-  de privacidade" do pedido de permissão: a ação `ACTION_SHOW_PERMISSIONS_RATIONALE` até o Android 13 e o
-  `ViewPermissionUsageActivity` a partir do 14. Hoje as duas abrem a tela principal do app.
+- A justificativa que o Health Connect abre pelo link "Política de privacidade" do pedido de permissão (a ação
+  `ACTION_SHOW_PERMISSIONS_RATIONALE` até o Android 13 e o `ViewPermissionUsageActivity` a partir do 14) abre a tela
+  "Seus dados de saúde no FitHub" (DEV-0351): o resumo da seção "O que o app faz com os dados de saúde" e o link para a
+  política. O plugin próprio `withHealthConnectRationale` registra as duas entradas; a tela abre sem login.
 - O Android mínimo é o 8.0 (API 26), pelo plugin `withHealthConnectMinSdk`.
 
 ### Passos no Play Console
@@ -157,12 +160,12 @@ painel Saúde chega com a DEV-0324.
 
    O termo v2 e a política v5 dizem isso. O dado não entra em métricas de produto (ADR-019, item 10).
 
-### Pendência no app antes da declaração
+### Justificativa no app
 
-A justificativa do Health Connect precisa **mostrar a política de privacidade** com o uso dos dados. Hoje as duas
-entradas (`ACTION_SHOW_PERMISSIONS_RATIONALE` e `ViewPermissionUsageActivity`) só abrem o app. Antes do envio, o app
-precisa tratar essa entrada e abrir a política, ou uma tela com o resumo desta seção e o link para ela. Sem isso, a
-declaração tende a ser recusada.
+Resolvida na DEV-0351: as duas entradas abrem a tela com o resumo do uso dos dados e o link da política (README do
+app, "Justificativa do Health Connect"). Antes da declaração, confira no build que vai para a loja: a URL da política
+configurada (pré-requisito 2) e, no aparelho, o link "Política de privacidade" do pedido de permissão abrindo a tela.
+Grave esse passo no vídeo do item 3.
 
 ### Justificativa por permissão
 

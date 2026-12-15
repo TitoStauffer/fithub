@@ -9,10 +9,13 @@ import { createSession } from './src/features/auth/session';
 jest.mock('./src/features/status/ServiceStatus', () => ({ ServiceStatus: () => null }));
 /** Os tokens de convite que a área do cliente recebeu do App (DEV-0229). */
 const mockReceivedInvitations: string[] = [];
+/** Quantas vezes a área do cliente foi montada: a justificativa do Health Connect (DEV-0351) não a desmonta. */
+const mockClientAreaMounts = { count: 0 };
 // A área do cliente tem testes próprios (ClientArea.test.tsx). Como ela, o falso mostra o "Sair" (no Perfil, nas abas da
 // DEV-0196) e o liga ao `onSignOut` que o App passa.
 jest.mock('./src/features/profile/ClientArea', () => {
     const { Button, Screen } = jest.requireActual('./src/ui');
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
     return {
         ClientArea: ({
             onSignOut,
@@ -23,6 +26,9 @@ jest.mock('./src/features/profile/ClientArea', () => {
         }) => {
             // A área do cliente guarda o token na primeira vez que o recebe; o App o esquece em seguida.
             if (pendingInvitationToken) mockReceivedInvitations.push(pendingInvitationToken);
+            useEffect(() => {
+                mockClientAreaMounts.count += 1;
+            }, []);
             return (
                 <Screen title="Área do cliente">
                     <Button onPress={onSignOut}>Sair</Button>
@@ -186,5 +192,49 @@ describe('App', () => {
         expect(await screen.findByRole('button', { name: 'Entrar' })).toBeOnTheScreen();
         expect(store.value).toBeUndefined();
         expect(gateway.calls).toContain('signOut:refresh-renewed-1');
+    });
+    describe('justificativa do Health Connect (DEV-0351)', () => {
+        const RATIONALE = 'fithub://health-connect/rationale';
+
+        it('o link que abriu o app mostra a justificativa sem login, e voltar leva à tela de entrada', async () => {
+            const { session } = setup();
+            await render(<App session={session} linkSource={fakeLinks(RATIONALE)} />);
+
+            expect(
+                await screen.findByRole('header', { name: 'Seus dados de saúde no FitHub' }),
+            ).toBeOnTheScreen();
+            await userEvent.press(screen.getByRole('button', { name: 'Voltar ao FitHub' }));
+
+            expect(
+                screen.queryByRole('header', { name: 'Seus dados de saúde no FitHub' }),
+            ).not.toBeOnTheScreen();
+            expect(await screen.findByRole('button', { name: 'Entrar' })).toBeOnTheScreen();
+        });
+
+        it('com o app aberto e a sessão, abre por cima da área logada, que continua montada', async () => {
+            const { session } = setup('refresh-guardado');
+            const links = fakeLinks();
+            await render(<App session={session} linkSource={links} />);
+            await screen.findByRole('button', { name: 'Sair' });
+            mockClientAreaMounts.count = 0;
+
+            await act(() => links.open(`${RATIONALE}?origem=health-connect`));
+
+            expect(screen.getByRole('header', { name: 'Seus dados de saúde no FitHub' })).toBeOnTheScreen();
+            await userEvent.press(screen.getByRole('button', { name: 'Voltar ao FitHub' }));
+            expect(screen.getByRole('button', { name: 'Sair' })).toBeOnTheScreen();
+            // A pessoa volta para onde estava: a área logada não foi desmontada nem montada de novo.
+            expect(mockClientAreaMounts.count).toBe(0);
+        });
+
+        it('outro link do app não abre a justificativa', async () => {
+            const { session } = setup();
+            await render(<App session={session} linkSource={fakeLinks('fithub://health-connect/outra')} />);
+
+            await screen.findByRole('button', { name: 'Entrar' });
+            expect(
+                screen.queryByRole('header', { name: 'Seus dados de saúde no FitHub' }),
+            ).not.toBeOnTheScreen();
+        });
     });
 });
