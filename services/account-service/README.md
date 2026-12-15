@@ -73,6 +73,16 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - Cada leitura grava `ACCOUNT_VIEWED` em `admin_action_log`, com o admin, a conta e o instante, na mesma transação.
   Nome, e-mail, papéis, vínculos e último acesso vêm do client-service; a web junta as duas respostas (ADR-021).
 
+## Lista de contas no admin (DEV-0354)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `POST /admin/accounts/billing` | admin | `{"accountIds": [...]}`, até 50 (a página da lista do client-service): para cada conta com cadastro de profissional ou com o Plus, o plano em vigor do profissional e, do profissional e do Plus, a próxima cobrança (`nextChargeOn`) e o atraso (`overdue`). Sem ordem; a conta sem nada aqui não vem. 400 acima de 50 |
+
+- Próxima cobrança: o dia anterior ao fim do período pago, em São Paulo, só com a assinatura viva do Asaas. Atraso: a
+  assinatura viva sem período pago valendo (ADR-021 item 10).
+- Cada conta pedida grava `ACCOUNT_LISTED` em `admin_action_log`, tenha algo aqui ou não, na mesma transação.
+
 ## Catálogo dos planos no admin (DEV-0331)
 
 | Rota | Quem | Resultado |

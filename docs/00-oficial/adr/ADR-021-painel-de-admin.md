@@ -5,8 +5,8 @@
 - **Data:** 14/12/2026
 - **Tarefa:** DEV-0245 (#457), épico E20 — Painel de admin; os números do negócio (item 7) na DEV-0329 (#623); a busca
   e o detalhe da conta (item 8) na DEV-0330 (#624); o plano pago do profissional no client-service (item 9) na
-  DEV-0359 (#695); as telas vêm na DEV-0329 a DEV-0334 (#623 a #628) e na
-  DEV-0354 (#685)
+  DEV-0359 (#695); a lista filtrável de usuários (item 10) na DEV-0354 (#685); as telas vêm na DEV-0329 a DEV-0334
+  (#623 a #628) e na DEV-0354 (#685)
 
 ## Contexto
 
@@ -156,7 +156,46 @@ ainda não existe (ADR-007).
    - A lista da DEV-0354 lê o plano pago desta projeção: pago é o `paid_until` depois de agora, como o
      `Subscription.planAt` do account-service; o plano exato (Profissional ou Ilimitado) fica no detalhe da conta.
 
-10. **Tela dos planos (DEV-0332; decisões do Agent, para revisão do Tito).** A tela "Planos" lê e troca o catálogo
+10. **Lista filtrável de usuários (DEV-0354; o que é "Plus" no filtro e a ordem da próxima cobrança são decisões do
+    Agent, para revisão do Tito).** A tela "Usuários" mostra a busca (item 8) e, abaixo dela, a lista de todas as contas
+    de cliente e de profissional, sem aba: a busca acha uma conta conhecida, a lista percorre as contas. A conta que só
+    tem o e-mail guardado (sem perfil de cliente nem cadastro de profissional) não tem tipo nem plano e fica só na
+    busca. Duas respostas, sem chamada entre serviços:
+    - **client-service, `POST /admin/accounts/list`**, com os filtros no corpo, como a busca: tipo (`CLIENT`,
+      `PROFESSIONAL` ou qualquer), plano (`FREE`, `PLUS` ou `PAID`), ativo (sim, não ou qualquer) e a ordem; páginas
+      de 50, a partir de 0, com "há próxima" (uma conta a mais na consulta, sem contar a lista inteira). Cada linha
+      traz nome, e-mail, a criação, o último acesso, o plano do lado cliente e o tipo e o "pago" do lado profissional.
+    - **Plano do cliente:** o plano em vigor, o mesmo do detalhe (`ClientEntitlement.planAt`): Plus pelo vínculo, nos
+      30 dias depois do fim dele ou pago. Na consulta, é Plus quem tem um vínculo cuja cobertura (o fim do último dia de
+      acompanhamento em São Paulo ou o encerramento, o que vier antes) termina depois de agora - 30 dias, ou o Plus
+      pago (`client_paid_plus`) valendo; o vínculo ativo dentro do acompanhamento já cai aí. **Plano do profissional:**
+      pago se o `paid_until` da projeção (item 9) é depois de agora, como o `Subscription.planAt`.
+    - **Filtro de plano com e sem o tipo:** com o tipo, vale o plano daquele lado; sem o tipo, `PLUS` é o cliente com o
+      Plus, `PAID` é o profissional pago e `FREE` é a conta sem o Plus e sem o plano pago.
+    - **Ativo:** acessou hoje ou nos 29 dias anteriores, em São Paulo (item 7), como cliente ou como profissional; sem
+      acesso registrado é inativo. **As datas da linha são da conta:** a criação mais antiga entre o perfil de cliente e
+      o cadastro de profissional ("tempo de casa"), o acesso mais recente dos dois lados e, para a ordem, o fim do
+      período pago mais próximo entre o Plus e o plano do profissional.
+    - **Ordem:** da conta mais nova (padrão), do acesso mais recente (sem acesso, no fim) ou do fim do período pago mais
+      próximo (quem nunca pagou, no fim), sempre com o id para desempatar. Limitação aceita: a ordem "próxima cobrança"
+      é pelo fim do período pago do client-service, que coincide com a próxima cobrança de quem renova (ela vence no
+      dia anterior); quem cancelou ou está atrasado também entra pela data do período pago.
+    - **account-service, `POST /admin/accounts/billing`**, com até 50 ids no corpo (400 acima disso): para cada conta
+      com cadastro de profissional ou com o Plus, o plano em vigor do profissional (Início, Profissional ou Ilimitado),
+      a próxima cobrança e o atraso, do profissional e do Plus. **Próxima cobrança:** o dia anterior ao fim do período
+      pago, em São Paulo (o período pago vai até o dia seguinte ao vencimento seguinte, DEV-0100), só com a assinatura
+      do Asaas viva. **Atraso:** a assinatura viva sem período pago valendo, inclusive a nova que ainda não teve o
+      primeiro pagamento confirmado.
+    - **Auditoria:** o client-service grava `ACCOUNTS_LISTED` para cada página, sem alvo, com os filtros e a página no
+      valor novo (`type=CLIENT;plan=PLUS;active=true;sort=LAST_ACCESS;page=0`, nenhum dado de pessoa), e
+      `ACCOUNT_LISTED` para cada conta que a página mostrou, como o `ACCOUNT_FOUND` da busca; o account-service grava
+      `ACCOUNT_LISTED` para cada conta pedida, tenha algo dele ou não, como no detalhe.
+    - **Sem exportação** para planilha (decisão do Tito em 14/12/2026), para os dados pessoais não saírem do sistema.
+      Os filtros e a página ficam na URL da web (`tipo`, `plano`, `ativo`, `ordem`, `pagina`), para o voltar do
+      navegador e o link funcionarem; nenhum dado de pessoa vai na URL. A linha leva ao detalhe (item 8).
+    - **Nada de saúde:** os testes de integração conferem as chaves de cada objeto (`containsOnlyKeys`), com o perfil de
+      saúde gravado no caso de teste.
+11. **Tela dos planos (DEV-0332; decisões do Agent, para revisão do Tito).** A tela "Planos" lê e troca o catálogo
     pelas rotas da DEV-0331 (`GET` e `PUT /admin/plan-catalog`), sem rota nova:
     - **Histórico:** é o `changes` do `GET` (e da resposta do `PUT`), as 20 últimas `PLAN_CATALOG_CHANGED` da
       `admin_action_log`. O texto gravado (`PlanCatalog.describe()`) já é lido de volta em números
@@ -201,6 +240,11 @@ ainda não existe (ADR-007).
   sem o perfil de cliente nem os vínculos, e o resultado ainda dependeria do client-service para o nome do perfil. O
   client-service já tem nome e e-mail de quem usa o produto; fica como evolução se a conta que só fez login precisar
   aparecer.
+- **A lista numa aba separada da busca:** separa as duas formas de achar uma conta, mas a busca já é curta e as duas
+  levam ao mesmo detalhe; numa tela só, o admin filtra e busca sem trocar de aba (DEV-0354).
+- **A lista só com a próxima cobrança no client-service:** projetar também a assinatura viva e o atraso levaria mais
+  dados de cobrança para o client-service; a ordem pelo fim do período pago, que ele já tem (item 9), dá a mesma ordem
+  para quem renova, e o account-service responde a próxima cobrança e o atraso das 50 contas da página.
 - **Busca por `GET` com o termo na query:** mais simples, mas o e-mail buscado ficaria nos logs de acesso da borda e
   no histórico do navegador.
 - **Só o `@PreAuthorize` em cada controller (o que existia):** depende de ninguém esquecer a anotação; o filtro e a

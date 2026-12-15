@@ -281,6 +281,20 @@ Aplica o [ADR-012](../../docs/00-oficial/adr/ADR-012-retencao-e-exclusao.md):
   o mesmo formato da tabela do account-service), com o admin, a conta e o instante, na mesma transação. O termo buscado
   não é gravado.
 
+## Lista de contas no admin (DEV-0354)
+
+| Rota | Quem | Resultado |
+|---|---|---|
+| `POST /admin/accounts/list` | admin | `{"type", "plan", "active", "sort", "page"}`, todos opcionais: tipo `CLIENT` ou `PROFESSIONAL`; plano `FREE`, `PLUS` (o cliente com o Plus) ou `PAID` (o profissional pago); ativo (acesso hoje ou nos 29 dias anteriores, em São Paulo); ordem `CREATED_AT` (padrão, da mais nova), `LAST_ACCESS` ou `PAID_UNTIL` (do fim do período pago mais próximo); página a partir de 0. Até 50 contas por página, com `hasNext`: id, nome, e-mail, a criação mais antiga dos dois lados, o acesso mais recente, o plano do cliente e o tipo e o `paid` do profissional. 400 para página negativa ou valor fora da lista |
+
+- O plano do cliente é o mesmo do detalhe (vínculo, 30 dias depois do fim dele ou o Plus pago); o do profissional é
+  pago com o `paid_until` da projeção `professional_paid_plan` (V31) depois de agora. Com o tipo, o filtro de plano
+  vale para aquele lado; sem ele, `FREE` é a conta sem o Plus e sem o plano pago. Regras no
+  [ADR-021](../../docs/00-oficial/adr/ADR-021-painel-de-admin.md) item 10.
+- Cada página grava `ACCOUNTS_LISTED` em `admin_action_log`, sem alvo, com os filtros e a página no valor novo, e
+  `ACCOUNT_LISTED` para cada conta mostrada. A próxima cobrança e o atraso vêm do account-service
+  (`POST /admin/accounts/billing`); a web junta as duas respostas.
+
 ## Fotos de evolução por inatividade (DEV-0298)
 
 - `InactivePhotosScheduler` roda a cada `fithub.photos.inactivity-interval` (padrão 6 h). As regras andam por dia, então
