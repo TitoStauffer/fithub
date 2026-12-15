@@ -47,4 +47,7 @@ public interface AccountBlocks {
 
     /** As contas com o estado ainda por levar ao provedor de identidade, da mudança mais antiga para a mais nova. */
     List<UUID> pending(int limit);
+
+    /** Apaga o estado da conta, com o motivo em vigor (exclusão da conta, ADR-012); sem linha, nada muda. */
+    void erase(UUID accountId);
 }

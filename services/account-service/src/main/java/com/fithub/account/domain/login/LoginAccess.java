@@ -21,6 +21,7 @@ public interface LoginAccess {
     /**
      * Reativa o login. Repetir não muda nada; a conta sem login (apagada depois do bloqueio) conta como reativada.
      *
+     * @throws RefusedException se o provedor recusa a conta (fora do alcance do serviço)
      * @throws UnavailableException se o provedor não confirmou
      */
     void enable(UUID accountId);

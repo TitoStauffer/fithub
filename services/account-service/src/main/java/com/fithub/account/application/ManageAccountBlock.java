@@ -149,17 +149,24 @@ public class ManageAccountBlock {
 
     /**
      * Leva ao Keycloak o estado atual da conta, com a linha travada: um bloqueio que chega no meio espera, e o Keycloak
-     * termina com o estado mais novo. Repetir o estado que já chegou lá não muda nada no Keycloak. Devolve se o estado
-     * chegou lá.
+     * termina com o estado mais novo. Repetir o estado que já chegou lá não muda nada no Keycloak. A recusa do Keycloak
+     * é definitiva (a conta saiu do alcance do client): o estado é dado por levado, para a retentativa não insistir a
+     * cada rodada. Devolve se o estado chegou lá ou foi recusado.
      */
     private boolean apply(UUID accountId) {
         try {
             return Boolean.TRUE.equals(transaction.execute(status -> blocks.lockIfFree(accountId)
                     .map(current -> {
-                        if (current.blocked()) {
-                            logins.disable(accountId);
-                        } else {
-                            logins.enable(accountId);
+                        try {
+                            if (current.blocked()) {
+                                logins.disable(accountId);
+                            } else {
+                                logins.enable(accountId);
+                            }
+                        } catch (LoginAccess.RefusedException refusedForGood) {
+                            // O Keycloak não deixa o client mudar esta conta (saiu do grupo app-accounts): tentar de
+                            // novo não muda nada, então a retentativa para aqui, com o aviso no log.
+                            log.warn("Estado do bloqueio recusado pelo Keycloak; a retentativa desiste da conta.");
                         }
                         blocks.markApplied(accountId);
                         return true;

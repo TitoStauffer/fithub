@@ -235,6 +235,33 @@ class KeycloakProfessionalRolesTest {
     }
 
     @Test
+    void anAccountOutOfReachRefusesTheEnableForGood() {
+        expectToken();
+        keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> roles.enable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.RefusedException.class);
+        keycloak.verify();
+    }
+
+    // Sem o token, o Keycloak não confirmou nada: é passageiro, como um erro de rede, no bloqueio e no desbloqueio.
+    @Test
+    void aTokenlessAnswerIsUnavailableOnDisableAndEnable() {
+        for (int round = 0; round < 2; round++) {
+            keycloak.expect(requestTo(BASE + "/realms/fithub/protocol/openid-connect/token"))
+                    .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+        }
+
+        assertThatThrownBy(() -> roles.disable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
+        assertThatThrownBy(() -> roles.enable(java.util.UUID.fromString(USER)))
+                .isInstanceOf(LoginAccess.UnavailableException.class);
+        keycloak.verify();
+    }
+
+    @Test
     void aKeycloakErrorOnEnableIsUnavailable() {
         expectToken();
         keycloak.expect(requestTo(BASE + "/admin/realms/fithub/users/" + USER))

@@ -149,11 +149,21 @@ class DeletedLoginReapplyTest extends ServiceIntegrationTest {
     void afterARestoreThePurgeDeletesEachLoginOnTheListAgainAndRemovesTheMarker() {
         UUID first = listed(Instant.now().minus(Duration.ofDays(2)));
         UUID second = listed(Instant.now().minus(Duration.ofDays(1)));
+        // O backup trouxe de volta o bloqueio do admin, com o motivo (DEV-0334).
+        jdbc.sql("insert into account_block (account_id, blocked, reason, changed_at, applied)"
+                        + " values (?, true, 'Fraude', now(), true)")
+                .param(first)
+                .update();
         restored();
 
         scheduler.purge();
 
         assertThat(logins.deleted).containsExactlyInAnyOrder(first, second);
+        assertThat(jdbc.sql("select count(*) from account_block where account_id = ?")
+                        .param(first)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
         assertThat(pending()).isZero();
         assertThat(stillListed(first)).isTrue();
         assertThat(stillListed(second)).isTrue();

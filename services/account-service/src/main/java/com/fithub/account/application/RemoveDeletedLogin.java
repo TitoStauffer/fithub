@@ -1,5 +1,6 @@
 package com.fithub.account.application;
 
+import com.fithub.account.domain.admin.AccountBlocks;
 import com.fithub.account.domain.login.DeletedLogins;
 import com.fithub.account.domain.login.LoginAccounts;
 import com.fithub.account.domain.payment.PaymentGateway;
@@ -23,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>O Plus do cliente (DEV-0302) sai sempre, mesmo quando o login fica: a assinatura viva é cancelada no Asaas, para
  * o cartão não ser cobrado de quem não tem mais conta, e checkouts, assinaturas, cobranças e o período pago são
  * apagados (ADR-012, item 1). A reaplicação depois de uma restauração apaga de novo o Plus de quem está na lista.
+ *
+ * <p>O bloqueio do admin (DEV-0334, ADR-021, item 12) sai junto com o login, com o motivo em vigor: sem login não há o
+ * que bloquear. Quando o login fica, o bloqueio fica com ele, porque ele vale para a conta e não só para o lado
+ * cliente. A auditoria do admin guarda o histórico (ADR-021, item 6).
  */
 @Service
 public class RemoveDeletedLogin {
@@ -35,6 +40,7 @@ public class RemoveDeletedLogin {
     private final DeletedLogins deletedLogins;
     private final PlusRecords plus;
     private final PaymentGateway gateway;
+    private final AccountBlocks blocks;
     private final Clock clock;
 
     public RemoveDeletedLogin(
@@ -43,12 +49,14 @@ public class RemoveDeletedLogin {
             DeletedLogins deletedLogins,
             PlusRecords plus,
             PaymentGateway gateway,
+            AccountBlocks blocks,
             Clock clock) {
         this.professionals = professionals;
         this.logins = logins;
         this.deletedLogins = deletedLogins;
         this.plus = plus;
         this.gateway = gateway;
+        this.blocks = blocks;
         this.clock = clock;
     }
 
@@ -59,6 +67,7 @@ public class RemoveDeletedLogin {
         if (professionals.findByAccountId(clientId.toString()).isPresent()) {
             return false;
         }
+        blocks.erase(clientId);
         logins.delete(clientId);
         deletedLogins.record(clientId, occurredAt);
         return true;
@@ -88,6 +97,7 @@ public class RemoveDeletedLogin {
         for (UUID accountId : accountIds) {
             // A assinatura do Asaas já foi cancelada na exclusão; o backup só trouxe de volta as linhas.
             plus.erase(accountId, clock.instant());
+            blocks.erase(accountId);
             logins.delete(accountId);
         }
         // Só no fim: se o Keycloak falhar no meio, o marcador fica e a reaplicação roda de novo no próximo ciclo.

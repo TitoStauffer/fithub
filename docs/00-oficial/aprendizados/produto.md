@@ -87,3 +87,12 @@ aparecer.
   - **Prevenção:** a regra vale também para texto de marketing (landing, lojas, e-mail): antes do PR, procurar
     "sempre", "todo", "tudo", "nunca" e "qualquer" no texto novo e conferir cada promessa contra o PRD, os termos e a
     política; a que tem exceção cita a exceção ou perde o absoluto.
+- **Revisão:** Code Review do PR #711, no SHA `c6c29f5` (MEDIUM: CHANGES_REQUESTED) — DEV-0334 (#628) · **PR:** #711
+  - **Impacto:** a `account_block` nova guarda o motivo do bloqueio sobre o titular, mas o ADR-021, item 12, e o
+    ADR-012, índice de toda retenção, não diziam quanto tempo ele fica, se sai na exclusão nem por que não é exportado;
+    a decisão estava só no corpo do PR.
+  - **Correção:** o ADR-021, item 12, registra a guarda (o motivo só existe com a conta bloqueada, sai com o login no
+    `ContaExcluida`, fica com o login da conta que também é de profissional, não é exportado e por quê) e o ADR-012,
+    item 1, a exclusão no account-service.
+  - **Prevenção:** tabela nova com texto livre sobre uma pessoa, mesmo escrito pelo admin, entra no ADR-012 no mesmo PR,
+    com o lado da conta conferido (`ContaExcluida` é a exclusão do lado cliente).

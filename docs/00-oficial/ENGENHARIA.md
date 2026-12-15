@@ -490,6 +490,9 @@ nos bloqueios de regra, e a DEV-0341 fica completa:
   `RuleProblems.of` (o `title` de cada um não mudou):
   - `AdminProfessionalController` (`SELF_REVIEW`, no handler) e
     `ProfessionalController` (`PROFESSIONAL_ALREADY_REGISTERED`, no handler);
+  - `AdminAccountBlockController` (DEV-0334: `SELF_BLOCK`,
+    `ACCOUNT_ALREADY_BLOCKED`, `ACCOUNT_NOT_BLOCKED` e
+    `ACCOUNT_NOT_BLOCKABLE`, nos handlers);
   - `CheckoutController` (`SUBSCRIPTION_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS`),
     `PlanChangeController` (`SUBSCRIPTION_NOT_FOUND`) e `PlusController`
     (`PLUS_ACTIVE`, `SUBSCRIPTION_IN_PROGRESS` no checkout e
@@ -499,7 +502,8 @@ nos bloqueios de regra, e a DEV-0341 fica completa:
     `title` ("Sem assinatura") nos dois usos.
 - Os demais erros do serviço ficam sem `reason`: o helper `problem(...)` desses
   três controllers (400 de plano ou ciclo obrigatório e de plano sem checkout,
-  404 de cadastro não encontrado), o 404 do `SubscriptionController`, o 401 do
+  404 de cadastro não encontrado), o 404 do `SubscriptionController`, o 400 do
+  motivo e o 503 do Keycloak no `AdminAccountBlockController`, o 401 do
   `AsaasWebhookController` e os 400/404 dos handlers dos controllers acima. A
   recusa por papel (`@PreAuthorize`) também fica sem `reason`, e o teste da
   conferência confere isso.

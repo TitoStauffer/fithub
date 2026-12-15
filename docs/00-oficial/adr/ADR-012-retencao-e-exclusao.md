@@ -35,7 +35,10 @@ DEV-0105), e cada serviço trata o que tem.
      Asaas por 1 dia: o id dele, sem o cliente, fica 2 dias em `plus_deleted_checkout`, e a assinatura que ele gerar
      depois da exclusão é cancelada. A reaplicação depois de uma restauração (item 4) apaga de novo o Plus de quem
      está na lista, sem chamar o Asaas. **Limite:** a conta que também é de profissional não entra na lista, então o
-     Plus dela volta com um backup restaurado e só sai numa nova exclusão;
+     Plus dela volta com um backup restaurado e só sai numa nova exclusão. O bloqueio do admin (DEV-0334,
+     `account_block`, com o motivo em vigor) sai junto com o login, também na reaplicação; na conta que também é de
+     profissional, o login fica e o bloqueio fica com ele. O histórico do bloqueio fica na auditoria do admin
+     ([ADR-021](ADR-021-painel-de-admin.md), itens 6 e 12);
    - **health-service** (ADR-019, a partir das DEV-0316 a DEV-0318): os totais diários de saúde, os aceites dos dados
      de saúde por profissional e as projeções dos vínculos e do Plus. Ele também guarda a lista de ids do item 4;
    - **Keycloak:** a conta (login).

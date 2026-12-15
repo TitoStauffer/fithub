@@ -224,7 +224,14 @@ ainda não existe (ADR-007).
       recebe 409 `ACCOUNT_NOT_BLOCKABLE` ou 503. O desbloqueio grava primeiro (pendente) e reativa depois; se o
       Keycloak não responder, a tarefa da retentativa dos papéis (ADR-008) reativa a cada rodada, sempre com o estado
       mais novo da conta travada. Se a gravação falhar depois de o Keycloak desativar o login, sobra só o lado seguro:
-      o login desativado com o painel dizendo "desbloqueada", e bloquear de novo resolve.
+      o login desativado com o painel dizendo "desbloqueada", e bloquear de novo resolve. O mesmo vale quando o
+      Keycloak desativa o login (`PUT enabled=false`) e falha ao encerrar as sessões (`POST /logout`): o admin recebe
+      503, nada é gravado, o login fica desativado com o painel dizendo "não bloqueada", e bloquear de novo resolve
+      (repetir o `PUT` e o `logout` não muda nada no Keycloak).
+    - **A recusa no desbloqueio é definitiva:** se o Keycloak recusar reativar o login (403, a conta saiu do grupo
+      `app-accounts` depois do bloqueio), o estado é dado por levado e a retentativa para, com um aviso no log sem dado
+      pessoal; tentar de novo a cada rodada não mudaria nada. O painel mostra "desbloqueada", e o login volta pela
+      administração do Keycloak.
     - **Quem não pode ser bloqueado:** a própria conta do admin (403 `SELF_BLOCK`, como o `SELF_REVIEW`: ele perderia o
       painel) e as contas fora do grupo `app-accounts`, como as de admin, que o Keycloak recusa ao client (ADR-008,
       DEV-0184). Bloquear de novo (409 `ACCOUNT_ALREADY_BLOCKED`) e desbloquear sem bloqueio (409 `ACCOUNT_NOT_BLOCKED`)
@@ -238,6 +245,15 @@ ainda não existe (ADR-007).
       domínio, como o `LANDING_SUPPORT_EMAIL` da landing); quando houver, ele entra na mensagem.
     - **Janela do token:** os serviços validam o access token sem consultar o Keycloak, então o token já emitido vale
       até vencer (5 minutos). Com as sessões encerradas, o refresh falha, e a web e o app voltam ao login.
+    - **Guarda do motivo (decisão do Agent, para revisão do Tito; Code Review do PR #711):** o motivo escrito pelo
+      admin é dado pessoal sobre o titular. Em `account_block` ele só existe enquanto a conta está bloqueada (o
+      desbloqueio o apaga da linha) e sai com a exclusão da conta (`ContaExcluida`) quando o login sai, inclusive na
+      reaplicação depois de uma restauração (ADR-012, itens 1 e 4). Quando a conta também é de profissional, o login
+      fica, e o bloqueio fica com ele, porque vale para a conta inteira. O histórico, com os motivos, fica na auditoria
+      do admin (item 6), que não sai na exclusão. **Não entra na exportação do titular:** enquanto a conta está
+      bloqueada, o titular não entra para exportar, e depois do desbloqueio a linha não guarda motivo; o pedido de
+      acesso de uma conta bloqueada (LGPD art. 18) é atendido pelo suporte, como o resto do caminho da conta
+      bloqueada.
     - O reenvio do convite pendente, também pedido na DEV-0334, não entra nesta entrega: o token do convite só existe em
       hash (DEV-0035), e o reenvio com o mesmo token precisa de uma decisão do Tito.
 

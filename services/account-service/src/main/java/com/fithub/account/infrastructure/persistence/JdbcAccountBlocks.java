@@ -88,6 +88,13 @@ class JdbcAccountBlocks implements AccountBlocks {
     }
 
     @Override
+    public void erase(UUID accountId) {
+        jdbc.sql("delete from account_block where account_id = :account")
+                .param("account", accountId)
+                .update();
+    }
+
+    @Override
     public List<UUID> pending(int limit) {
         return jdbc.sql("""
                         select account_id from account_block

@@ -302,6 +302,186 @@
             ]
         },
         {
+            "id": "M16",
+            "description": "Sem o @JsonInclude, o motivo e a data ausentes saem como null no corpo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/interfaces/rest/AdminAccountBlockController.java",
+            "find": "@JsonInclude(JsonInclude.Include.NON_NULL)",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M17",
+            "description": "A retentativa reativa o login de uma conta bloqueada",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "logins.disable(accountId);",
+            "replace": "logins.enable(accountId);",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M18",
+            "description": "A recusa do Keycloak na retentativa deixa o estado pendente para sempre",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "catch (LoginAccess.RefusedException refusedForGood)",
+            "replace": "catch (IllegalArgumentException refusedForGood)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M19",
+            "description": "O motivo nulo deixa de ser tratado como vazio",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/ManageAccountBlock.java",
+            "find": "reason == null ? \"\" : ",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AdminAccountBlockTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M20",
+            "description": "O 403 do Keycloak no desbloqueio vira falha passageira",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "catch (HttpClientErrorException.Forbidden outOfReach)",
+            "replace": "catch (HttpClientErrorException.Conflict outOfReach)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M21",
+            "description": "Sem token no bloqueio, a falha escapa sem virar indisponível (503)",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "catch (RestClientException | IllegalStateException failure)",
+            "replace": "catch (RestClientException failure)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M22",
+            "description": "Sem token no desbloqueio, a falha escapa sem virar indisponível",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/infrastructure/keycloak/KeycloakProfessionalRoles.java",
+            "find": "catch (RestClientException | IllegalStateException unanswered)",
+            "replace": "catch (RestClientException unanswered)",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=KeycloakProfessionalRolesTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M23",
+            "description": "O bloqueio e o motivo ficam depois da exclusão da conta",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "blocks.erase(clientId);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=AccountDeletedConsumerTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
+            "id": "M24",
+            "description": "A reaplicação depois de uma restauração não apaga o bloqueio de novo",
+            "area": "java",
+            "file": "services/account-service/src/main/java/com/fithub/account/application/RemoveDeletedLogin.java",
+            "find": "blocks.erase(accountId);",
+            "replace": "",
+            "command": [
+                "mvn",
+                "-B",
+                "-ntp",
+                "-q",
+                "-pl",
+                "services/account-service",
+                "-am",
+                "test",
+                "-Dtest=DeletedLoginReapplyTest",
+                "-Dsurefire.failIfNoSpecifiedTests=false"
+            ]
+        },
+        {
             "id": "A1",
             "description": "A web envia o bloqueio sem motivo",
             "area": "apps",

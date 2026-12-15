@@ -98,7 +98,12 @@ Esqueleto da DEV-0015 (estrutura, execução e testes em [services/README.md](..
 - O estado nunca diz "bloqueada" com o login liberado: o bloqueio grava e desativa o login no Keycloak na mesma
   transação, com a linha da conta travada, e desfaz tudo se o Keycloak falhar. O desbloqueio grava primeiro e reativa
   depois; se o Keycloak não responder, a mesma tarefa da retentativa dos papéis (`fithub.professional.role-retry.*`)
-  reativa o login a cada rodada até conseguir.
+  reativa o login a cada rodada até conseguir. Se o Keycloak recusar a reativação (403: a conta saiu do grupo
+  `app-accounts`), a retentativa desiste da conta, com aviso no log, e o login volta pela administração do Keycloak.
+- Se o Keycloak desativar o login e falhar ao encerrar as sessões, o bloqueio responde 503 e nada é gravado: o login
+  fica desativado com o painel dizendo "não bloqueada". Bloquear de novo resolve (ADR-021, item 12).
+- O bloqueio, com o motivo, sai na exclusão da conta (`ContaExcluida`) junto com o login, também na reaplicação
+  depois de uma restauração; quando a conta também é de profissional, o login e o bloqueio ficam (ADR-012, item 1).
 - O access token já emitido vale até vencer (5 minutos, `accessTokenLifespan` do realm): os serviços validam o token
   sem consultar o Keycloak. Com as sessões encerradas, o refresh falha, e o próximo login mostra a mensagem de conta
   bloqueada do tema (`accountDisabledMessage`), na web e no app.

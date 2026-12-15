@@ -141,8 +141,11 @@ class KeycloakProfessionalRoles implements ProfessionalRoles, LoginAccounts, Log
             setEnabled(accountId, true, accessToken());
         } catch (HttpClientErrorException.NotFound notThere) {
             // O login foi apagado depois do bloqueio (exclusão da conta): não há o que reativar.
-        } catch (RestClientException | IllegalStateException failure) {
-            throw new LoginAccess.UnavailableException(failure);
+        } catch (HttpClientErrorException.Forbidden outOfReach) {
+            // A conta saiu do alcance do client (grupo app-accounts): recusa definitiva, sem retentativa.
+            throw new LoginAccess.RefusedException();
+        } catch (RestClientException | IllegalStateException unanswered) {
+            throw new LoginAccess.UnavailableException(unanswered);
         }
     }
 

@@ -1,6 +1,8 @@
 package com.fithub.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -157,8 +159,10 @@ class AdminAccountBlockTest extends ServiceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blocked").value(false))
                 .andExpect(jsonPath("$.pending").value(false))
-                .andExpect(jsonPath("$.reason").doesNotExist())
-                .andExpect(jsonPath("$.changedAt").doesNotExist());
+                // Ausentes do corpo, não nulos: o contrato os declara só opcionais (aprendizado
+                // nulo-sobre-ref-no-openapi).
+                .andExpect(jsonPath("$").value(not(hasKey("reason"))))
+                .andExpect(jsonPath("$").value(not(hasKey("changedAt"))));
     }
 
     @Test
@@ -195,7 +199,7 @@ class AdminAccountBlockTest extends ServiceIntegrationTest {
         unblock(account, "Pagamento conferido")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blocked").value(false))
-                .andExpect(jsonPath("$.reason").doesNotExist())
+                .andExpect(jsonPath("$").value(not(hasKey("reason"))))
                 .andExpect(jsonPath("$.pending").value(false));
 
         assertThat(keycloak.loginEnabled(account)).isTrue();
@@ -273,6 +277,44 @@ class AdminAccountBlockTest extends ServiceIntegrationTest {
         assertThat(keycloak.callsFor(account)).isEqualTo(calls);
         assertThat(keycloak.loginEnabled(account)).isFalse();
         read(account).andExpect(jsonPath("$.blocked").value(true));
+    }
+
+    // Code Review do PR #711: o ramo do bloqueio na retentativa. Numa corrida, o desbloqueio grava e faz commit, outro
+    // admin bloqueia, e só então a retentativa trava a linha: ela leva o bloqueio, nunca reativa o login.
+    @Test
+    void aBlockTheKeycloakHasNotSeenIsTakenThereByTheRetry() throws Exception {
+        UUID account = UUID.randomUUID();
+        jdbc.sql("insert into account_block (account_id, blocked, reason, changed_at, applied)"
+                        + " values (?, true, 'Fraude', ?, false)")
+                .params(account, Timestamp.from(NOW))
+                .update();
+
+        manageAccountBlock.applyPending(50);
+
+        assertThat(keycloak.loginEnabled(account)).isFalse();
+        assertThat(keycloak.sessionsEnded).contains(account);
+        read(account)
+                .andExpect(jsonPath("$.blocked").value(true))
+                .andExpect(jsonPath("$.pending").value(false));
+    }
+
+    // Code Review do PR #711: a recusa do Keycloak no desbloqueio é definitiva (a conta saiu do alcance do client), e a
+    // retentativa não insiste a cada rodada.
+    @Test
+    void anUnblockTheKeycloakRefusesIsNotRetried() throws Exception {
+        UUID account = UUID.randomUUID();
+        block(account, "Fraude").andExpect(status().isOk());
+
+        keycloak.failure.set(FakeLoginAccess.Failure.REFUSED);
+        unblock(account, "Engano")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.blocked").value(false))
+                .andExpect(jsonPath("$.pending").value(false));
+        long calls = keycloak.callsFor(account);
+        manageAccountBlock.applyPending(50);
+
+        assertThat(keycloak.callsFor(account)).isEqualTo(calls);
+        assertThat(audits(account)).hasSize(2);
     }
 
     @Test
