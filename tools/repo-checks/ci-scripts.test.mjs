@@ -543,3 +543,42 @@ test('o build das imagens dos serviços no PR e na master recebe o repositório 
   const build = publish.indexOf('docker build --build-context m2=');
   assert.ok(setup > 0 && prepare > setup && build > prepare, 'Publish Images: cache do Maven, package e só depois o docker build');
 });
+
+// --- mutantes java em fragmentos (DEV-0363) ---
+
+/** Bloco de um job do ci.yml, do `  <id>:` até o comentário ou o job seguinte. */
+function workflowJob(workflow, id) {
+  const start = workflow.indexOf(`\n  ${id}:\n`);
+  assert.ok(start >= 0, `job ${id} existe`);
+  const rest = workflow.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}(?:# |[a-z-]+:\n)/);
+  return next < 0 ? rest : rest.slice(0, next + 1);
+}
+
+test('os mutantes java rodam em fragmentos 1..n que cobrem todos, e o Java Services exige o build e todos os fragmentos', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replace(/\r\n/g, '\n');
+
+  const mutation = workflowJob(workflow, 'java-mutation');
+  assert.match(mutation, /\n {4}name: Java Mutation \(\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}\)\n/);
+  // A lista precisa ser exatamente 1..n: repetir ou pular um índice deixaria mutantes sem rodar.
+  const shards = /\n {8}shard: \[([\d, ]+)\]\n/.exec(mutation);
+  assert.ok(shards, 'matrix com a lista de fragmentos');
+  const list = shards[1].split(',').map((value) => Number(value.trim()));
+  assert.ok(list.length >= 2, 'mais de um fragmento');
+  assert.deepEqual(list, list.map((_, index) => index + 1));
+  assert.match(mutation, /\n {6}fail-fast: false\n/, 'todos os fragmentos terminam e relatam');
+  assert.match(mutation, /\n {6}SHARD: \$\{\{ matrix\.shard \}\}\n {6}SHARDS: \$\{\{ strategy\.job-total \}\}\n/);
+  assert.match(mutation, /node tools\/repo-checks\/mutations\.mjs --area java --shard "\$SHARD\/\$SHARDS" \$manifests\n/);
+
+  // O build não roda mais os mutantes java; só os fragmentos os rodam.
+  assert.doesNotMatch(workflowJob(workflow, 'java-build'), /mutations\.mjs/);
+  assert.equal(workflow.match(/mutations\.mjs --area java/g).length, 1);
+
+  const services = workflowJob(workflow, 'java-services');
+  assert.match(services, /\n {4}name: Java Services\n {4}needs: \[changes, java-build, java-mutation\]\n {4}if: \$\{\{ !cancelled\(\) \}\}\n/);
+  for (const [variable, job] of [['CHANGES_RESULT', 'changes'], ['BUILD_RESULT', 'java-build'], ['MUTATION_RESULT', 'java-mutation']]) {
+    assert.ok(services.includes(`${variable}: \${{ needs.${job}.result }}`), `${variable} vem de ${job}`);
+    assert.ok(services.includes(`[ "$${variable}" = success ]`), `${variable} precisa ser success`);
+  }
+});

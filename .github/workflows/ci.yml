@@ -4,13 +4,15 @@ name: CI
 #
 #   Detect changes        decide as áreas (tools/repo-checks/ci-changes.mjs); push na master roda tudo
 #   GitHub Reviewer       ferramentas de revisão, docs, hook e scripts do runner (sempre)
-#   Java Services         libs Java e serviços: build, unitários, ArchUnit e integração (Testcontainers)
+#   Java Build            libs Java e serviços: build, unitários, ArchUnit e integração (Testcontainers)
+#   Java Mutation (i/n)   mutantes java dos manifestos alterados, em fragmentos paralelos (DEV-0363)
+#   Java Services         agregador: passa só se o Java Build e todos os fragmentos passaram
 #   Apps                  workspace pnpm: lint, typecheck e testes dos apps e pacotes
 #   Local Infrastructure  compose de desenvolvimento sobe saudável
 #   Publish Images        só no push na master: imagem de todos os serviços e da web no GHCR, tag do commit (DEV-0017, DEV-0176)
 #
 # Mutação (DEV-0116): os manifestos mutations/<CHAVE>.json alterados no PR rodam no job da área de cada
-# mutante (tools no GitHub Reviewer, java no Java Services, apps no Apps), por tools/repo-checks/mutations.mjs.
+# mutante (tools no GitHub Reviewer, java nos fragmentos Java Mutation, apps no Apps), por tools/repo-checks/mutations.mjs.
 #
 # GitHub Reviewer, Java Services, Apps e Local Infrastructure são checks exigidos pelos bots de orquestração (repository-policy.ts). Por isso
 # eles sempre rodam e terminam com sucesso quando a área não mudou: o passo "Skip" registra isso, e
@@ -52,7 +54,13 @@ jobs:
       infra: ${{ steps.detect.outputs.infra }}
       services: ${{ steps.images.outputs.services }}
       mutations: ${{ steps.detect.outputs.mutations }}
+      started_at: ${{ steps.started.outputs.started_at }}
     steps:
+      # Início do CI, para o Java Services mostrar o tempo de parede da área java no resumo (DEV-0363).
+      - name: Record start time
+        id: started
+        run: echo "started_at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,8 +181,10 @@ jobs:
         shell: pwsh
         run: ./tools/github-runner/test-runner-scripts.ps1
 
-  java-services:
-    name: Java Services
+  # Build e testes Java. Os mutantes rodam em paralelo nos fragmentos do Java Mutation, e o check exigido Java Services
+  # agrega os dois (DEV-0363).
+  java-build:
+    name: Java Build
     needs: changes
     runs-on: ubuntu-24.04
     # mvn verify mais a imagem de cada serviço alterado (até quatro builds Maven dentro do Docker).
@@ -224,16 +234,6 @@ jobs:
         if: env.RUN_AREA == 'true'
         run: node tools/repo-checks/check-skipped-tests.mjs libs services
 
-      # Mutantes declarados da área java nos manifestos alterados no PR (DEV-0116).
-      - name: Mutation (java)
-        if: env.RUN_AREA == 'true'
-        env:
-          MUTATIONS: ${{ needs.changes.outputs.mutations }}
-        run: |
-          # Atribuição separada: com bash -e, falha do jq derruba o passo em vez de virar lista vazia.
-          manifests="$(jq -r '.[]' <<<"$MUTATIONS")"
-          node tools/repo-checks/mutations.mjs --area java $manifests
-
       # No PR, a imagem de cada serviço alterado precisa construir e rodar sem root antes do merge
       # (DEV-0017); o push na master constrói de novo e publica no job Publish Images.
       - name: Build service images
@@ -255,6 +255,105 @@ jobs:
           else
             echo "Nenhuma imagem de serviço mudou neste PR."
           fi
+
+  # Mutantes java (DEV-0116) em fragmentos paralelos (DEV-0363): com cerca de 80 mutantes, o passo único levava de 26 a
+  # mais de 35 minutos depois do build e estourou o limite de 45 do job. Cada fragmento roda o bloco i de n dos mutantes
+  # java dos manifestos alterados (tools/repo-checks/mutations.mjs --shard); juntos, cobrem cada mutante uma vez. A
+  # lista do matrix precisa ser 1..n, sem repetir nem pular: n vem do strategy.job-total (ci-scripts.test.mjs confere).
+  java-mutation:
+    name: Java Mutation (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    runs-on: ubuntu-24.04
+    # Cada fragmento compila as libs e o serviço do comando e sobe o contexto do Spring com Testcontainers por mutante.
+    timeout-minutes: 30
+    strategy:
+      # Todos os fragmentos terminam: o relatório traz todos os sobreviventes, não só os do primeiro que falhou.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      RUN_AREA: ${{ needs.changes.outputs.java }}
+      MUTATIONS: ${{ needs.changes.outputs.mutations }}
+      SHARD: ${{ matrix.shard }}
+      SHARDS: ${{ strategy.job-total }}
+    steps:
+      # Sem a área java ligada ou sem manifesto alterado (push na master), o fragmento termina com sucesso sem trabalhar.
+      # Saída do detector inválida ou lista ilegível derrubam o passo.
+      - name: Plan (Java mutants)
+        id: plan
+        run: |
+          [ "$RUN_AREA" = false ] || [ "$RUN_AREA" = true ] || { echo "Saída do detector inválida: '$RUN_AREA'."; exit 1; }
+          count="$(jq length <<<"$MUTATIONS")"
+          [[ "$count" =~ ^[0-9]+$ ]] || { echo "Lista de manifestos inválida: '$MUTATIONS'."; exit 1; }
+          if [ "$RUN_AREA" = true ] && [ "$count" -gt 0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nenhum manifesto de mutação alterado com a área java ligada; os mutantes java não rodam."
+          fi
+
+      - name: Checkout
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Setup Node.js
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Mutantes declarados da área java nos manifestos alterados no PR, só os deste fragmento. O tempo vai para o resumo
+      # do job.
+      - name: Mutation (java)
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          # Atribuição separada: com bash -e, falha do jq derruba o passo em vez de virar lista vazia.
+          manifests="$(jq -r '.[]' <<<"$MUTATIONS")"
+          node tools/repo-checks/mutations.mjs --area java --shard "$SHARD/$SHARDS" $manifests
+
+  # Check exigido pelos bots (repository-policy.ts): verde só quando o Java Build e todos os fragmentos do Java Mutation
+  # terminaram com sucesso no mesmo run. !cancelled() faz o job rodar (e falhar) quando uma dependência falha ou é
+  # pulada. Com o run cancelado pelo grupo de concurrency, o job fica "cancelled", como os outros jobs pendentes, e o
+  # Merge Readiness o releva quando outro run do mesmo SHA o substitui (DEV-0190). always() rodaria o job no run
+  # cancelado e deixaria um "failure" no SHA, que bloquearia o merge mesmo com o run novo verde.
+  java-services:
+    name: Java Services
+    needs: [changes, java-build, java-mutation]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check Java build and mutants
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BUILD_RESULT: ${{ needs.java-build.result }}
+          MUTATION_RESULT: ${{ needs.java-mutation.result }}
+          STARTED_AT: ${{ needs.changes.outputs.started_at }}
+        run: |
+          elapsed="indisponível"
+          if [[ "$STARTED_AT" =~ ^[0-9]+$ ]]; then seconds=$(( $(date +%s) - STARTED_AT )); elapsed="$(( seconds / 60 )) min $(( seconds % 60 )) s"; fi
+          {
+            echo "| Job | Resultado |"
+            echo "|---|---|"
+            echo "| Detect changes | $CHANGES_RESULT |"
+            echo "| Java Build | $BUILD_RESULT |"
+            echo "| Java Mutation (todos os fragmentos) | $MUTATION_RESULT |"
+            echo ""
+            echo "Tempo de parede da área java, do Detect changes até aqui: $elapsed. O tempo de cada fragmento está no resumo dele."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Detect changes: $CHANGES_RESULT; Java Build: $BUILD_RESULT; Java Mutation: $MUTATION_RESULT; tempo: $elapsed."
+          [ "$CHANGES_RESULT" = success ] && [ "$BUILD_RESULT" = success ] && [ "$MUTATION_RESULT" = success ] \
+            || { echo "O Java Build ou algum fragmento do Java Mutation não terminou com sucesso."; exit 1; }
 
   apps:
     name: Apps
@@ -415,7 +514,7 @@ jobs:
         if: env.RUN_AREA == 'true'
         run: sh infra/compose/prod-smoke.test.sh
 
-  # Imagens no GHCR (DEV-0017): só no push na master, depois de o Java Services e o Apps passarem no mesmo
+  # Imagens no GHCR (DEV-0017): só no push na master, depois de o Java Services (build e mutantes) e o Apps passarem no mesmo
   # commit, para todos os serviços e a web (DEV-0176, idempotente). Tag = SHA do commit; deploy continua manual
   # (ADR-005).
   publish-images:
@@ -441,7 +540,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # Repositório Maven do job (DEV-0186): o mesmo cache do Java Services, completado pelo package dos serviços. O
+      # Repositório Maven do job (DEV-0186): o mesmo cache do Java Build, completado pelo package dos serviços. O
       # docker build recebe o repositório e roda o Maven offline, sem voltar ao Maven Central (que às vezes dá 429).
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

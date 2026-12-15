@@ -1,0 +1,137 @@
+{
+    "issue": "DEV-0363",
+    "mutants": [
+        {
+            "id": "M1",
+            "description": "Fragmento maior que o total passa a ser aceito",
+            "area": "tools",
+            "file": "tools/repo-checks/mutations.mjs",
+            "find": "index < 1 || total < 1 || index > total || total",
+            "replace": "index < 1 || total < 1 || total",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/mutations.test.mjs"
+            ]
+        },
+        {
+            "id": "M2",
+            "description": "O teto de fragmentos deixa de valer",
+            "area": "tools",
+            "file": "tools/repo-checks/mutations.mjs",
+            "find": " || total > MAX_SHARDS) {",
+            "replace": ") {",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/mutations.test.mjs"
+            ]
+        },
+        {
+            "id": "M3",
+            "description": "Os fragmentos passam a se sobrepor (o fim do bloco arredonda para cima)",
+            "area": "tools",
+            "file": "tools/repo-checks/mutations.mjs",
+            "find": "Math.floor((index * items.length) / total)",
+            "replace": "Math.ceil((index * items.length) / total)",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/mutations.test.mjs"
+            ]
+        },
+        {
+            "id": "M4",
+            "description": "Cada fragmento roda todos os mutantes da área",
+            "area": "tools",
+            "file": "tools/repo-checks/mutations.mjs",
+            "find": "const selected = shardSlice(areaMutants, index, total);",
+            "replace": "const selected = areaMutants;",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/mutations.test.mjs"
+            ]
+        },
+        {
+            "id": "M5",
+            "description": "Um fragmento repetido na lista do matrix deixa um bloco de mutantes sem rodar",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "        shard: [1, 2, 3, 4]",
+            "replace": "        shard: [1, 2, 2, 4]",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M6",
+            "description": "Os fragmentos param no primeiro que falha",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "      fail-fast: false\n      matrix:\n        shard:",
+            "replace": "      fail-fast: true\n      matrix:\n        shard:",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M7",
+            "description": "O Java Services passa com um fragmento do Java Mutation reprovado",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "[ \"$MUTATION_RESULT\" = success ]",
+            "replace": "true",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M8",
+            "description": "O Java Services passa a rodar no run cancelado e deixa failure no SHA",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "    if: ${{ !cancelled() }}",
+            "replace": "    if: ${{ always() }}",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M9",
+            "description": "O build volta a rodar os mutantes java, fora dos fragmentos",
+            "area": "tools",
+            "file": ".github/workflows/ci.yml",
+            "find": "        run: node tools/repo-checks/check-skipped-tests.mjs libs services\n",
+            "replace": "        run: node tools/repo-checks/check-skipped-tests.mjs libs services\n      - name: Mutation (java)\n        run: node tools/repo-checks/mutations.mjs --area java x\n",
+            "command": [
+                "node",
+                "--test",
+                "tools/repo-checks/ci-scripts.test.mjs"
+            ]
+        },
+        {
+            "id": "M10",
+            "description": "O Java Build sai dos jobs com etapas no contexto dos agentes",
+            "area": "tools",
+            "file": "tools/github-reviewer/src/repository-policy.ts",
+            "find": "  jobNamed('Java Build'),\n",
+            "replace": "",
+            "command": [
+                "npm",
+                "--prefix",
+                "tools/github-reviewer",
+                "run",
+                "test:required-checks"
+            ]
+        }
+    ]
+}
